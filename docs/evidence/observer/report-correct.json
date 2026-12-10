@@ -17,6 +17,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.05,
+    "centroidDxPx": -0.03,
     "gtOutsideMask": 0,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0017
@@ -39,6 +40,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.02,
+    "centroidDxPx": 0.01,
     "gtOutsideMask": 0,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0006
@@ -61,6 +63,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.07,
+    "centroidDxPx": -0.07,
     "gtOutsideMask": 0,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0024
@@ -83,6 +86,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.06,
+    "centroidDxPx": -0.05,
     "gtOutsideMask": 0,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0021
@@ -105,6 +109,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.05,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0018
@@ -127,6 +132,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.04,
+    "centroidDxPx": -0.03,
     "gtOutsideMask": 0,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0016
@@ -149,6 +155,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.16,
+    "centroidDxPx": -0.02,
     "gtOutsideMask": 0,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0056
@@ -171,6 +178,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.03,
+    "centroidDxPx": -0.03,
     "gtOutsideMask": 292,
     "fovDeg": 13.778,
     "centroidErrDeg": 0.0012
@@ -193,6 +201,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.11,
+    "centroidDxPx": 0.06,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.004
@@ -215,6 +224,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.07,
+    "centroidDxPx": -0.01,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0026
@@ -237,6 +247,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.09,
+    "centroidDxPx": 0.02,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0032
@@ -259,6 +270,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.03,
+    "centroidDxPx": 0.01,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0009
@@ -281,6 +293,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.11,
+    "centroidDxPx": 0.02,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0039
@@ -303,6 +316,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.04,
+    "centroidDxPx": 0.04,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0015
@@ -319,15 +333,16 @@
       "angleDeg": 135,
       "size": 384
     },
-    "iou": 0.9912,
+    "iou": 0.9776,
     "gtPixels": 10704,
-    "recPixels": 10668,
+    "recPixels": 10654,
     "topErrPx": 0,
     "bottomErrPx": 0,
-    "centroidErrPx": 0.11,
+    "centroidErrPx": 0.28,
+    "centroidDxPx": 0.26,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
-    "centroidErrDeg": 0.0039
+    "centroidErrDeg": 0.01
   },
   {
     "viewpoint": "left5",
@@ -347,6 +362,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.24,
+    "centroidDxPx": 0.21,
     "gtOutsideMask": 298,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0084
@@ -369,6 +385,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.28,
+    "centroidDxPx": 0.27,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0098
@@ -391,6 +408,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.27,
+    "centroidDxPx": 0.26,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0095
@@ -413,6 +431,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.25,
+    "centroidDxPx": 0.24,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0089
@@ -435,6 +454,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.23,
+    "centroidDxPx": 0.23,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0084
@@ -457,6 +477,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.23,
+    "centroidDxPx": 0.23,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0082
@@ -479,6 +500,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.28,
+    "centroidDxPx": 0.28,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0101
@@ -501,6 +523,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.21,
+    "centroidDxPx": 0.2,
     "gtOutsideMask": 0,
     "fovDeg": 13.658,
     "centroidErrDeg": 0.0074
@@ -517,15 +540,16 @@
       "angleDeg": 180,
       "size": 384
     },
-    "iou": 0.9841,
+    "iou": 0.9804,
     "gtPixels": 10117,
-    "recPixels": 10055,
+    "recPixels": 10008,
     "topErrPx": 0,
-    "bottomErrPx": 0,
-    "centroidErrPx": 0.23,
+    "bottomErrPx": 1,
+    "centroidErrPx": 0.32,
+    "centroidDxPx": 0.12,
     "gtOutsideMask": 303,
     "fovDeg": 13.658,
-    "centroidErrDeg": 0.0083
+    "centroidErrDeg": 0.0113
   },
   {
     "viewpoint": "left10",
@@ -545,6 +569,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.45,
+    "centroidDxPx": -0.07,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0155
@@ -567,6 +592,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.42,
+    "centroidDxPx": -0.04,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0145
@@ -589,6 +615,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.46,
+    "centroidDxPx": -0.05,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0159
@@ -611,6 +638,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.42,
+    "centroidDxPx": -0.07,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0144
@@ -633,6 +661,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.4,
+    "centroidDxPx": -0.1,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0139
@@ -655,6 +684,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.47,
+    "centroidDxPx": -0.21,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0165
@@ -677,6 +707,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.47,
+    "centroidDxPx": -0.16,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0161
@@ -699,6 +730,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.27,
+    "centroidDxPx": -0.19,
     "gtOutsideMask": 296,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0094
@@ -721,6 +753,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.75,
+    "centroidDxPx": 0.06,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.026
@@ -743,6 +776,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.8,
+    "centroidDxPx": 0.08,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0277
@@ -765,6 +799,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.74,
+    "centroidDxPx": 0.08,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0258
@@ -787,6 +822,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.78,
+    "centroidDxPx": 0.11,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.027
@@ -809,6 +845,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.78,
+    "centroidDxPx": 0.11,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0269
@@ -831,6 +868,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.8,
+    "centroidDxPx": 0.16,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0277
@@ -853,6 +891,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.76,
+    "centroidDxPx": 0.18,
     "gtOutsideMask": 0,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0263
@@ -875,6 +914,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.48,
+    "centroidDxPx": 0.19,
     "gtOutsideMask": 302,
     "fovDeg": 13.319,
     "centroidErrDeg": 0.0167
@@ -897,6 +937,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.47,
+    "centroidDxPx": 0,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.0156
@@ -919,6 +960,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.25,
+    "centroidDxPx": -0.02,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.0082
@@ -941,6 +983,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.33,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.0108
@@ -963,6 +1006,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.37,
+    "centroidDxPx": -0.03,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.0123
@@ -985,6 +1029,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.48,
+    "centroidDxPx": -0.04,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.016
@@ -1007,6 +1052,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.46,
+    "centroidDxPx": 0.02,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.0152
@@ -1029,6 +1075,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.34,
+    "centroidDxPx": -0.02,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.0111
@@ -1051,6 +1098,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.3,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 12.745,
     "centroidErrDeg": 0.0098
@@ -1073,6 +1121,7 @@
     "topErrPx": 1,
     "bottomErrPx": 1,
     "centroidErrPx": 0.51,
+    "centroidDxPx": 0.04,
     "gtOutsideMask": 0,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0196
@@ -1095,6 +1144,7 @@
     "topErrPx": 1,
     "bottomErrPx": 1,
     "centroidErrPx": 0.34,
+    "centroidDxPx": 0,
     "gtOutsideMask": 0,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0132
@@ -1117,6 +1167,7 @@
     "topErrPx": 1,
     "bottomErrPx": 1,
     "centroidErrPx": 0.41,
+    "centroidDxPx": -0.02,
     "gtOutsideMask": 0,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0159
@@ -1139,6 +1190,7 @@
     "topErrPx": 1,
     "bottomErrPx": 1,
     "centroidErrPx": 0.6,
+    "centroidDxPx": 0.04,
     "gtOutsideMask": 0,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0231
@@ -1161,6 +1213,7 @@
     "topErrPx": 1,
     "bottomErrPx": 1,
     "centroidErrPx": 0.4,
+    "centroidDxPx": 0.01,
     "gtOutsideMask": 0,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0153
@@ -1183,6 +1236,7 @@
     "topErrPx": 1,
     "bottomErrPx": 1,
     "centroidErrPx": 0.4,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0152
@@ -1205,6 +1259,7 @@
     "topErrPx": 1,
     "bottomErrPx": 1,
     "centroidErrPx": 0.4,
+    "centroidDxPx": 0.04,
     "gtOutsideMask": 0,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0153
@@ -1227,6 +1282,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.11,
+    "centroidDxPx": -0.04,
     "gtOutsideMask": 2196,
     "fovDeg": 14.802,
     "centroidErrDeg": 0.0043
@@ -1249,6 +1305,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.51,
+    "centroidDxPx": -0.03,
     "gtOutsideMask": 0,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.022
@@ -1271,6 +1328,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.46,
+    "centroidDxPx": 0.05,
     "gtOutsideMask": 0,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.0198
@@ -1293,6 +1351,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.51,
+    "centroidDxPx": -0.04,
     "gtOutsideMask": 0,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.0222
@@ -1315,6 +1374,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.37,
+    "centroidDxPx": -0.02,
     "gtOutsideMask": 0,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.0159
@@ -1337,6 +1397,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.37,
+    "centroidDxPx": -0.01,
     "gtOutsideMask": 0,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.0159
@@ -1359,6 +1420,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.47,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.0202
@@ -1381,6 +1443,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.38,
+    "centroidDxPx": 0.01,
     "gtOutsideMask": 0,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.0164
@@ -1403,6 +1466,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.1,
+    "centroidDxPx": 0.01,
     "gtOutsideMask": 726,
     "fovDeg": 16.562,
     "centroidErrDeg": 0.0043
@@ -1425,6 +1489,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.51,
+    "centroidDxPx": 0.04,
     "gtOutsideMask": 0,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0161
@@ -1447,6 +1512,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.48,
+    "centroidDxPx": 0.04,
     "gtOutsideMask": 0,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0153
@@ -1469,6 +1535,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.42,
+    "centroidDxPx": 0.01,
     "gtOutsideMask": 0,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0134
@@ -1491,6 +1558,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.34,
+    "centroidDxPx": 0.02,
     "gtOutsideMask": 0,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0109
@@ -1513,6 +1581,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.47,
+    "centroidDxPx": 0.06,
     "gtOutsideMask": 0,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0151
@@ -1535,6 +1604,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.46,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0145
@@ -1557,6 +1627,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.46,
+    "centroidDxPx": 0.06,
     "gtOutsideMask": 0,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0146
@@ -1579,6 +1650,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.07,
+    "centroidDxPx": 0.02,
     "gtOutsideMask": 134,
     "fovDeg": 12.174,
     "centroidErrDeg": 0.0023
@@ -1601,6 +1673,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.46,
+    "centroidDxPx": 0,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.0123
@@ -1623,6 +1696,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.48,
+    "centroidDxPx": 0.04,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.0129
@@ -1645,6 +1719,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.57,
+    "centroidDxPx": 0.05,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.0152
@@ -1667,6 +1742,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.5,
+    "centroidDxPx": -0.02,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.0135
@@ -1689,6 +1765,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.44,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.0118
@@ -1711,6 +1788,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.51,
+    "centroidDxPx": 0.01,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.0137
@@ -1733,6 +1811,7 @@
     "topErrPx": 1,
     "bottomErrPx": 0,
     "centroidErrPx": 0.56,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.015
@@ -1755,6 +1834,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.29,
+    "centroidDxPx": -0.02,
     "gtOutsideMask": 0,
     "fovDeg": 10.303,
     "centroidErrDeg": 0.0077
@@ -1778,6 +1858,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.78,
+    "centroidDxPx": 0.05,
     "gtOutsideMask": 0,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0274
@@ -1801,6 +1882,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.65,
+    "centroidDxPx": 0.06,
     "gtOutsideMask": 0,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0229
@@ -1824,6 +1906,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.62,
+    "centroidDxPx": 0.07,
     "gtOutsideMask": 0,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0218
@@ -1847,6 +1930,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.62,
+    "centroidDxPx": 0.03,
     "gtOutsideMask": 0,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0219
@@ -1870,6 +1954,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.52,
+    "centroidDxPx": 0.06,
     "gtOutsideMask": 0,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0181
@@ -1893,6 +1978,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.69,
+    "centroidDxPx": 0.07,
     "gtOutsideMask": 0,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0244
@@ -1916,6 +2002,7 @@
     "topErrPx": 0,
     "bottomErrPx": 0,
     "centroidErrPx": 0.51,
+    "centroidDxPx": 0.1,
     "gtOutsideMask": 0,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0181
@@ -1939,6 +2026,7 @@
     "topErrPx": 0,
     "bottomErrPx": 1,
     "centroidErrPx": 0.36,
+    "centroidDxPx": 0.1,
     "gtOutsideMask": 903,
     "fovDeg": 13.513,
     "centroidErrDeg": 0.0125
