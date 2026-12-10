@@ -55,3 +55,46 @@ Each criterion names how it is verified. "Automated" = repeatable test in this r
 |---|---|---|
 | AC-D1 | CI green: typecheck, unit, build, e2e | GitHub Actions |
 | AC-D2 | Public URL: loads, JS runs, VRM loads, WASM loads, manifest readable, SW registered, OFFLINE READY, scenes operable, no errors, no third-party requests | `scripts/verify-live.mjs` against live URL |
+
+---
+
+## Addendum 01 — WP-HINGE / WP-UDC / FUSION
+
+Status vocabulary per spec §16. "PASS" is never given for research-only, code-only, mock-sensor, desktop-only, viewport-emulation or simulator results (D2). Rows are updated in `state/CURRENT.md`.
+
+| Req | Test ID | Evidence | Actual result | Status | Remaining limitations |
+|---|---|---|---|---|---|
+| AC-H01 Web-usable angle APIs verified | R-HINGE-WEB | COMPATIBILITY_MATRIX.md (WebKit 27.1 notes) | No continuous web angle; posture/segments flag-gated | TESTED (research) | Re-check each Safari release |
+| AC-H02 Unified HingeAngleProvider | U-HINGE-* , E2E-HINGE-1 | `src/hinge/*`, unit + e2e | P0–P4 behind one interface; core uses only snapshot + history | TESTED | — |
+| AC-H03 Direct / estimated / manual distinguished | E2E-HINGE-1/2 | e2e asserts `source` + diagnostics labels "(sensor)/(estimated)/(manual)/(assumed)" | Correct labels; mock-P1 shows DIRECT only via bridge contract | TESTED (mock for P1) | P1 real reading device-pending |
+| AC-H04 Angle change updates both projections | U-FUSION-05, E2E-HINGE-2 | unit + mock-P1 e2e (upper top height changes 90→180°) | Planes + matrices follow; continuity holds at 30–180° | TESTED | Perceptual check on device |
+| AC-H05 Angle change updates camera transform | U-FUSION-02/02b, E2E-HINGE-2 | camera Y changes with θ; fused eye invariant (<1e-9 m) | PASS in math & browser | TESTED | Real UDC position unverified |
+| AC-H06 IMU tabletop verified on device | DA-HINGE-IMU | wizard + validation error | Model + refusal logic unit-tested with synthetic gravity only | **UNVERIFIED** | Which half hosts the IMU unknown |
+| AC-H07 Safe degradation when auto fails | E2E-HINGE-2 | stale → toast "Hinge source P1-native failed" → P3/P4, blend | PASS with mock bridge | TESTED (mock) | Device pending |
+| AC-H08 Native wrapper feasibility concluded | R-HINGE-NATIVE | `native/ios-wrapper/README.md`, plugin source review | Feasible: UIHingeInteraction (iOS 27.1) via capacitor-foldable 9.1.1 | CODED (config only) · BLOCKED (no Xcode on build machine) | Needs Xcode 27.1 + Apple ID + device |
+| AC-H09 Native angle evidence | DA-HINGE-NATIVE | — | — | DEVICE_VALIDATION_PENDING | — |
+| AC-C01 Safari gets inner UDC image | DA-UDC-1 | — | — | DEVICE_VALIDATION_PENDING | — |
+| AC-C02 Camera selection/switch behaviour | E2E-UDC-1, DA-UDC-2 | synthetic: device list, assign role, profile switch | PASS synthetic; real labels unknown | TESTED (synthetic) | Device pending |
+| AC-C03 Tracking per resolution measured | E2E-UDC-1, DA-UDC-3 | `camera-profiles-synthetic.json` (actual 320/640/1280 widths logged) | Pipeline logs actual settings; no-face synthetic | TESTED (synthetic) | Real detection rates device-pending |
+| AC-C04 Center Stage / auto-framing impact tested | U-UDC-FRAMING, DA-UDC-4 | unit: shift/zoom detection on synthetic frames; e2e: INCONCLUSIVE without a face | Detector works on synthetic data | CODED+TESTED (algorithm) | Real-device verdict pending |
+| AC-C05 Independent camera calibration | U-CAL-MIGRATE, U-FUSION-07, E2E-UDC-1 | per-role profiles, migration test | PASS | TESTED | — |
+| AC-C06 Normal + low-light tracking | DA-UDC-5 | A/B stats in UI + diagnostics export | — | DEVICE_VALIDATION_PENDING | — |
+| AC-C07 Face light operable + effect evidence | U-FACELIGHT, E2E-UDC-1, DA-UDC-6 | controller unit tests; overlay opacity 0.5 at MEDIUM | Operable; effect unknown | TESTED (operation) · DEVICE_VALIDATION_PENDING (effect) | — |
+| AC-C08 No stale calibration after camera switch | U-FUSION-07, E2E-UDC-1 | identity change resets filter/framing; role-specific profile | PASS | TESTED | — |
+| AC-C09 Long-run & lifecycle | E2E robustness (ended, denied, background), DA-UDC-7 (30 min) | — | Lifecycle TESTED (emulated); 30-min device run pending | TESTED (partial) · DEVICE_VALIDATION_PENDING | — |
+| AC-C10 Face images stay local | E2E-UDC-1 + E2E synthetic camera (`external == []`), live script | no third-party requests | PASS | TESTED · LIVE_VERIFIED | — |
+| AC-F01 Hinge change ≠ head movement | U-FUSION-02/02b | camera-observed shift > 5 cm, fused error < 1e-9 m | PASS (math) | TESTED | Needs real hinge sensor + face |
+| AC-F02 Head + hinge simultaneous | U-FUSION-03 | exact path recovery | PASS (math) | TESTED | Device pending |
+| AC-F03 Same snapshot for both planes | code review + E2E-HINGE-2 | `FrameSnapshot` used for both planes & viz | PASS | TESTED | — |
+| AC-F04 Stable illusion on real iPhone Duo | DA-FINAL | — | — | DEVICE_VALIDATION_PENDING | — |
+
+### Fusion scenario coverage
+| Scenario | Automated | Device |
+|---|---|---|
+| FUSION-01 fixed hinge, head moves | U-FUSION-01 ✅ | pending |
+| FUSION-02 head fixed, hinge moves | U-FUSION-02/02b ✅ | pending |
+| FUSION-03 both | U-FUSION-03 ✅ | pending |
+| FUSION-04 whole phone moves, θ fixed | By design: world anchored to lower display, θ from its own provider; P2 at-rest guard (U-IMU) | pending |
+| FUSION-05 tracking lost, hinge moves | U-FUSION-05 ✅ | pending |
+| FUSION-06 auto angle fails, camera OK | E2E-HINGE-2 (mock) ✅ | pending |
+| FUSION-07 inner → outer camera | U-FUSION-07 + E2E-UDC-1 ✅ | pending |

@@ -1,24 +1,23 @@
 /**
- * Tracking Manager — owns the three explicit tracking modes and produces the eye position
- * (WORLD space, metres) consumed by the renderer. Tracking runs on its own schedule
- * (video-frame callbacks / timer) and never inside the render loop; the renderer only
- * reads the latest filtered sample.
+ * Tracking Manager — three explicit modes, decoupled tracking loop, WP-UDC camera handling,
+ * and the camera→world step delegated to SpatialPoseFusion (hinge-angle-at-capture-time).
  */
 import { CameraEngine } from '../camera/camera-engine';
-import type { Calibration } from '../calibration/calibration';
-import { cameraToWorld, type SpatialLayout } from '../core/geometry/layout';
-import { type Vec3, lerp3 } from '../core/math/vec3';
+import { estimateBackgroundMotion, framingVerdict, GrayGrabber, MIN_TEXTURE, textureEnergy, type FramingVerdict, type Gray } from '../camera/framing-integrity';
+import type { Calibration, CameraRole, PreprocessMode } from '../calibration/calibration';
+import type { SpatialLayout } from '../core/geometry/layout';
+import type { Vec3 } from '../core/math/vec3';
+import { heldEye, REACQUIRE_MS, reacquireEye } from './eye-hold';
 import { FaceTracker } from './face-tracker';
-import { estimateEye, fitDepthScale, selectFace, yawFromMatrix } from './head-estimator';
+import { estimateEye, fitDepthScale, LM, selectFace, yawFromMatrix } from './head-estimator';
 import { OneEuro3 } from './one-euro';
 
 export type TrackingMode = 'LIVE CAMERA' | 'MANUAL SIMULATION' | 'STATIC VIEW';
-export type LiveStatus = 'off' | 'starting' | 'loading-model' | 'tracking' | 'searching' | 'lost' | 'error';
+export type LiveStatus = 'off' | 'starting' | 'loading-model' | 'tracking' | 'searching' | 'lost' | 'interrupted' | 'error';
 
 export interface EyeSample {
   world: Vec3;
   mode: TrackingMode;
-  /** in LIVE mode: is the eye currently from a fresh detection */
   valid: boolean;
 }
 
@@ -27,14 +26,45 @@ export interface TrackingStats {
   statusDetail: string;
   hz: number;
   inferenceMs: number;
-  /** capture (performance.now at frame callback) → used by a rendered frame; software only */
   latencyMs: number;
   confidence: number;
   faces: number;
   lowLight: boolean;
+  meanLuma: number | null;
   rawCameraSpace: [number, number, number] | null;
   frame: { w: number; h: number };
+  processedFrames: number;
+  faceFrames: number;
+  /** face found / frames processed, over the last 300 processed frames */
+  detectionRate: number;
+  lossCount: number;
+  /** mean time from loss → re-acquisition, ms */
+  meanRecoveryMs: number | null;
+  /** std-dev of the raw eye position over the last ~1 s, mm (ESTIMATED, not a physical error) */
+  landmarkJitterMm: number | null;
+  /** actual camera frames/s from requestVideoFrameCallback metadata */
+  captureFps: number | null;
+  droppedFrames: number;
+  /** hinge angle used for the last fused observation, and its skew vs. render time */
+  fusionAngleDeg: number | null;
+  fusionSkewDeg: number | null;
+  /** which clock defines the frame time used for fusion */
+  captureTimeSource: 'captureTime' | 'presentationTime' | 'callback' | null;
 }
+
+export interface FramingTestState {
+  verdict: FramingVerdict;
+  detail: string;
+  progress: number;
+}
+
+export interface CameraIdentity {
+  role: CameraRole;
+  identified: boolean;
+  deviceId: string | null;
+}
+
+export type ToWorld = (eyeCamera: readonly [number, number, number], captureAt: number) => { world: Vec3; angleUsed: number; skew: number };
 
 export class TrackingManager {
   mode: TrackingMode = 'STATIC VIEW';
@@ -48,28 +78,52 @@ export class TrackingManager {
   private prevCentre: [number, number] | null = null;
   private hzWindow: number[] = [];
   private running = false;
+  /** generation token: a restart must not leave an older rVFC/timer chain alive (double loop) */
+  private loopGen = 0;
   private timer = 0;
   private lumCanvas: HTMLCanvasElement | null = null;
   private lastLumAt = 0;
+  private detWindow: boolean[] = [];
+  private recoveries: number[] = [];
+  private rawWindow: { t: number; p: [number, number, number] }[] = [];
+  private captureWindow: number[] = [];
+  private lastPresented: number | null = null;
+  private preCanvas: HTMLCanvasElement | null = null;
+  /** per-preprocess-mode detection counts (A/B evidence) */
+  readonly abStats: Record<PreprocessMode, { frames: number; faces: number }> = { off: { frames: 0, faces: 0 }, normalize: { frames: 0, faces: 0 } };
+  readonly canvasFilterSupported = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
   targetHz = 30;
-  /** manual simulation eye in world space */
   simEye: Vec3 = [0, 0.26, 0.3];
   simAuto = true;
+  identity: CameraIdentity = { role: 'inner', identified: false, deviceId: null };
+  framing: FramingTestState = { verdict: 'NOT_RUN', detail: '', progress: 0 };
+  private framingRun: { ref: Gray | null; est: ReturnType<typeof estimateBackgroundMotion>[]; start: number; until: number; nextAt: number; faceMin: number; faceMax: number; texture: number } | null = null;
+  private grabber: GrayGrabber | null = null;
   stats: TrackingStats = {
-    status: 'off', statusDetail: '', hz: 0, inferenceMs: 0, latencyMs: 0, confidence: 0, faces: 0,
-    lowLight: false, rawCameraSpace: null, frame: { w: 0, h: 0 },
+    status: 'off', statusDetail: '', hz: 0, inferenceMs: 0, latencyMs: 0, confidence: 0, faces: 0, lowLight: false, meanLuma: null,
+    rawCameraSpace: null, frame: { w: 0, h: 0 }, processedFrames: 0, faceFrames: 0, detectionRate: 0, lossCount: 0, meanRecoveryMs: null,
+    landmarkJitterMm: null, captureFps: null, droppedFrames: 0, fusionAngleDeg: null, fusionSkewDeg: null, captureTimeSource: null,
   };
+  private lastDetectTs = 0;
+  private reacquire: { from: Vec3; at: number } | null = null;
   private listeners = new Set<() => void>();
 
   constructor(
     private getCal: () => Calibration,
-    private getLayout: () => SpatialLayout,
+    private toWorld: ToWorld,
   ) {
     this.camera.onChange((s) => {
-      if (s === 'denied' || s === 'unavailable' || s === 'error') this.setStatus('error', this.camera.error);
-      if (s === 'ended') this.setStatus('error', this.camera.error);
-      if (s === 'active' && this.mode === 'LIVE CAMERA') this.loop();
+      if (s === 'denied' || s === 'unavailable' || s === 'error' || s === 'ended' || s === 'revoked') this.setStatus('error', this.camera.error);
+      if (s === 'interrupted') this.setStatus('interrupted', this.camera.error);
+      if (s === 'active') {
+        this.resolveIdentity();
+        if (this.mode === 'LIVE CAMERA') {
+          if (this.stats.status === 'interrupted') this.setStatus('searching', 'Camera resumed');
+          this.loop();
+        }
+      }
     });
+    this.camera.onDevicesChanged(() => this.recheckCamera('device list changed'));
   }
 
   onChange(cb: () => void): () => void {
@@ -81,8 +135,46 @@ export class TrackingManager {
   }
   private setStatus(s: LiveStatus, detail = ''): void {
     if (this.stats.status === s && this.stats.statusDetail === detail) return; // emit only on change
+    // any exit from 'tracking' starts the world-space hold (AUDIT-FUSION MEDIUM-2)
+    if (this.stats.status === 'tracking' && s !== 'tracking') this.lostSince = performance.now();
     this.stats.status = s;
     this.stats.statusDetail = detail;
+    this.emit();
+  }
+
+  /** which camera profile applies to the active device (never assumes facingMode:user = inner) */
+  resolveIdentity(): CameraIdentity {
+    const cal = this.getCal();
+    const id = this.camera.settings?.deviceId ?? null;
+    const assigned = id ? cal.cameraAssignments[id] : undefined;
+    const prev = this.identity;
+    if (assigned) this.identity = { role: assigned.role, identified: true, deviceId: id };
+    // Non-foldable devices: ONLY the automatically chosen front camera uses the main profile;
+    // an explicitly picked, unassigned device never inherits it (AUDIT-UDC MED-3).
+    else if (cal.deviceProfile !== 'iphone-duo-inner' && cal.cameraSelection === 'auto') this.identity = { role: 'inner', identified: true, deviceId: id };
+    else this.identity = { role: 'other', identified: false, deviceId: id };
+    if (prev.role !== this.identity.role || prev.deviceId !== this.identity.deviceId) {
+      // never carry a filter state / framing result across a different physical camera
+      this.filter.reset();
+      this.filtered = null;
+      this.framing = { verdict: 'NOT_RUN', detail: '', progress: 0 };
+      this.framingRun = null;
+      this.resetAb();
+      this.emit();
+    }
+    return this.identity;
+  }
+
+  private resetAb(): void {
+    for (const k of Object.keys(this.abStats) as PreprocessMode[]) this.abStats[k] = { frames: 0, faces: 0 };
+  }
+
+  /** posture / devicechange / orientation: re-verify active camera and its calibration validity */
+  recheckCamera(reason: string): void {
+    if (this.camera.state !== 'active') return;
+    const changed = this.camera.readSettings();
+    this.resolveIdentity();
+    if (changed) this.setStatus('searching', `Camera changed (${reason}) — using ${this.identity.role} profile`);
     this.emit();
   }
 
@@ -94,10 +186,28 @@ export class TrackingManager {
       this.setStatus('off');
       return;
     }
+    await this.startCamera();
+  }
+
+  /** (re)start the camera honouring the user's selection + resolution profile */
+  async startCamera(): Promise<void> {
+    const cal = this.getCal();
+    this.running = false;
+    this.loopGen++; // invalidate any pending chain from the previous stream
+    this.captureWindow = [];
+    this.lastPresented = null;
+    this.hzWindow = [];
+    this.framingRun = null;
+    this.resetAb();
     this.filter.reset();
     this.filtered = null;
     this.setStatus('starting', 'Requesting camera…');
-    const st = await this.camera.start();
+    let deviceId: string | null = null;
+    const sel = cal.cameraSelection;
+    if (sel.startsWith('device:')) deviceId = sel.slice(7);
+    else if (sel !== 'auto') deviceId = Object.entries(cal.cameraAssignments).find(([, v]) => v.role === sel)?.[0] ?? null;
+    let st = await this.camera.start(deviceId, cal.resolutionProfile);
+    if (st === 'unavailable' && deviceId) st = await this.camera.start(null, cal.resolutionProfile); // stale deviceId → auto
     if (st !== 'active') return;
     if (!this.tracker.ready) {
       this.setStatus('loading-model', 'Loading on-device face model…');
@@ -115,78 +225,154 @@ export class TrackingManager {
   private loop(): void {
     if (this.running || this.mode !== 'LIVE CAMERA' || !this.tracker.ready) return;
     this.running = true;
+    const gen = ++this.loopGen;
+    clearTimeout(this.timer);
     const v = this.camera.video;
     const useRvfc = 'requestVideoFrameCallback' in v;
-    const step = () => {
-      if (!this.running) return;
+    const step = (meta?: VideoFrameCallbackMetadata) => {
+      if (!this.running || gen !== this.loopGen) return;
       const now = performance.now();
+      if (meta) this.noteCapture(now, meta);
       const minGap = 1000 / this.targetHz - 2;
       if (now - this.lastDetectAt >= minGap && this.camera.state === 'active') {
         this.lastDetectAt = now;
-        this.process(now);
+        // Fusion needs the time the frame was CAPTURED, not processed (AUDIT-FUSION HIGH-1).
+        // rVFC timestamps share performance.now()'s time origin.
+        const ct = meta?.captureTime;
+        const pt = meta?.presentationTime;
+        let captureAt = now;
+        if (typeof ct === 'number' && ct > 0 && ct <= now) {
+          captureAt = ct;
+          this.stats.captureTimeSource = 'captureTime';
+        } else if (typeof pt === 'number' && pt > 0 && pt <= now) {
+          captureAt = pt;
+          this.stats.captureTimeSource = 'presentationTime';
+        } else this.stats.captureTimeSource = 'callback';
+        this.process(captureAt, now);
       }
       schedule();
     };
     const schedule = () => {
-      if (!this.running) return;
-      if (useRvfc && document.visibilityState === 'visible') v.requestVideoFrameCallback(() => step());
-      else this.timer = window.setTimeout(step, 1000 / this.targetHz);
+      if (!this.running || gen !== this.loopGen) return;
+      if (useRvfc && document.visibilityState === 'visible') v.requestVideoFrameCallback((_n, meta) => step(meta));
+      else this.timer = window.setTimeout(() => step(), 1000 / this.targetHz);
     };
     schedule();
   }
 
-  private process(captureAt: number): void {
+  private noteCapture(now: number, meta: VideoFrameCallbackMetadata): void {
+    this.captureWindow.push(now);
+    while (this.captureWindow.length && now - this.captureWindow[0] > 1000) this.captureWindow.shift();
+    this.stats.captureFps = this.captureWindow.length;
+    if (this.lastPresented !== null && meta.presentedFrames > this.lastPresented + 1) this.stats.droppedFrames += meta.presentedFrames - this.lastPresented - 1;
+    this.lastPresented = meta.presentedFrames;
+  }
+
+  /** optional brightness normalisation (A/B-tested; off by default) */
+  private source(): HTMLVideoElement | HTMLCanvasElement {
+    const v = this.camera.video;
+    if (this.getCal().preprocess !== 'normalize' || !this.canvasFilterSupported || this.stats.meanLuma === null) return v;
+    this.preCanvas ??= document.createElement('canvas');
+    const c = this.preCanvas;
+    if (c.width !== v.videoWidth || c.height !== v.videoHeight) {
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+    }
+    const ctx = c.getContext('2d')!;
+    const gain = Math.min(2.5, Math.max(1, 110 / Math.max(10, this.stats.meanLuma)));
+    ctx.filter = `brightness(${gain.toFixed(2)}) contrast(1.15)`;
+    ctx.drawImage(v, 0, 0);
+    return c;
+  }
+
+  private process(captureAt: number, now: number): void {
     const v = this.camera.video;
     let res;
+    const src = this.source();
+    const preMode: PreprocessMode = src === v ? 'off' : 'normalize'; // the mode ACTUALLY applied
+    // MediaPipe VIDEO mode requires strictly increasing timestamps
+    const detectTs = Math.max(now, this.lastDetectTs + 1);
+    this.lastDetectTs = detectTs;
     try {
-      res = this.tracker.detect(v, captureAt);
+      res = this.tracker.detect(src as HTMLVideoElement, detectTs);
     } catch (e) {
       this.setStatus('error', `Inference error: ${(e as Error).message}`);
       return;
     }
     if (!res) return;
-    this.hzWindow.push(captureAt);
-    while (this.hzWindow.length && captureAt - this.hzWindow[0] > 1000) this.hzWindow.shift();
+    this.hzWindow.push(now);
+    while (this.hzWindow.length && now - this.hzWindow[0] > 1000) this.hzWindow.shift();
     this.stats.hz = this.hzWindow.length;
     this.stats.inferenceMs = this.stats.inferenceMs * 0.8 + res.inferenceMs * 0.2;
     this.stats.faces = res.faces.length;
     this.stats.frame = { w: v.videoWidth, h: v.videoHeight };
-    this.sampleLuminance(captureAt);
+    this.stats.processedFrames++;
+    this.sampleLuminance(now);
 
     const idx = selectFace(res.faces, this.prevCentre);
     const cal = this.getCal();
+    const cp = cal.cameraProfiles[this.identity.role];
     const est =
       idx >= 0
-        ? estimateEye(res.faces[idx], v.videoWidth, v.videoHeight, {
-            hfovDeg: cal.cameraHfovDeg,
-            ipdM: cal.ipdMm / 1000,
-            depthScale: cal.depthScale,
-            mirrorX: cal.mirrorX,
-            rotationDeg: cal.cameraRotation,
-          }, yawFromMatrix(res.matrices[idx]))
+        ? estimateEye(res.faces[idx], v.videoWidth, v.videoHeight, { hfovDeg: cp.hfovDeg, ipdM: cal.ipdMm / 1000, depthScale: cp.depthScale, mirrorX: cp.mirrorX, rotationDeg: cp.rotation, k1: cp.k1 }, yawFromMatrix(res.matrices[idx]))
         : null;
+    const found = !!est;
+    this.detWindow.push(found);
+    if (this.detWindow.length > 300) this.detWindow.shift();
+    this.stats.detectionRate = this.detWindow.filter(Boolean).length / this.detWindow.length;
+    this.abStats[preMode].frames++;
+    if (found) this.abStats[preMode].faces++;
+    this.framingStep(now, idx >= 0 ? res.faces[idx] : null);
+
     if (!est) {
       if (this.stats.status === 'tracking') {
-        this.lostSince = captureAt;
+        this.stats.lossCount++;
         this.setStatus('lost', 'Face left the camera view');
       } else if (this.stats.status !== 'lost') this.setStatus('searching', 'Looking for a face…');
       this.stats.confidence = 0;
       this.prevCentre = null;
       return;
     }
+    this.stats.faceFrames++;
+    if (this.stats.status === 'lost') {
+      this.recoveries.push(now - this.lostSince);
+      if (this.recoveries.length > 50) this.recoveries.shift();
+      this.stats.meanRecoveryMs = this.recoveries.reduce((a, b) => a + b, 0) / this.recoveries.length;
+    }
     this.prevCentre = est.centre;
     this.stats.rawCameraSpace = est.position;
-    const world = cameraToWorld(this.getLayout(), est.position);
+    this.noteJitter(captureAt, est.position);
+    // camera space → world using the hinge angle AT CAPTURE TIME (SpatialPoseFusion)
+    const fused = this.toWorld(est.position, captureAt);
+    this.stats.fusionAngleDeg = fused.angleUsed;
+    this.stats.fusionSkewDeg = fused.skew;
     this.filter.configure(cal.smoothMinCutoff, cal.smoothBeta);
-    // after a loss, re-seed the filter to avoid a slow glide from a stale position
-    if (this.stats.status !== 'tracking') this.filter.reset();
-    this.filtered = this.filter.filter(world, captureAt / 1000);
+    if (this.stats.status !== 'tracking') {
+      // re-acquisition: blend from the currently displayed (held) eye instead of jumping
+      if (this.filtered) this.reacquire = { from: heldEye(this.filtered, this.heldTarget ?? this.filtered, now - this.lostSince), at: now };
+      this.filter.reset();
+    }
+    this.filtered = this.filter.filter(fused.world, captureAt / 1000);
     this.lastCaptureAt = captureAt;
-    // Heuristic confidence: face size (resolution of the IPD measurement) × single-viewer clarity × light.
+    // Heuristic confidence (never a physical accuracy claim)
     const sizeTerm = Math.min(1, est.ipdPx / 40);
     const multiTerm = res.faces.length > 1 ? 0.8 : 1;
-    this.stats.confidence = sizeTerm * multiTerm * (this.stats.lowLight ? 0.7 : 1);
+    const lightTerm = this.stats.lowLight ? 0.7 : 1;
+    const framingTerm = this.framing.verdict === 'DYNAMIC_CROP_DETECTED' ? 0.4 : 1;
+    const identityTerm = this.identity.identified ? 1 : 0.7;
+    const calibTerm = cp.calibrated ? 1 : 0.85;
+    this.stats.confidence = sizeTerm * multiTerm * lightTerm * framingTerm * identityTerm * calibTerm;
     if (this.stats.status !== 'tracking') this.setStatus('tracking', res.faces.length > 1 ? `${res.faces.length} faces — following one viewer` : '');
+  }
+
+  private noteJitter(t: number, p: [number, number, number]): void {
+    this.rawWindow.push({ t, p });
+    while (this.rawWindow.length && t - this.rawWindow[0].t > 1000) this.rawWindow.shift();
+    if (this.rawWindow.length < 10) return;
+    const n = this.rawWindow.length;
+    const m = [0, 1, 2].map((k) => this.rawWindow.reduce((s, r) => s + r.p[k], 0) / n);
+    const v = this.rawWindow.reduce((s, r) => s + (r.p[0] - m[0]) ** 2 + (r.p[1] - m[1]) ** 2 + (r.p[2] - m[2]) ** 2, 0) / n;
+    this.stats.landmarkJitterMm = Math.sqrt(v) * 1000;
   }
 
   private sampleLuminance(now: number): void {
@@ -199,9 +385,73 @@ export class TrackingManager {
       const d = ctx.getImageData(0, 0, 16, 12).data;
       let s = 0;
       for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-      this.stats.lowLight = s / (d.length / 4) < 45;
+      this.stats.meanLuma = s / (d.length / 4);
+      this.stats.lowLight = this.stats.meanLuma < 45;
     } catch {
       /* ignore */
+    }
+  }
+
+  // ---- Camera Framing Integrity Test (B5) ---------------------------------
+  startFramingTest(durationMs = 8000): boolean {
+    if (this.mode !== 'LIVE CAMERA' || this.camera.state !== 'active') return false;
+    this.grabber ??= new GrayGrabber();
+    const t0 = performance.now();
+    this.framingRun = { ref: null, est: [], start: t0, until: t0 + durationMs, nextAt: t0, faceMin: Infinity, faceMax: -Infinity, texture: 0 };
+    this.framing = { verdict: 'RUNNING', detail: 'Keep the phone still. Move your head slowly left and right.', progress: 0 };
+    this.emit();
+    return true;
+  }
+
+  private framingStep(now: number, face: readonly { x: number; y: number }[] | null): void {
+    const run = this.framingRun;
+    if (!run || !this.grabber) return;
+    const total = run.until - run.start;
+    // sample evenly over the WHOLE test (≈60 estimates), not just the first 60 frames (AUDIT-UDC HIGH-2)
+    if (now < run.nextAt && now < run.until) return;
+    run.nextAt = now + total / 60;
+    const g = this.grabber.grab(this.camera.video);
+    if (!g) return;
+    let mask = null;
+    if (face) {
+      const xs = face.map((p) => p.x);
+      const ys = face.map((p) => p.y);
+      const pad = 0.12;
+      // mask the face AND everything below it (shoulders/body move too)
+      // mask the face, shoulders and everything below (body moves too)
+      const fw = Math.max(...xs) - Math.min(...xs);
+      mask = { x0: (Math.min(...xs) - pad - fw * 0.6) * g.w, x1: (Math.max(...xs) + pad + fw * 0.6) * g.w, y0: (Math.min(...ys) - pad) * g.h, y1: g.h };
+    }
+    if (!run.ref) {
+      run.ref = g;
+      run.texture = textureEnergy(g, mask);
+    } else {
+      run.est.push(estimateBackgroundMotion(run.ref, g, mask, 5, [0.92, 1, 1.08]));
+      // head travel counted ONLY on frames that produced an estimate, in NORMALISED frame units
+      if (face) {
+        const cx = ((face[LM.irisRight]?.x ?? face[0].x) + (face[LM.irisLeft]?.x ?? face[0].x)) / 2;
+        run.faceMin = Math.min(run.faceMin, cx);
+        run.faceMax = Math.max(run.faceMax, cx);
+      }
+    }
+    this.framing.progress = Math.min(1, (now - run.start) / total);
+    if (now >= run.until) {
+      const travel = Number.isFinite(run.faceMax - run.faceMin) ? run.faceMax - run.faceMin : 0;
+      const verdict = framingVerdict(run.est, travel, run.texture);
+      this.framing = {
+        verdict,
+        progress: 1,
+        detail:
+          verdict === 'DYNAMIC_CROP_DETECTED'
+            ? 'Background moved while the phone was still → the camera is re-framing (e.g. Center Stage). Position estimates from this camera are unreliable; confidence lowered.'
+            : verdict === 'PASS_FIXED_FOV'
+              ? `Background stayed fixed while your face moved ${(travel * 100).toFixed(0)} % of the frame width → fixed field of view.`
+              : run.texture < MIN_TEXTURE
+                ? 'Background has too little texture to judge (plain wall?) — face a textured background and repeat.'
+                : 'Not enough head movement (need ≥ 10 % of frame width) or no face — repeat and move your head more.',
+      };
+      this.framingRun = null;
+      this.emit();
     }
   }
 
@@ -217,24 +467,29 @@ export class TrackingManager {
       }
       return { world: this.simEye, mode: this.mode, valid: true };
     }
-    // LIVE CAMERA
+    this.heldTarget = layout.defaultEye;
     if (!this.filtered) return { world: layout.defaultEye, mode: this.mode, valid: false };
     if (this.stats.status === 'tracking') {
       this.stats.latencyMs = nowMs - this.lastCaptureAt;
-      return { world: this.filtered, mode: this.mode, valid: true };
+      let world = this.filtered;
+      if (this.reacquire) {
+        const k = (nowMs - this.reacquire.at) / REACQUIRE_MS;
+        if (k >= 1) this.reacquire = null;
+        else world = reacquireEye(this.reacquire.from, this.filtered, k);
+      }
+      return { world, mode: this.mode, valid: true };
     }
-    // Lost: hold briefly, then ease back to the default eye over 1.2 s.
-    const since = nowMs - this.lostSince;
-    const t = Math.min(1, Math.max(0, (since - 500) / 1200));
-    return { world: lerp3(this.filtered, layout.defaultEye, t * t * (3 - 2 * t)), mode: this.mode, valid: false };
+    // Lost / interrupted: the eye is held in WORLD space (not camera space) so hinge changes do
+    // not drag it around; then ease back to the default eye.
+    return { world: heldEye(this.filtered, layout.defaultEye, nowMs - this.lostSince), mode: this.mode, valid: false };
   }
+  private heldTarget: Vec3 | null = null;
 
-  /** Distance calibration: the viewer reports their true eye→camera distance. */
   calibrateDistance(trueDistanceM: number): number | null {
     const raw = this.stats.rawCameraSpace;
     if (!raw || this.stats.status !== 'tracking') return null;
     const est = Math.hypot(raw[0], raw[1], raw[2]);
-    return fitDepthScale(this.getCal().depthScale, est, trueDistanceM);
+    return fitDepthScale(this.getCal().cameraProfiles[this.identity.role].depthScale, est, trueDistanceM);
   }
 
   dispose(): void {

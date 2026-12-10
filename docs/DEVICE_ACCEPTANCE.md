@@ -1,6 +1,6 @@
 # iPhone Duo — Device Acceptance Guide
 
-Goal: verify what automation cannot. Record results in `STATE.md` (status ACCEPTED or the failure) and attach the exported diagnostics JSON + screen recordings.
+Goal: verify what automation cannot. Record results in `state/CURRENT.md` (status ACCEPTED or the failure) and attach the exported diagnostics JSON + screen recordings.
 
 ## 0. Setup
 1. iOS with Safari 27.1+. Optional (to test the experimental path): Settings → Apps → Safari → Advanced → Feature Flags → enable **Device Posture API** and **Viewport Segments API**. Run the tests **both with flags OFF and ON**.
@@ -52,3 +52,20 @@ Tracking PASS □  Character PASS □  Offline PASS □
 15-min: FPS avg/p5 __ / __, tracking __ Hz, latency __ ms, crashes __
 Notes / video links:
 ```
+
+## 8. WP-HINGE (Addendum 01)
+- **DA-HINGE-IMU**: Calibrate → Tabletop IMU → *Enable motion sensor* → lower half flat & still → (1) flat 180° capture → (2) fold to 90° (protractor) capture → (3) 135° verify. Record: wizard message (refusal = sensor not in upper half → mark P2 UNSUPPORTED on Duo), validation error (target ≤ 3°), event rate. Then hinge mode *Tabletop IMU*, fold through 90/105/120/135/150/180 and compare readout with the protractor. Repeat in Home-Screen PWA.
+- **DA-HINGE-NATIVE** (only if the Capacitor wrapper is built): see `native/ios-wrapper/README.md` evidence list (target ≤ 2°, ≥ 20 Hz).
+- **Hinge-only motion (FUSION-02)**: LIVE CAMERA, keep head still on a chin rest/against a wall, slowly fold 100°→140°. PASS if diagnostics *Eye (world)* changes < 1 cm while *Camera world pos* changes several cm. (Requires P1 or a validated P2; with Manual mode the angle does not follow the fold.)
+
+## 9. WP-UDC
+- **DA-UDC-1** Unfold, LIVE CAMERA (Auto). Diagnostics → Camera: label, actual resolution/FPS. Cover the under-display camera area with a finger → tracking must drop (proves the inner UDC is the active camera). Tracking → mark *This is inner*.
+- **DA-UDC-2** Fold closed → outer display: does the stream switch / end? Record behaviour; reopen; verify role & profile.
+- **DA-UDC-3** For profiles A, B, C, D: 2 min each at 40 cm, record detection %, tracking Hz, inference ms, jitter, render FPS.
+- **DA-UDC-4** Framing Integrity Test with a textured background, phone on a stand: run test while moving head; also try with Center Stage toggled in Control Center (if offered). Record verdict.
+- **DA-UDC-5** Lighting matrix (TEST_PLAN B10).
+- **DA-UDC-6** Face Light OFF vs MEDIUM vs AUTO in low light: compare A/B detection % and jitter; also Camera-area patch none/black/dim.
+- **DA-UDC-7** 30-minute run (Dancer, LIVE CAMERA, Auto quality); export diagnostics; note temperature, crashes, losses.
+
+## 10. DA-FINAL — stable spatial illusion
+Half-fold on a table, LIVE CAMERA with identified inner camera, calibrated hinge (P1 or validated P2 or manual), Dancer scene. Move head ±30° and 30–80 cm; change fold angle. PASS if the character stays standing on the lower display without sliding or seam artefacts. Record a video from behind the viewer's head.

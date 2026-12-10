@@ -36,3 +36,18 @@ Sources: WebKit "WebKit Features for Safari 27.1" (https://webkit.org/blog/18486
 | R-10 | Headless CI GPU ≠ device GPU | False confidence | Certain | Performance never claimed from CI; DEVICE_VALIDATION_PENDING | Recorded |
 | R-11 | Single-viewer illusion; others see distortion | UX expectation | Certain | Onboarding states it explicitly | Accepted |
 | R-12 | Content cannot exceed physical display frame | Character clipped at edges | Certain | Character scaled to upper display height ×0.82×1.05 | Accepted |
+
+## Addendum 01 risks
+
+| ID | Risk | Impact | Likelihood | Mitigation | Status |
+|---|---|---|---|---|---|
+| R-13 | Web build can never read the real hinge angle | Manual/IMU only in Safari | Certain | P1 native wrapper; P2 estimate; clear labelling | Accepted |
+| R-14 | IMU sits in the lower half (or system-remapped) → P2 impossible | No auto angle on web | Unknown | Wizard detects & refuses; falls back to manual | Open — device |
+| R-15 | Whole-device tilt read as hinge change in P2 | Wrong geometry | Medium | at-rest guard; tabletop-only rule; confidence 0.1 while moving | Mitigated, not eliminated |
+| R-16 | UIHinge update rate is system policy (may be coarse/slow) | Laggy geometry | Medium | One Euro smoothing; capture-time fusion; measure Hz | Open — device |
+| R-17 | Center Stage / auto-framing active on Safari UDC stream | Head motion cancelled / depth wrong | Medium-High (Center Stage listed for the inner camera) | Framing Integrity Test → confidence × 0.4 + user guidance | Open — device |
+| R-18 | UDC image quality (diffraction, low contrast) lowers landmark stability | Jitter, losses | Medium | profiles A–D, One Euro, face light, A/B preprocessing | Open — device |
+| R-19 | `facingMode:user` picks the outer camera when unfolded | Wrong geometry | Unknown | explicit role assignment; unidentified flag | Mitigated |
+| R-20 | Third-party plugin maintenance / API drift (iOS 27.x) | P1 breaks | Low-Med | exact pin, provider isolation, fallback | Mitigated |
+| R-21 | Apple hinge API docs not retrieved first-hand | Name/signature drift | Low | confirmed from compiled plugin source; re-check against SDK headers when building | Open |
+| R-22 | Capture-time/hinge clock skew (both use performance.now in WebView; native event delivery delay unknown) | Small fusion error during fast folding | Medium | history interpolation; skew shown in diagnostics | Open — device |

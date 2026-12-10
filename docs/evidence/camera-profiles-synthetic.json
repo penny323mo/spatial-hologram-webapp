@@ -1,0 +1,45 @@
+{
+  "note": "Chromium synthetic camera on CI/dev machine — NOT iPhone Duo data",
+  "results": [
+    {
+      "profile": "A",
+      "actualW": 320,
+      "actualH": 240,
+      "actualFps": 20,
+      "captureFps": 17,
+      "trackingHz": 17,
+      "inferenceMs": 7.6,
+      "detectionRate": 0
+    },
+    {
+      "profile": "B",
+      "actualW": 640,
+      "actualH": 480,
+      "actualFps": 20,
+      "captureFps": 15,
+      "trackingHz": 15,
+      "inferenceMs": 8.1,
+      "detectionRate": 0
+    },
+    {
+      "profile": "C",
+      "actualW": 1280,
+      "actualH": 720,
+      "actualFps": 20,
+      "captureFps": 21,
+      "trackingHz": 21,
+      "inferenceMs": 6.7,
+      "detectionRate": 0
+    },
+    {
+      "profile": "D",
+      "actualW": 640,
+      "actualH": 480,
+      "actualFps": 20,
+      "captureFps": 20,
+      "trackingHz": 19,
+      "inferenceMs": 8.8,
+      "detectionRate": 0
+    }
+  ]
+}

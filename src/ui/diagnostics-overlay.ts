@@ -49,7 +49,6 @@ export class DiagnosticsOverlay {
       ['Faces', live ? String(st.faces) : '—'],
       ['Low light', live ? (st.lowLight ? 'YES' : 'no') : '—'],
       ['Eye (cm)', `${cm(e[0])}, ${cm(e[1])}, ${cm(e[2])}`],
-      ['Hinge angle', `${a.cal.hingeAngleDeg.toFixed(0)}° (manual)`],
       ['Posture API', readPosture()],
       ['Segments', segs.length ? segs.map((s) => `${s.w}×${s.h}@${s.y}`).join(' | ') : 'none'],
       ['Layout', `${a.layout.mode} · fold ${a.layout.foldSource}`],
@@ -59,13 +58,75 @@ export class DiagnosticsOverlay {
       ['Camera frame', live ? `${st.frame.w}×${st.frame.h}` : '—'],
       ['Offline', a.offline.label()],
     ];
+    const U = 'UNAVAILABLE';
+    const ang = a.angle;
+    const hs = a.hinge.stats(now);
+    const prov = a.hinge.availabilityTable();
+    const pst = (id: string) => prov.find((p) => p.id === id)?.availability.status ?? U;
+    const imuModel = a.cal.imuModel;
+    const cs = a.tracking.camera.settings;
+    const id = a.tracking.identity;
+    const cp = a.cal.cameraProfiles[id.role];
+    const L = a.layout;
+    const f3 = (v: readonly number[]) => v.map((x) => (x * 100).toFixed(1)).join(', ');
+    const deg = (v: readonly number[]) => v.map((x) => x.toFixed(2)).join(', ');
+    const hinge: [string, string][] = [
+      ['Physical angle', ang ? `${ang.angleDegrees.toFixed(1)}° ${({ DIRECT_SENSOR_READING: '(sensor)', ESTIMATED_ANGLE: '(estimated)', MANUALLY_CALIBRATED: '(manual)', FIXED_ANGLE: '(assumed)', UNAVAILABLE: '' } as Record<string, string>)[ang.source]}${ang.isStale ? ' STALE' : ''}` : U],
+      ['Angle source', ang ? `${ang.source} (${ang.provider})` : U],
+      ['Angle confidence', ang ? ang.confidence.toFixed(2) : U],
+      ['Angle update rate', ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE') ? `${hs.rateHz} Hz` : `${hs.rateHz} Hz (no sensor)`],
+      ['Angle data age', hs.ageMs === null ? U : `${hs.ageMs.toFixed(0)} ms`],
+      ['Calibration error', imuModel?.validationErrorDeg != null ? `${imuModel.validationErrorDeg.toFixed(1)}° (IMU)` : U],
+      ['Native API', pst('P1-native')],
+      ['Web API', pst('P0-web')],
+      ['IMU', `${pst('P2-imu')} · ${a.hinge.providers.p2.eventRate}/s`],
+    ];
+    const camera: [string, string][] = [
+      ['Active camera', cs ? `${cs.label || 'unlabeled'}` : U],
+      ['Camera role', `${id.role}${id.identified ? '' : ' (unidentified)'}`],
+      ['Facing mode', cs?.facingMode ?? U],
+      ['Actual resolution', cs?.width ? `${cs.width}×${cs.height}` : U],
+      ['Actual capture FPS', st.captureFps !== null && live ? `${st.captureFps} (setting ${cs?.frameRate?.toFixed(0) ?? '?'})` : cs?.frameRate ? `${cs.frameRate.toFixed(0)} (setting)` : U],
+      ['Estimated FOV', `${cp.hfovDeg.toFixed(1)}° (${cp.calibrated ? 'calibrated' : 'default'})`],
+      ['Camera profile', `${id.role} v${cp.version}${cp.calibrated ? '' : ' UNCALIBRATED'}`],
+      ['Dynamic crop test', a.tracking.framing.verdict],
+      ['Auto framing ctrl', cs ? cs.framingControls.filter((k) => k !== 'zoom').join(',') || 'not exposed' : U],
+      ['Face det. rate', live ? `${(st.detectionRate * 100).toFixed(0)}%` : U],
+      ['Landmark jitter', live && st.landmarkJitterMm !== null ? `${st.landmarkJitterMm.toFixed(1)} mm est.` : U],
+      ['Tracking losses', live ? String(st.lossCount) : U],
+      ['Dropped frames', live ? String(st.droppedFrames) : U],
+      ['Face light', `${a.cal.faceLight} · ${a.faceLightCtl.level.toFixed(2)}`],
+    ];
+    const fusion: [string, string][] = [
+      ['Camera world pos', `${f3(L.camera.position)} cm`],
+      ['Camera out-axis', deg(L.camera.out)],
+      ['Eye (world)', `${f3(e)} cm`],
+      ['Upper plane top', L.dual ? `${f3(L.dual.upper.pc)} cm` : 'single plane'],
+      ['Hinge transform', L.dual ? `u=(${deg(L.dual.upperUp)}) @${L.hingeAngleDeg.toFixed(1)}°` : U],
+      ['Cam→world (R)', `[${deg(L.camera.right)} | ${deg(L.camera.up)} | ${deg(L.camera.out)}]`],
+      ['Projection updates', `${a.projectionUpdateHz} /s`],
+      ['Timestamp sync', live && st.fusionAngleDeg !== null ? `θcapture ${st.fusionAngleDeg.toFixed(1)}° · skew ${st.fusionSkewDeg?.toFixed(2)}°` : 'n/a (no live frames)'],
+      ['Frame snapshot', a.snapshot ? `#${a.snapshot.frameId} θ ${a.snapshot.hingeAngleDeg.toFixed(1)}°` : U],
+    ];
     this.table.innerHTML = '';
-    for (const [k, v] of rows) this.table.append(h('tr', {}, h('td', {}, k), h('td', {}, v)));
+    const sect = (title: string, list: [string, string][]) => {
+      if (title) this.table.append(h('tr', {}, h('td', { colspan: 2, class: 'hdr', style: 'text-align:left' }, title)));
+      for (const [k, v] of list) this.table.append(h('tr', {}, h('td', {}, k), h('td', {}, v)));
+    };
+    sect('', rows);
+    sect('HINGE', hinge);
+    sect('CAMERA', camera);
+    sect('FUSION', fusion);
     if (live && a.tracking.camera.state === 'active' && !this.preview) {
       this.preview = h('video', { muted: true, playsinline: true, autoplay: true }) as HTMLVideoElement;
       this.preview.muted = true;
       this.preview.srcObject = a.tracking.camera.video.srcObject;
       this.el.append(this.preview);
+      void this.preview.play().catch(() => {});
+    }
+    // follow camera switches: never show a stopped/old stream while identifying cameras
+    if (this.preview && this.preview.srcObject !== a.tracking.camera.video.srcObject) {
+      this.preview.srcObject = a.tracking.camera.video.srcObject;
       void this.preview.play().catch(() => {});
     }
     if (!live && this.preview) {

@@ -4,3 +4,6 @@ test-results
 playwright-report
 .DS_Store
 *.local
+native/ios-wrapper/node_modules
+native/ios-wrapper/www
+native/ios-wrapper/ios

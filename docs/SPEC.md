@@ -83,3 +83,45 @@ Consequence (tested): any world point ON a display plane maps to its own physica
 ## 7. Out of scope (v1)
 
 True holography/stereo; multi-viewer correctness; hinge-angle sensing (no API exists); audio/music (no licensed track); WebGPU path.
+
+---
+
+## 8. Addendum 01 — WP-HINGE & WP-UDC (integrated 2026-12-10)
+
+Priority (D1): P0 projection · P1 UDC live tracking · P2 camera calibration · P3 manual hinge · P4 automatic hinge · P5 camera+hinge fusion · P6 low light · P7 native wrapper · P8 visual/perf.
+Original requirements and acceptance thresholds are unchanged.
+
+### 8.1 Angle convention (normative, all modules)
+**0° = fully closed · 90° = displays perpendicular · 180° = flat.** Platform values are converted by adapters (`fromRadians` for UIKit `UIHinge.angle`, `fromExterior` for exterior-angle platforms). Invalid input (NaN, ±Infinity, non-numbers, > 10° outside range) is rejected; mildly out-of-range values are clamped.
+
+### 8.2 Functional requirements — WP-HINGE
+| ID | Requirement |
+|---|---|
+| H-01 | Unified `HingeAngleProvider` interface; projection core never calls a platform API |
+| H-02 | Providers: P0 Web native (only if a web API truly gives a continuous angle) · P1 Native iOS via Capacitor bridge · P2 Tabletop IMU estimate · P3 Manual · P4 Fixed |
+| H-03 | Runtime selection of the most reliable AVAILABLE provider; modes Auto / Direct / Tabletop IMU / Manual / Fixed; user override persists |
+| H-04 | Every sample: angleDegrees, source (DIRECT_SENSOR_READING / ESTIMATED_ANGLE / MANUALLY_CALIBRATED / FIXED_ANGLE / UNAVAILABLE), timestamp, confidence, isEstimated, isCalibrated, isStale, availabilityStatus |
+| H-05 | Sensor smoothing (One Euro), stale detection (> 600 ms), failure (> 2.5 s) → hold last reliable angle, announce, blend (0.9 s) to fallback — never silent |
+| H-06 | Hinge change updates: both planes, normals, hinge transform, camera position + extrinsics, eye transform, both view & projection matrices — from ONE per-frame snapshot |
+| H-07 | Timestamped angle history; camera frames are fused with θ at capture time |
+| H-08 | Tabletop IMU: calibration wizard (flat → 90° → verify 135°); refuses if gravity does not follow the upper display; at-rest guard; orientation-change invalidation |
+| H-09 | Calibration UI: mode, live angle/source/confidence/calibration/rate/age, presets 90/105/120/135/180 + custom 0–180, recalibrate, reset |
+
+### 8.3 Functional requirements — WP-UDC
+| ID | Requirement |
+|---|---|
+| U-01 | Camera enumeration after permission; user identifies inner/outer/other by previewing (never assumes `facingMode:user` = inner) |
+| U-02 | Camera selection AUTO / INNER / OUTER / OTHER / specific device; only existing devices shown |
+| U-03 | Lifecycle: denied, revoked, interrupted (track mute), occupied (NotReadable), ended, background/foreground, devicechange, posture change → re-verify active camera and calibration validity |
+| U-04 | Resolution profiles A 320×240@30 · B 640×480@30 (default) · C 1280×720@30 · D 640×480@60 — requests only; actual values from `getSettings()` displayed and logged |
+| U-05 | Per-camera profile: plane association, offset, pitch, FOV, k1 distortion, rotation, mirror, depthScale, calibrated flag/date, version; a different camera never inherits another's calibration |
+| U-06 | Framing Integrity Test (Center Stage / auto-framing / digital crop): background-motion analysis while the viewer moves; verdict PASS_FIXED_FOV / DYNAMIC_CROP_DETECTED / INCONCLUSIVE; detection lowers confidence |
+| U-07 | Low light: luminance monitor; optional brightness normalisation with per-mode A/B detection statistics |
+| U-08 | Face light OFF / LOW / MEDIUM / AUTO (threshold, hysteresis, dwell, min interval 3 s, smooth transition, max 0.55); camera keep-out patch none/black/dim |
+| U-09 | Metrics: detection rate, loss count, recovery time, landmark jitter (estimated mm), capture FPS (rVFC), dropped frames, tracking Hz, inference ms |
+
+### 8.4 Fusion (C1)
+`SpatialPoseFusion`: eye_world = CameraToWorld(pose(θ(t_capture)))·eye_camera(t_capture). World is anchored to the lower display. Lost tracking holds the eye in world space. Scenarios FUSION-01…07 are specified in ACCEPTANCE_CRITERIA.md.
+
+### 8.5 Targets (measured, never pre-declared)
+Direct angle error ≤ 2°, IMU ≤ 3° (verified tabletop pose), angle update ≥ 20 Hz, angle→geometry software latency ≤ 50 ms; tracking 30–80 cm, ±30° horizontal, ≥ 25 Hz, availability ≥ 95 %, static jitter ≤ 5 mm (needs physical reference), tracking→render < 100 ms software, motion-to-photon < 60 ms (needs physical measurement).

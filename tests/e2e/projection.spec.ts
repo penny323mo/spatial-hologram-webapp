@@ -54,6 +54,8 @@ test.describe('dual-plane off-axis projection (in-browser, through the real thre
     await boot(page);
     await page.evaluate(async () => {
       const a = (window as any).__spatial.app;
+      // lock quality: an adaptive resolution change between samples would alter pixels
+      a.setQualityPreference('medium');
       await a.setTrackingMode('MANUAL SIMULATION');
       a.tracking.simAuto = false;
       a.active.setMotion('Freeze');

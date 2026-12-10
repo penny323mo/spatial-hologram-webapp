@@ -33,3 +33,35 @@ Evidence screenshots: `test-results/evidence/*.png`; HTML report: `playwright-re
 - The synthetic Chromium camera contains no face: live-face accuracy is verified only on device.
 - Three Chromium-only tests are **skipped on WebKit** (fake camera flags, offline emulation with SW, deterministic permission denial) — that is a tooling limitation, recorded, not a pass.
 - The "background" test emulates `visibilitychange`; real iOS suspension behaviour is device-pending.
+
+---
+
+## Addendum 01 tests
+
+| ID | File | What |
+|---|---|---|
+| U-HINGE-* / U-IMU / U-FUSION-01…07 | `tests/unit/hinge-fusion.test.ts` | convention, NaN/Inf/range, 30–180° finite matrices, history interpolation, fusion scenarios, IMU fit/refuse/at-rest |
+| U-UDC-FRAMING / U-FACELIGHT | `tests/unit/udc.test.ts` | background shift/zoom detection, verdicts, face-light hysteresis |
+| U-PERF | `tests/unit/perf.test.ts` | slow-device degradation regression, one-knob-per-step ladder order |
+| E2E-HINGE-1 | `tests/e2e/hinge-camera.spec.ts` | web path: P0/P1 UNAVAILABLE, FIXED → MANUAL labelled |
+| E2E-HINGE-2 | same | **MOCK** native bridge: live θ drives planes + camera, invalid samples rejected, rapid changes finite, stale → visible fallback |
+| E2E-UDC-1 | same (Chromium synthetic camera) | devices, actual settings for A–D, role assignment, framing test INCONCLUSIVE without face, face light, keep-out, no double loop |
+| E2E-DIAG | same | HINGE / CAMERA / FUSION diagnostics + geometry visualization |
+
+Note: the synthetic-camera assertion is "≥ 10 frames processed" (AC-T2 = the loop runs). Rate targets are device criteria; CI VMs use software GL (see CI failure analysis in `state/CURRENT.md`).
+
+## Device test matrix (B10) — iPhone Duo — all **NOT_TESTED**
+
+Record for each cell: actual camera, resolution, capture FPS, tracking FPS, render FPS, detection rate, losses, recovery time, position stability, software latency, hinge angle, angle source, lighting. Use Settings → Export diagnostics JSON.
+
+| Dimension | Values | Status |
+|---|---|---|
+| Lighting | daylight · indoor · warm/yellow · low · near-dark · backlit · Face Light on/off | NOT_TESTED |
+| Distance | 30 · 40 · 50 · 60 · 80 · 100 (exploratory) cm | NOT_TESTED |
+| Hinge | 90 · 105 · 120 · 135 · 150 · 180° | NOT_TESTED |
+| Face | frontal · left/right · up/down · near · far · head turn · glasses · brief exit · partial occlusion · multiple people | NOT_TESTED |
+| Runtime | Safari · Home-Screen PWA · Capacitor WKWebView (if built) | NOT_TESTED |
+| Resolution profile | A · B · C · D | NOT_TESTED |
+| Duration | ≥ 30 min continuous | NOT_TESTED |
+
+Device procedures DA-HINGE-IMU, DA-HINGE-NATIVE, DA-UDC-1…7, DA-FINAL: see `DEVICE_ACCEPTANCE.md` §8–§10.

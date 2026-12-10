@@ -2,9 +2,9 @@
  * Converts on-screen (CSS) display segments + calibration into the physical dual-plane
  * geometry consumed by the projection engine, plus the GL viewport rectangles.
  */
-import type { Calibration } from '../../calibration/calibration';
+import type { Calibration, CameraRole } from '../../calibration/calibration';
 import { DEVICE_PROFILES } from '../../calibration/calibration';
-import { buildDualPlane, type DualPlaneGeometry, upperLocalToWorld } from './device-geometry';
+import { buildDualPlane, clampHingeAngle, type DualPlaneGeometry, lowerLocalToWorld, upperLocalToWorld } from './device-geometry';
 import type { ScreenPlane } from '../math/kooima';
 import { type Vec3, v3 } from '../math/vec3';
 
@@ -37,6 +37,9 @@ export interface SpatialLayout {
   defaultEye: Vec3;
   /** physical size of the full viewport, metres */
   viewportM: { w: number; h: number };
+  /** hinge angle snapshot used to build THIS layout (degrees) */
+  hingeAngleDeg: number;
+  cameraRole: CameraRole;
 }
 
 export interface LayoutInput {
@@ -46,6 +49,10 @@ export interface LayoutInput {
   segments: CssRect[];
   /** heuristic fold Y when segments are unavailable */
   estimatedFoldY: number | null;
+  /** hinge angle snapshot from the HingeManager; defaults to the manual calibration angle */
+  hingeAngleDeg?: number;
+  /** which camera's profile defines the camera pose */
+  cameraRole?: CameraRole;
 }
 
 export function resolveMode(cal: Calibration, input: LayoutInput): 'dual' | 'single' {
@@ -60,25 +67,30 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
   const H = input.viewportH;
   const mode = resolveMode(cal, input);
   const profile = DEVICE_PROFILES[cal.deviceProfile];
+  const hingeAngleDeg = clampHingeAngle(input.hingeAngleDeg ?? cal.hingeAngleDeg);
+  const cameraRole: CameraRole = input.cameraRole ?? 'inner';
+  const cp = cal.cameraProfiles[cameraRole];
 
   if (mode === 'single') {
     // One upright window: bottom edge at y=0, z=0, centred on x.
     const wM = W * mm;
     const hM = H * mm;
     const plane: ScreenPlane = { pa: v3(-wM / 2, 0, 0), pb: v3(wM / 2, 0, 0), pc: v3(-wM / 2, hM, 0) };
-    const camY = cal.cameraYmm >= 0 ? cal.cameraYmm / 1000 : hM + profile.cameraYmmFromTop / 1000;
-    const position = v3(cal.cameraXmm / 1000, camY, 0);
+    const camY = cp.yMm >= 0 ? cp.yMm / 1000 : hM + profile.cameraYmmFromTop / 1000;
+    const position = v3(cp.xMm / 1000, camY, 0);
     return {
       mode,
       foldSource: 'none',
       foldYCss: null,
       planes: [{ id: 'single', plane, rect: { x: 0, y: 0, w: W, h: H } }],
       dual: null,
-      camera: { position, ...tiltedBasis(v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1), cal.cameraPitchDeg) },
+      camera: { position, ...tiltedBasis(v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1), cp.pitchDeg) },
       // floor raised above the bottom edge so the stage clears the control dock
       stageAnchor: v3(0, hM * 0.16, -Math.min(0.05, hM * 0.35)),
       defaultEye: v3(0, hM * 0.6, Math.max(0.3, hM * 3)),
       viewportM: { w: wM, h: hM },
+      hingeAngleDeg,
+      cameraRole,
     };
   }
 
@@ -107,15 +119,26 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
   // A hardware-reported inactive band between segments adds to the calibrated gap.
   const segGapM = Math.max(0, lowerRect.y - (upperRect.y + upperRect.h)) * mm;
   const dual = buildDualPlane({
-    hingeAngleDeg: cal.hingeAngleDeg,
+    hingeAngleDeg,
     widthM: W * mm,
     upperHeightM: upperRect.h * mm,
     lowerDepthM: lowerRect.h * mm,
     hingeGapM: cal.hingeGapMm / 1000 + segGapM,
   });
-  const camY = cal.cameraYmm >= 0 ? cal.cameraYmm / 1000 : Math.max(0, upperRect.h * mm - profile.cameraYmmFromTop / 1000);
-  const position = upperLocalToWorld(dual, cal.cameraXmm / 1000, camY);
-  const basis = tiltedBasis(v3(1, 0, 0), dual.upperUp, dual.upperNormal, cal.cameraPitchDeg);
+  // The camera rides on one of the moving display planes → its pose depends on the hinge angle.
+  let position: Vec3;
+  let basis: { right: Vec3; up: Vec3; out: Vec3 };
+  if (cp.plane === 'lower') {
+    // the lower segment's screen-top edge IS the fold, so "from top" = from the fold (AUDIT L4)
+    const t = cp.yMm >= 0 ? cp.yMm / 1000 : Math.min(lowerRect.h * mm, profile.cameraYmmFromTop / 1000);
+    position = lowerLocalToWorld(dual, cp.xMm / 1000, t);
+    // lower display: screen-up points towards the hinge (−Z), out of screen is +Y
+    basis = tiltedBasis(v3(1, 0, 0), v3(0, 0, -1), v3(0, 1, 0), cp.pitchDeg);
+  } else {
+    const camY = cp.yMm >= 0 ? cp.yMm / 1000 : Math.max(0, upperRect.h * mm - profile.cameraYmmFromTop / 1000);
+    position = upperLocalToWorld(dual, cp.xMm / 1000, camY);
+    basis = tiltedBasis(v3(1, 0, 0), dual.upperUp, dual.upperNormal, cp.pitchDeg);
+  }
   const lowerDepth = lowerRect.h * mm;
   return {
     mode,
@@ -130,6 +153,8 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
     stageAnchor: v3(0, 0, lowerDepth * 0.42),
     defaultEye: v3(0, 0.26, 0.3),
     viewportM: { w: W * mm, h: H * mm },
+    hingeAngleDeg,
+    cameraRole,
   };
 }
 
@@ -141,6 +166,13 @@ function tiltedBasis(right: Vec3, up: Vec3, out: Vec3, pitchDeg: number) {
   const nu: Vec3 = [up[0] * c - out[0] * s, up[1] * c - out[1] * s, up[2] * c - out[2] * s];
   const no: Vec3 = [out[0] * c + up[0] * s, out[1] * c + up[1] * s, out[2] * c + up[2] * s];
   return { right, up: nu, out: no };
+}
+
+/** World → camera-space (inverse of cameraToWorld; basis is orthonormal). */
+export function worldToCamera(layout: SpatialLayout, w: readonly [number, number, number]): Vec3 {
+  const { position: o, right: r, up: u, out: n } = layout.camera;
+  const d: Vec3 = [w[0] - o[0], w[1] - o[1], w[2] - o[2]];
+  return [d[0] * r[0] + d[1] * r[1] + d[2] * r[2], d[0] * u[0] + d[1] * u[1] + d[2] * u[2], d[0] * n[0] + d[1] * n[1] + d[2] * n[2]];
 }
 
 /** Camera-space (x right, y up, z out) → world. */

@@ -31,6 +31,7 @@ export class GeometryLab implements SpatialScene {
   readonly title = 'Spatial Geometry Lab';
   readonly root = new THREE.Group();
   private dynamic = new THREE.Group();
+  private fiducials = new THREE.Group();
   private spinners: THREE.Object3D[] = [];
   private floater: THREE.Object3D | null = null;
   private baseY = 0;
@@ -38,7 +39,7 @@ export class GeometryLab implements SpatialScene {
 
   constructor() {
     this.root.name = 'geometry-lab';
-    this.root.add(this.dynamic);
+    this.root.add(this.dynamic, this.fiducials);
     this.root.add(new THREE.HemisphereLight(0xbfe9ff, 0x1a1030, 1.3));
     const d = new THREE.DirectionalLight(0xffffff, 1.6);
     d.position.set(0.3, 1, 0.6);
@@ -76,7 +77,7 @@ export class GeometryLab implements SpatialScene {
     g.add(grid);
 
     // 2) In-plane fiducials: crosses + frame drawn exactly ON each display plane (zero depth).
-    for (const p of L.planes) g.add(this.planeFiducials(p.plane, p.id === 'lower' ? NEON.amber : NEON.lime));
+    this.updateGeometry(L);
 
     // 3) Axes at hinge centre
     const ax = (to: [number, number, number], c: number) =>
@@ -140,6 +141,13 @@ export class GeometryLab implements SpatialScene {
     oct.position.set(-W * 0.05, s * 0.45, -u * 0.5);
     this.spinners.push(oct);
     g.add(oct);
+  }
+
+  /** hinge moved: only the in-plane fiducials depend on the plane poses */
+  updateGeometry(L: SceneContext['layout']): void {
+    disposeTree(this.fiducials);
+    this.fiducials.clear();
+    for (const p of L.planes) this.fiducials.add(this.planeFiducials(p.plane, p.id === 'lower' ? NEON.amber : NEON.lime));
   }
 
   private planeFiducials(p: ScreenPlane, color: number): THREE.Group {

@@ -43,3 +43,33 @@ Tracking runs on its own callback and never inside `requestAnimationFrame`; the 
 ## Build & deploy
 
 Vite 8 → `dist/` with base `/spatial-hologram-webapp/`; a build plugin injects the exact file list + SHA-256 content version into `sw.js` and fails the build if injection fails. GitHub Actions: typecheck → unit → build → Playwright (Chromium + WebKit) → upload evidence → deploy Pages.
+
+## Addendum 01 modules
+
+| Module | Path | Responsibility | Tests |
+|---|---|---|---|
+| Hinge types & math | `src/hinge/types.ts`, `angle-math.ts` | AngleSample model, sanitising/adapters, AngleHistory (timestamp interpolation), IMU model fit/validate/apply, at-rest guard | unit `hinge-fusion.test.ts` |
+| Hinge providers | `src/hinge/providers.ts` | P0 web (UNAVAILABLE by research), P1 native Capacitor bridge, P2 tabletop IMU, P3 manual, P4 fixed | e2e `hinge-camera.spec.ts` (P1 via mock bridge) |
+| HingeManager | `src/hinge/hinge-manager.ts` | runtime selection, smoothing, stale/fail detection, visible fallback + blend, stats | e2e |
+| SpatialPoseFusion | `src/fusion/spatial-pose-fusion.ts` | camera→world at capture-time θ, LayoutCache, FrameSnapshot | unit FUSION-01…07 |
+| CameraEngine v2 | `src/camera/camera-engine.ts` | devices, profiles A–D, actual settings/capabilities, mute/ended/revoked/devicechange | e2e synthetic camera |
+| Framing integrity | `src/camera/framing-integrity.ts` | background-motion estimator + verdict | unit `udc.test.ts` |
+| Face light | `src/ui/face-light.ts` | AUTO controller (hysteresis) + overlay + keep-out | unit + e2e |
+| Geometry viz | `src/render/geometry-viz.ts` | developer third-person view of planes/hinge/camera/eye/frusta | e2e |
+| Native wrapper | `native/ios-wrapper/` | optional Capacitor iOS shell sharing the same bundle | not built (no Xcode) |
+
+### Per-frame pipeline (Addendum)
+```
+HingeManager.current(now) ─► θ snapshot ─► LayoutCache(θ, cameraRole) ─► planes + camera pose
+   └► AngleHistory (raw, timestamped)
+camera frame t_c ─► landmarks ─► eye_camera ─► fuseEye(θ = history.at(t_c)) ─► OneEuro ─► eye_world
+render: FrameSnapshot{θ, eye, layout} ─► upper & lower Kooima matrices (same snapshot) ─► draw
+```
+`App.frame()` creates exactly one `FrameSnapshot` per rAF; both planes and the geometry view read it. If only θ changed, scenes get `updateGeometry()` (fiducials only) — no full rebuild.
+
+### Shared core, two deployments
+```
+Shared TypeScript core (projection, geometry, tracking, scenes, UI, calibration, diagnostics)
+  ├─ GitHub Pages / Safari / PWA  (base /spatial-hologram-webapp/, SW offline)
+  └─ Capacitor iOS wrapper        (base /, bundled www/, no SW, + Foldable native plugin → P1)
+```

@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.penny323mo.spatialhologram",
+  "appName": "Spatial Hologram",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": true,
+    "scheme": "SpatialHologram"
+  }
+}

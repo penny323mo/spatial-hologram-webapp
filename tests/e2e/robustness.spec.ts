@@ -30,7 +30,9 @@ test('LIVE CAMERA pipeline with a synthetic camera: WASM + face model load on-de
   const st = await page.evaluate(() => { const t = (window as any).__spatial.app.tracking; return { ...t.stats, ready: t.tracker.ready, mode: t.mode }; });
   expect(st.ready).toBe(true);
   expect(st.status).toBe('searching'); // synthetic pattern contains no face
-  expect(st.hz).toBeGreaterThan(5); // inference loop actually runs
+  // AC-T2: the inference loop actually runs on real frames. Rate targets (≥20/25 Hz) are DEVICE
+  // acceptance criteria; CI VMs use software rendering and are not a performance reference.
+  expect(st.processedFrames).toBeGreaterThanOrEqual(10);
   await expect(page.getByTestId('mode-chip')).toContainText('no face');
   await page.getByTestId('settings').click();
   await page.getByTestId('toggle-diagnostics').click();
@@ -85,7 +87,7 @@ test('resize / rotation recomputes the physical layout', async ({ page }) => {
 test('calibration persists across reloads and can be reset', async ({ page }) => {
   await boot(page);
   await page.getByTestId('calibrate').click();
-  await page.getByRole('button', { name: '135°' }).click();
+  await page.getByRole('button', { name: '135°', exact: true }).click();
   await page.reload();
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
   expect(await page.evaluate(() => (window as any).__spatial.app.cal.hingeAngleDeg)).toBe(135);

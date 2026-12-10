@@ -14,27 +14,31 @@ export interface QualitySettings {
 
 export const QUALITY_LADDER: QualitySettings[] = [
   { level: 0, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 1.0, trackingHz: 20 }, // 6. tracking rate
-  { level: 1, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 1.25, trackingHz: 30 }, // 4. resolution
-  { level: 2, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 2.0, trackingHz: 30 }, // 3. reflections
-  { level: 3, particles: 0, shadows: 'blob', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 2. shadow quality
-  { level: 4, particles: 160, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 1. particles (reduced)
-  { level: 5, particles: 600, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // full
+  { level: 1, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 1.0, trackingHz: 30 }, // 4b. resolution
+  { level: 2, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 1.5, trackingHz: 30 }, // 4a. resolution
+  { level: 3, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 2.0, trackingHz: 30 }, // 3. reflections
+  { level: 4, particles: 0, shadows: 'blob', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 2. shadow quality
+  { level: 5, particles: 0, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 1b. particles off
+  { level: 6, particles: 160, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 1a. particles reduced
+  { level: 7, particles: 600, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // full
 ];
-// Degradation walks DOWN the ladder; each step removes exactly the next item in the
+// Degradation walks DOWN one level at a time; each step changes exactly ONE knob, in the
 // mandated order: particles → shadow quality → reflections → render resolution → tracking rate.
-// (No post-processing pass exists, so step 5 is a no-op.)
+// (No post-processing pass exists, so "non-essential post FX" is an empty step.)
 
 export type QualityPreference = 'auto' | 'high' | 'medium' | 'low';
 
 export class AdaptivePerformance {
   preference: QualityPreference = 'auto';
-  current: QualitySettings = QUALITY_LADDER[4];
+  current: QualitySettings = QUALITY_LADDER[6];
   fps = 0;
   frameMs = 0;
   private emaMs = 16.7;
   private slowFor = 0;
   private fastFor = 0;
   private frames: number[] = [];
+  /** set when the page returns from the background: the next frame's dt is not a perf signal */
+  skipNext = false;
   private listeners = new Set<(q: QualitySettings) => void>();
 
   onChange(cb: (q: QualitySettings) => void): void {
@@ -43,7 +47,7 @@ export class AdaptivePerformance {
 
   setPreference(p: QualityPreference): void {
     this.preference = p;
-    const fixed = { high: 5, medium: 3, low: 1 } as const;
+    const fixed = { high: 7, medium: 4, low: 1 } as const;
     if (p !== 'auto') this.setLevel(fixed[p]);
   }
 
@@ -63,9 +67,15 @@ export class AdaptivePerformance {
     this.fps = this.frames.length;
     if (dtMs > 0 && dtMs < 1000) this.emaMs = this.emaMs * 0.9 + dtMs * 0.1;
     this.frameMs = this.emaMs;
-    if (this.preference !== 'auto' || dtMs > 250) return; // ignore background resumes
-    if (this.emaMs > 1000 / 45) {
-      this.slowFor += dtMs;
+    // Only the first frame after a real visibility resume is ignored. Long frames are NOT ignored:
+    // on a very slow device every frame is long, and that is exactly when we must degrade.
+    if (this.skipNext) {
+      this.skipNext = false;
+      return;
+    }
+    if (this.preference !== 'auto') return;
+    if (this.emaMs > 1000 / 45 || dtMs > 250) {
+      this.slowFor += Math.min(dtMs, 1000);
       this.fastFor = 0;
       if (this.slowFor > 2000) this.setLevel(this.current.level - 1);
     } else if (this.emaMs < 1000 / 58) {

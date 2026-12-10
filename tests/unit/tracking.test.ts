@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateEye, fitDepthScale, LM, selectFace, uprightPoint, type Landmark2D } from '../../src/tracking/head-estimator';
+import { estimateEye, fitDepthScale, LM, selectFace, undistort, uprightPoint, type Landmark2D } from '../../src/tracking/head-estimator';
 import { OneEuro } from '../../src/tracking/one-euro';
 
 function face(cx: number, cy: number, halfIpd: number): Landmark2D[] {
@@ -55,6 +55,12 @@ describe('head estimator', () => {
     const turnedFace = face(0.5, 0.5, 0.05 * Math.cos(0.5));
     const corrected = estimateEye(turnedFace, 640, 480, cfg, 0.5)!;
     expect(corrected.position[2]).toBeCloseTo(straight.position[2], 6);
+  });
+
+  it('radial undistortion: identity at centre and for k1=0; barrel distortion is corrected outward', () => {
+    expect(undistort(320, 240, 640, 480, 0.1)).toEqual([320, 240]);
+    expect(undistort(600, 240, 640, 480, 0)).toEqual([600, 240]);
+    expect(undistort(600, 240, 640, 480, -0.1)[0]).toBeGreaterThan(600);
   });
 
   it('returns null for degenerate input', () => {

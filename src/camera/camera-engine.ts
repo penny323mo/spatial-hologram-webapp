@@ -1,31 +1,95 @@
 /**
- * Camera Engine — front-camera lifecycle. Frames stay in a detached <video> element in
- * local memory; nothing is recorded, stored, or transmitted.
+ * Camera Engine / CameraProvider (WP-UDC). Frames stay in a detached <video> element in local
+ * memory; nothing is recorded, stored, or transmitted.
+ *
+ * Never assumes `facingMode:'user'` is the inner under-display camera: the user identifies each
+ * camera after previewing it (assignments persisted per deviceId).
  */
-export type CameraState = 'idle' | 'requesting' | 'active' | 'denied' | 'unavailable' | 'ended' | 'error';
+import type { ResolutionProfileId } from '../calibration/calibration';
+
+export type CameraState = 'idle' | 'requesting' | 'active' | 'interrupted' | 'denied' | 'revoked' | 'unavailable' | 'ended' | 'error';
+
+export interface ResolutionProfile {
+  id: ResolutionProfileId;
+  label: string;
+  width: number;
+  height: number;
+  fps: number;
+}
+
+/** Ideal REQUESTS, not guarantees — the actual values come from getSettings(). */
+export const RESOLUTION_PROFILES: Record<ResolutionProfileId, ResolutionProfile> = {
+  A: { id: 'A', label: 'A · Low power 320×240@30', width: 320, height: 240, fps: 30 },
+  B: { id: 'B', label: 'B · Balanced 640×480@30', width: 640, height: 480, fps: 30 },
+  C: { id: 'C', label: 'C · High accuracy 1280×720@30', width: 1280, height: 720, fps: 30 },
+  D: { id: 'D', label: 'D · High frame rate 640×480@60', width: 640, height: 480, fps: 60 },
+};
+
+export interface CameraDevice {
+  deviceId: string;
+  label: string;
+  groupId: string;
+}
+
+export interface ActualSettings {
+  deviceId: string | null;
+  label: string;
+  width: number | null;
+  height: number | null;
+  frameRate: number | null;
+  facingMode: string | null;
+  zoom: number | null;
+  /** names of capabilities the browser reports for this track (e.g. zoom, torch, …) */
+  capabilityKeys: string[];
+  /** framing-related capabilities if the browser exposes any (never assumed) */
+  framingControls: string[];
+}
 
 export class CameraEngine {
   readonly video: HTMLVideoElement;
   state: CameraState = 'idle';
   error = '';
+  devices: CameraDevice[] = [];
+  settings: ActualSettings | null = null;
+  requested: { deviceId: string | null; profile: ResolutionProfileId } = { deviceId: null, profile: 'B' };
+  interruptions = 0;
   private stream: MediaStream | null = null;
   private listeners = new Set<(s: CameraState) => void>();
+  private deviceListeners = new Set<() => void>();
   private wantActive = false;
+  /** generation token: a getUserMedia that resolves after stop()/another start() is discarded */
+  private startGen = 0;
 
   constructor() {
     this.video = document.createElement('video');
     this.video.setAttribute('playsinline', '');
     this.video.muted = true;
     this.video.autoplay = true;
-    // Resume after iOS suspends capture in the background.
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.wantActive && this.state !== 'active') void this.start();
+      if (document.visibilityState === 'visible' && this.wantActive && this.state !== 'active') void this.start(this.requested.deviceId, this.requested.profile);
     });
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => void this.refreshDevices().then(() => this.deviceListeners.forEach((l) => l())));
+    // permission revoked while running (where the Permissions API supports 'camera')
+    void navigator.permissions
+      ?.query({ name: 'camera' as PermissionName })
+      .then((st) => {
+        st.onchange = () => {
+          if (st.state === 'denied' && (this.state === 'active' || this.state === 'interrupted' || this.state === 'requesting')) {
+            this.stopTracks();
+            this.set('revoked', 'Camera permission was revoked.');
+          }
+        };
+      })
+      .catch(() => {});
   }
 
   onChange(cb: (s: CameraState) => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
+  }
+  onDevicesChanged(cb: () => void): () => void {
+    this.deviceListeners.add(cb);
+    return () => this.deviceListeners.delete(cb);
   }
 
   private set(s: CameraState, err = ''): void {
@@ -38,34 +102,73 @@ export class CameraEngine {
     return { w: this.video.videoWidth, h: this.video.videoHeight };
   }
 
-  async start(): Promise<CameraState> {
+  /** Labels are only exposed after permission; never invent names for unlabeled devices. */
+  async refreshDevices(): Promise<CameraDevice[]> {
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      this.devices = all.filter((d) => d.kind === 'videoinput').map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Camera ${i + 1} (unlabeled)`, groupId: d.groupId }));
+    } catch {
+      this.devices = [];
+    }
+    return this.devices;
+  }
+
+  async start(deviceId: string | null = null, profile: ResolutionProfileId = 'B'): Promise<CameraState> {
     this.wantActive = true;
+    const gen = ++this.startGen;
+    this.requested = { deviceId, profile };
     if (!navigator.mediaDevices?.getUserMedia) {
       this.set('unavailable', 'getUserMedia is not available (requires HTTPS and a supporting browser).');
       return this.state;
     }
     this.set('requesting');
+    const rp = RESOLUTION_PROFILES[profile];
     try {
       this.stopTracks();
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
-      });
-      for (const t of this.stream.getVideoTracks()) {
-        t.addEventListener('ended', () => {
-          if (this.state === 'active') this.set('ended', 'Camera stopped (another app, system interruption, or device change).');
-        });
+      const video: MediaTrackConstraints = {
+        width: { ideal: rp.width },
+        height: { ideal: rp.height },
+        frameRate: { ideal: rp.fps, max: rp.fps },
+        ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' }),
+      };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
+      if (gen !== this.startGen || !this.wantActive) {
+        // superseded or stopped while the permission prompt / device start was pending:
+        // release the camera immediately (privacy: never leave a camera running unused)
+        stream.getTracks().forEach((t) => t.stop());
+        return this.state;
       }
+      this.stream = stream;
+      const track = this.stream.getVideoTracks()[0];
+      track.addEventListener('ended', () => {
+        if (this.state === 'active' || this.state === 'interrupted') this.set('ended', 'Camera stopped (another app, system interruption, or device change).');
+      });
+      // iOS mutes the track while another app/call holds the camera, then unmutes it
+      track.addEventListener('mute', () => {
+        if (this.state === 'active') {
+          this.interruptions++;
+          this.set('interrupted', 'Camera interrupted (in use elsewhere or suspended by the system).');
+        }
+      });
+      track.addEventListener('unmute', () => {
+        if (this.state === 'interrupted') this.set('active');
+      });
       this.video.srcObject = this.stream;
       await this.video.play();
+      if (gen !== this.startGen) return this.state;
+      this.readSettings();
+      await this.refreshDevices();
       this.set('active');
     } catch (e) {
+      if (gen !== this.startGen) return this.state; // a newer start owns the state now
       const name = (e as DOMException)?.name ?? '';
       if (name === 'NotAllowedError' || name === 'SecurityError') {
         this.wantActive = false;
         this.set('denied', 'Camera permission was denied. Tracking falls back to Simulation / Static view.');
       } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-        this.set('unavailable', 'No front camera found.');
+        this.set('unavailable', deviceId ? 'Selected camera is not available.' : 'No front camera found.');
+      } else if (name === 'NotReadableError' || name === 'AbortError') {
+        this.set('error', 'Camera is occupied by another app or failed to start.');
       } else {
         this.set('error', `${name || 'Error'}: ${(e as Error)?.message ?? e}`);
       }
@@ -73,9 +176,38 @@ export class CameraEngine {
     return this.state;
   }
 
+  /** Re-read actual track settings (call after posture/orientation changes). Returns true if the device changed. */
+  readSettings(): boolean {
+    const track = this.stream?.getVideoTracks()[0];
+    if (!track) return false;
+    const prev = this.settings?.deviceId ?? null;
+    const st = track.getSettings?.() ?? {};
+    let caps: Record<string, unknown> = {};
+    try {
+      caps = (track.getCapabilities?.() ?? {}) as Record<string, unknown>;
+    } catch {
+      caps = {};
+    }
+    const keys = Object.keys(caps);
+    this.settings = {
+      deviceId: st.deviceId ?? null,
+      label: track.label,
+      width: st.width ?? null,
+      height: st.height ?? null,
+      frameRate: st.frameRate ?? null,
+      facingMode: (st.facingMode as string) ?? null,
+      zoom: typeof (st as Record<string, unknown>).zoom === 'number' ? ((st as Record<string, unknown>).zoom as number) : null,
+      capabilityKeys: keys,
+      framingControls: keys.filter((k) => /framing|center|stage|zoom|^pan$|^tilt$/i.test(k)),
+    };
+    return prev !== null && prev !== this.settings.deviceId;
+  }
+
   stop(): void {
     this.wantActive = false;
+    this.startGen++;
     this.stopTracks();
+    this.settings = null;
     this.set('idle');
   }
 

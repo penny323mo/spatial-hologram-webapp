@@ -20,3 +20,43 @@
 | D-016 | Vite 8 + TypeScript 5.9, three 0.187, three-vrm 3.6.1, Vitest 5, Playwright 1.65 — all exact-pinned | Current stable at 2026-12; spec requires pinning | Accepted |
 | D-017 | Non-foldables use **single-plane window mode** (one vertical screen, stage behind/below) | Same math with one plane; satisfies compatibility requirement without faking a fold | Accepted |
 | D-018 | No independent reviewer agent was used | Per spec §16, not claiming independent review. Math verified by unit tests + in-browser matrix tests + visual evidence only | Recorded |
+
+## Addendum 01 decisions
+
+| ID | Decision | Rationale | Status |
+|---|---|---|---|
+| D-019 | **Convention 0° closed / 90° perpendicular / 180° flat** everywhere; adapters for radians / exterior angle; clamp range widened from 60–180 to 0–180 | Spec A4; matches UIKit/capacitor-foldable semantics (verified from plugin source) | Accepted (supersedes the 60° lower clamp of D-002) |
+| D-020 | **HingeAngleProvider P0–P4 + HingeManager**; auto order P1 → P0 → P2 → P3 → P4 | Core never depends on a platform API; highest-reliability source wins; manual counts only once the user sets it | Accepted |
+| D-021 | **P0 returns UNAVAILABLE** | No Web API exposes a continuous hinge angle (Device Posture = folded/continuous only). Slot kept for a future verified API | Accepted (D-003 refined) |
+| D-022 | **P1 via `@erkamyaman/capacitor-foldable` 9.1.1** in an optional wrapper; not a custom Swift plugin | MIT, maintained (pushed 2026-12-07), source shows `UIHingeInteraction` → radians → degrees, same convention; avoids duplicating native code. Pinned exact | Accepted · wrapper BLOCKED (no Xcode) |
+| D-023 | **P2 tabletop IMU = affine fit of gravity pitch about the device X axis**, two-point fit + third-point validation (model unusable if error > 3°), refusal at calibration if pitch span < 25 % of fold span, runtime at-rest + lateral-level guard | Only identifiable when the lower half is flat & still and the IMU rides the upper half. The calibration-time refusal detects a lower-half IMU; it CANNOT detect a whole-device tilt at runtime (e.g. phone on a lap) — that limitation remains (R-15). The hinge = device-X-axis assumption is UNVERIFIED for iPhone Duo | Accepted · UNVERIFIED on device |
+| D-024 | **Fusion at capture time**: eye_world from θ interpolated at the frame timestamp (AngleHistory, no extrapolation) | Unit test FUSION-02b shows a measurable error (> 1 cm) if the render-time angle is used for an older frame | Accepted |
+| D-025 | **One FrameSnapshot per rAF** shared by both planes and the geometry view; hinge-only changes use `updateGeometry()` (no scene rebuild) | Prevents upper/lower using different θ/eye; avoids rebuilding the lab at sensor rate | Accepted |
+| D-026 | Stale 600 ms, fail 2.5 s, 0.9 s smoothstep blend, visible toast | No jumps; never silent source switching (A9) | Accepted |
+| D-027 | **Per-camera profiles** keyed by user-assigned role (inner/outer/other); unassigned camera on Duo → `other` profile + confidence × 0.7 | Spec B2/B3: never assume `facingMode:user` = inner; never reuse another camera's calibration | Accepted |
+| D-028 | **Resolution profiles A–D as requests**, default B; actual values from `getSettings()` logged | Spec B4; higher resolution is not assumed better | Accepted |
+| D-029 | **Framing integrity via background-motion analysis** (SAD search over translation+scale, face/body masked) | Center Stage is listed for the inner UDC; no web API found to query/disable it → measure its effect instead | Accepted · algorithm tested on synthetic frames only |
+| D-030 | Brightness normalisation **off by default**, A/B stats per mode; no AI upscaling | Spec B6: keep only if it improves detection on device | Accepted |
+| D-031 | Face light renders edge glow on the LOWER display only; AUTO with hysteresis; max 0.55; plus optional camera keep-out patch | Spec B7; cannot control system brightness; keep stage dark | Accepted · effect device-pending |
+| D-032 | **Tracking loop generation token** | Found by test data: restarting the camera left a second rVFC chain running (capture FPS 40 vs. actual 20) | Accepted (found by testing) |
+| D-033 | **Adaptive perf counts long frames as slow** (only the first frame after a visibility resume is skipped) | Found by CI failure: frames > 250 ms were ignored, so a very slow device never degraded and the UI starved | Accepted (found by testing) |
+| D-034 | Quality ladder: **one knob per step** (8 levels) | Unit test exposed a step removing particles + shadow map at once | Accepted (found by testing) |
+| D-035 | Independent audits run as separate reviewer subagents (same model family, fresh context, no shared memory) | Spec D2 requests AUDIT-HINGE/UDC/FUSION; recorded honestly as AI review, not human review | Recorded |
+
+## Audit-driven decisions (AUDIT-HINGE / AUDIT-UDC / AUDIT-FUSION, 2026-12-10)
+
+| ID | Decision | Source finding | Status |
+|---|---|---|---|
+| D-036 | HingeManager generation token, start grace, stop-before-switch, provider-id sample filter, cooldown 10 s + recovery, smoothing per new sample, hold 500 ms then blend, blending flag | AUDIT-HINGE H1–H4, M1, L1, L2 | Fixed + unit tests `hinge-manager.test.ts` |
+| D-037 | P1 heartbeat poll 500 ms; STALE 1.5 s, FAIL 3 s | AUDIT-HINGE H2 / AUDIT-FUSION HIGH-2 | Fixed + e2e (still hinge stays P1) |
+| D-038 | `history` = rendered angle per frame (planes and fusion share one signal; no sparse step interpolation) | AUDIT-FUSION MEDIUM-1, LOW-1 | Fixed + unit test |
+| D-039 | Fusion timestamp = rVFC `captureTime` → `presentationTime` → callback time (source shown in diagnostics); MediaPipe gets its own monotonic timestamp | AUDIT-FUSION HIGH-1 | Fixed; device clock behaviour UNVERIFIED |
+| D-040 | `lostSince` set on ANY exit from tracking; re-acquisition blends 300 ms from the displayed eye | AUDIT-FUSION MEDIUM-2 | Fixed + unit tests `eye-hold` |
+| D-041 | Fusion tests rewritten with hand-derived ground truth (θ = 90/120/180°, gap + pitch, lower-plane camera) in addition to inverse-consistency tests | AUDIT-FUSION #6 | Fixed |
+| D-042 | IMU: average gravity vector (not angles); fresh-pitch (≤ 300 ms) + level check for wizard captures; passive listener kept; re-select after permission | AUDIT-HINGE M2, M3, L6 | Fixed |
+| D-043 | `registerPlugin('Foldable')` fallback; access path still UNVERIFIED until the wrapper is built | AUDIT-HINGE M7 | Partially addressed |
+| D-044 | CameraEngine start generation token: a getUserMedia resolving after stop()/another start() is stopped immediately | AUDIT-UDC HIGH-1 (privacy) | Fixed |
+| D-045 | Framing test: ~60 estimates spread over the whole duration; travel in normalised width ≥ 10 %; background texture minimum → INCONCLUSIVE; wider body mask; duration-correct progress; reset on camera change | AUDIT-UDC HIGH-2, MED-1, LOWs | Fixed + unit tests |
+| D-046 | Face light AUTO driven by detection rate + low light (not combined confidence) | AUDIT-UDC MED-2 | Fixed + unit test |
+| D-047 | Camera identity: unassigned explicitly-picked devices never inherit the main profile; v3 migration writes only `inner`; one device per role; preview follows stream; A/B counts the mode actually applied and resets on camera change; export omits deviceIds | AUDIT-UDC MED-3/4/5, LOWs | Fixed |
+| D-048 | Lower-plane camera default measured from the fold | AUDIT-HINGE L4 / AUDIT-FUSION LOW-2 | Fixed + unit test |

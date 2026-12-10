@@ -22,6 +22,8 @@ export interface SpatialScene {
   setMotion(name: string): void;
   /** world-space layout changed (fold angle, viewport, calibration) */
   relayout(ctx: SceneContext): void;
+  /** cheap per-frame geometry update when ONLY the hinge angle changed (no rebuild) */
+  updateGeometry?(layout: SpatialLayout): void;
   update(dt: number, t: number, ctx: SceneContext): void;
   setQuality(q: QualitySettings): void;
   /** a tap ray in world space; return true if consumed */

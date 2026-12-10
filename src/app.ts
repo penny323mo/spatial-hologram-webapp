@@ -5,7 +5,12 @@
 import * as THREE from 'three';
 import { CalibrationStore, guessProfile, type Calibration } from './calibration/calibration';
 import { Character } from './character/character';
-import { computeLayout, estimateFoldY, type SpatialLayout } from './core/geometry/layout';
+import { estimateFoldY, type SpatialLayout } from './core/geometry/layout';
+import { fuseEye, LayoutCache, type BaseLayoutInput, type FrameSnapshot } from './fusion/spatial-pose-fusion';
+import { HingeManager, type HingeEvent } from './hinge/hinge-manager';
+import type { AngleSample } from './hinge/types';
+import { GeometryViz } from './render/geometry-viz';
+import { FaceLightController, FaceLightOverlay } from './ui/face-light';
 import type { Vec3 } from './core/math/vec3';
 import { add, scale, sub } from './core/math/vec3';
 import { detectCapabilities, isStandalone, onPostureChange, readPosture, readSegments } from './device/capabilities';
@@ -32,6 +37,22 @@ export class App {
   readonly character = new Character();
   readonly capabilities = detectCapabilities();
   readonly scenes: Record<SceneId, SpatialScene>;
+  readonly hinge: HingeManager;
+  readonly geometryViz = new GeometryViz();
+  readonly faceLight = new FaceLightOverlay();
+  readonly faceLightCtl = new FaceLightController();
+  private layoutCache = new LayoutCache();
+  private calVersion = 0;
+  private base!: BaseLayoutInput;
+  /** the single per-frame snapshot (both planes use it) */
+  snapshot: FrameSnapshot | null = null;
+  angle: AngleSample | null = null;
+  lastHingeEvent: HingeEvent | null = null;
+  /** projection-matrix updates per second (frames where eye or geometry changed) */
+  projectionUpdateHz = 0;
+  private projUpdates: number[] = [];
+  private frameId = 0;
+  private lastFaceLightAt = 0;
   active: SpatialScene;
   layout!: SpatialLayout;
   eye: Vec3 = [0, 0.26, 0.3];
@@ -54,7 +75,18 @@ export class App {
     });
     this.calibration = new CalibrationStore(profile);
     this.renderer = new DualPlaneRenderer(container);
-    this.tracking = new TrackingManager(() => this.calibration.value, () => this.layout);
+    this.hinge = new HingeManager(() => this.calibration.value);
+    // camera space → world with the hinge angle at CAPTURE time (SpatialPoseFusion)
+    this.tracking = new TrackingManager(() => this.calibration.value, (eyeCam, captureAt) => {
+      const now = this.snapshot?.hingeAngleDeg ?? this.cal.hingeAngleDeg;
+      const atCapture = this.hinge.history.at(captureAt) ?? now;
+      const f = fuseEye(this.cal, this.base, this.tracking.identity.role, eyeCam, atCapture, now);
+      return { world: f.world, angleUsed: f.angleUsedDeg, skew: f.angleSkewDeg };
+    });
+    this.hinge.onEvent((e) => {
+      this.lastHingeEvent = e;
+      this.emit('hinge');
+    });
     this.scenes = {
       lab: new GeometryLab(),
       dancer: new DancerScene(this.character),
@@ -65,7 +97,15 @@ export class App {
     // NOTE: no THREE.Fog — three.js fog uses view-space z, which differs between the two
     // off-axis cameras and creates a visible seam at the fold (see DECISIONS.md D-011).
 
-    this.calibration.onChange(() => this.relayout());
+    let prevCal = this.calibration.value;
+    this.calibration.onChange((c) => {
+      this.calVersion++;
+      if (c.hingeMode !== prevCal.hingeMode || c.manualAngleSet !== prevCal.manualAngleSet || c.imuModel !== prevCal.imuModel) void this.hinge.select('calibration changed');
+      else this.hinge.notifyCalibrationChanged();
+      if (c.cameraAssignments !== prevCal.cameraAssignments) this.tracking.resolveIdentity();
+      prevCal = c;
+      this.relayout();
+    });
     this.perf.onChange((q) => {
       this.tracking.targetHz = q.trackingHz;
       Object.values(this.scenes).forEach((s) => s.setQuality(q));
@@ -88,11 +128,14 @@ export class App {
     window.addEventListener('orientationchange', () => setTimeout(onResize, 300));
     onPostureChange(() => {
       this.resize();
+      // fold/unfold may switch the active (inner/outer) camera → re-verify camera + calibration
+      this.tracking.recheckCamera('posture change');
       this.emit('posture');
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         this.lastT = performance.now();
+        this.perf.skipNext = true;
         this.resize();
       }
     });
@@ -112,8 +155,10 @@ export class App {
 
   start(): void {
     Object.values(this.scenes).forEach((s) => s.setQuality(this.perf.current));
+    document.body.append(this.faceLight.el, this.faceLight.keepOut);
     this.resize();
     this.setScene('lab');
+    void this.hinge.select('startup');
     void this.offline.init();
     this.lastT = performance.now();
     const loop = (now: number) => {
@@ -134,12 +179,9 @@ export class App {
 
   relayout(): void {
     const { w, h } = this.viewport;
-    this.layout = computeLayout(this.cal, {
-      viewportW: w,
-      viewportH: h,
-      segments: readSegments(),
-      estimatedFoldY: estimateFoldY(h, screen.height, isStandalone()),
-    });
+    this.base = { viewportW: w, viewportH: h, segments: readSegments(), estimatedFoldY: estimateFoldY(h, screen.height, isStandalone()) };
+    const angle = this.angle?.angleDegrees ?? this.cal.hingeAngleDeg;
+    this.layout = this.layoutCache.get(this.cal, this.base, angle, this.tracking.identity.role, this.calVersion);
     const ctx = this.ctx();
     for (const s of Object.values(this.scenes)) s.relayout(ctx);
     document.documentElement.style.setProperty('--fold-y', this.layout.foldYCss !== null ? `${this.layout.foldYCss}px` : '0px');
@@ -225,15 +267,35 @@ export class App {
     this.lastT = now;
     const dt = Math.min(0.1, Math.max(0, dtMs / 1000));
     this.perf.tick(now, dtMs);
+    // 1) ONE hinge snapshot for this frame → geometry (cheap path if only the angle moved)
+    this.angle = this.hinge.current(now);
+    const L = this.layoutCache.get(this.cal, this.base, this.angle.angleDegrees, this.tracking.identity.role, this.calVersion);
+    const geometryChanged = L !== this.layout;
+    if (geometryChanged) {
+      this.layout = L;
+      for (const sc of Object.values(this.scenes)) sc.updateGeometry?.(L);
+    }
+    // 2) ONE eye snapshot for this frame
     const s = this.tracking.sample(now, this.layout);
+    const eyeChanged = s.world !== this.eye;
     this.eye = s.world;
+    const snap: FrameSnapshot = { frameId: ++this.frameId, t: now, hingeAngleDeg: this.angle.angleDegrees, eye: this.eye, layout: this.layout };
+    this.snapshot = snap;
+    if (geometryChanged || eyeChanged) {
+      this.projUpdates.push(now);
+    }
+    while (this.projUpdates.length && now - this.projUpdates[0] > 1000) this.projUpdates.shift();
+    this.projectionUpdateHz = this.projUpdates.length;
     const ctx = this.ctx();
     if (this.playing) this.sceneTime += dt;
     this.active.update(this.playing ? dt : 0, this.sceneTime, ctx);
     const scn = this.active;
-    this.renderer.render(this.scene, this.layout, this.eye, this.viewport.h, {
+    // 3) both planes render from the SAME snapshot (same angle, same eye, same world)
+    this.renderer.render(this.scene, snap.layout, snap.eye, this.viewport.h, {
       prePass: scn.prePass ? (r, cam, id) => scn.prePass!(r, this.scene, cam, id) : undefined,
     });
+    this.geometryViz.render(this.renderer.renderer, snap.layout, snap.eye, this.viewport.w, this.viewport.h, dt);
+    this.updateFaceLight(now);
     const st = this.tracking.stats;
     const live = this.tracking.mode === 'LIVE CAMERA';
     this.telemetry.maybeSample(now, {
@@ -250,6 +312,25 @@ export class App {
     this.emit('frame');
   }
 
+  private updateFaceLight(now: number): void {
+    if (now - this.lastFaceLightAt < 250) return;
+    this.lastFaceLightAt = now;
+    const st = this.tracking.stats;
+    const live = this.tracking.mode === 'LIVE CAMERA';
+    const level = this.faceLightCtl.update(now, this.cal.faceLight, st.detectionRate, st.lowLight, live && this.tracking.camera.state === 'active');
+    const lower = this.layout.planes.find((p) => p.id === 'lower');
+    const region = lower ? { top: lower.rect.y, height: lower.rect.h } : { top: this.viewport.h * 0.7, height: this.viewport.h * 0.3 };
+    this.faceLight.setLevel(level, region);
+    // keep-out patch over the under-display camera position (upper plane)
+    const cp = this.cal.cameraProfiles[this.tracking.identity.role];
+    const mm = this.cal.mmPerCssPx;
+    const up = this.layout.planes.find((p) => p.id === 'upper' || p.id === 'single');
+    if (up) {
+      const yFromBottom = cp.yMm >= 0 ? cp.yMm / mm : up.rect.h - 6 / mm;
+      this.faceLight.setKeepOut(cp.plane === 'upper' ? this.cal.keepOut : 'none', up.rect.x + up.rect.w / 2 + cp.xMm / mm, up.rect.y + up.rect.h - yFromBottom, 8 / mm);
+    }
+  }
+
   diagnosticsSnapshot(): Record<string, unknown> {
     return {
       userAgent: navigator.userAgent,
@@ -260,9 +341,12 @@ export class App {
       posture: readPosture(),
       segments: readSegments(),
       layout: { mode: this.layout.mode, foldSource: this.layout.foldSource, foldYCss: this.layout.foldYCss },
-      calibration: this.cal,
+      // persistent deviceIds are fingerprint-like → exported as labels/roles only
+      calibration: { ...this.cal, cameraAssignments: Object.values(this.cal.cameraAssignments), cameraSelection: this.cal.cameraSelection.startsWith('device:') ? 'device' : this.cal.cameraSelection },
       capabilities: this.capabilities,
       trackingMode: this.tracking.mode,
+      tracking: { ...this.tracking.stats, rawCameraSpace: undefined, abStats: this.tracking.abStats, identity: { role: this.tracking.identity.role, identified: this.tracking.identity.identified }, framing: this.tracking.framing, camera: this.tracking.camera.settings ? { ...this.tracking.camera.settings, deviceId: undefined } : null, devices: this.tracking.camera.devices.map((d) => ({ label: d.label })) },
+      hinge: { sample: this.angle, stats: this.hinge.stats(performance.now()), providers: this.hinge.availabilityTable() },
       offline: this.offline.state,
       quality: this.perf.current,
     };

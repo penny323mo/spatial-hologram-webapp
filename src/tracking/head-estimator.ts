@@ -26,6 +26,18 @@ export interface EstimatorConfig {
   mirrorX: boolean;
   /** clockwise rotation (deg) to bring the raw frame upright relative to the display */
   rotationDeg: 0 | 90 | 180 | 270;
+  /** radial distortion k1 (normalised by half-width); 0 = ideal pinhole */
+  k1?: number;
+}
+
+/** first-order radial undistortion about the image centre */
+export function undistort(x: number, y: number, W: number, H: number, k1: number): [number, number] {
+  if (!k1) return [x, y];
+  const r = W / 2;
+  const xn = (x - W / 2) / r;
+  const yn = (y - H / 2) / r;
+  const f = 1 + k1 * (xn * xn + yn * yn);
+  return [W / 2 + (xn / f) * r, H / 2 + (yn / f) * r];
 }
 
 export interface EyeEstimate {
@@ -92,6 +104,10 @@ export function estimateEye(
   if (!eyes || frameW <= 0 || frameH <= 0) return null;
   const a = uprightPoint(eyes[0], frameW, frameH, cfg.rotationDeg);
   const b = uprightPoint(eyes[1], frameW, frameH, cfg.rotationDeg);
+  if (cfg.k1) {
+    [a.x, a.y] = undistort(a.x, a.y, a.w, a.h, cfg.k1);
+    [b.x, b.y] = undistort(b.x, b.y, b.w, b.h, cfg.k1);
+  }
   const W = a.w;
   const H = a.h;
   const ipdPxRaw = Math.hypot(a.x - b.x, a.y - b.y);

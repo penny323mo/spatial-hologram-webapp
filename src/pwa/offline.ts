@@ -28,6 +28,8 @@ export class OfflineEngine {
   async init(): Promise<void> {
     if (!('serviceWorker' in navigator)) return this.set({ kind: 'unsupported' });
     if (import.meta.env.DEV) return this.set({ kind: 'dev' });
+    // Native wrapper bundles all assets locally — no service worker needed (or wanted) there.
+    if ((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) return this.set({ kind: 'unsupported' });
     try {
       const base = import.meta.env.BASE_URL;
       this.reg = await navigator.serviceWorker.register(`${base}sw.js`, { scope: base });

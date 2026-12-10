@@ -177,7 +177,7 @@ body.calibrating .fold-line { display: block; }
 
 /* ---------- diagnostics ---------- */
 .diag {
-  position: fixed; top: calc(var(--sat) + 48px); right: calc(var(--sar) + 10px); z-index: 24; width: 236px; padding: 10px 12px;
+  position: fixed; top: calc(var(--sat) + 48px); right: calc(var(--sar) + 10px); z-index: 24; width: min(300px, calc(100vw - 20px)); padding: 10px 12px;
   border-radius: 14px; background: rgba(4, 8, 18, .78); border: 1px solid var(--stroke); font-size: 10.5px; line-height: 1.55;
   display: none; pointer-events: auto; max-height: calc(100vh - 140px); overflow: auto;
 }
@@ -207,3 +207,16 @@ body.calibrating .fold-line { display: block; }
   .row label { flex-basis: 108px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- face light / camera keep-out (WP-UDC) ---------- */
+.face-light {
+  position: fixed; left: 0; right: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 1.2s ease;
+  box-shadow: inset 0 0 0 10px rgba(255, 246, 228, .95), inset 0 0 60px 30px rgba(255, 240, 215, .85);
+}
+.keep-out { position: fixed; border-radius: 50%; pointer-events: none; z-index: 6; display: none; }
+.avail { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0 8px; }
+.avail td { padding: 2px 4px; vertical-align: top; border-top: 1px solid var(--stroke); }
+.avail .st-AVAILABLE { color: var(--lime); }
+.avail .st-UNVERIFIED, .avail .st-NEEDS_CALIBRATION, .avail .st-NEEDS_PERMISSION { color: var(--amber); }
+.avail .st-UNAVAILABLE { color: var(--ink-faint); }
+.cams .row { margin: 4px 0; }

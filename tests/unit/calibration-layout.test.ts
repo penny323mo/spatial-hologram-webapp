@@ -8,11 +8,23 @@ describe('calibration sanitize', () => {
     expect(sanitize({ version: 1 }, 'desktop')).toEqual(defaultCalibration('desktop'));
   });
   it('clamps out-of-range values', () => {
-    const c = sanitize({ ...defaultCalibration('iphone-duo-inner'), hingeAngleDeg: 999, ipdMm: -3, cameraRotation: 45 }, 'desktop');
+    const d = defaultCalibration('iphone-duo-inner');
+    const c = sanitize({ ...d, hingeAngleDeg: 999, ipdMm: -3, cameraProfiles: { ...d.cameraProfiles, inner: { ...d.cameraProfiles.inner, rotation: 45, hfovDeg: NaN } } }, 'desktop');
     expect(c.hingeAngleDeg).toBe(180);
     expect(c.ipdMm).toBe(45);
-    expect(c.cameraRotation).toBe(0);
+    expect(c.cameraProfiles.inner.rotation).toBe(0);
+    expect(c.cameraProfiles.inner.hfovDeg).toBe(62);
     expect(c.deviceProfile).toBe('iphone-duo-inner');
+  });
+  it('migrates v3 data: old camera block → inner profile only, manual angle kept', () => {
+    const v3 = { version: 3, deviceProfile: 'iphone-duo-inner', hingeAngleDeg: 125, cameraXmm: 4, cameraYmm: 70, cameraPitchDeg: 2, cameraHfovDeg: 70, cameraRotation: 90, mirrorX: false, depthScale: 1.2, ipdMm: 60 };
+    const c = sanitize(v3, 'desktop');
+    expect(c.version).toBe(4);
+    expect(c.hingeAngleDeg).toBe(125);
+    expect(c.manualAngleSet).toBe(true);
+    expect(c.cameraProfiles.inner).toMatchObject({ xMm: 4, yMm: 70, hfovDeg: 70, rotation: 90, mirrorX: false, depthScale: 1.2 });
+    // other cameras must NOT inherit the old camera's calibration
+    for (const r of ['outer', 'other'] as const) expect(c.cameraProfiles[r]).toMatchObject({ xMm: 0, yMm: -1, depthScale: 1, calibrated: false });
   });
 });
 
@@ -50,7 +62,7 @@ describe('layout', () => {
     expect(d.planes).toHaveLength(1);
   });
   it('places the camera on the upper display and maps camera space to world', () => {
-    const l = computeLayout({ ...cal, cameraYmm: 70, cameraXmm: 0 }, { viewportW: 600, viewportH: 800, segments: [], estimatedFoldY: 400 });
+    const l = computeLayout({ ...cal, cameraProfiles: { ...cal.cameraProfiles, inner: { ...cal.cameraProfiles.inner, yMm: 70, xMm: 0 } } }, { viewportW: 600, viewportH: 800, segments: [], estimatedFoldY: 400 });
     expect(l.camera.position[1]).toBeCloseTo(0.07, 6);
     // at 90°, camera-out is world +Z
     const w = cameraToWorld(l, [0, 0, 0.3]);

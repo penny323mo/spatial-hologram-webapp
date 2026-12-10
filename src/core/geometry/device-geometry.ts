@@ -11,7 +11,7 @@
  * The UPPER display starts at the hinge and rises along
  *   u(φ) = (0, sin φ, −cos φ),  φ = 180° − hingeAngle
  * where hingeAngle is the INTERIOR angle between the two display surfaces
- * (180° = flat/fully open, 90° = upper display vertical, "laptop/L" pose).
+ * (0° = closed, 90° = upper display vertical / "laptop" pose, 180° = flat).
  */
 import { type Vec3, add, cross, scale, v3 } from '../math/vec3';
 import type { ScreenPlane } from '../math/kooima';
@@ -19,7 +19,7 @@ import type { ScreenPlane } from '../math/kooima';
 export const DEG = Math.PI / 180;
 
 export interface PhysicalLayout {
-  /** interior hinge angle in degrees, 90..180 */
+  /** interior hinge angle in degrees, 0 (closed) .. 180 (flat) */
   hingeAngleDeg: number;
   /** physical width (along the hinge) of each display segment, metres */
   widthM: number;
@@ -43,9 +43,10 @@ export interface DualPlaneGeometry {
   hingeRight: Vec3;
 }
 
+/** Convention: 0° closed … 180° flat. Non-finite input falls back to the safe fixed angle. */
 export function clampHingeAngle(deg: number): number {
-  if (!Number.isFinite(deg)) return 120;
-  return Math.min(180, Math.max(60, deg));
+  if (!Number.isFinite(deg)) return 110;
+  return Math.min(180, Math.max(0, deg));
 }
 
 export function upperDirection(hingeAngleDeg: number): Vec3 {
@@ -90,4 +91,10 @@ export function buildDualPlane(l: PhysicalLayout): DualPlaneGeometry {
 export function upperLocalToWorld(geo: DualPlaneGeometry, s: number, t: number, n = 0): Vec3 {
   const bottomCentre = scale(add(geo.upper.pa, geo.upper.pb), 0.5);
   return add(add(add(bottomCentre, v3(s, 0, 0)), scale(geo.upperUp, t)), scale(geo.upperNormal, n));
+}
+
+/** Lower-display-local (s along +X from centre, t from the fold towards the viewer, n up) → world. */
+export function lowerLocalToWorld(geo: DualPlaneGeometry, s: number, t: number, n = 0): Vec3 {
+  const hingeEdgeCentre = scale(add(geo.lower.pc, add(geo.lower.pc, v3(geo.lower.pb[0] - geo.lower.pa[0], 0, 0))), 0.5);
+  return add(hingeEdgeCentre, v3(s, n, t));
 }

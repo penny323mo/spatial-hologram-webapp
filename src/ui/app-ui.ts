@@ -3,6 +3,8 @@
  */
 import type { App, SceneId } from '../app';
 import type { QualityPreference } from '../perf/adaptive-performance';
+import { RESOLUTION_PROFILES } from '../camera/camera-engine';
+import type { CameraRole, FaceLightMode, KeepOutMode, PreprocessMode, ResolutionProfileId } from '../calibration/calibration';
 import type { TrackingMode } from '../tracking/tracking-manager';
 import { attachFoldLine, buildCalibrationPanel } from './calibration-panel';
 import { DiagnosticsOverlay } from './diagnostics-overlay';
@@ -21,6 +23,8 @@ const MODES: { id: TrackingMode; sub: string }[] = [
   { id: 'MANUAL SIMULATION', sub: 'Drag a virtual eye' },
   { id: 'STATIC VIEW', sub: 'Fixed default viewpoint' },
 ];
+
+const fmtAb = (x: { frames: number; faces: number }) => (x.frames ? `${((x.faces / x.frames) * 100).toFixed(0)}% of ${x.frames}` : 'no data');
 
 export class AppUI {
   private sheet = h('div', { class: 'sheet', role: 'dialog' });
@@ -149,6 +153,7 @@ export class AppUI {
             } }, `${d} inference`)));
           s.append(h('h3', {}, 'Inference delegate'), del, h('p', { class: 'note' }, 'CPU (WASM SIMD) is the default; GPU falls back to CPU automatically if it fails.'));
         }
+        this.cameraSection(s);
         s.append(h('p', { class: 'note' }, 'Camera frames are processed in memory on this device only — never uploaded or saved.'));
         break;
       }
@@ -169,7 +174,8 @@ export class AppUI {
           h('h3', {}, 'Display'),
           h('div', { class: 'row' },
             h('button', { class: 'btn', onclick: () => this.immersive() }, 'Immersive / fullscreen'),
-            h('button', { class: 'btn', onclick: () => { this.diag.toggle(); this.renderSheet(); }, 'data-testid': 'toggle-diagnostics' }, this.diag.visible ? 'Hide diagnostics' : 'Developer diagnostics')),
+            h('button', { class: 'btn', onclick: () => { this.diag.toggle(); this.renderSheet(); }, 'data-testid': 'toggle-diagnostics' }, this.diag.visible ? 'Hide diagnostics' : 'Developer diagnostics'),
+            h('button', { class: 'btn', onclick: () => { a.geometryViz.enabled = !a.geometryViz.enabled; this.renderSheet(); }, 'data-testid': 'toggle-geometry-viz' }, a.geometryViz.enabled ? 'Hide geometry view' : 'Geometry visualization')),
           h('h3', {}, 'Data'),
           h('div', { class: 'row' },
             h('button', { class: 'btn', onclick: () => a.telemetry.export(a.diagnosticsSnapshot()) }, 'Export diagnostics JSON'),
@@ -182,6 +188,63 @@ export class AppUI {
         break;
       }
     }
+  }
+
+  /** WP-UDC camera selection, identification, input profile, framing test, face light */
+  private cameraSection(s: HTMLElement): void {
+    const a = this.app;
+    const t = a.tracking;
+    const cal = a.cal;
+    const live = t.mode === 'LIVE CAMERA' && t.camera.state === 'active';
+    const seg = <T extends string>(opts: readonly T[], cur: T, label: (o: T) => string, set: (o: T) => void, testid?: string) =>
+      h('div', { class: 'seg', 'data-testid': testid }, ...opts.map((o) => h('button', { 'aria-pressed': String(cur === o), onclick: () => { set(o); this.renderSheet(); } }, label(o))));
+    s.append(h('h3', {}, 'Camera'));
+    const st = t.camera.settings;
+    const id = t.identity;
+    s.append(h('p', { class: 'note mono', 'data-testid': 'camera-actual' }, live && st
+      ? `Active: ${st.label || 'unlabeled'} · role ${id.role.toUpperCase()}${id.identified ? '' : ' (NOT IDENTIFIED)'} · actual ${st.width ?? '?'}×${st.height ?? '?'} @ ${st.frameRate?.toFixed(0) ?? '?'} fps (requested ${RESOLUTION_PROFILES[cal.resolutionProfile].label.split(' ').slice(-1)[0]}) · facing ${st.facingMode ?? 'UNAVAILABLE'}`
+      : 'Camera not running — start LIVE CAMERA to list devices and read actual settings.'));
+    if (live && st) s.append(h('p', { class: 'note mono' }, `Browser-reported capabilities: ${st.capabilityKeys.join(', ') || 'UNAVAILABLE'} · framing/zoom controls exposed to web: ${st.framingControls.join(', ') || 'none'}`));
+    // device list with explicit user identification (never assume facingMode:user = inner)
+    if (t.camera.devices.length) {
+      const list = h('div', { class: 'cams' });
+      for (const d of t.camera.devices) {
+        const assigned = cal.cameraAssignments[d.deviceId]?.role;
+        const isActive = st?.deviceId === d.deviceId;
+        list.append(h('div', { class: 'row' },
+          h('span', { class: 'note', style: 'flex:1 1 160px' }, `${isActive ? '● ' : ''}${d.label}${assigned ? ` → ${assigned}` : ''}`),
+          h('button', { class: 'btn', onclick: async () => { a.calibration.update({ cameraSelection: `device:${d.deviceId}` }); await t.startCamera(); this.renderSheet(); } }, isActive ? 'Previewing' : 'Use / preview'),
+          ...(isActive ? (['inner', 'outer', 'other'] as CameraRole[]).map((r) => h('button', { class: 'btn', 'aria-pressed': String(assigned === r), onclick: () => {
+            // a role belongs to exactly one device
+            const next = Object.fromEntries(Object.entries(a.cal.cameraAssignments).filter(([, v]) => v.role !== r));
+            a.calibration.update({ cameraAssignments: { ...next, [d.deviceId]: { role: r, label: d.label } } });
+            toast(`This camera is now the ${r.toUpperCase()} camera (its own calibration profile).`);
+            this.renderSheet();
+          } }, `This is ${r}`)) : [])));
+      }
+      s.append(h('p', { class: 'note' }, 'Preview each camera (Developer diagnostics shows the live image) and mark which one is the inner under-display camera.'), list);
+    }
+    s.append(h('div', { class: 'row' }, h('label', {}, cal.cameraSelection.startsWith('device:') ? 'Selection (specific device)' : 'Selection'),
+      seg(['auto', 'inner', 'outer', 'other'] as const, (cal.cameraSelection.startsWith('device:') ? '' : cal.cameraSelection) as 'auto', (o) => (o === 'auto' ? 'Auto (front)' : o), async (o) => { a.calibration.update({ cameraSelection: o }); if (t.mode === 'LIVE CAMERA') await t.startCamera(); })));
+    s.append(h('h3', {}, 'Input profile (requested — actual shown above)'),
+      seg(['A', 'B', 'C', 'D'] as ResolutionProfileId[], cal.resolutionProfile, (o) => RESOLUTION_PROFILES[o].label, async (o) => { a.calibration.update({ resolutionProfile: o }); if (t.mode === 'LIVE CAMERA') await t.startCamera(); }, 'res-profiles'));
+    if (live) {
+      const stt = t.stats;
+      s.append(h('p', { class: 'note mono', 'data-testid': 'camera-metrics' }, `detection ${(stt.detectionRate * 100).toFixed(0)}% · tracking ${stt.hz} Hz · capture ${stt.captureFps ?? 'UNAVAILABLE'} fps · dropped ${stt.droppedFrames} · losses ${stt.lossCount} · recovery ${stt.meanRecoveryMs === null ? '—' : `${stt.meanRecoveryMs.toFixed(0)} ms`} · jitter ${stt.landmarkJitterMm === null ? '—' : `${stt.landmarkJitterMm.toFixed(1)} mm (est.)`}`));
+    }
+    // framing integrity (Center Stage / auto framing)
+    const fr = t.framing;
+    s.append(h('h3', {}, 'Framing integrity (Center Stage / auto-framing test)'),
+      h('p', { class: `note ${fr.verdict === 'DYNAMIC_CROP_DETECTED' ? 'warn' : ''}`, 'data-testid': 'framing-verdict' }, `${fr.verdict}${fr.detail ? ` — ${fr.detail}` : ''}`),
+      h('button', { class: 'btn', disabled: !live || fr.verdict === 'RUNNING', onclick: () => { if (!t.startFramingTest()) toast('Start LIVE CAMERA first.', 'error'); this.renderSheet(); } }, fr.verdict === 'RUNNING' ? `Running… ${(fr.progress * 100).toFixed(0)}%` : 'Run 8-second test'),
+      h('p', { class: 'note' }, 'Keep the phone still and move your head left/right. If the background moves, the camera is re-framing. Whether iOS applies Center Stage to Safari camera streams is UNVERIFIED; this test measures it. If detected, turn Center Stage off in Control Center → camera/video controls (if offered for Safari) and re-run.'));
+    // face light, keep-out, preprocessing
+    s.append(h('h3', {}, 'Face light (display-assisted illumination)'),
+      seg(['off', 'low', 'medium', 'auto'] as FaceLightMode[], cal.faceLight, (o) => o.toUpperCase(), (o) => a.calibration.update({ faceLight: o }), 'face-light'),
+      h('p', { class: 'note' }, 'Lights only the lower display’s outer edges; a web page cannot change system brightness. Effect on tracking must be A/B-measured on the device.'),
+      h('div', { class: 'row' }, h('label', {}, 'Camera area'), seg(['none', 'black', 'dim'] as KeepOutMode[], cal.keepOut, (o) => (o === 'none' ? 'Normal' : o === 'black' ? 'Black patch' : 'Dim patch'), (o) => a.calibration.update({ keepOut: o }))),
+      h('div', { class: 'row' }, h('label', {}, 'Low-light preprocessing'), seg(['off', 'normalize'] as PreprocessMode[], cal.preprocess, (o) => (o === 'off' ? 'Off' : 'Normalize'), (o) => a.calibration.update({ preprocess: o }))),
+      h('p', { class: 'note mono', 'data-testid': 'ab-stats' }, `A/B detection: off ${fmtAb(t.abStats.off)} · normalize ${fmtAb(t.abStats.normalize)}${t.canvasFilterSupported ? '' : ' · canvas filter UNSUPPORTED here (normalize = no-op)'}`));
   }
 
   private async immersive(): Promise<void> {
@@ -268,10 +331,24 @@ export class AppUI {
     });
   }
 
+  private lastSheetTick = 0;
   private onApp(what: string): void {
     if (what === 'frame') {
-      this.diag.update(performance.now());
+      const now = performance.now();
+      this.diag.update(now);
+      // live readouts (hinge angle, camera metrics) refresh at 4 Hz — never per frame
+      if (now - this.lastSheetTick > 250) {
+        this.lastSheetTick = now;
+        this.calibSync?.();
+        const live = this.sheet.querySelector('[data-testid="camera-metrics"], [data-testid="framing-verdict"]');
+        if (this.openSheet === 'tracking' && live && document.activeElement?.closest('.sheet') == null && this.app.tracking.framing.verdict === 'RUNNING') this.renderSheet();
+      }
       return;
+    }
+    if (what === 'hinge') {
+      const e = this.app.lastHingeEvent;
+      if (e && e.kind === 'fallback') toast(`Hinge source ${e.from} failed (${e.reason}) → now using ${e.to}. Last reliable angle held during the switch.`, 'error', 7000);
+      else if (e && e.from && e.from !== e.to) toast(`Hinge angle source: ${e.to}`);
     }
     if (what === 'context-lost') toast('Graphics context lost — restoring…', 'error');
     if (what === 'context-restored') toast('Graphics restored.');
@@ -288,7 +365,7 @@ export class AppUI {
     this.modeChip.dataset.mode = mode;
     let sub = '';
     if (mode === 'LIVE CAMERA') {
-      sub = { off: '', starting: 'starting', 'loading-model': 'loading model', tracking: 'tracking', searching: 'no face', lost: 'face lost', error: 'error' }[st.status];
+      sub = ({ off: '', starting: 'starting', 'loading-model': 'loading model', tracking: 'tracking', searching: 'no face', lost: 'face lost', interrupted: 'interrupted', error: 'error' } as Record<string, string>)[st.status] ?? '';
     }
     this.modeChip.replaceChildren(h('span', { class: 'dot' }), mode, sub ? h('span', { class: 'sub' }, `· ${sub}`) : '');
     const warn = mode === 'LIVE CAMERA' && st.status === 'error' ? 'camera unavailable' : mode === 'LIVE CAMERA' && st.lowLight ? 'low light' : '';
