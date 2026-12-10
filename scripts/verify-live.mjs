@@ -1,56 +1,126 @@
-// Post-deployment verification against the PUBLIC URL (not localhost).
-// Usage: LIVE_URL=https://<user>.github.io/spatial-hologram-webapp/ node scripts/verify-live.mjs
+// Post-deployment verification against the PUBLIC URL. Every check is a real assertion.
+// Usage: LIVE_URL=https://<user>.github.io/spatial-hologram-webapp/ EXPECT_SHA=<commit> node scripts/verify-live.mjs
+// Synthetic-camera checks prove the pipeline runs — NOT that a real face is tracked (that is GATE-R7).
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const url = process.env.LIVE_URL;
+const expectSha = process.env.EXPECT_SHA ?? null;
 if (!url) throw new Error('LIVE_URL required');
 mkdirSync('test-results/live', { recursive: true });
 const results = [];
-const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`); };
+const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail: String(detail) }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? ' — ' + detail : ''}`); };
 
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
-const ctx = await browser.newContext({ viewport: { width: 626, height: 860 }, permissions: ['camera'], deviceScaleFactor: 2 });
+const ctx = await browser.newContext({ viewport: { width: 669, height: 951 }, permissions: ['camera'], deviceScaleFactor: 2 });
 const page = await ctx.newPage();
 const errors = [];
 const failed = [];
 const thirdParty = new Set();
-page.on('pageerror', (e) => errors.push(e.message));
-page.on('requestfailed', (r) => failed.push(`${r.url()} ${r.failure()?.errorText}`));
-// blob:/data: URLs are in-memory (e.g. GLTF textures) and never hit the network; a blob URL's
-// origin is the page origin, so compare parsed origins rather than string prefixes.
 const pageOrigin = new URL(url).origin;
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('requestfailed', (r) => { if (!r.url().startsWith('blob:')) failed.push(`${r.url()} ${r.failure()?.errorText}`); });
 page.on('request', (r) => { const u = r.url(); if (u.startsWith('data:')) return; try { if (new URL(u).origin !== pageOrigin) thirdParty.add(u); } catch { thirdParty.add(u); } });
-await page.addInitScript(() => localStorage.setItem('spatial-hologram.onboarded', '1'));
+
+/** render one frame with the production renderer and count lit pixels inside each display viewport */
+const viewportStats = () => page.evaluate(() => {
+  const a = window.__spatial.app;
+  a.renderer.render(a.scene, a.layout, a.eye, a.viewport.h);
+  const gl = a.renderer.renderer.getContext();
+  const pr = gl.drawingBufferWidth / a.viewport.w;
+  const out = {};
+  for (const p of a.layout.planes) {
+    const x = Math.round(p.rect.x * pr), w = Math.round(p.rect.w * pr), h = Math.round(p.rect.h * pr);
+    const y = Math.round((a.viewport.h - p.rect.y - p.rect.h) * pr);
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let lit = 0, sig = 0;
+    for (let i = 0; i < px.length; i += 16) { const l = px[i] + px[i + 1] + px[i + 2]; if (l > 60) lit++; sig = (sig * 31 + l) >>> 0; }
+    out[p.id] = { lit, sig };
+  }
+  return out;
+});
 
 const res = await page.goto(url);
-check('site loads (HTTP)', res?.status() === 200, `status ${res?.status()}`);
-await page.waitForFunction(() => window.__spatial?.app?.layout, null, { timeout: 30000 }).then(() => check('JavaScript executes, app boots', true)).catch((e) => check('JavaScript executes, app boots', false, e.message));
+check('site loads (HTTP 200)', res?.status() === 200, `status ${res?.status()}`);
+const booted = await page.waitForFunction(() => window.__spatial?.app?.layout, null, { timeout: 30000 }).then(() => true).catch(() => false);
+check('JavaScript executes, app boots', booted);
+const build = await page.evaluate(() => document.documentElement.dataset.build);
+const info = await page.evaluate(async (u) => (await fetch(new URL('build-info.json', u))).json(), url).catch(() => null);
+check('build SHA embedded in page = build-info.json', !!build && info?.sha === build, `${build}`);
+if (expectSha) check('deployed version is the expected commit', build === expectSha, `page ${build} vs expected ${expectSha}`);
+check('first launch shows the consumer home screen', await page.getByTestId('start-show').isVisible());
+check('default scene is SCENE 00 (Spatial Illusion Proof)', (await page.evaluate(() => window.__spatial.app.active.id)) === 'proof');
+
+// put the app in a known dual-plane state (as a confirmed Duo user would)
+await page.evaluate(() => { const w = window.__spatial; w.app.calibration.update({ deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, cameraSideWhenUp: 'right' }); w.setup.go('show'); });
+await page.waitForTimeout(500);
+const vs = await viewportStats();
+check('dual-plane layout active', (await page.evaluate(() => window.__spatial.app.layout.mode)) === 'dual');
+check('WebGL renders: UPPER viewport has visible content', vs.upper?.lit > 50, JSON.stringify(vs.upper));
+check('WebGL renders: LOWER viewport has visible content', vs.lower?.lit > 50, JSON.stringify(vs.lower));
+check('proof object present in the scene graph', (await page.evaluate(() => window.__spatial.app.scenes.proof.proofPoints.length)) === 3);
+
+// projection reacts to the eye; world object stays fixed
+const parallax = await page.evaluate(async () => {
+  const a = window.__spatial.app;
+  await a.setTrackingMode('MANUAL SIMULATION');
+  a.tracking.simAuto = false;
+  const root = a.scenes.proof.root;
+  const w0 = root.getWorldPosition(root.position.clone()).toArray();
+  const mats = [];
+  for (const e of [[-0.08, 0.25, 0.35], [0.08, 0.25, 0.35]]) {
+    a.tracking.simEye = e; a.eye = e;
+    a.renderer.render(a.scene, a.layout, e, a.viewport.h);
+    mats.push(a.renderer.cameras.get('upper').projectionMatrix.elements.slice());
+  }
+  const w1 = root.getWorldPosition(root.position.clone()).toArray();
+  const diff = mats[0].reduce((s, v, i) => s + Math.abs(v - mats[1][i]), 0);
+  return { diff, fixed: w0.every((v, i) => Math.abs(v - w1[i]) < 1e-12) };
+});
+check('projection matrices update with the eye position', parallax.diff > 1e-3, parallax.diff.toFixed(5));
+check('world object position stays fixed while the eye moves', parallax.fixed);
+const s1 = await viewportStats();
+await page.evaluate(() => { const a = window.__spatial.app; a.tracking.simEye = [-0.08, 0.25, 0.35]; a.eye = a.tracking.simEye; });
+const s2 = await viewportStats();
+check('different eye positions produce different images (parallax)', s1.upper.sig !== s2.upper.sig || s1.lower.sig !== s2.lower.sig);
+
+// UI interaction actually works
+await page.evaluate(() => { window.__spatial.ui.setHidden(false); });
+await page.getByTestId('settings').click();
+check('UI: settings sheet opens on tap', await page.locator('.sheet.open').isVisible());
+await page.getByTestId('settings').click();
+
+// face model really runs inference on camera frames (synthetic camera has no face)
+await page.evaluate(() => window.__spatial.app.setTrackingMode('LIVE CAMERA'));
+const inf = await page.waitForFunction(() => window.__spatial.app.tracking.stats.processedFrames >= 5, null, { timeout: 60000 }).then(() => true).catch(() => false);
+const tr = await page.evaluate(() => ({ ready: window.__spatial.app.tracking.tracker.ready, frames: window.__spatial.app.tracking.stats.processedFrames, status: window.__spatial.app.tracking.stats.status }));
+check('WASM face model runs inference on camera frames (≥5 frames; synthetic camera, no face)', inf && tr.ready, JSON.stringify(tr));
+await page.evaluate(() => window.__spatial.app.setTrackingMode('STATIC VIEW'));
+
+// PWA + offline
 const manifest = await page.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); const r = await fetch(l.href); return r.ok ? (await r.json()).name : null; });
 check('PWA manifest readable', manifest === 'Spatial Hologram', String(manifest));
-const sw = await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return r.active?.scriptURL; });
+const sw = await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL ?? null);
 check('service worker registered', !!sw, sw);
-await page.waitForFunction(() => document.querySelector('[data-testid=offline-chip]')?.textContent === 'OFFLINE READY', null, { timeout: 120000 })
-  .then(() => check('OFFLINE READY (all precache entries verified)', true)).catch(() => check('OFFLINE READY', false));
-await page.evaluate(() => window.__spatial.app.setScene('dancer'));
-await page.waitForFunction(() => window.__spatial.app.characterState !== 'loading', null, { timeout: 60000 });
-const cs = await page.evaluate(() => ({ s: window.__spatial.app.characterState, n: window.__spatial.app.character.info?.name }));
-check('3D character (VRM) loads', cs.s === 'ready', JSON.stringify(cs));
-await page.waitForTimeout(1500);
-await page.screenshot({ path: 'test-results/live/live-dancer.png' });
-await page.evaluate(() => window.__spatial.app.setTrackingMode('LIVE CAMERA'));
-await page.waitForFunction(() => ['searching', 'tracking', 'error'].includes(window.__spatial.app.tracking.stats.status), null, { timeout: 60000 }).catch(() => {});
-const tr = await page.evaluate(() => ({ ready: window.__spatial.app.tracking.tracker.ready, status: window.__spatial.app.tracking.stats.status }));
-check('WebAssembly face model loads (synthetic camera)', tr.ready && tr.status === 'searching', JSON.stringify(tr));
-for (const id of ['lab', 'companion']) {
-  await page.evaluate((id) => window.__spatial.app.setScene(id), id);
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: `test-results/live/live-${id}.png` });
-}
-check('core scenes operable', true, 'lab / dancer / companion switched');
+const ready = await page.waitForFunction(() => window.__spatial.app.offline.state.kind === 'ready', null, { timeout: 120000 }).then(() => true).catch(() => false);
+check('OFFLINE READY (every precache entry verified by the SW)', ready);
+const cacheKeys = await page.evaluate(() => caches.keys());
+const ver = await page.evaluate(() => window.__spatial.app.offline.state.version);
+check('exactly one versioned cache = current build (old versions cleaned)', cacheKeys.filter((k) => k.startsWith('spatial-hologram-')).length === 1 && cacheKeys.includes(`spatial-hologram-${ver}`), cacheKeys.join(','));
+await ctx.setOffline(true);
+await page.reload();
+const offBoot = await page.waitForFunction(() => window.__spatial?.app?.layout, null, { timeout: 30000 }).then(() => true).catch(() => false);
+let offStats = null;
+if (offBoot) { await page.evaluate(() => window.__spatial.setup.go('show')); await page.waitForTimeout(400); offStats = await viewportStats(); }
+check('offline cold reload boots and renders', offBoot && Object.values(offStats ?? {}).some((v) => v.lit > 50), JSON.stringify(offStats));
+await ctx.setOffline(false);
+await page.screenshot({ path: 'test-results/live/live-proof.png' });
+
 check('no page errors', errors.length === 0, errors.join(' | '));
-check('no failed requests', failed.length === 0, failed.join(' | '));
+check('no failed network requests', failed.filter((f) => !/ERR_INTERNET_DISCONNECTED/.test(f)).length === 0, failed.join(' | '));
 check('no third-party requests', thirdParty.size === 0, [...thirdParty].join(' | '));
-writeFileSync('test-results/live/live-verification.json', JSON.stringify({ url, at: new Date().toISOString(), results }, null, 2));
+writeFileSync('test-results/live/live-verification.json', JSON.stringify({ url, expectSha, build, at: new Date().toISOString(), results }, null, 2));
 await browser.close();
+console.log(`${results.filter((r) => r.ok).length}/${results.length} checks passed`);
 process.exit(results.every((r) => r.ok) ? 0 : 1);

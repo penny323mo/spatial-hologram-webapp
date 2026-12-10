@@ -334,6 +334,14 @@ export class TrackingManager {
       return;
     }
     this.stats.faceFrames++;
+    {
+      const f = res.faces[idx];
+      const e1 = f[LM.irisRight] ?? f[0];
+      const e2 = f[LM.irisLeft] ?? f[0];
+      const m1 = f[13] ?? f[0];
+      const m2 = f[14] ?? f[0];
+      this.rawFace = { eyeMid: { x: (e1.x + e2.x) / 2, y: (e1.y + e2.y) / 2 }, mouth: { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 }, aspect: v.videoWidth / Math.max(1, v.videoHeight), uprightCx: est.centre[0], t: now };
+    }
     if (this.stats.status === 'lost') {
       this.recoveries.push(now - this.lostSince);
       if (this.recoveries.length > 50) this.recoveries.shift();
@@ -484,6 +492,8 @@ export class TrackingManager {
     return { world: heldEye(this.filtered, layout.defaultEye, nowMs - this.lostSince), mode: this.mode, valid: false };
   }
   private heldTarget: Vec3 | null = null;
+  /** raw face geometry of the last detection (for automatic axis calibration); never exported */
+  rawFace: { eyeMid: { x: number; y: number }; mouth: { x: number; y: number }; aspect: number; uprightCx: number; t: number } | null = null;
 
   calibrateDistance(trueDistanceM: number): number | null {
     const raw = this.stats.rawCameraSpace;

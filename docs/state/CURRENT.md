@@ -1,5 +1,32 @@
 # CURRENT STATE — evidence ledger
 
+Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
+
+## ⚠️ Owner acceptance
+| Item | Result |
+|---|---|
+| PRODUCT_ACCEPTANCE (v1, baseline-ce5764b) | **REJECTED** by Owner on a real iPhone Duo |
+| SPATIAL_ILLUSION_ACCEPTANCE | **FAIL** |
+| AC-F04 | **FAIL (Owner observation)** |
+| DEVICE_VALIDATION | PARTIAL / INCOMPLETE |
+| GATE-R7 for the recovery build | **DEVICE_VALIDATION_PENDING** — only the Owner can change this |
+
+## Recovery build (branch `recovery/spatial-v2`)
+| Gate | Status | Evidence |
+|---|---|---|
+| R0 root cause | TESTED | SPATIAL_ILLUSION_ROOT_CAUSE.md |
+| R1 device geometry | TESTED | DEVICE_PHYSICAL_MODEL.md, `camera-mount.test.ts` |
+| R2 projection maths | TESTED — 2310 + 462 independent reference cases | `reference-and-setup.test.ts` |
+| R3 physical reconstruction | TESTED (synthetic): 80/80 correct IoU ≥ 0.975; 24/24 faults detected (max IoU 0.856); binocular: per-eye IoU ≈ 0.5 vs cyclopean 0.99 | `docs/evidence/observer/` |
+| R4 automatic calibration | TESTED (unit/e2e); camera-driven steps need a real face | — |
+| R5 consumer UX | TESTED | `ui-layout.spec.ts` |
+| R6 deployment | __R6__ | __R6E__ |
+| R7 Owner | DEVICE_VALIDATION_PENDING | PERCEPTUAL_ACCEPTANCE.md |
+| Independent review (A–E) | __REVIEW__ | — |
+
+---
+# History (Addendum 01 ledger, unchanged below)
+
 Last updated: 2026-12-10 · Owner: penny323mo · v1 ledger archived in `v1-STATE.md`.
 CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE_ACCEPTED. **No item in this repo is DEVICE-verified** (no iPhone Duo was available to the build agent).
 

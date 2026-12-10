@@ -1,0 +1,52 @@
+/* ---------- consumer layer: home, setup assistant, guidance HUD ---------- */
+body:not(.dev) [data-dev] { display: none !important; }
+body[data-setup="home"] .dock, body[data-setup="home"] .hud-top,
+body[data-setup="device"] .dock, body[data-setup="placement"] .dock, body[data-setup="hinge"] .dock, body[data-setup="camera"] .dock,
+body[data-setup="position"] .dock { display: none; }
+body:not(.dev) .chip.offline { display: none; }
+
+.home { position: fixed; inset: 0; z-index: 65; display: grid; place-items: center; padding: calc(var(--sat) + 20px) 20px calc(var(--sab) + 20px);
+  background: radial-gradient(90% 60% at 50% 60%, rgba(30, 50, 90, .35), #000 70%); }
+.home-inner { width: min(460px, 100%); text-align: center; }
+.home h1 { font-size: 32px; margin: 0 0 12px; letter-spacing: .02em; }
+.home h1 em { font-style: normal; background: linear-gradient(90deg, var(--cyan), var(--magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.home p { color: var(--ink-dim); }
+.btn.hero { font-size: 19px; padding: 16px 28px; border-radius: 18px; margin: 22px 0 14px; width: 100%; }
+.btn.big { font-size: 16px; padding: 13px 18px; width: 100%; margin-top: 10px; }
+.btn.small { font-size: 12px; padding: 6px 10px; }
+.linklike { background: none; border: 0; color: var(--ink-faint); text-decoration: underline; margin-top: 18px; cursor: pointer; font-size: 13px; }
+
+.setup { position: fixed; left: 50%; bottom: calc(var(--sab) + 12px); transform: translateX(-50%); z-index: 60;
+  width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - var(--sat) - var(--sab) - 24px); overflow: auto;
+  padding: 18px; border-radius: 22px; background: var(--glass-strong); border: 1px solid var(--stroke);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); touch-action: pan-y; }
+html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y) - var(--sab) - 16px)); }
+.setup h2 { margin: 4px 0 10px; font-size: 20px; }
+.setup .steps { display: flex; gap: 6px; margin-bottom: 10px; }
+.setup .steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--stroke); }
+.setup .steps i.on { background: var(--cyan); }
+.setup .illus svg, .angle-svg { width: 140px; height: 90px; display: block; margin: 6px auto; }
+.steps-list { color: var(--ink-dim); padding-left: 20px; }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.choice.three { grid-template-columns: repeat(3, 1fr); }
+.choice-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 16px; border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, .04); color: var(--ink); font-size: 15px; cursor: pointer; }
+.choice-card svg { width: 100%; max-width: 110px; height: 64px; }
+.choice-card b { font-size: 14px; }
+.choice-card span { font-size: 12px; color: var(--ink-dim); }
+.choice-card.suggest { border-color: var(--cyan); background: rgba(53, 224, 255, .1); }
+.big-msg { font-size: 20px; font-weight: 650; text-align: center; margin: 14px 0; }
+.checklist { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; }
+.checklist li { padding: 4px 0; }
+.checklist .ok { color: var(--lime); } .checklist .red { color: var(--danger); } .checklist .grey { color: var(--ink-faint); }
+
+.guide-hud { position: fixed; left: 50%; bottom: calc(var(--sab) + 14px); transform: translateX(-50%); z-index: 55; width: min(480px, calc(100vw - 24px));
+  padding: 14px 16px; border-radius: 20px; background: rgba(0, 0, 0, .72); border: 1px solid var(--stroke); text-align: center; }
+.guide-msg { font-size: 22px; font-weight: 700; margin: 2px 0 6px; }
+.guide-sub { font-size: 12.5px; color: var(--ink-dim); }
+.pills { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 10px 0 8px; }
+.pills .pill { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
+.pill.ok { color: var(--lime); } .pill.amber { color: var(--amber); } .pill.red { color: var(--danger); } .pill.grey { color: var(--ink-faint); }
+.guide-progress { height: 4px; background: var(--stroke); border-radius: 2px; overflow: hidden; margin: 6px 0; }
+.guide-progress i { display: block; height: 100%; background: var(--lime); transition: width .1s linear; }
+.guide-ready { color: var(--lime); font-weight: 700; margin: 6px 0; }

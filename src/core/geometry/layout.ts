@@ -7,6 +7,8 @@ import { DEVICE_PROFILES } from '../../calibration/calibration';
 import { buildDualPlane, clampHingeAngle, type DualPlaneGeometry, lowerLocalToWorld, upperLocalToWorld } from './device-geometry';
 import type { ScreenPlane } from '../math/kooima';
 import { type Vec3, v3 } from '../math/vec3';
+import { bendGeometry } from '../../device/duo-model';
+import { resolveMount, type ResolvedMount } from './camera-mount';
 
 export interface CssRect {
   x: number;
@@ -40,6 +42,10 @@ export interface SpatialLayout {
   /** hinge angle snapshot used to build THIS layout (degrees) */
   hingeAngleDeg: number;
   cameraRole: CameraRole;
+  /** resolved off-centre camera mount (dual mode, model mount) */
+  cameraMount: ResolvedMount | null;
+  /** CSS band around the crease that lies on the bend arc (rendered black) */
+  bendBand: { top: number; bottom: number } | null;
 }
 
 export interface LayoutInput {
@@ -53,6 +59,8 @@ export interface LayoutInput {
   hingeAngleDeg?: number;
   /** which camera's profile defines the camera pose */
   cameraRole?: CameraRole;
+  /** screen.orientation.type — decides camera-half up/down for the mount model */
+  orientationType?: string | null;
 }
 
 export function resolveMode(cal: Calibration, input: LayoutInput): 'dual' | 'single' {
@@ -91,6 +99,8 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
       viewportM: { w: wM, h: hM },
       hingeAngleDeg,
       cameraRole,
+      cameraMount: null,
+      bendBand: null,
     };
   }
 
@@ -118,17 +128,42 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
 
   // A hardware-reported inactive band between segments adds to the calibrated gap.
   const segGapM = Math.max(0, lowerRect.y - (upperRect.y + upperRect.h)) * mm;
+  // Flexible-panel bend: pixels on the arc (within arcHalf of the crease) are rendered as the
+  // continuation of each plane (error ≤ r·(tan(φ/2) − φ/2), ≈0.4 mm at 90° for r = 2 mm) instead of
+  // a black band — the Virtual Observer showed a black band cutting through the object (see
+  // SPATIAL_ILLUSION_ROOT_CAUSE.md). Each plane therefore starts (c − a) from the virtual corner.
+  const bend = bendGeometry(hingeAngleDeg, cal.bendRadiusMm);
+  const bendStartM = Math.max(0, bend.cornerOffsetMm - bend.arcHalfMm) / 1000;
+  const arcPx = bend.arcHalfMm / cal.mmPerCssPx;
   const dual = buildDualPlane({
     hingeAngleDeg,
     widthM: W * mm,
     upperHeightM: upperRect.h * mm,
     lowerDepthM: lowerRect.h * mm,
-    hingeGapM: cal.hingeGapMm / 1000 + segGapM,
+    hingeGapM: cal.hingeGapMm / 1000 + segGapM + 2 * bendStartM,
   });
   // The camera rides on one of the moving display planes → its pose depends on the hinge angle.
   let position: Vec3;
   let basis: { right: Vec3; up: Vec3; out: Vec3 };
-  if (cp.plane === 'lower') {
+  let cameraMount: ResolvedMount | null = null;
+  if (cp.mount === 'model') {
+    // Off-centre physical mount (Directive 02 §6): side edge, inset, distance from the crease.
+    const m = resolveMount(
+      { sideWhenUp: cal.cameraSideWhenUp, refOrientation: cal.cameraRefOrientation, panelMode: cal.cameraPanelMode, edgeInsetMm: cal.cameraEdgeInsetMm, fromFoldMm: cal.cameraFromFoldMm },
+      input.orientationType ?? null,
+      W * mm,
+    );
+    cameraMount = m;
+    const x = m.xM + cp.xCorrectionMm / 1000;
+    const along = m.fromFoldM; // plane coordinates start at the crease pixel row
+    if (m.panel === 'lower') {
+      position = lowerLocalToWorld(dual, x, along);
+      basis = tiltedBasis(v3(1, 0, 0), v3(0, 0, -1), v3(0, 1, 0), cp.pitchDeg);
+    } else {
+      position = upperLocalToWorld(dual, x, along);
+      basis = tiltedBasis(v3(1, 0, 0), dual.upperUp, dual.upperNormal, cp.pitchDeg);
+    }
+  } else if (cp.plane === 'lower') {
     // the lower segment's screen-top edge IS the fold, so "from top" = from the fold (AUDIT L4)
     const t = cp.yMm >= 0 ? cp.yMm / 1000 : Math.min(lowerRect.h * mm, profile.cameraYmmFromTop / 1000);
     position = lowerLocalToWorld(dual, cp.xMm / 1000, t);
@@ -150,11 +185,13 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
     ],
     dual,
     camera: { position, ...basis },
-    stageAnchor: v3(0, 0, lowerDepth * 0.42),
+    stageAnchor: v3(0, 0, lowerDepth * cal.stageDepthFraction),
     defaultEye: v3(0, 0.26, 0.3),
     viewportM: { w: W * mm, h: H * mm },
     hingeAngleDeg,
     cameraRole,
+    cameraMount,
+    bendBand: arcPx > 0.5 && foldY !== null ? { top: foldY - arcPx, bottom: foldY + arcPx } : null,
   };
 }
 

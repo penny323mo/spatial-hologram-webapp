@@ -3,7 +3,9 @@
  * math, no tracking math and no DOM layout of its own (see ui/*).
  */
 import * as THREE from 'three';
-import { CalibrationStore, guessProfile, type Calibration } from './calibration/calibration';
+import { CalibrationStore, type Calibration, type DeviceProfileId } from './calibration/calibration';
+import { readSignals, recognizeDevice } from './device/device-recognition';
+import { ProofScene } from './scenes/proof-scene';
 import { Character } from './character/character';
 import { estimateFoldY, type SpatialLayout } from './core/geometry/layout';
 import { fuseEye, LayoutCache, type BaseLayoutInput, type FrameSnapshot } from './fusion/spatial-pose-fusion';
@@ -65,14 +67,9 @@ export class App {
   private sceneTime = 0;
 
   constructor(container: HTMLElement) {
-    const segs = readSegments();
-    const profile = guessProfile({
-      hasSegmentsApi: segs.length > 0,
-      segmentsCount: segs.length,
-      touch: navigator.maxTouchPoints > 0,
-      screenShort: Math.min(screen.width, screen.height),
-      screenLong: Math.max(screen.width, screen.height),
-    });
+    // multi-signal recognition (RC-01); a user-confirmed choice in storage always wins
+    const rec = recognizeDevice(readSignals(readSegments().length, readPosture(), isStandalone()));
+    const profile: DeviceProfileId = rec.device === 'iphone-duo-inner' ? 'iphone-duo-inner' : rec.device === 'desktop' ? 'desktop' : rec.device === 'tablet' ? 'tablet' : 'generic-phone';
     this.calibration = new CalibrationStore(profile);
     this.renderer = new DualPlaneRenderer(container);
     this.hinge = new HingeManager(() => this.calibration.value);
@@ -88,11 +85,12 @@ export class App {
       this.emit('hinge');
     });
     this.scenes = {
+      proof: new ProofScene(),
       lab: new GeometryLab(),
       dancer: new DancerScene(this.character),
       companion: new CompanionScene(this.character),
     };
-    this.active = this.scenes.lab;
+    this.active = this.scenes.proof;
     this.scene.background = new THREE.Color(0x02030a);
     // NOTE: no THREE.Fog — three.js fog uses view-space z, which differs between the two
     // off-axis cameras and creates a visible seam at the fold (see DECISIONS.md D-011).
@@ -157,7 +155,7 @@ export class App {
     Object.values(this.scenes).forEach((s) => s.setQuality(this.perf.current));
     document.body.append(this.faceLight.el, this.faceLight.keepOut);
     this.resize();
-    this.setScene('lab');
+    this.setScene('proof');
     void this.hinge.select('startup');
     void this.offline.init();
     this.lastT = performance.now();
@@ -178,8 +176,7 @@ export class App {
   }
 
   relayout(): void {
-    const { w, h } = this.viewport;
-    this.base = { viewportW: w, viewportH: h, segments: readSegments(), estimatedFoldY: estimateFoldY(h, screen.height, isStandalone()) };
+    this.base = this.baseInput();
     const angle = this.angle?.angleDegrees ?? this.cal.hingeAngleDeg;
     this.layout = this.layoutCache.get(this.cal, this.base, angle, this.tracking.identity.role, this.calVersion);
     const ctx = this.ctx();
@@ -187,6 +184,18 @@ export class App {
     document.documentElement.style.setProperty('--fold-y', this.layout.foldYCss !== null ? `${this.layout.foldYCss}px` : '0px');
     document.documentElement.dataset.mode = this.layout.mode;
     this.emit('layout');
+  }
+
+  /** layout inputs that are not the hinge angle / camera role (orientation decides camera half) */
+  baseInput(): BaseLayoutInput {
+    const { w, h } = this.viewport;
+    let orientationType: string | null = null;
+    try {
+      orientationType = screen.orientation?.type ?? null;
+    } catch {
+      orientationType = null;
+    }
+    return { viewportW: w, viewportH: h, segments: readSegments(), estimatedFoldY: estimateFoldY(h, screen.height, isStandalone()), orientationType };
   }
 
   ctx(): SceneContext {
@@ -199,6 +208,8 @@ export class App {
     this.scene.remove(this.active.root);
     this.active = next;
     this.scene.add(next.root);
+    // the proof scene must be PURE black: no visible screen surface, no "window" cue (RC-07)
+    (this.scene.background as THREE.Color).set(id === 'proof' ? 0x000000 : 0x02030a);
     next.activate?.();
     next.relayout(this.ctx());
     if ((id === 'dancer' || id === 'companion') && this.characterState === 'idle') void this.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);

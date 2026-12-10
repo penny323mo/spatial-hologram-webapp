@@ -48,6 +48,24 @@ CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE ACCEPTED. Evidence fo
 | P8 | Diagnostics HINGE/CAMERA/FUSION + geometry visualization | TESTED |
 | — | AUDIT-HINGE / AUDIT-UDC / AUDIT-FUSION | see `state/CURRENT.md` |
 
+## Corrective Directive 02 — spatial recovery (see SPATIAL_RECOVERY_PLAN.md)
+
+| Pri | Item | Status |
+|---|---|---|
+| — | Owner acceptance of v1 | **FAIL (Owner, 2026-12-10)** — retained |
+| P0 | Root cause investigation RC-01…RC-10 | TESTED |
+| P0 | iPhone Duo physical model (sourced) | CODED · TESTED |
+| P0 | Off-centre camera compensation | CODED · TESTED (ground truth) · DEVICE_VALIDATION_PENDING |
+| P0 | Physical screen reconstruction (Virtual Observer + faults + binocular) | TESTED (synthetic) |
+| P0 | SCENE 00 Spatial Illusion Proof | CODED · TESTED · DEVICE_VALIDATION_PENDING |
+| P1 | Device recognition | TESTED |
+| P1 | Viewing-position guidance + readiness | TESTED (unit) · DEVICE_VALIDATION_PENDING |
+| P1 | Tracking: axis auto-calibration, side inference | TESTED (unit) · DEVICE_VALIDATION_PENDING |
+| P2 | Consumer UI 繁中 + Developer Mode | TESTED (e2e) |
+| P2 | Character/stage restoration | unchanged, not in acceptance until GATE-R7 |
+| P4 | Native wrapper | paused (research kept) |
+| — | GATE-R7 Owner perceptual acceptance | **DEVICE_VALIDATION_PENDING** |
+
 ## Next improvements (post-v1)
 1. Move inference to a Worker (OffscreenCanvas / ImageBitmap transfer) once verified on iOS.
 2. Kalman predictor to extrapolate eye position to display time (latency compensation).

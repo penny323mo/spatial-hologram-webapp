@@ -91,6 +91,7 @@ test('calibration persists across reloads and can be reset', async ({ page }) =>
   await page.reload();
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
   expect(await page.evaluate(() => (window as any).__spatial.app.cal.hingeAngleDeg)).toBe(135);
+  await page.evaluate(() => { const w = (window as any).__spatial; w.setup.go('show'); w.ui.setHidden(false); }); // reload shows the home screen
   await page.getByTestId('calibrate').click();
   await page.getByRole('button', { name: 'Restore defaults' }).click();
   expect(await page.evaluate(() => (window as any).__spatial.app.cal.hingeAngleDeg)).toBe(110);

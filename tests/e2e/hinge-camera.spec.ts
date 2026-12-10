@@ -70,8 +70,13 @@ test.describe('WP-HINGE in the browser', () => {
     const settled = await app(page);
     expect(settled.angle).toBeCloseTo(180, 0);
     // geometry linkage: upper display top height and camera height follow the hinge
-    expect(pts[0].upperTopY).toBeGreaterThan(pts[pts.length - 1].upperTopY + 0.05);
-    expect(pts[0].camY).toBeGreaterThan(pts[pts.length - 1].camY + 0.04);
+    // scale-independent: at 90° the upper display stands (top height ≈ its own length), at 180° it lies flat
+    const upperLen = await page.evaluate(() => { const u = (window as any).__spatial.app.layout.dual.upper; return Math.hypot(u.pc[0] - u.pa[0], u.pc[1] - u.pa[1], u.pc[2] - u.pa[2]); });
+    expect(pts[0].upperTopY).toBeGreaterThan(0.9 * upperLen);
+    expect(Math.abs(pts[pts.length - 1].upperTopY)).toBeLessThan(0.1 * upperLen);
+    // off-centre lens ≈18 mm from the crease on the upper half: its height ∝ sin(180°−θ)
+    expect(pts[0].camY).toBeGreaterThan(pts[pts.length - 1].camY + 0.012);
+    expect(Math.abs(pts[pts.length - 1].camY)).toBeLessThan(0.002); // flat (180°): lens at table height
     // invalid samples are rejected, rendering stays finite
     await page.evaluate(() => { const m = (window as any).__mockHinge; m.emit(NaN); m.emit(Infinity); m.emit(-1e9); });
     await page.waitForTimeout(200);

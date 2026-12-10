@@ -7,7 +7,8 @@ test.describe('dual-plane off-axis projection (in-browser, through the real thre
       await boot(page);
       const r = await page.evaluate(async (angle) => {
         const a = (window as any).__spatial.app;
-        a.calibration.update({ hingeAngleDeg: angle, displayMode: 'dual' });
+        // pure Kooima continuity: sharp fold (the bend approximation has its own unit tests)
+        a.calibration.update({ hingeAngleDeg: angle, displayMode: 'dual', bendRadiusMm: 0 });
         await a.setTrackingMode('MANUAL SIMULATION');
         a.tracking.simAuto = false;
         const eyes = [[0, 0.25, 0.3], [0.12, 0.3, 0.22], [-0.15, 0.18, 0.4]];

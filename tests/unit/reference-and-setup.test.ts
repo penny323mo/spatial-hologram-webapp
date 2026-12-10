@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest';
+import { defaultCalibration } from '../../src/calibration/calibration';
+import { computeLayout } from '../../src/core/geometry/layout';
+import { buildDualPlane } from '../../src/core/geometry/device-geometry';
+import { generalizedPerspective, projectToNdc, type ScreenPlane } from '../../src/core/math/kooima';
+import type { Vec3 } from '../../src/core/math/vec3';
+import { mirrorFromMotion, rotationFromFace } from '../../src/setup/axis-calibration';
+import { Hysteresis, ReadinessEngine, type GuidanceInput } from '../../src/setup/readiness';
+import { computeViewingVolume, recommendHingeAngle } from '../../src/setup/viewing-volume';
+import { uprightPoint } from '../../src/tracking/head-estimator';
+
+// ---------------------------------------------------------------------------------------------
+// Independent reference: solve E + t·(X − E) = pa + u·(pb − pa) + v·(pc − pa) with Cramer's rule.
+// Shares NO code with kooima.ts (no basis, no frustum, no matrices).
+// ---------------------------------------------------------------------------------------------
+function det3(a: number[], b: number[], c: number[]): number {
+  return a[0] * (b[1] * c[2] - b[2] * c[1]) - b[0] * (a[1] * c[2] - a[2] * c[1]) + c[0] * (a[1] * b[2] - a[2] * b[1]);
+}
+function refHit(E: Vec3, X: Vec3, P: ScreenPlane): { u: number; v: number; t: number } | null {
+  const d = [X[0] - E[0], X[1] - E[1], X[2] - E[2]];
+  const e1 = [P.pb[0] - P.pa[0], P.pb[1] - P.pa[1], P.pb[2] - P.pa[2]];
+  const e2 = [P.pc[0] - P.pa[0], P.pc[1] - P.pa[1], P.pc[2] - P.pa[2]];
+  const r = [E[0] - P.pa[0], E[1] - P.pa[1], E[2] - P.pa[2]];
+  // u·e1 + v·e2 − t·d = r
+  const nd = [-d[0], -d[1], -d[2]];
+  const D = det3(e1, e2, nd);
+  if (Math.abs(D) < 1e-14) return null;
+  return { u: det3(r, e2, nd) / D, v: det3(e1, r, nd) / D, t: det3(e1, e2, r) / D };
+}
+
+const ANGLES11 = [30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180];
+const geo = (a: number) => buildDualPlane({ hingeAngleDeg: a, widthM: 0.1109, upperHeightM: 0.0789, lowerDepthM: 0.0789, hingeGapM: 0 });
+const EYES: Vec3[] = [[0, 0.26, 0.3], [0.1, 0.3, 0.25], [-0.12, 0.2, 0.4], [0.05, 0.45, 0.15], [-0.04, 0.12, 0.55], [0.15, 0.35, 0.35], [0, 0.6, 0.6]];
+
+describe('independent reference ray-caster vs production Kooima (GATE-R2)', () => {
+  let projCases = 0;
+  let seamCases = 0;
+  it('2310 projection cases: 11 angles × 7 eyes × 30 world points (in front of, on, and behind the displays)', () => {
+    for (const a of ANGLES11) {
+      const g = geo(a);
+      for (const E of EYES) {
+        // 30 points: 10 between eye and screen (pop-out), 10 behind, 10 near the hinge corner
+        const pts: Vec3[] = [];
+        for (let i = 0; i < 10; i++) pts.push([-0.04 + 0.009 * i, 0.005 + 0.004 * i, 0.02 + 0.003 * i]);
+        for (let i = 0; i < 10; i++) pts.push([-0.05 + 0.01 * i, 0.03 + 0.003 * i, -0.04 - 0.01 * i]);
+        for (let i = 0; i < 10; i++) pts.push([-0.03 + 0.006 * i, 0.002 * i, 0.002 * i]);
+        for (const X of pts)
+          for (const P of [g.upper, g.lower]) {
+            const ref = refHit(E, X, P);
+            const k = generalizedPerspective(P, E, 0.003, 30);
+            if (!ref || k.eyeDistance < 0.02) continue; // eye behind/at this display: not viewable
+            const n = projectToNdc(k, X);
+            // Production NDC → plane coords must equal the reference intersection
+            expect((n[0] + 1) / 2).toBeCloseTo(ref.u, 7);
+            expect((n[1] + 1) / 2).toBeCloseTo(ref.v, 7);
+            // Pop-out points (between eye and display: ray param 1/t ∈ (0,1)) must survive near clipping
+            if (ref.t > 1 && ref.u > 0 && ref.u < 1 && ref.v > 0 && ref.v < 1) expect(n[2]).toBeGreaterThan(-1);
+          }
+        projCases += pts.length;
+      }
+    }
+    expect(projCases).toBe(2310);
+  });
+
+  it('462 seam continuity cases: 11 angles × 7 eyes × 6 hinge points — both displays agree with the reference', () => {
+    for (const a of ANGLES11) {
+      const g = geo(a);
+      for (const E of EYES)
+        for (let i = 0; i < 6; i++) {
+          const X: Vec3 = [-0.05 + 0.02 * i, 0, 0];
+          const ru = refHit(E, X, g.upper);
+          const rl = refHit(E, X, g.lower);
+          seamCases++;
+          if (!ru || !rl) continue; // eye lies IN a display plane (edge-on): nothing visible there
+          expect(ru.v).toBeCloseTo(0, 9);
+          expect(rl.v).toBeCloseTo(1, 9);
+          expect(ru.u).toBeCloseTo(rl.u, 9);
+          const gu = generalizedPerspective(g.upper, E, 0.003, 30);
+          const gl = generalizedPerspective(g.lower, E, 0.003, 30);
+          // a display whose back faces the eye (small fold angles) is not viewable → no comparison
+          if (gu.eyeDistance >= 0.02) expect((projectToNdc(gu, X)[0] + 1) / 2).toBeCloseTo(ru.u, 7);
+          if (gl.eyeDistance >= 0.02) expect((projectToNdc(gl, X)[0] + 1) / 2).toBeCloseTo(rl.u, 7);
+        }
+    }
+    expect(seamCases).toBe(462);
+  });
+});
+
+describe('automatic camera-axis calibration', () => {
+  it('rotation from face geometry: eyes-above-mouth maps to an upright frame for all 4 raw rotations', () => {
+    // upright face: eyes at (0.5,0.4), mouth at (0.5,0.6)
+    const W = 640;
+    const H = 480;
+    for (const rot of [0, 90, 180, 270] as const) {
+      // build the RAW points that uprightPoint(rot) would turn into the upright face
+      const inv = (ux: number, uy: number) => {
+        // brute-force inverse on a grid: find raw (x,y) s.t. uprightPoint(raw, rot) ≈ (ux,uy)
+        for (let x = 0; x <= 1.0001; x += 0.0025)
+          for (let y = 0; y <= 1.0001; y += 0.0025) {
+            const u = uprightPoint({ x, y }, W, H, rot);
+            if (Math.abs(u.x / u.w - ux) < 0.002 && Math.abs(u.y / u.h - uy) < 0.002) return { x, y };
+          }
+        throw new Error('no inverse');
+      };
+      const eyes = inv(0.5, 0.4);
+      const mouth = inv(0.5, 0.6);
+      expect(rotationFromFace(eyes, mouth, W / H)).toBe(rot);
+    }
+  });
+  it('mirroring from one left/right motion; refuses when the head barely moved', () => {
+    const unmirroredCam = [...Array(10).fill({ phase: 'left', cx: 0.62 }), ...Array(10).fill({ phase: 'right', cx: 0.38 })];
+    expect(mirrorFromMotion(unmirroredCam).mirrorX).toBe(true); // raw front-camera frames → flip needed
+    const mirroredCam = [...Array(10).fill({ phase: 'left', cx: 0.38 }), ...Array(10).fill({ phase: 'right', cx: 0.62 })];
+    expect(mirrorFromMotion(mirroredCam).mirrorX).toBe(false);
+    expect(mirrorFromMotion([{ phase: 'left', cx: 0.5 }, { phase: 'right', cx: 0.51 }]).mirrorX).toBeNull();
+  });
+});
+
+describe('viewing volume & recommended hinge angle (derived, not hard-coded)', () => {
+  const cal = { ...defaultCalibration('iphone-duo-inner'), displayMode: 'dual' as const, cameraSideWhenUp: 'right' as const };
+  const base = { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5 };
+  const obj = (L: ReturnType<typeof computeLayout>) => {
+    const s = L.stageAnchor;
+    return { points: [s, [s[0], s[1] + 0.035, s[2]] as Vec3, [s[0], s[1] + 0.07, s[2]] as Vec3], topIndex: 2 };
+  };
+  it('produces a non-empty volume in a plausible range for the Duo at 110°', () => {
+    const L = computeLayout(cal, { ...base, hingeAngleDeg: 110 });
+    const v = computeViewingVolume(L, obj(L), 62);
+    expect(v.best.score).toBeGreaterThan(0.3);
+    expect(v.best.crosses).toBe(true);
+    expect(v.distance[0]).toBeGreaterThanOrEqual(0.25);
+    expect(v.distance[1]).toBeLessThanOrEqual(0.8);
+    expect(v.best.cameraMargin).toBeGreaterThan(0.1);
+  });
+  it('recommends an angle from the candidate list based on volume size', () => {
+    const r = recommendHingeAngle((a) => computeLayout(cal, { ...base, hingeAngleDeg: a }), obj, 62);
+    expect([90, 100, 105, 110, 115, 120, 135]).toContain(r.angle);
+    expect(r.table).toHaveLength(7);
+    expect(r.table.find((t) => t.angle === r.angle)!.goodCount).toBeGreaterThan(0);
+  });
+  it('an eye outside the camera FOV is never recommended', () => {
+    const L = computeLayout(cal, { ...base, hingeAngleDeg: 110 });
+    const v = computeViewingVolume(L, obj(L), 20); // very narrow FOV → fewer valid positions
+    if (v.best.score > 0) expect(v.best.cameraMargin).toBeGreaterThan(0.1);
+  });
+});
+
+describe('readiness & guidance', () => {
+  const g = (p: Partial<GuidanceInput>): GuidanceInput => ({
+    faceTracked: true, trackingConfidence: 0.9, eyeRel: [0, 0.2, 0.3], distance: [0.3, 0.45], height: [0.12, 0.3], lateral: [-0.04, 0.04],
+    scaleTrusted: false, lowLight: false, hinge: { status: 'UNVERIFIED' }, device: 'UNVERIFIED', cameraPosition: 'UNVERIFIED', cameraIdentity: 'UNVERIFIED', projectionValid: true, fps: 60, ...p,
+  });
+  it('READY only after a stability window; guided (not sensor) when inputs are user-confirmed', () => {
+    const r = new ReadinessEngine();
+    expect(r.evaluate(0, g({})).ready).toBe(false);
+    expect(r.evaluate(1000, g({})).instruction).toBe('位置合適，請保持兩秒');
+    const s = r.evaluate(1900, g({}));
+    expect(s.ready).toBe(true);
+    expect(s.kind).toBe('guided');
+  });
+  it('exactly one instruction, highest priority first; no fake centimetre precision without trusted scale', () => {
+    const r = new ReadinessEngine();
+    const s = r.evaluate(0, g({ eyeRel: [0.1, 0.05, 0.6] }));
+    expect(s.instruction).toBe('請靠近少少');
+    const s2 = new ReadinessEngine().evaluate(0, g({ eyeRel: [0.1, 0.2, 0.3], scaleTrusted: true }));
+    expect(s2.instruction).toMatch(/^請向左移約 \d+ 厘米$/);
+  });
+  it('hysteresis: jitter around the boundary does not flicker', () => {
+    const h = new Hysteresis(0, 0.04);
+    const seq = [0, 0.01, 0.02, 0.03, 0.01, 0.035, 0.0].map((e) => h.update(e));
+    expect(seq.every(Boolean)).toBe(true);
+    expect(h.update(0.05)).toBe(false);
+    expect(h.update(0.01)).toBe(false); // must come fully back inside before PASS again
+    expect(h.update(0)).toBe(true);
+  });
+  it('re-acquisition grace: a 0.5 s tracking dropout keeps READY; a long loss cancels it', () => {
+    const r = new ReadinessEngine();
+    for (let t = 0; t <= 2000; t += 100) r.evaluate(t, g({}));
+    expect(r.evaluate(2300, g({ faceTracked: false, eyeRel: null })).ready).toBe(true);
+    expect(r.evaluate(2600, g({})).ready).toBe(true);
+    for (let t = 2700; t <= 4000; t += 100) r.evaluate(t, g({ faceTracked: false, eyeRel: null }));
+    expect(r.evaluate(4100, g({ faceTracked: false, eyeRel: null })).ready).toBe(false);
+  });
+  it('never READY while the camera position is FAIL (unconfirmed side contradicted by data)', () => {
+    const r = new ReadinessEngine();
+    for (let t = 0; t <= 3000; t += 100) r.evaluate(t, g({ cameraPosition: 'FAIL' }));
+    expect(r.evaluate(3100, g({ cameraPosition: 'FAIL' })).ready).toBe(false);
+  });
+});
+
+import { conflictDeg, meanConflictDeg } from '../../src/setup/binocular';
+describe('binocular conflict (RC-09) drives the design', () => {
+  const D = defaultCalibration('iphone-duo-inner');
+  const mk = (frac: number, ang: number) => computeLayout({ ...D, displayMode: 'dual', stageDepthFraction: frac, cameraSideWhenUp: 'right' }, { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5, hingeAngleDeg: ang });
+  const pts = (L: ReturnType<typeof mk>) => [0, 0.25, 0.5, 0.75, 1].map((k) => [L.stageAnchor[0], 0.07 * k, L.stageAnchor[2]] as Vec3);
+  it('points ON a display have zero conflict; points in front of the glass do not', () => {
+    const L = mk(0.15, 100);
+    expect(conflictDeg(L, [0, 0.25, 0.4], [0.01, 0, 0.05])!).toBeCloseTo(0, 6);
+    expect(conflictDeg(L, [0, 0.25, 0.4], [0, 0.05, 0.012])!).toBeGreaterThan(0.05);
+  });
+  it('recommended geometry has far lower conflict than the rejected v1 geometry (110°, stage 42 %, 33 cm)', () => {
+    const old = mk(0.42, 110);
+    const oldC = meanConflictDeg(old, [0, Math.sin(0.7) * 0.33, old.stageAnchor[2] + Math.cos(0.7) * 0.33], pts(old));
+    const rec = recommendHingeAngle((a) => mk(0.15, a), (L) => ({ points: pts(L), topIndex: 4 }), 62);
+    const L = mk(0.15, rec.angle);
+    const v = computeViewingVolume(L, { points: pts(L), topIndex: 4 }, 62);
+    console.log(`recommended ${rec.angle}° · distance ${v.distance.map((x) => x.toFixed(2))} m · conflict ${v.best.conflictDeg.toFixed(3)}° vs old ${oldC.toFixed(3)}°`);
+    expect(v.best.conflictDeg).toBeLessThan(oldC / 2);
+  });
+});

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -32,13 +33,22 @@ function precacheManifest(): Plugin {
         .replace('__BUILD_VERSION__', version);
       if (sw.includes('__PRECACHE_MANIFEST__') || sw.includes('__BUILD_VERSION__')) throw new Error('sw.js placeholder injection failed');
       writeFileSync(swPath, sw);
-      writeFileSync(join(outDir, 'build-info.json'), JSON.stringify({ version, files: list.length, builtAt: new Date().toISOString() }, null, 2));
+      writeFileSync(join(outDir, 'build-info.json'), JSON.stringify({ version, sha: BUILD_SHA, files: list.length, builtAt: new Date().toISOString() }, null, 2));
       console.log(`[precache] ${list.length} files, version ${version}`);
     },
   };
 }
 
+const BUILD_SHA = process.env.GITHUB_SHA ?? (() => {
+  try {
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    return 'unknown';
+  }
+})();
+
 export default defineConfig(({ command, isPreview }) => ({
+  define: { __BUILD_SHA__: JSON.stringify(BUILD_SHA), __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   base: command === 'build' || isPreview ? (process.env.BASE_PATH ?? '/spatial-hologram-webapp/') : '/',
   build: {
     target: 'es2022',

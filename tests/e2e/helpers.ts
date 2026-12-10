@@ -1,11 +1,25 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function boot(page: Page, opts: { onboarded?: boolean } = {}) {
+/**
+ * Engineering tests start in Developer Mode with setup completed (consumer flow has its own spec).
+ * `fresh: true` → first-launch state (home screen, no stored calibration).
+ */
+export async function boot(page: Page, opts: { fresh?: boolean } = {}) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  if (opts.onboarded !== false) await page.addInitScript(() => localStorage.setItem('spatial-hologram.onboarded', '1'));
+  if (!opts.fresh)
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('spatial-hologram.calibration'))
+        localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceConfirmed: true, setupComplete: true, developerMode: true }));
+    });
   await page.goto('./');
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
+  if (!opts.fresh)
+    await page.evaluate(() => {
+      const w = (window as any).__spatial;
+      w.setup.go('show'); // entering show mode hides the UI (immersive) …
+      w.ui.setHidden(false); // … engineering tests need the controls
+    });
   return errors;
 }
 

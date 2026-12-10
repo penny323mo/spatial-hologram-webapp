@@ -51,3 +51,13 @@ Sources: WebKit "WebKit Features for Safari 27.1" (https://webkit.org/blog/18486
 | R-20 | Third-party plugin maintenance / API drift (iOS 27.x) | P1 breaks | Low-Med | exact pin, provider isolation, fallback | Mitigated |
 | R-21 | Apple hinge API docs not retrieved first-hand | Name/signature drift | Low | confirmed from compiled plugin source; re-check against SDK headers when building | Open |
 | R-22 | Capture-time/hinge clock skew (both use performance.now in WebView; native event delivery delay unknown) | Small fusion error during fast folding | Medium | history interpolation; skew shown in diagnostics | Open — device |
+
+## Directive 02 risks
+| ID | Risk | Status |
+|---|---|---|
+| R-23 | Binocular conflict makes the illusion weaker for two eyes than on video (physical) | Reduced 4.3×; documented; Owner judges |
+| R-24 | Lens inset / from-fold / FOV estimates wrong by > 1 cm | One-tap side + auto inference; report collects data for model update |
+| R-25 | iOS refuses portrait-upside-down → camera-half-down placement shows upside-down UI | Assistant asks to place camera half up; panel override in dev |
+| R-26 | Fold position inside Safari (toolbars) estimated; PWA exact | Recommend Home-Screen PWA; segments API when flag on |
+| R-27 | Side inference assumes the viewer sits centred | Always followed by a one-tap confirmation |
+| R-28 | Reference video frames not analysed by the agent | Open action in REFERENCE_VIDEO_ANALYSIS.md |

@@ -125,3 +125,21 @@ Original requirements and acceptance thresholds are unchanged.
 
 ### 8.5 Targets (measured, never pre-declared)
 Direct angle error ≤ 2°, IMU ≤ 3° (verified tabletop pose), angle update ≥ 20 Hz, angle→geometry software latency ≤ 50 ms; tracking 30–80 cm, ±30° horizontal, ≥ 25 Hz, availability ≥ 95 %, static jitter ≤ 5 mm (needs physical reference), tracking→render < 100 ms software, motion-to-photon < 60 ms (needs physical measurement).
+
+---
+
+## 9. Corrective Directive 02 (2026-12-10) — Owner acceptance FAIL → recovery
+Owner verdict on v1: PRODUCT_ACCEPTANCE = REJECTED, AC-F04 = FAIL. Product goal re-established: *place a half-folded iPhone Duo on a table, open the app, allow the camera, follow simple prompts — and see a small 3-D object that appears to stand on the lower display.* iPhone Duo first; other devices are compatibility modes.
+
+| ID | Requirement |
+|---|---|
+| R-01 | Multi-signal device recognition with confidence; one-tap confirmation; a confirmed Duo never falls back to single plane |
+| R-02 | Versioned, sourced physical device model (DEVICE_PHYSICAL_MODEL.md) incl. bend radius |
+| R-03 | Off-centre camera mount (half / side / inset / from-fold), 180° rotation, never x = 0 unconfirmed |
+| R-04 | Spatial Setup Assistant (AUTOMATIC_CALIBRATION.md); sliders only in Developer Mode |
+| R-05 | Derived recommended hinge angle and Optimal Viewing Volume (incl. binocular conflict) |
+| R-06 | Readiness engine (PASS/ADJUST/UNVERIFIED/UNAVAILABLE/FAIL), one instruction, hysteresis, stability window, guided vs sensor READY |
+| R-07 | SCENE 00 Spatial Illusion Proof (P01–P04) as default scene |
+| R-08 | Independent reference ray-caster + Virtual Observer reconstruction + fault injection + binocular report |
+| R-09 | One-tap spatial diagnostics report (numbers only) with 10 s local recording |
+| R-10 | Live verification with real assertions only, build SHA |
