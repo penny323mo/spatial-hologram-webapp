@@ -23,13 +23,19 @@ import type { ProofScene } from '../scenes/proof-scene';
 export type Fault =
   | 'none' | 'mirror' | 'camera-offset' | 'wrong-angle' | 'wrong-scale' | 'swap-planes' | 'single-plane' | 'viewport-offset' | 'clipping'
   // pipeline faults (Reviewer A H2): the eye / fold come through the REAL production paths
-  | 'pipeline-correct' | 'pipeline-centred-lens' | 'estimated-fold';
+  | 'pipeline-correct' | 'pipeline-centred-lens' | 'estimated-fold'
+  // Directive 03 §9: tracking failures along a viewing path
+  | 'no-tracking';
 
 export interface ObserverOptions {
   /** extra hinge-angle error of the production render (sensitivity sweep), degrees */
   angleErrDeg?: number;
   /** extra eye-position error of the production render (sensitivity sweep), metres */
   eyeErr?: Vec3;
+  /** colour mode (comparison video): real materials + current backdrop, wider observer FOV */
+  colour?: boolean;
+  /** observer FOV multiplier relative to the object-fitted FOV (colour mode) */
+  fovScale?: number;
 }
 
 export interface ObserverCase {
@@ -56,6 +62,10 @@ export interface ObserverResult {
   fovDeg: number;
   centroidErrDeg: number;
   images?: { gt: string; rec: string; diff: string; sideBySide: string };
+  /** signed horizontal centroid offset REC − GT (px): the sign reveals a left/right reversal */
+  centroidDxPx?: number;
+  /** colour images (comparison video) */
+  colourImages?: { gt: string; rec: string };
 }
 
 /** physical screen corners from first principles (independent of device-geometry.ts) */
@@ -115,6 +125,8 @@ export class VirtualObserver {
     if (fault === 'single-plane') prodCal = { ...calTrue, displayMode: 'single' };
     if (fault === 'mirror') prodEye = [-c.eye[0] + 2 * proof.proofPoints[0][0], c.eye[1], c.eye[2]];
     if (fault === 'camera-offset') prodEye = [c.eye[0] + 0.05, c.eye[1], c.eye[2]];
+    // no tracking: production keeps rendering for its fixed default eye while the viewer moves
+    if (fault === 'no-tracking') prodEye = computeLayout(calTrue, { ...base, hingeAngleDeg: c.angleDeg }).defaultEye;
     if (this.prodDelta) prodEye = [c.eye[0] + this.prodDelta[0], c.eye[1] + this.prodDelta[1], c.eye[2] + this.prodDelta[2]];
     if (c.opts?.angleErrDeg) prodAngle += c.opts.angleErrDeg;
     if (c.opts?.eyeErr) prodEye = [prodEye[0] + c.opts.eyeErr[0], prodEye[1] + c.opts.eyeErr[1], prodEye[2] + c.opts.eyeErr[2]];
@@ -143,12 +155,13 @@ export class VirtualObserver {
     // world object is fixed in the TRUE world; production only differs in how it renders it.
     const trueLayout = computeLayout(calTrue, { ...base, hingeAngleDeg: c.angleDeg });
     proof.relayout({ layout: trueLayout, unit: app.ctx().unit, eye: c.eye, quality: app.perf.current });
-    proof.setMaskMode(true);
+    const colour = !!c.opts?.colour;
+    if (!colour) proof.setMaskMode(true);
     const savedOverride = app.scene.overrideMaterial;
     const savedBg = (app.scene.background as THREE.Color).getHex();
-    app.scene.overrideMaterial = this.white;
+    app.scene.overrideMaterial = colour ? null : this.white;
     (app.scene.background as THREE.Color).set(0x000000);
-    app.renderer.render(app.scene, L, prodEye, H);
+    app.renderer.render(app.scene, L, prodEye, H, colour && proof.prePass ? { prePass: (rr, cc, id) => proof.prePass(rr, app.scene, cc, id) } : undefined);
     const gl = r.getContext();
     const bw = gl.drawingBufferWidth;
     const bh = gl.drawingBufferHeight;
@@ -169,6 +182,14 @@ export class VirtualObserver {
         data.set(buf.subarray(glRow * bw * 4, (glRow + 1) * bw * 4), j * bw * 4);
       }
       const t = new THREE.DataTexture(data, bw, h, THREE.RGBAFormat);
+      // the read-back pixels are already display-encoded (sRGB) — don't encode them twice
+      if (c.opts?.colour) {
+        t.colorSpace = THREE.SRGBColorSpace;
+        // minified onto a small observer view: mipmaps so 1–2 px dots are averaged, not skipped
+        t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.magFilter = THREE.LinearFilter;
+      }
       t.needsUpdate = true;
       return t;
     };
@@ -197,7 +218,7 @@ export class VirtualObserver {
     const s = proof.proofPoints[1];
     const objH = proof.proofPoints[2][1] - proof.proofPoints[0][1];
     const dist = Math.hypot(c.eye[0] - s[0], c.eye[1] - s[1], c.eye[2] - s[2]);
-    const fov = (2 * Math.atan((objH * 0.72) / dist) * 180) / Math.PI;
+    const fov = Math.min(100, (2 * Math.atan((objH * 0.72 * (c.opts?.fovScale ?? 1)) / dist) * 180) / Math.PI);
     const cam = new THREE.PerspectiveCamera(fov, 1, 0.005, 10);
     cam.position.set(...c.eye);
     cam.lookAt(s[0], s[1], s[2]);
@@ -220,6 +241,21 @@ export class VirtualObserver {
     };
     const rec = read(physScene);
     const mask = read(maskScene);
+    // colour GT: the whole real world (object + world-space dots), standard perspective
+    if (colour) {
+      const parent0 = proof.root.parent;
+      const gtScene0 = new THREE.Scene();
+      gtScene0.background = new THREE.Color(0x000000);
+      gtScene0.add(proof.root);
+      const gtc = read(gtScene0, null);
+      parent0?.add(proof.root);
+      app.scene.overrideMaterial = savedOverride;
+      (app.scene.background as THREE.Color).set(savedBg);
+      proof.relayout(app.ctx());
+      [tu, tl].forEach((t) => t.dispose());
+      rt.dispose();
+      return { case: c, iou: NaN, gtPixels: 0, recPixels: 0, topErrPx: NaN, bottomErrPx: NaN, centroidErrPx: NaN, gtOutsideMask: 0, fovDeg: +fov.toFixed(3), centroidErrDeg: NaN, colourImages: { gt: rgbaToDataUrl(gtc, size, mask, true), rec: rgbaToDataUrl(rec, size, mask, false) } };
+    }
     // ground truth: the real object, standard perspective, only where a screen is visible
     const gtScene = new THREE.Scene();
     gtScene.background = new THREE.Color(0x000000);
@@ -282,6 +318,7 @@ export class VirtualObserver {
       topErrPx: sg.n && sr.n ? Math.abs(sg.top - sr.top) : size, // min(size − y) = head
       bottomErrPx: sg.n && sr.n ? Math.abs(sg.bottom - sr.bottom) : size, // max(size − y) = feet
       centroidErrPx: +centroidErrPx.toFixed(2),
+      centroidDxPx: sg.n && sr.n ? +(sr.sx / sr.n - sg.sx / sg.n).toFixed(2) : NaN,
       gtOutsideMask: gtOutside,
       fovDeg: +fov.toFixed(3),
       centroidErrDeg: +((centroidErrPx * fov) / size).toFixed(4),
@@ -346,4 +383,59 @@ function toImages(gt: Uint8Array, rec: Uint8Array, mask: Uint8Array, size: numbe
     return c.toDataURL('image/png');
   };
   return { gt: draw([0]), rec: draw([1]), diff: draw([2]), sideBySide: draw([0, 1, 2]) };
+}
+
+/** RGBA (GL bottom-up) → PNG data URL; GT outside the physical screens is dimmed (cannot be shown) */
+function rgbaToDataUrl(px: Uint8Array, size: number, mask: Uint8Array, dimOutside: boolean): string {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const j = ((size - 1 - y) * size + x) * 4;
+      const k = dimOutside && mask[i] < 128 ? 0.22 : 1;
+      img.data[j] = px[i] * k;
+      img.data[j + 1] = px[i + 1] * k;
+      img.data[j + 2] = px[i + 2] * k;
+      img.data[j + 3] = 255;
+    }
+  ctx.putImageData(img, 0, 0);
+  // outline of the physical screens
+  ctx.strokeStyle = 'rgba(255,193,77,0.55)';
+  for (let y = 1; y < size - 1; y++)
+    for (let x = 1; x < size - 1; x++) {
+      const i = (y * size + x) * 4;
+      const inside = mask[i] >= 128;
+      if (inside && (mask[i + 4] < 128 || mask[i - 4] < 128 || mask[i + size * 4] < 128 || mask[i - size * 4] < 128)) ctx.strokeRect(x, size - 1 - y, 0.5, 0.5);
+    }
+  return c.toDataURL('image/png');
+}
+
+/** compose labelled panels into one video frame (browser canvas) */
+export async function composeFrame(panels: { title: string; img: string }[], lines: string[], size: number): Promise<string> {
+  const pad = 8;
+  const head = 26;
+  const foot = 18 * lines.length + 10;
+  const c = document.createElement('canvas');
+  c.width = panels.length * (size + pad) + pad;
+  c.height = head + size + foot;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#0b0d12';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.font = '600 15px system-ui, sans-serif';
+  for (let k = 0; k < panels.length; k++) {
+    const im = new Image();
+    im.src = panels[k].img;
+    await im.decode();
+    const x = pad + k * (size + pad);
+    ctx.drawImage(im, x, head);
+    ctx.fillStyle = '#e8f4ff';
+    ctx.fillText(panels[k].title, x, 18);
+  }
+  ctx.font = '13px ui-monospace, monospace';
+  ctx.fillStyle = '#b8c7da';
+  lines.forEach((l, i) => ctx.fillText(l, pad, head + size + 18 + i * 18));
+  return c.toDataURL('image/png');
 }

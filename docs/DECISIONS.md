@@ -77,3 +77,16 @@
 | D-059 | Virtual Observer code-split and loaded only on demand | keeps the consumer bundle unchanged | Accepted |
 | D-060 | Profile switch applies that profile's physical defaults | found by e2e (Duo selected with desktop lens values) | Accepted (found by testing) |
 | D-061 | Review round 1 fixes: stage 28 % depth, object 0.8 × upper display, pedestal, key light from behind, floor clipped to the lower display, self-shadow/specular/rim; worst-point conflict scoring; absolute "good" threshold; fold estimate from the known panel (not `screen.height`); landscape/split-view/visibility/ASSUMED-angle readiness checks; axis decided in the newly voted rotation; v4 x=0 migrates to the model; per-panel axis validity; contradiction check; consumer-only scenes/toasts; per-plane clipping fault; pipeline & estimated-fold faults; sensitivity sweep; generated evidence summary; EXPECT_SHA mandatory + CI live job | Reviewers A–E (2026-12-10) | Accepted |
+
+## Directive 03 decisions
+| ID | Decision | Rationale | Status |
+|---|---|---|---|
+| D-062 | Replace the time-phase axis calibration with a motion/stability state machine + independent validation; `AXIS_CAL_VERSION` 2 | confirmed counterexample (reaction delay ⇒ confident wrong mirror) | Accepted |
+| D-063 | Stillness measured in camera TIME (≥ 350 ms), validation measured from its own start | found by the 4800-case matrix (152 slow 60 Hz cases unfinished) | Accepted (found by testing) |
+| D-064 | Direction self-check is user-confirmed; "reversed" reruns calibration (no sign flip) | Directive 03 §4 | Accepted |
+| D-065 | Old axis calibrations invalidated on load; all other settings kept | Directive 03 §4 | Accepted |
+| D-066 | Reference Stage replaces the pure-black proof as the default; black kept as a control | Owner: no dots ⇒ no depth; reference video frames (surface dots) | Accepted |
+| D-067 | Default backdrop 混合點陣 (hybrid), default hero 靜止角色 | combines a fixed floor reference with world-space depth; the Owner can switch in one tap | Accepted (Owner may change) |
+| D-068 | READY requires latency, lighting, camera identity, 3-D position score and axis checks; simulation never READY | audit F-01 … F-05 | Accepted |
+| D-069 | Live verification uses the consumer flow; engineering e2e tests use `?hero=geometry&backdrop=black` (Directive 02 control) unless testing the stage | F-06; deterministic pixel tests | Accepted |
+| D-070 | Perceptual straight-line alignment for the lens-to-fold distance (0–45 mm) | F-07; reference video suggests ≈ 37 mm (INFERRED) | Accepted |

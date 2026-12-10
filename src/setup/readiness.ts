@@ -7,7 +7,7 @@
 export type CheckStatus = 'PASS' | 'ADJUST' | 'UNVERIFIED' | 'UNAVAILABLE' | 'FAIL';
 export type CheckId =
   | 'device' | 'geometry' | 'orientation' | 'hinge' | 'cameraIdentity' | 'cameraPosition' | 'face' | 'eyes'
-  | 'distance' | 'horizontal' | 'vertical' | 'lighting' | 'stability' | 'projection' | 'visibility' | 'latency';
+  | 'distance' | 'horizontal' | 'vertical' | 'lighting' | 'stability' | 'projection' | 'visibility' | 'latency' | 'position' | 'axis';
 
 export interface Check {
   id: CheckId;
@@ -69,7 +69,19 @@ export interface GuidanceInput {
   geometry?: CheckStatus;
   /** proof object crosses the fold from the current eye (top on upper, feet on lower) */
   visibility?: CheckStatus;
+  /** F-05: combined 3D viewing-position score of the ACTUAL eye; READY needs score ≥ good */
+  position?: { score: number; good: number; towardBest: [number, number, number] | null } | null;
+  /** camera-axis calibration (current method + validation + direction self-check) */
+  axis?: CheckStatus;
+  /** F-01: measured tracking rate (Hz) and capture→render software latency (ms, null = not measured) */
+  trackingHz?: number;
+  latencyMs?: number | null;
+  /** F-04: simulation / no camera — never READY */
+  simulated?: boolean;
 }
+
+/** F-01 limits: render ≥ 24 fps, tracking ≥ 10 Hz, measured capture→render latency ≤ 150 ms */
+export const LATENCY_LIMITS = { minFps: 24, minTrackingHz: 10, maxLatencyMs: 150 } as const;
 
 const cm = (m: number) => Math.round(m * 100);
 
@@ -90,6 +102,7 @@ export class ReadinessEngine {
     checks.push({ id: 'geometry', status: g.geometry ?? 'PASS', priority: 0.6, instruction: g.geometry === 'ADJUST' ? '畫面闊度唔係完整內屏：請關閉分割畫面同「顯示縮放」，用全螢幕 Safari 或加到主畫面' : undefined });
     checks.push({ id: 'hinge', status: g.hinge.status, priority: 1, instruction: g.hinge.instruction });
     checks.push({ id: 'cameraIdentity', status: g.cameraIdentity, priority: 2, instruction: g.cameraIdentity === 'PASS' ? undefined : '請確認使用緊內屏鏡頭' });
+    if (g.axis !== undefined) checks.push({ id: 'axis', status: g.axis, priority: 2.5, instruction: g.axis === 'FAIL' ? '請完成鏡頭方向校正' : undefined });
     checks.push({ id: 'cameraPosition', status: g.cameraPosition, priority: 3, instruction: g.cameraPosition === 'FAIL' ? '鏡頭位置需要重新設定' : undefined });
     checks.push({ id: 'lighting', status: g.lowLight ? 'ADJUST' : 'PASS', priority: 4, instruction: g.lowLight ? '環境太暗，請開燈，或者喺「設定 → 人面補光」開啟補光' : undefined });
     const face: CheckStatus = g.faceTracked ? (g.trackingConfidence >= 0.4 ? 'PASS' : 'ADJUST') : 'FAIL';
@@ -113,12 +126,32 @@ export class ReadinessEngine {
     }
     checks.push({ id: 'projection', status: g.projectionValid ? 'PASS' : 'FAIL', priority: 10, instruction: g.projectionValid ? undefined : '投影設定無效，請重新校準' });
     checks.push({ id: 'visibility', status: g.visibility ?? 'UNAVAILABLE', priority: 8.5, instruction: g.visibility === 'ADJUST' ? '請調整視線高度，令物件跨越上下兩塊屏幕' : undefined });
-    checks.push({ id: 'latency', status: g.fps >= 24 ? 'PASS' : 'ADJUST', priority: 11 });
+    if (g.position !== undefined) {
+      const p = g.position;
+      let instr: string | undefined;
+      if (p && p.score < p.good && p.towardBest) {
+        // point toward the best eye position along the largest component
+        const [dx, dy, dz] = p.towardBest;
+        const ax = [Math.abs(dx), Math.abs(dy), Math.abs(dz)];
+        const i = ax.indexOf(Math.max(...ax));
+        instr = i === 0 ? (dx < 0 ? '請向左移少少' : '請向右移少少') : i === 1 ? (dy > 0 ? '請提高視線' : '請降低視線') : dz > 0 ? '請向後移少少' : '請靠近少少';
+      }
+      checks.push({ id: 'position', status: !p ? 'UNAVAILABLE' : p.score >= p.good ? 'PASS' : 'ADJUST', priority: 8.7, instruction: instr, detail: p ? p.score.toFixed(3) : undefined });
+    }
+    // F-01: latency is MEASURED (capture→render), not inferred from FPS
+    const latOk = g.fps >= LATENCY_LIMITS.minFps && (g.trackingHz === undefined || g.trackingHz >= LATENCY_LIMITS.minTrackingHz) && (g.latencyMs === undefined || (g.latencyMs !== null && g.latencyMs <= LATENCY_LIMITS.maxLatencyMs));
+    checks.push({ id: 'latency', status: latOk ? 'PASS' : 'ADJUST', priority: 11, instruction: latOk ? undefined : '追蹤太慢：請關閉其他 App，或者喺設定降低畫質', detail: `${g.fps}fps · ${g.trackingHz ?? '?'}Hz · ${g.latencyMs === null || g.latencyMs === undefined ? '?' : Math.round(g.latencyMs)}ms` });
 
-    const required: CheckId[] = ['device', 'orientation', 'geometry', 'hinge', 'face', 'distance', 'horizontal', 'vertical', 'projection', ...(g.visibility !== undefined ? (['visibility'] as CheckId[]) : [])];
+    const required: CheckId[] = [
+      'device', 'orientation', 'geometry', 'hinge', 'face', 'distance', 'horizontal', 'vertical', 'projection',
+      'lighting', 'latency', 'cameraIdentity', // F-02, F-01, F-03
+      ...(g.visibility !== undefined ? (['visibility'] as CheckId[]) : []),
+      ...(g.position !== undefined ? (['position'] as CheckId[]) : []), // F-05
+      ...(g.axis !== undefined ? (['axis'] as CheckId[]) : []),
+    ];
     // Guided calibration allows user-confirmed (UNVERIFIED) device/hinge/camera position, never FAIL.
-    const okStatus = (c: Check) => c.status === 'PASS' || (c.status === 'UNVERIFIED' && ['device', 'hinge', 'cameraPosition', 'cameraIdentity'].includes(c.id));
-    const allOk = checks.filter((c) => required.includes(c.id)).every(okStatus) && checks.filter((c) => c.id === 'cameraPosition' || c.id === 'cameraIdentity').every((c) => c.status !== 'FAIL');
+    const okStatus = (c: Check) => c.status === 'PASS' || (c.status === 'UNVERIFIED' && ['device', 'hinge', 'cameraPosition', 'cameraIdentity', 'axis'].includes(c.id));
+    const allOk = !g.simulated && checks.filter((c) => required.includes(c.id)).every(okStatus) && checks.filter((c) => c.id === 'cameraPosition' || c.id === 'cameraIdentity').every((c) => c.status !== 'FAIL');
     if (allOk) {
       this.lostSince = null;
       this.readySince ??= now;

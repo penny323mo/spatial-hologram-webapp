@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { AxisCalibrator, type CalState } from '../../src/setup/axis-calibrator';
-import { mirrorFromRaw } from '../../src/setup/axis-calibration';
+import { mirrorFromRaw, type RawMotionSample } from '../../src/setup/axis-calibration';
 import { estimateEye } from '../../src/tracking/head-estimator';
 
 type Rot = 0 | 90 | 180 | 270;
@@ -112,7 +112,7 @@ describe('motion-driven axis calibrator — full regression matrix (4800 cases)'
     expect(s.state).toBe('DONE');
     expect(s.result!.mirrorX).toBe(true);
     // and the OLD method still fails on equivalent data (kept as a guard)
-    expect(mirrorFromRaw([...Array(48)].map((_, i) => ({ phase: 'left' as const, x: 0.5 + 0.18 * Math.min(1, Math.max(0, (i / 20 - 1.6) / 0.8)), y: 0.5, aspect: 4 / 3 })).concat([...Array(48)].map((_, i) => ({ phase: 'right' as const, x: 0.68 - 0.36 * Math.min(1, Math.max(0, (i / 20 - 1.6) / 0.8)), y: 0.5, aspect: 4 / 3 }))), 0).mirrorX).toBe(false);
+    expect(mirrorFromRaw(([...Array(48)] as unknown[]).map((_, i): RawMotionSample => ({ phase: 'left', x: 0.5 + 0.18 * Math.min(1, Math.max(0, (i / 20 - 1.6) / 0.8)), y: 0.5, aspect: 4 / 3 })).concat(([...Array(48)] as unknown[]).map((_, i): RawMotionSample => ({ phase: 'right', x: 0.68 - 0.36 * Math.min(1, Math.max(0, (i / 20 - 1.6) / 0.8)), y: 0.5, aspect: 4 / 3 }))), 0).mirrorX).toBe(false);
   });
 });
 

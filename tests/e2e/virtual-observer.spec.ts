@@ -3,7 +3,7 @@
  * Synthetic monocular geometry ONLY — not Owner device acceptance (GATE-R7).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const OUT = 'test-results/observer';
 const STAGE_EYE: [number, number, number] = [0, 0.25, 0.33];
@@ -14,10 +14,10 @@ const VIEWPOINTS: Record<string, [number, number, number]> = {
 const ANGLES = [90, 100, 105, 110, 115, 120, 135, 180];
 const FAULTS = ['mirror', 'camera-offset', 'wrong-angle', 'wrong-scale', 'swap-planes', 'single-plane', 'viewport-offset', 'clipping', 'estimated-fold', 'pipeline-centred-lens'];
 
-async function open(page: Page) {
+async function open(page: Page, stage = 'hero=geometry&backdrop=black') {
   await page.setViewportSize({ width: 669, height: 951 });
   await page.addInitScript(() => localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'right' })));
-  await page.goto('./');
+  await page.goto(`./?${stage}`);
   await page.waitForFunction(() => (window as any).__spatial);
   await page.waitForTimeout(500);
 }
@@ -124,4 +124,84 @@ test('observer movement sequence (video frames): eye sweeps left → right at 11
     save(`frames/f${String(i).padStart(3, '0')}`, r.images.sideBySide);
     expect(r.iou).toBeGreaterThanOrEqual(0.95);
   }
+});
+
+/**
+ * Directive 03 §9 — same viewing path (Centre → Left → Centre → Right → Centre) for every condition.
+ * Silhouette metrics are ASSERTED (the validator must see a left/right reversal); colour frames are
+ * written for the comparison videos (scripts/make-observer-videos.mjs).
+ */
+const PATH_KEYS: [number, number][] = [[0, 0], [10, -0.1], [20, 0], [30, 0.1], [40, 0]];
+const pathX = (i: number) => {
+  for (let k = 1; k < PATH_KEYS.length; k++) {
+    const [i0, x0] = PATH_KEYS[k - 1];
+    const [i1, x1] = PATH_KEYS[k];
+    if (i <= i1) return x0 + (x1 - x0) * (0.5 - 0.5 * Math.cos((Math.PI * (i - i0)) / (i1 - i0)));
+  }
+  return 0;
+};
+const CONDITIONS: { id: string; title: string; fault: string; backdrop: string }[] = [
+  { id: 'correct', title: '正確追蹤', fault: 'none', backdrop: 'hybrid' },
+  { id: 'reversed', title: '刻意左右相反', fault: 'mirror', backdrop: 'hybrid' },
+  { id: 'no-tracking', title: '無追蹤（固定視點）', fault: 'no-tracking', backdrop: 'hybrid' },
+  { id: 'camera-offset', title: '鏡頭位置錯 5 cm', fault: 'camera-offset', backdrop: 'hybrid' },
+  { id: 'bg-black', title: '純黑背景', fault: 'none', backdrop: 'black' },
+  { id: 'bg-reference', title: '原片風格點陣', fault: 'none', backdrop: 'surface' },
+  { id: 'bg-hybrid', title: '混合點陣', fault: 'none', backdrop: 'hybrid' },
+];
+
+test('viewing path C→L→C→R→C: validator detects reversed / missing / offset tracking; comparison frames', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'video generated once');
+  test.setTimeout(900_000);
+  // hero = the static reference character (licensed VRM); wait until it is really on stage
+  await open(page, 'hero=static&backdrop=black');
+  await page.waitForFunction(() => (window as any).__spatial.app.scenes.proof.showingCharacter === true, null, { timeout: 60_000 });
+  const summary: any[] = [];
+  for (const cond of CONDITIONS) {
+    mkdirSync(`${OUT}/path-${cond.id}`, { recursive: true });
+    const rows: any[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const eye: [number, number, number] = [STAGE_EYE[0] + pathX(i), STAGE_EYE[1], STAGE_EYE[2]];
+      const out = await page.evaluate(async ({ eye, cond, i }) => {
+        const w = (window as any).__spatial;
+        const o = await w.observer();
+        const ps = w.app.scenes.proof;
+        ps.setBackdrop(cond.backdrop);
+        const m = o.run({ eye, angleDeg: 115, size: 256, fault: cond.fault });
+        let frame = null;
+        if (i % 1 === 0) {
+          const col = o.run({ eye, angleDeg: 115, size: 360, fault: cond.fault, opts: { colour: true, fovScale: 2.1 } });
+          frame = await w.compose(
+            [{ title: '真實物件（Ground Truth）', img: col.colourImages.gt }, { title: `實體屏幕重建 · ${cond.title}`, img: col.colourImages.rec }],
+            [
+              `world eye X ${(eye[0] * 100).toFixed(1)} cm  Y ${(eye[1] * 100).toFixed(1)} cm  Z ${(eye[2] * 100).toFixed(1)} cm   hinge 115°`,
+              `silhouette IoU ${m.iou.toFixed(3)}   feet err ${(m.bottomErrPx * m.fovDeg / 256).toFixed(2)}°   head err ${(m.topErrPx * m.fovDeg / 256).toFixed(2)}°   centroid ΔX ${(m.centroidDxPx * m.fovDeg / 256).toFixed(2)}°`,
+            ],
+            360,
+          );
+        }
+        ps.setBackdrop('black');
+        return { m: { iou: m.iou, bottomErrPx: m.bottomErrPx, topErrPx: m.topErrPx, centroidDxPx: m.centroidDxPx, fovDeg: m.fovDeg }, frame };
+      }, { eye, cond, i });
+      if (out.frame) save(`path-${cond.id}/f${String(i).padStart(3, '0')}`, out.frame);
+      rows.push({ i, eyeX: eye[0], ...out.m });
+    }
+    writeFileSync(`${OUT}/path-${cond.id}.json`, JSON.stringify(rows, null, 2));
+    const off = rows.filter((r) => Math.abs(r.eyeX) >= 0.07); // the L and R ends of the path
+    summary.push({ condition: cond.id, minIoU: Math.min(...rows.map((r) => r.iou)), meanIoUAtEnds: off.reduce((a, r) => a + r.iou, 0) / off.length });
+  }
+  writeFileSync(`${OUT}/path-summary.json`, JSON.stringify(summary, null, 2));
+  const by = Object.fromEntries(summary.map((s) => [s.condition, s]));
+  // correct tracking holds on the whole path, for every backdrop (backdrop never changes the object)
+  for (const k of ['correct', 'bg-black', 'bg-reference', 'bg-hybrid']) expect(by[k].minIoU, k).toBeGreaterThanOrEqual(0.95);
+  // the validator must SEE the reversal / missing tracking / offset at the off-centre ends
+  expect(by.reversed.meanIoUAtEnds).toBeLessThan(0.6);
+  expect(by['no-tracking'].meanIoUAtEnds).toBeLessThan(0.8);
+  expect(by['camera-offset'].meanIoUAtEnds).toBeLessThan(0.8);
+  // direction: with reversed tracking the rendered object drifts the WRONG way (opposite signs at L and R)
+  const rev = JSON.parse(readFileSync(`${OUT}/path-reversed.json`, 'utf8'));
+  const dxL = rev.find((r: any) => r.i === 10).centroidDxPx;
+  const dxR = rev.find((r: any) => r.i === 30).centroidDxPx;
+  expect(Math.sign(dxL)).toBe(-Math.sign(dxR));
+  expect(Math.min(Math.abs(dxL), Math.abs(dxR))).toBeGreaterThan(5);
 });

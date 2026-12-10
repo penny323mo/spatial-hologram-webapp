@@ -2,7 +2,15 @@
 
 Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
 
-## ⚠️ Owner acceptance
+## ⚠️ Owner acceptance — Corrective Directive 03 (2026-12-11)
+| Item | Result |
+|---|---|
+| Owner device test #2 on `f09b3ea` (recovery build) | **GATE-R7 = FAIL (OWNER OBSERVATION)** · PRODUCT_ACCEPTANCE = **REJECTED** |
+| Observations | calibration unreliable; parallax direction possibly reversed after left/right calibration; no depth without the dot background; short of the reference video |
+| Confirmed defect | time-phase axis calibration → confident wrong mirror under human reaction delay (`axis-regression.test.ts`) |
+| Directive 03 work | branch `recovery/directive-03` — see DIRECTIVE_03_RECOVERY.md; GATE-R7 for that build: **DEVICE_VALIDATION_PENDING** |
+
+## Owner acceptance — Directive 02 (history)
 | Item | Result |
 |---|---|
 | PRODUCT_ACCEPTANCE (v1, baseline-ce5764b) | **REJECTED** by Owner on a real iPhone Duo |

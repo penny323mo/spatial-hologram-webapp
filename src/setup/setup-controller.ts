@@ -12,8 +12,9 @@ import { readSignals, recognizeDevice, type Recognition } from '../device/device
 import { ProofScene } from '../scenes/proof-scene';
 import { DEVICE_PROFILES } from '../calibration/calibration';
 import { DUO_MODEL } from '../device/duo-model';
-import { mirrorFromRaw, rotationFromFace, type MirrorResult, type MotionSample, type Rotation } from './axis-calibration';
-import { scoreEye } from './viewing-volume';
+import { AXIS_CAL_VERSION } from '../calibration/calibration';
+import { AxisCalibrator, type CalStatus } from './axis-calibrator';
+import { GOOD_SCORE, scoreEye } from './viewing-volume';
 import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessState } from './readiness';
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 
@@ -29,11 +30,17 @@ export class SetupController {
   state: ReadinessState | null = null;
   private volumeKey = '';
   private lastEval = 0;
-  // axis calibration
-  axis: { phase: 'idle' | 'left' | 'right' | 'done'; until: number; samples: MotionSample[]; result: MirrorResult | null; rotation: Rotation | null } = { phase: 'idle', until: 0, samples: [], result: null, rotation: null };
-  /** raw (un-rotated) eye positions collected during the axis test (Reviewer B H-1) */
-  private rawAxis: { phase: 'left' | 'right'; x: number; y: number; aspect: number }[] = [];
-  private rotVotes: Rotation[] = [];
+  // axis calibration (Directive 03: motion-driven state machine, no timers)
+  readonly calibrator = new AxisCalibrator();
+  axisActive = false;
+  axisStatus: CalStatus | null = null;
+  /** direction self-check: lowest / highest calibrated eye X (relative to stage) seen so far */
+  dirSeen = { min: 0, max: 0 };
+  /** how many times the user reported the direction as reversed (diagnostics) */
+  reversedReports = 0;
+  /** last 3D viewing-position score (F-05) */
+  positionScore: number | null = null;
+  private axisKey = '';
   // side inference
   side: { collecting: boolean; xs: number[]; until: number; inferred: 'left' | 'right' | 'unknown' } = { collecting: false, xs: [], until: 0, inferred: 'unknown' };
   private listeners = new Set<() => void>();
@@ -114,11 +121,62 @@ export class SetupController {
 
   // ---- automatic axis calibration ---------------------------------------------------------
   startAxisTest(): void {
-    this.axis = { phase: 'left', until: performance.now() + 2400, samples: [], result: null, rotation: null };
-    this.rotVotes = [];
-    this.rawAxis = [];
+    const role = this.app.tracking.identity.role;
+    // a new run invalidates any previous result until it is validated AND direction-checked
+    this.app.calibration.updateCamera(role, { axisCalibrated: false, directionConfirmed: false }, false);
+    this.calibrator.reset();
+    this.axisStatus = this.calibrator.status();
+    this.axisActive = true;
+    this.dirSeen = { min: 0, max: 0 };
     this.emit();
   }
+
+  /** direction self-check answer (Directive 03 §4) */
+  directionAnswer(a: 'correct' | 'reversed' | 'redo'): void {
+    const role = this.app.tracking.identity.role;
+    if (a === 'correct') {
+      this.app.calibration.updateCamera(role, { directionConfirmed: true }, false);
+      this.emit();
+      return;
+    }
+    if (a === 'reversed') this.reversedReports++;
+    // never just flip the sign: run the full candidate mapping + independent validation again
+    this.startAxisTest();
+  }
+
+  /** the direction check may be confirmed only after the indicator was seen on BOTH sides */
+  get directionExplored(): boolean {
+    return this.dirSeen.min < -0.025 && this.dirSeen.max > 0.025;
+  }
+
+  /** fold-offset alignment (F-07): nudge the lens distance from the fold, within its uncertainty */
+  nudgeFold(deltaMm: number): void {
+    const v = Math.min(45, Math.max(0, this.app.cal.cameraFromFoldMm + deltaMm));
+    this.app.calibration.update({ cameraFromFoldMm: v });
+    this.emit();
+  }
+  private foldPrev: { hero: ProofScene['hero']; variant: ProofScene['variant'] } | null = null;
+  /** show a straight vertical column crossing the crease while aligning (restored afterwards) */
+  beginFoldAlign(): void {
+    if (this.foldPrev) return;
+    const ps = this.app.scenes.proof as ProofScene;
+    this.foldPrev = { hero: ps.hero, variant: ps.variant };
+    if (this.app.active.id !== 'proof') this.app.setScene('proof');
+    ps.setMotion('P01 站立柱體');
+    ps.setHero('geometry');
+  }
+  confirmFold(aligned: boolean): void {
+    this.app.calibration.update({ cameraFoldAligned: aligned });
+    this.foldStepDone = true;
+    const ps = this.app.scenes.proof as ProofScene;
+    if (this.foldPrev) {
+      ps.setMotion(this.foldPrev.variant);
+      ps.setHero(this.foldPrev.hero);
+      this.foldPrev = null;
+    }
+    this.emit();
+  }
+  foldStepDone = false;
 
   startSideInference(ms = 1800): void {
     this.side = { collecting: true, xs: [], until: performance.now() + ms, inferred: 'unknown' };
@@ -151,11 +209,13 @@ export class SetupController {
     const app = this.app;
     // reset EVERY camera profile: whichever camera is used next must redo the axis test
     const cps = app.cal.cameraProfiles;
-    const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, axisPanel: null });
+    const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, axisPanel: null });
     app.calibration.update({ cameraSideWhenUp: 'unknown', cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
     this.lastInferred = 'unknown';
     this.inferredPanel = null;
-    this.axis = { phase: 'idle', until: 0, samples: [], result: null, rotation: null };
+    this.axisActive = false;
+    this.axisStatus = null;
+    this.calibrator.reset();
     this.side = { collecting: false, xs: [], until: 0, inferred: 'unknown' };
     this.go('camera');
   }
@@ -166,32 +226,38 @@ export class SetupController {
     const t = app.tracking;
     const rf = t.rawFace;
     const fresh = rf && now - rf.t < 300;
-    // axis test
-    if (this.axis.phase === 'left' || this.axis.phase === 'right') {
-      if (fresh) {
-        this.rawAxis.push({ phase: this.axis.phase, x: rf!.eyeMid.x, y: rf!.eyeMid.y, aspect: rf!.aspect });
-        this.rotVotes.push(rotationFromFace(rf!.eyeMid, rf!.mouth, rf!.aspect));
+    // axis calibration: one sample per CAMERA FRAME (frameTs), never per render tick
+    if (this.axisActive) {
+      if (fresh && t.stats.status === 'tracking') this.axisStatus = this.calibrator.push({ frameTs: rf!.frameTs, eye: rf!.eyeMid, mouth: rf!.mouth, aspect: rf!.aspect, ipd: rf!.ipd });
+      else {
+        this.calibrator.faceLost();
+        this.axisStatus = this.calibrator.status();
       }
-      if (now >= this.axis.until) {
-        if (this.axis.phase === 'left') {
-          this.axis.phase = 'right';
-          this.axis.until = now + 2400;
-        } else {
-          const rot = majority(this.rotVotes);
-          // mirror is decided in the frame given by the NEWLY voted rotation, never the stored one
-          const res: MirrorResult = rot === null ? { mirrorX: null, travel: 0, confidence: 0, reason: 'face orientation unclear' } : mirrorFromRaw(this.rawAxis, rot);
-          this.axis = { ...this.axis, phase: 'done', result: res, rotation: rot };
-          const role = t.identity.role;
-          const patch: Record<string, unknown> = {};
-          if (rot !== null) patch.rotation = rot;
-          if (res.mirrorX !== null) {
-            patch.mirrorX = res.mirrorX;
-            patch.axisCalibrated = true;
-            patch.axisPanel = app.layout.cameraMount?.panel ?? 'upper';
-          }
-          if (Object.keys(patch).length) app.calibration.updateCamera(role, patch as never, false);
-        }
+      const res = this.axisStatus.result;
+      if (this.axisStatus.state === 'DONE' && res) {
+        this.axisActive = false;
+        // provisional until the user passes the direction self-check
+        app.calibration.updateCamera(t.identity.role, { rotation: res.rotation, mirrorX: res.mirrorX, axisCalibrated: true, axisVersion: AXIS_CAL_VERSION, directionConfirmed: false, axisPanel: app.layout.cameraMount?.panel ?? 'upper' }, false);
+        this.dirSeen = { min: 0, max: 0 };
+      } else if (this.axisStatus.state === 'FAILED') this.axisActive = false; // nothing saved
+      // re-render only when something the user sees changes (a full re-render per camera frame
+      // could swallow taps)
+      const key = `${this.axisStatus.state}|${this.axisStatus.hint}|${Math.round(this.axisStatus.progress * 5)}|${this.axisActive}`;
+      if (key !== this.axisKey) {
+        this.axisKey = key;
         this.emit();
+      }
+    }
+    // direction self-check: track how far the CALIBRATED eye moved each way
+    {
+      const cp = app.cal.cameraProfiles[t.identity.role];
+      if (cp.axisCalibrated && !cp.directionConfirmed && t.stats.status === 'tracking') {
+        const x = app.eye[0] - app.layout.stageAnchor[0];
+        const lo = Math.min(this.dirSeen.min, x);
+        const hi = Math.max(this.dirSeen.max, x);
+        const was = this.directionExplored;
+        this.dirSeen = { min: lo, max: hi };
+        if (this.directionExplored !== was) this.emit();
       }
     }
     // side inference (viewer sits centred)
@@ -244,9 +310,16 @@ export class SetupController {
     const contradicted = dual && mount?.sideConfirmed && this.lastInferred !== 'unknown' && this.inferredPanel === mount.panel && mount.side !== this.lastInferred;
     const axisStale = live && cp.axisCalibrated && cp.axisPanel !== null && mount && cp.axisPanel !== mount.panel; // B M-2
     const cameraPosition: CheckStatus = !dual ? 'UNVERIFIED' : contradicted || axisStale ? 'FAIL' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
+    // axis: only a current-method calibration that passed validation AND the direction self-check
+    const axis: CheckStatus = !live ? 'UNAVAILABLE' : cp.axisCalibrated && cp.axisVersion === AXIS_CAL_VERSION && cp.directionConfirmed ? 'UNVERIFIED' : 'FAIL';
     const cameraIdentity: CheckStatus = !live ? 'UNAVAILABLE' : t.identity.identified ? (t.identity.role === 'inner' ? 'PASS' : 'UNVERIFIED') : 'UNVERIFIED';
     const device: CheckStatus = app.cal.deviceConfirmed ? (this.recognition.confidence >= 0.9 ? 'PASS' : 'UNVERIFIED') : 'FAIL';
     const eyeRel = live && st.status === 'tracking' ? ([app.eye[0] - L.stageAnchor[0], app.eye[1] - L.stageAnchor[1], app.eye[2] - L.stageAnchor[2]] as [number, number, number]) : null;
+    // F-05: ONE 3D score for the actual eye (not three independent ranges)
+    const pts = (app.scenes.proof as ProofScene).proofPoints;
+    const sc = eyeRel && pts.length ? scoreEye(L, app.eye, { points: pts, topIndex: pts.length - 1 }, cp.hfovDeg, 4 / 3, L.stageAnchor) : null;
+    this.positionScore = sc ? sc.score : null;
+    const best = v?.best.eye;
     const projectionValid = L.planes.every((p) => generalizedPerspective(p.plane, app.eye, 0.003, 30).eyeDistance > 0.05);
     return {
       faceTracked: live && st.status === 'tracking',
@@ -258,7 +331,12 @@ export class SetupController {
       scaleTrusted: cp.distanceCalibrated,
       orientation: dual && innerWidth > innerHeight ? 'FAIL' : 'PASS',
       geometry: dual && this.app.cal.deviceProfile === 'iphone-duo-inner' && Math.abs(innerWidth - 669) > 8 && innerWidth < innerHeight ? 'ADJUST' : 'PASS',
-      visibility: eyeRel && v ? (scoreEye(L, app.eye, { points: (app.scenes.proof as ProofScene).proofPoints, topIndex: 2 }, cp.hfovDeg, 4 / 3, L.stageAnchor).crosses ? 'PASS' : 'ADJUST') : 'UNAVAILABLE',
+      visibility: sc ? (sc.crosses ? 'PASS' : 'ADJUST') : 'UNAVAILABLE',
+      position: sc ? { score: sc.score, good: GOOD_SCORE, towardBest: best ? [best[0] - app.eye[0], best[1] - app.eye[1], best[2] - app.eye[2]] : null } : null,
+      axis,
+      trackingHz: st.hz,
+      latencyMs: live && st.status === 'tracking' ? st.latencyMs : null,
+      simulated: !live,
       lowLight: live && st.lowLight,
       hinge,
       device,
@@ -270,10 +348,3 @@ export class SetupController {
   }
 }
 
-function majority<T>(xs: T[]): T | null {
-  if (!xs.length) return null;
-  const m = new Map<T, number>();
-  xs.forEach((x) => m.set(x, (m.get(x) ?? 0) + 1));
-  const [best, n] = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
-  return n / xs.length >= 0.7 ? best : null;
-}

@@ -55,8 +55,10 @@ export interface CalStatus {
 }
 
 export const CAL_PARAMS = {
-  /** frames needed to accept a stable position */
-  stableFrames: 8,
+  /** frames needed to accept a stable position (minimum, at any camera rate) */
+  stableFrames: 4,
+  /** camera-time window a position must stay still for (frame-rate independent) */
+  stillMs: 350,
   /** max spread (upright-normalised) of the last `stableFrames` positions to count as still */
   stillSpread: 0.012,
   /** minimum lateral displacement (normalised frame width) for an endpoint */
@@ -96,6 +98,8 @@ export class AxisCalibrator {
   private right: number | null = null;
   private returned: number[] = [];
   private candidate: { mirrorX: boolean; rotation: Rotation } | null = null;
+  /** stable position where VALIDATE started — the check is measured from HERE, not from the baseline */
+  private validateFrom: number | null = null;
   private maxDisp = 0;
   private hint: string | null = null;
   private failure: string | null = null;
@@ -133,8 +137,9 @@ export class AxisCalibrator {
     this.frames.push(f);
     if (this.frames.length > 60) this.frames.shift();
     this.step(f);
-    if (this.state !== 'DONE' && this.state !== 'FAILED' && f.frameTs - (this.phaseStartTs ?? f.frameTs) > this.p.hintAfterMs && !this.hint)
-      this.hint = this.state === 'CENTRE' ? '偵測唔到穩定位置：請坐定，確保個樣喺鏡頭範圍內' : '未偵測到足夠移動：請慢慢平移成個頭，移動大約一個頭咁闊';
+    const st = this.state as CalState; // step() may have changed it
+    if (st !== 'DONE' && st !== 'FAILED' && f.frameTs - (this.phaseStartTs ?? f.frameTs) > this.p.hintAfterMs && !this.hint)
+      this.hint = st === 'CENTRE' ? '偵測唔到穩定位置：請坐定，確保個樣喺鏡頭範圍內' : '未偵測到足夠移動：請慢慢平移成個頭，移動大約一個頭咁闊';
     return this.status();
   }
 
@@ -150,9 +155,16 @@ export class AxisCalibrator {
   }
 
   /** last N frames are still (small spread) */
-  private stillAt(n = this.p.stableFrames): { cx: number; cy: number; ipd: number } | null {
-    if (this.frames.length < n) return null;
-    const last = this.frames.slice(-n).map((f) => ({ ...this.up(f), ipd: f.ipd }));
+  private stillAt(): { cx: number; cy: number; ipd: number } | null {
+    // window defined in CAMERA TIME, not frame count: at 60 Hz eight frames are only 133 ms, during
+    // which a slow movement drifts less than stillSpread and was mistaken for a stop.
+    const end = this.frames[this.frames.length - 1]?.frameTs;
+    if (end === undefined) return null;
+    const win = this.frames.filter((f) => f.frameTs >= end - this.p.stillMs);
+    if (win.length < this.p.stableFrames) return null;
+    // the window must actually span stillMs (frames before it exist in this phase)
+    if (this.frames.length === win.length || end - win[0].frameTs < this.p.stillMs * 0.85) return null;
+    const last = win.map((f) => ({ ...this.up(f), ipd: f.ipd }));
     const xs = last.map((q) => q.cx);
     const ys = last.map((q) => q.cy);
     if (Math.max(...xs) - Math.min(...xs) > this.p.stillSpread || Math.max(...ys) - Math.min(...ys) > this.p.stillSpread) return null;
@@ -190,7 +202,8 @@ export class AxisCalibrator {
     }
     const b = this.baseline!;
     const cur = this.up(f);
-    const d = cur.cx - b.cx;
+    const ref = this.state === 'VALIDATE' ? this.validateFrom! : b.cx;
+    const d = cur.cx - ref;
     const ad = Math.abs(d);
     this.maxDisp = Math.max(this.maxDisp, ad);
     // head TURN without translation: eye distance shrinks while the centre barely moves
@@ -230,6 +243,7 @@ export class AxisCalibrator {
         // candidate mapping from L/R. x_cam = s·(cx − W/2); viewer LEFT ⇒ world X decreases ⇒ s·dL < 0
         const mirrorX = this.left! > 0;
         this.candidate = { mirrorX, rotation: this.rotation ?? 0 };
+        this.validateFrom = s.cx;
         this.enter('VALIDATE');
       }
       return;
@@ -239,7 +253,7 @@ export class AxisCalibrator {
       if (ad < this.p.validateTravel) return;
       const s = this.stillAt();
       if (!s) return;
-      const disp = s.cx - b.cx;
+      const disp = s.cx - this.validateFrom!;
       const sgn = this.candidate!.mirrorX ? -1 : 1;
       const worldDx = sgn * disp; // camera-space x change under the candidate mapping (∝ world X)
       if (worldDx >= 0) {

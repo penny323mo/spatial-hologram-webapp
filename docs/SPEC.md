@@ -143,3 +143,19 @@ Owner verdict on v1: PRODUCT_ACCEPTANCE = REJECTED, AC-F04 = FAIL. Product goal 
 | R-08 | Independent reference ray-caster + Virtual Observer reconstruction + fault injection + binocular report |
 | R-09 | One-tap spatial diagnostics report (numbers only) with 10 s local recording |
 | R-10 | Live verification with real assertions only, build SHA |
+
+## 10. Corrective Directive 03 (2026-12-11) — Owner device test #2 FAIL
+Owner result on `f09b3ea`: GATE-R7 = FAIL (OWNER OBSERVATION); PRODUCT_ACCEPTANCE = REJECTED. Details and
+design: [DIRECTIVE_03_RECOVERY.md](DIRECTIVE_03_RECOVERY.md).
+| ID | Requirement |
+|---|---|
+| D3-01 | Axis calibration is a motion- and stability-driven state machine (centre, left, return, right, return, independent validation); timers never complete a phase; one sample per camera frame |
+| D3-02 | Calibration is rejected (nothing saved) when data are insufficient, contradictory or the validation moves the wrong way; never a confident wrong direction |
+| D3-03 | Sign convention: viewer LEFT ⇒ world eye X decreases, RIGHT ⇒ increases, UP ⇒ world Y increases, verified end-to-end against an independent physical image model |
+| D3-04 | Direction self-check (方向正確 / 方向相反 / 重新校準); "reversed" reruns calibration, never flips a sign; axis calibration carries a method version; older versions are invalidated, other settings kept |
+| D3-05 | Reference Stage is the default scene: backdrops 原片風格 (surface dots) / 純黑 / 空間點陣 (world) / 混合點陣 (hybrid) as WebGL world-space points; switching keeps object, eye, calibration, hinge and scale |
+| D3-06 | Hero: static licensed character (no dance, blink, gaze/head follow, auto-turn), dancing character, geometry objects — one-tap switch |
+| D3-07 | READY requires measured latency, lighting, camera identity, a combined 3-D position score ≥ GOOD_SCORE and a valid axis calibration; never in simulation; skip never shows "ready" |
+| D3-08 | Live verification reaches the dual-plane state through the consumer flow only |
+| D3-09 | Lens-to-fold uncertainty handled by a perceptual straight-line alignment step and reported provenance |
+| D3-10 | Virtual Observer: same C→L→C→R→C path for correct / reversed / no tracking / camera offset / black / reference / hybrid, with ground truth, MP4 output, and asserted detection of a left/right reversal |

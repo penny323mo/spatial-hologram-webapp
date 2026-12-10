@@ -114,3 +114,17 @@ Status vocabulary per spec §16. "PASS" is never given for research-only, code-o
 | R5 | Consumer flow without technical sliders | `ui-layout.spec.ts` | TESTED |
 | R6 | CI + Pages + live verification (no hard-coded PASS) | `verify-live.mjs` | see state/CURRENT.md |
 | R7 | Owner perceptual acceptance (10 questions) | PERCEPTUAL_ACCEPTANCE.md | **DEVICE_VALIDATION_PENDING** |
+
+## Directive 03 — acceptance (Owner FAIL #2 stands)
+| AC | Evidence | Status |
+|---|---|---|
+| AC-D3-01 Reviewer counterexample reproduces the OLD defect (permanent) | `axis-regression.test.ts` | TESTED |
+| AC-D3-02 4800-case matrix: every valid calibration correct, 0 wrong | `axis-calibrator.test.ts` | TESTED (synthetic) |
+| AC-D3-03 Robustness cases (duplicates, stationary, yaw-only, wrong input, wrong validation, overshoot, partial, loss, tiny) | same | TESTED (synthetic) |
+| AC-D3-04 End-to-end sign chain, 96 physical configurations, mutation-checked | `sign-chain.test.ts` | TESTED (synthetic) |
+| AC-D3-05 Direction self-check UI; "reversed" reruns; persisted; old version invalidated on reload | `ui-layout.spec.ts` (Directive 03 test), `readiness-integrity.test.ts` | TESTED (browser, simulated face) |
+| AC-D3-06 Backdrops A–D + heroes switch without moving object/eye/calibration; static hero does not move | `reference-stage.spec.ts` | TESTED (browser) |
+| AC-D3-07 READY integrity F-01 … F-05 | `readiness-integrity.test.ts` | TESTED |
+| AC-D3-08 Live verification via consumer flow, no injected calibration (F-06) | `scripts/verify-live.mjs` | TESTED locally · LIVE_VERIFIED after deploy (see CURRENT.md) |
+| AC-D3-09 Observer detects reversed / missing / offset tracking on the same path | `virtual-observer.spec.ts`, `docs/evidence/observer-d03/` | TESTED (synthetic) |
+| AC-D3-10 Owner: natural left/right movement feels like walking around a fixed character; direction correct; depth from the dot stage | PERCEPTUAL_ACCEPTANCE.md | **DEVICE_VALIDATION_PENDING** (previous: FAIL ×2) |

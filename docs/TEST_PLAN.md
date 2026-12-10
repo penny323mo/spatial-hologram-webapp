@@ -78,3 +78,15 @@ GitHub macOS runners have no GPU for headless Chromium (software GL). Functional
 | `ui-layout.spec.ts` | consumer first launch, report privacy | — |
 | `verify-live.mjs` | real assertions only (EXPECT_SHA mandatory) on the public URL incl. build SHA, per-viewport pixels, parallax, offline | — |
 Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptance.
+
+## Directive 03 tests
+| Test | What it proves | What it does NOT prove |
+|---|---|---|
+| `axis-regression.test.ts` | the old time-phase method fails the reviewer counterexample (guard) | — |
+| `axis-calibrator.test.ts` | 4800 timing/rate/rotation/mirror/side cases calibrate correctly; robustness cases reject or hint | real MediaPipe noise, real human motion |
+| `sign-chain.test.ts` | physical motion → image → calibration → estimator → mount → world has the right signs and ≤ 5 mm error in 96 configurations | real lens intrinsics / distortion |
+| `readiness-integrity.test.ts` | F-01 … F-05 never READY; migration invalidates old axis calibrations | thresholds' perceptual adequacy |
+| `ui-layout.spec.ts` (Directive 03) | calibration UI state machine in the browser, duplicate frames dropped, direction check, persistence | a real face |
+| `reference-stage.spec.ts` | instant backdrop/hero switching keeps geometry; static hero is static; screenshots | perceived depth |
+| `virtual-observer.spec.ts` (viewing path) | validator sees reversal / no tracking / offset; backdrops do not move the object; MP4 frames | binocular perception |
+| `scripts/verify-live.mjs` | public build = expected commit; consumer flow by taps; synthetic camera cannot complete calibration; stage layers; offline | device behaviour |

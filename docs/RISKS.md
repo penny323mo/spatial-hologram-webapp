@@ -61,3 +61,13 @@ Sources: WebKit "WebKit Features for Safari 27.1" (https://webkit.org/blog/18486
 | R-26 | Fold position inside Safari (toolbars) estimated; PWA exact | Recommend Home-Screen PWA; segments API when flag on |
 | R-27 | Side inference assumes the viewer sits centred | Always followed by a one-tap confirmation |
 | R-28 | Reference video frames not analysed by the agent | Open action in REFERENCE_VIDEO_ANALYSIS.md |
+
+## Directive 03 risks
+| ID | Risk | Status |
+|---|---|---|
+| R-29 | Real MediaPipe jitter / Center Stage reframing during calibration differs from the simulation | stillness window + validation; FAILED rather than guessing; Owner test |
+| R-30 | Owner's "reversed" impression has another cause (lens offset, binocular conflict) | report records method version, direction confirmation, reversals, calibrator confidence |
+| R-31 | The calibration adds ~20–30 s of user effort | one-time per camera; hints instead of timers; redo button |
+| R-32 | Dot backdrops add "screen surface" cues that could flatten the illusion (mode A) | four modes switchable in place for direct comparison by the Owner |
+| R-33 | 10 MB VRM on first load | precached for offline; geometry fallback while loading |
+| R-34 | Straight-line alignment is perceptual and optional; skipped → lens estimate ±25 mm | provenance shown in the report; cameraPosition stays UNVERIFIED |
