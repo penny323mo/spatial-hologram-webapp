@@ -125,7 +125,9 @@ export class SetupController {
 
   // ---- automatic axis calibration ---------------------------------------------------------
   startAxisTest(): void {
-    const role = this.app.tracking.identity.role;
+    // resolve the camera identity FIRST: the run is bound to this role (review M-4), and writing the
+    // calibration below triggers a re-resolve — reading a stale default role would abort the run
+    const role = this.app.tracking.resolveIdentity().role;
     // a new run invalidates any previous result until it is validated AND direction-checked
     this.app.calibration.updateCamera(role, { axisCalibrated: false, directionConfirmed: false }, false);
     this.calibrator.reset();

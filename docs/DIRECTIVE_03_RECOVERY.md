@@ -150,7 +150,7 @@ is not); all metrics come from silhouettes.
 | M-1 VALIDATE cannot catch a consistently confused user | documented; direction self-check is the guard | — |
 | M-2 off-centre start half-satisfied the direction check | movement measured from the eye position when the check starts | covered by the Directive 03 UI test |
 | M-3 misleading hint in the return steps | return-specific hint with the restart option | — |
-| M-4 camera switch mid-calibration mixed two cameras | run bound to the camera role at start; a change aborts (nothing saved) | — (UNTESTED in the browser) |
+| M-4 camera switch mid-calibration mixed two cameras | run bound to the camera role at start (identity resolved first); a change aborts (nothing saved) | `ui-layout.spec.ts` "review M-4" (found a stale-default-role bug while being written) |
 | M-5 F-03 scope | documented above (Owner may overrule) | — |
 | M-6 backdrop rows identical by construction; `i % 1` tautology | documented; tautology removed | — |
 | LOW latency is frame age at render time, LOW faceLost hint persistence | not changed (recorded) | — |
