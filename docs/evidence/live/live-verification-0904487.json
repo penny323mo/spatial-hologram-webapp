@@ -1,0 +1,123 @@
+{
+  "url": "https://penny323mo.github.io/spatial-hologram-webapp/",
+  "expectSha": "0904487dc4f0651d7233c5013eda75900c34921f",
+  "build": "0904487dc4f0651d7233c5013eda75900c34921f",
+  "at": "2026-12-10T14:47:59.788Z",
+  "results": [
+    {
+      "name": "site loads (HTTP 200)",
+      "ok": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "JavaScript executes, app boots",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "build SHA embedded in page = build-info.json",
+      "ok": true,
+      "detail": "0904487dc4f0651d7233c5013eda75900c34921f"
+    },
+    {
+      "name": "deployed version is the expected commit",
+      "ok": true,
+      "detail": "page 0904487dc4f0651d7233c5013eda75900c34921f vs expected 0904487dc4f0651d7233c5013eda75900c34921f"
+    },
+    {
+      "name": "first launch shows the consumer home screen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "default scene is SCENE 00 (Spatial Illusion Proof)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dual-plane layout active",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WebGL renders: UPPER viewport has visible content",
+      "ok": true,
+      "detail": "{\"lit\":20257,\"sig\":194813576}"
+    },
+    {
+      "name": "WebGL renders: LOWER viewport has visible content",
+      "ok": true,
+      "detail": "{\"lit\":43068,\"sig\":2291854464}"
+    },
+    {
+      "name": "proof object present in the scene graph",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "projection matrices update with the eye position",
+      "ok": true,
+      "detail": "2.88462"
+    },
+    {
+      "name": "world object position stays fixed while the eye moves",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "different eye positions produce different images (parallax)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "UI: settings sheet opens on tap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WASM face model runs inference on camera frames (≥5 frames; synthetic camera, no face)",
+      "ok": true,
+      "detail": "{\"ready\":true,\"frames\":5,\"status\":\"searching\"}"
+    },
+    {
+      "name": "PWA manifest readable",
+      "ok": true,
+      "detail": "Spatial Hologram"
+    },
+    {
+      "name": "service worker registered",
+      "ok": true,
+      "detail": "https://penny323mo.github.io/spatial-hologram-webapp/sw.js"
+    },
+    {
+      "name": "OFFLINE READY (every precache entry verified by the SW)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "exactly one versioned cache = current build (old versions cleaned)",
+      "ok": true,
+      "detail": "spatial-hologram-60b4f4b514e7"
+    },
+    {
+      "name": "offline cold reload boots and renders",
+      "ok": true,
+      "detail": "{\"upper\":{\"lit\":20257,\"sig\":194813576},\"lower\":{\"lit\":43068,\"sig\":2291854464}}"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no failed network requests",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no third-party requests",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
