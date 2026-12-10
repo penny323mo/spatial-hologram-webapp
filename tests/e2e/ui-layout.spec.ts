@@ -167,3 +167,15 @@ test('Directive 03 review M-4: a camera switch mid-calibration aborts the run an
   });
   expect(r).toEqual({ state: 'FAILED', failure: '校準途中轉咗鏡頭，結果作廢，請重新開始', active: false, a: false, b: false });
 });
+
+test('setup panel keeps the same buttons while nothing visible changes (taps are never swallowed)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'DOM behaviour is engine-independent');
+  await boot(page);
+  await page.evaluate(() => (window as any).__spatial.setup.go('camera'));
+  const btn = page.locator('.setup button').first();
+  await expect(btn).toBeVisible();
+  const h = await btn.elementHandle();
+  // the camera step re-renders every second and on tracking events
+  await page.waitForTimeout(2600);
+  expect(await h!.evaluate((el) => el.isConnected)).toBe(true);
+});
