@@ -1,0 +1,62 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+
+/** Inject the exact list of built files + a content hash into dist/sw.js. */
+function precacheManifest(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'precache-manifest',
+    apply: 'build',
+    configResolved(c) {
+      outDir = c.build.outDir;
+    },
+    closeBundle() {
+      const files: string[] = [];
+      const walk = (d: string) => {
+        for (const f of readdirSync(d)) {
+          const p = join(d, f);
+          if (statSync(p).isDirectory()) walk(p);
+          else files.push(relative(outDir, p).split('\\').join('/'));
+        }
+      };
+      walk(outDir);
+      const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map') && f !== '.nojekyll').sort();
+      const hash = createHash('sha256');
+      for (const f of list) hash.update(f).update(readFileSync(join(outDir, f)));
+      const version = hash.digest('hex').slice(0, 12);
+      const swPath = join(outDir, 'sw.js');
+      const sw = readFileSync(swPath, 'utf8')
+        .replace('__PRECACHE_MANIFEST__', JSON.stringify(['./', ...list]))
+        .replace('__BUILD_VERSION__', version);
+      if (sw.includes('__PRECACHE_MANIFEST__') || sw.includes('__BUILD_VERSION__')) throw new Error('sw.js placeholder injection failed');
+      writeFileSync(swPath, sw);
+      writeFileSync(join(outDir, 'build-info.json'), JSON.stringify({ version, files: list.length, builtAt: new Date().toISOString() }, null, 2));
+      console.log(`[precache] ${list.length} files, version ${version}`);
+    },
+  };
+}
+
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === 'build' || isPreview ? (process.env.BASE_PATH ?? '/spatial-hologram-webapp/') : '/',
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+    assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three/')) return 'three';
+          if (id.includes('@pixiv/three-vrm')) return 'vrm';
+        },
+      },
+    },
+  },
+  plugins: [precacheManifest()],
+  test: {
+    include: ['tests/unit/**/*.test.ts'],
+    environment: 'node',
+  },
+}));

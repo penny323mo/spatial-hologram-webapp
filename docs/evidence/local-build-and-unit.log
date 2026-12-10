@@ -1,0 +1,35 @@
+
+> spatial-hologram-webapp@1.0.0 typecheck
+> tsc --noEmit
+
+
+> spatial-hologram-webapp@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+
+ Test Files  3 passed (3)
+      Tests  35 passed (35)
+   Start at  17:20:08
+   Duration  75ms (import 32%, transform 29%, tests 26%, worker 13%)
+
+
+> spatial-hologram-webapp@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                          1.42 kB │ gzip:   0.58 kB
+dist/assets/index-BVQOC3cw.css          10.37 kB │ gzip:   3.21 kB
+dist/assets/index-Dp0aothV.js           75.10 kB │ gzip:  27.17 kB
+dist/assets/vrm-fgz8YDzC.js            146.81 kB │ gzip:  34.65 kB
+dist/assets/vision_bundle-CnWbrpHF.js  153.92 kB │ gzip:  45.35 kB
+dist/assets/three-DXBkZY3u.js          640.31 kB │ gzip: 160.64 kB
+
+✓ built in 128ms
+[precache] 16 files, version 9e6fc0170460

@@ -1,0 +1,21 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const BASE = 'http://localhost:4173/spatial-hologram-webapp/';
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 90_000,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 4,
+  retries: 0,
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }], ['json', { outputFile: 'test-results/results.json' }]],
+  use: { baseURL: BASE, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  webServer: { command: 'npx vite preview --port 4173 --strictPort', url: BASE, reuseExistingServer: !process.env.CI, timeout: 60_000 },
+  projects: [
+    // Viewport emulation of the iPhone Duo inner display (626×860 CSS, portrait, fold horizontal).
+    // NOTE: emulation ≠ real iPhone Safari. See TEST_PLAN.md.
+    { name: 'duo-chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 626, height: 860 }, deviceScaleFactor: 3, hasTouch: true } },
+    { name: 'duo-webkit', use: { ...devices['Desktop Safari'], viewport: { width: 626, height: 860 }, deviceScaleFactor: 2, hasTouch: true } },
+    { name: 'iphone-webkit', use: { ...devices['iPhone 15 Pro'] }, testMatch: /ui-layout|boot/ },
+    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }, testMatch: /ui-layout|boot/ },
+  ],
+});

@@ -1,0 +1,161 @@
+/**
+ * Converts on-screen (CSS) display segments + calibration into the physical dual-plane
+ * geometry consumed by the projection engine, plus the GL viewport rectangles.
+ */
+import type { Calibration } from '../../calibration/calibration';
+import { DEVICE_PROFILES } from '../../calibration/calibration';
+import { buildDualPlane, type DualPlaneGeometry, upperLocalToWorld } from './device-geometry';
+import type { ScreenPlane } from '../math/kooima';
+import { type Vec3, v3 } from '../math/vec3';
+
+export interface CssRect {
+  x: number;
+  y: number; // from top
+  w: number;
+  h: number;
+}
+
+export type FoldSource = 'viewport-segments' | 'calibrated' | 'estimated' | 'none';
+
+export interface RenderPlane {
+  id: 'upper' | 'lower' | 'single';
+  plane: ScreenPlane;
+  rect: CssRect;
+}
+
+export interface SpatialLayout {
+  mode: 'dual' | 'single';
+  foldSource: FoldSource;
+  foldYCss: number | null;
+  planes: RenderPlane[];
+  dual: DualPlaneGeometry | null;
+  /** camera optical centre in world, and its orientation basis (right, up, out) */
+  camera: { position: Vec3; right: Vec3; up: Vec3; out: Vec3 };
+  /** world-space anchor for the stage centre (on the floor) */
+  stageAnchor: Vec3;
+  /** a comfortable default eye for STATIC view */
+  defaultEye: Vec3;
+  /** physical size of the full viewport, metres */
+  viewportM: { w: number; h: number };
+}
+
+export interface LayoutInput {
+  viewportW: number;
+  viewportH: number;
+  /** segments reported by window.viewport.segments (CSS px) — may be empty */
+  segments: CssRect[];
+  /** heuristic fold Y when segments are unavailable */
+  estimatedFoldY: number | null;
+}
+
+export function resolveMode(cal: Calibration, input: LayoutInput): 'dual' | 'single' {
+  if (cal.displayMode !== 'auto') return cal.displayMode;
+  if (input.segments.length === 2) return 'dual';
+  return DEVICE_PROFILES[cal.deviceProfile].defaultMode === 'dual' ? 'dual' : 'single';
+}
+
+export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayout {
+  const mm = cal.mmPerCssPx / 1000; // metres per CSS px
+  const W = input.viewportW;
+  const H = input.viewportH;
+  const mode = resolveMode(cal, input);
+  const profile = DEVICE_PROFILES[cal.deviceProfile];
+
+  if (mode === 'single') {
+    // One upright window: bottom edge at y=0, z=0, centred on x.
+    const wM = W * mm;
+    const hM = H * mm;
+    const plane: ScreenPlane = { pa: v3(-wM / 2, 0, 0), pb: v3(wM / 2, 0, 0), pc: v3(-wM / 2, hM, 0) };
+    const camY = cal.cameraYmm >= 0 ? cal.cameraYmm / 1000 : hM + profile.cameraYmmFromTop / 1000;
+    const position = v3(cal.cameraXmm / 1000, camY, 0);
+    return {
+      mode,
+      foldSource: 'none',
+      foldYCss: null,
+      planes: [{ id: 'single', plane, rect: { x: 0, y: 0, w: W, h: H } }],
+      dual: null,
+      camera: { position, ...tiltedBasis(v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1), cal.cameraPitchDeg) },
+      // floor raised above the bottom edge so the stage clears the control dock
+      stageAnchor: v3(0, hM * 0.16, -Math.min(0.05, hM * 0.35)),
+      defaultEye: v3(0, hM * 0.6, Math.max(0.3, hM * 3)),
+      viewportM: { w: wM, h: hM },
+    };
+  }
+
+  let foldY: number;
+  let foldSource: FoldSource;
+  let upperRect: CssRect;
+  let lowerRect: CssRect;
+  if (cal.foldYCss !== null) {
+    foldY = Math.min(H - 40, Math.max(40, cal.foldYCss));
+    foldSource = 'calibrated';
+    upperRect = { x: 0, y: 0, w: W, h: foldY };
+    lowerRect = { x: 0, y: foldY, w: W, h: H - foldY };
+  } else if (input.segments.length === 2) {
+    const [a, b] = [...input.segments].sort((p, q) => p.y - q.y);
+    upperRect = a;
+    lowerRect = b;
+    foldY = (a.y + a.h + b.y) / 2;
+    foldSource = 'viewport-segments';
+  } else {
+    foldY = Math.min(H - 40, Math.max(40, input.estimatedFoldY ?? H / 2));
+    foldSource = 'estimated';
+    upperRect = { x: 0, y: 0, w: W, h: foldY };
+    lowerRect = { x: 0, y: foldY, w: W, h: H - foldY };
+  }
+
+  // A hardware-reported inactive band between segments adds to the calibrated gap.
+  const segGapM = Math.max(0, lowerRect.y - (upperRect.y + upperRect.h)) * mm;
+  const dual = buildDualPlane({
+    hingeAngleDeg: cal.hingeAngleDeg,
+    widthM: W * mm,
+    upperHeightM: upperRect.h * mm,
+    lowerDepthM: lowerRect.h * mm,
+    hingeGapM: cal.hingeGapMm / 1000 + segGapM,
+  });
+  const camY = cal.cameraYmm >= 0 ? cal.cameraYmm / 1000 : Math.max(0, upperRect.h * mm - profile.cameraYmmFromTop / 1000);
+  const position = upperLocalToWorld(dual, cal.cameraXmm / 1000, camY);
+  const basis = tiltedBasis(v3(1, 0, 0), dual.upperUp, dual.upperNormal, cal.cameraPitchDeg);
+  const lowerDepth = lowerRect.h * mm;
+  return {
+    mode,
+    foldSource,
+    foldYCss: foldY,
+    planes: [
+      { id: 'upper', plane: dual.upper, rect: upperRect },
+      { id: 'lower', plane: dual.lower, rect: lowerRect },
+    ],
+    dual,
+    camera: { position, ...basis },
+    stageAnchor: v3(0, 0, lowerDepth * 0.42),
+    defaultEye: v3(0, 0.26, 0.3),
+    viewportM: { w: W * mm, h: H * mm },
+  };
+}
+
+function tiltedBasis(right: Vec3, up: Vec3, out: Vec3, pitchDeg: number) {
+  const a = (pitchDeg * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  // rotate up/out about right by pitch (+ = camera looks more upward)
+  const nu: Vec3 = [up[0] * c - out[0] * s, up[1] * c - out[1] * s, up[2] * c - out[2] * s];
+  const no: Vec3 = [out[0] * c + up[0] * s, out[1] * c + up[1] * s, out[2] * c + up[2] * s];
+  return { right, up: nu, out: no };
+}
+
+/** Camera-space (x right, y up, z out) → world. */
+export function cameraToWorld(layout: SpatialLayout, p: readonly [number, number, number]): Vec3 {
+  const { position: o, right: r, up: u, out: n } = layout.camera;
+  return [
+    o[0] + r[0] * p[0] + u[0] * p[1] + n[0] * p[2],
+    o[1] + r[1] * p[0] + u[1] * p[1] + n[1] * p[2],
+    o[2] + r[2] * p[0] + u[2] * p[1] + n[2] * p[2],
+  ];
+}
+
+/** Heuristic fold estimate for an inner foldable panel when no segment API exists. */
+export function estimateFoldY(innerHeight: number, screenHeight: number, standalone: boolean): number {
+  if (standalone || screenHeight <= innerHeight) return innerHeight / 2;
+  // Safari's inner-display toolbar is at the TOP → the layout viewport is bottom-anchored.
+  return innerHeight - screenHeight / 2;
+}
