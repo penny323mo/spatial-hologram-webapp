@@ -15,11 +15,22 @@
  */
 import * as THREE from 'three';
 import type { App } from '../app';
-import { computeLayout, type SpatialLayout } from '../core/geometry/layout';
+import { cameraToWorld, computeLayout, worldToCamera, type SpatialLayout } from '../core/geometry/layout';
+import { generalizedPerspective } from '../core/math/kooima';
 import type { Vec3 } from '../core/math/vec3';
 import type { ProofScene } from '../scenes/proof-scene';
 
-export type Fault = 'none' | 'mirror' | 'camera-offset' | 'wrong-angle' | 'wrong-scale' | 'swap-planes' | 'single-plane' | 'viewport-offset' | 'clipping';
+export type Fault =
+  | 'none' | 'mirror' | 'camera-offset' | 'wrong-angle' | 'wrong-scale' | 'swap-planes' | 'single-plane' | 'viewport-offset' | 'clipping'
+  // pipeline faults (Reviewer A H2): the eye / fold come through the REAL production paths
+  | 'pipeline-correct' | 'pipeline-centred-lens' | 'estimated-fold';
+
+export interface ObserverOptions {
+  /** extra hinge-angle error of the production render (sensitivity sweep), degrees */
+  angleErrDeg?: number;
+  /** extra eye-position error of the production render (sensitivity sweep), metres */
+  eyeErr?: Vec3;
+}
 
 export interface ObserverCase {
   eye: Vec3;
@@ -27,6 +38,7 @@ export interface ObserverCase {
   angleDeg: number;
   fault?: Fault;
   size?: number;
+  opts?: ObserverOptions;
 }
 
 export interface ObserverResult {
@@ -38,6 +50,8 @@ export interface ObserverResult {
   topErrPx: number;
   bottomErrPx: number;
   centroidErrPx: number;
+  /** ground-truth object pixels OUTSIDE both screens (content that cannot be shown) */
+  gtOutsideMask: number;
   /** observer field of view (deg) — converts pixel errors to visual angle */
   fovDeg: number;
   centroidErrDeg: number;
@@ -102,11 +116,26 @@ export class VirtualObserver {
     if (fault === 'mirror') prodEye = [-c.eye[0] + 2 * proof.proofPoints[0][0], c.eye[1], c.eye[2]];
     if (fault === 'camera-offset') prodEye = [c.eye[0] + 0.05, c.eye[1], c.eye[2]];
     if (this.prodDelta) prodEye = [c.eye[0] + this.prodDelta[0], c.eye[1] + this.prodDelta[1], c.eye[2] + this.prodDelta[2]];
-    let L = computeLayout(prodCal, { ...base, hingeAngleDeg: prodAngle });
+    if (c.opts?.angleErrDeg) prodAngle += c.opts.angleErrDeg;
+    if (c.opts?.eyeErr) prodEye = [prodEye[0] + c.opts.eyeErr[0], prodEye[1] + c.opts.eyeErr[1], prodEye[2] + c.opts.eyeErr[2]];
+    if (fault === 'pipeline-correct' || fault === 'pipeline-centred-lens') {
+      // synthetic face observation from the TRUE lens pose, fused through the production mount config
+      const truthLayout = computeLayout(calTrue, { ...base, hingeAngleDeg: c.angleDeg });
+      const eyeCam = worldToCamera(truthLayout, c.eye);
+      const prodMountCal = fault === 'pipeline-centred-lens'
+        ? { ...calTrue, cameraProfiles: { ...calTrue.cameraProfiles, inner: { ...calTrue.cameraProfiles.inner, mount: 'custom' as const, xMm: 0, yMm: calTrue.cameraFromFoldMm } } }
+        : calTrue;
+      prodEye = cameraToWorld(computeLayout(prodMountCal, { ...base, hingeAngleDeg: c.angleDeg }), eyeCam);
+    }
+    if (fault === 'estimated-fold') prodCal = { ...calTrue, foldYCss: null }; // production uses its fold ESTIMATE
+    let L = computeLayout(prodCal, fault === 'estimated-fold' ? { ...base, estimatedFoldY: H / 2 - 30, hingeAngleDeg: prodAngle } : { ...base, hingeAngleDeg: prodAngle });
     if (fault === 'swap-planes' && L.planes.length === 2) L = { ...L, planes: [{ ...L.planes[0], rect: L.planes[1].rect }, { ...L.planes[1], rect: L.planes[0].rect }] };
     if (fault === 'viewport-offset') L = { ...L, planes: L.planes.map((p) => ({ ...p, rect: { ...p.rect, x: p.rect.x + 25 } })) };
-    const savedNear = app.renderer.near;
-    if (fault === 'clipping') app.renderer.near = 0.35;
+    // clipping fault: clip ONLY content > 1.5 cm in front of the UPPER glass (the pop-out head)
+    if (fault === 'clipping') {
+      const up = L.planes.find((p) => p.id === 'upper');
+      if (up) app.renderer.nearOverride.set('upper', generalizedPerspective(up.plane, prodEye, 0.003, 30).eyeDistance - 0.015);
+    }
     // geometry of the proof object must follow the production layout's stage anchor? NO — the
     // world object is fixed in the TRUE world; production only differs in how it renders it.
     const trueLayout = computeLayout(calTrue, { ...base, hingeAngleDeg: c.angleDeg });
@@ -122,7 +151,7 @@ export class VirtualObserver {
     const bh = gl.drawingBufferHeight;
     const buf = new Uint8Array(bw * bh * 4);
     gl.readPixels(0, 0, bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-    app.renderer.near = savedNear;
+    app.renderer.nearOverride.clear();
     // ---------------- reconstruction (independent physical model) ----------------
     const phys = physicalScreens(trueLayout, c.angleDeg, calTrue.mmPerCssPx, calTrue.bendRadiusMm, H / 2, W, H);
     const pr = bw / W;
@@ -144,7 +173,12 @@ export class VirtualObserver {
     physScene.background = new THREE.Color(0x000000);
     const tu = cut(phys.upperRows);
     const tl = cut(phys.lowerRows);
-    physScene.add(quad(phys.upper, tu), quad(phys.lower, tl));
+    // bevel strip across the inner corner: the real bent panel has pixels there (crease rows);
+    // without it the model would leave a sub-millimetre notch between the two quads
+    const bevelCorners = [phys.lower[2], phys.lower[3], phys.upper[0], phys.upper[1]];
+    const bevel = quad(bevelCorners, tu);
+    (bevel.geometry.getAttribute('uv') as THREE.BufferAttribute).set([0, 0, 1, 0, 1, 0.001, 0, 0.001]);
+    physScene.add(quad(phys.upper, tu), quad(phys.lower, tl), bevel);
     const maskScene = new THREE.Scene();
     maskScene.background = new THREE.Color(0x000000);
     const solid = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
@@ -152,7 +186,9 @@ export class VirtualObserver {
     const mL = quad(phys.lower, tl);
     mU.material = solid;
     mL.material = solid;
-    maskScene.add(mU, mL);
+    const mB = quad(bevelCorners, tu);
+    mB.material = solid;
+    maskScene.add(mU, mL, mB);
     // ---------------- observer camera ----------------
     // field of view fitted to the proof object (it fills ~70 % of the frame → pixel-level sensitivity)
     const s = proof.proofPoints[1];
@@ -200,13 +236,17 @@ export class VirtualObserver {
     let uni = 0;
     let gtN = 0;
     let recN = 0;
+    let gtOutside = 0;
     const stat = () => ({ top: Infinity, bottom: -Infinity, sx: 0, sy: 0, n: 0 });
     const sg = stat();
     const sr = stat();
     for (let y = 0; y < size; y++)
       for (let x = 0; x < size; x++) {
         const i = (y * size + x) * 4;
-        if (mask[i] < 128) continue;
+        if (mask[i] < 128) {
+          if (gt[i] > 128) gtOutside++;
+          continue;
+        }
         const a = gt[i] > 128;
         const b = rec[i] > 128;
         if (a) {
@@ -238,6 +278,7 @@ export class VirtualObserver {
       topErrPx: sg.n && sr.n ? Math.abs(sg.bottom - sr.bottom) : size,
       bottomErrPx: sg.n && sr.n ? Math.abs(sg.top - sr.top) : size,
       centroidErrPx: +centroidErrPx.toFixed(2),
+      gtOutsideMask: gtOutside,
       fovDeg: +fov.toFixed(3),
       centroidErrDeg: +((centroidErrPx * fov) / size).toFixed(4),
     };

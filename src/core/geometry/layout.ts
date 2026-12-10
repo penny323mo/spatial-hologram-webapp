@@ -129,7 +129,7 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
   // A hardware-reported inactive band between segments adds to the calibrated gap.
   const segGapM = Math.max(0, lowerRect.y - (upperRect.y + upperRect.h)) * mm;
   // Flexible-panel bend: pixels on the arc (within arcHalf of the crease) are rendered as the
-  // continuation of each plane (error ≤ r·(tan(φ/2) − φ/2), ≈0.4 mm at 90° for r = 2 mm) instead of
+  // continuation of each plane (pixel displacement up to ~0.6 mm at 90 deg, ~0.4 mm at 110 deg for r = 2 mm; Reviewer A L1) instead of
   // a black band — the Virtual Observer showed a black band cutting through the object (see
   // SPATIAL_ILLUSION_ROOT_CAUSE.md). Each plane therefore starts (c − a) from the virtual corner.
   const bend = bendGeometry(hingeAngleDeg, cal.bendRadiusMm);
@@ -222,9 +222,12 @@ export function cameraToWorld(layout: SpatialLayout, p: readonly [number, number
   ];
 }
 
-/** Heuristic fold estimate for an inner foldable panel when no segment API exists. */
-export function estimateFoldY(innerHeight: number, screenHeight: number, standalone: boolean): number {
-  if (standalone || screenHeight <= innerHeight) return innerHeight / 2;
-  // Safari's inner-display toolbar is at the TOP → the layout viewport is bottom-anchored.
-  return innerHeight - screenHeight / 2;
+/**
+ * Heuristic fold estimate when no segment API exists. `panelLongCss` must be the KNOWN panel length
+ * (Duo: 951 CSS) — never `screen.height`, which Safari reports stale on the Duo (Reviewer C H-1).
+ * Safari's inner-display toolbar is at the TOP, so the layout viewport is bottom-anchored.
+ */
+export function estimateFoldY(innerHeight: number, panelLongCss: number, standalone: boolean): number {
+  if (standalone || panelLongCss <= innerHeight + 2) return innerHeight / 2;
+  return innerHeight - panelLongCss / 2;
 }

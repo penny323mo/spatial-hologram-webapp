@@ -15,10 +15,8 @@ test('consumer first launch: home → device → placement → hinge (derived re
   expect([90, 100, 105, 110, 115, 120, 135]).toContain(rec);
   await page.screenshot({ path: evidence(`consumer-3-hinge-${info.project.name}`) });
   await page.getByTestId(`angle-${rec}`).click();
-  const a = await page.evaluate(() => (window as any).__spatial.app);
-  void a;
-  const src = await page.evaluate(async () => { await new Promise((r) => setTimeout(r, 1200)); return (window as any).__spatial.app.angle.source; });
-  expect(src).toBe('MANUALLY_CALIBRATED'); // shown to the user as USER_CONFIRMED, never as a sensor reading
+  // shown to the user as USER_CONFIRMED, never as a sensor reading
+  await page.waitForFunction(() => (window as any).__spatial.app.angle.source === 'MANUALLY_CALIBRATED');
   await expect(page.getByTestId('enable-camera')).toBeVisible();
   await page.screenshot({ path: evidence(`consumer-4-camera-${info.project.name}`) });
   // no technical slider anywhere in the consumer flow

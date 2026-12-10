@@ -188,7 +188,7 @@ describe('readiness & guidance', () => {
   });
 });
 
-import { conflictDeg, meanConflictDeg } from '../../src/setup/binocular';
+import { conflictDeg, maxConflictDeg } from '../../src/setup/binocular';
 describe('binocular conflict (RC-09) drives the design', () => {
   const D = defaultCalibration('iphone-duo-inner');
   const mk = (frac: number, ang: number) => computeLayout({ ...D, displayMode: 'dual', stageDepthFraction: frac, cameraSideWhenUp: 'right' }, { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5, hingeAngleDeg: ang });
@@ -200,11 +200,86 @@ describe('binocular conflict (RC-09) drives the design', () => {
   });
   it('recommended geometry has far lower conflict than the rejected v1 geometry (110°, stage 42 %, 33 cm)', () => {
     const old = mk(0.42, 110);
-    const oldC = meanConflictDeg(old, [0, Math.sin(0.7) * 0.33, old.stageAnchor[2] + Math.cos(0.7) * 0.33], pts(old));
-    const rec = recommendHingeAngle((a) => mk(0.15, a), (L) => ({ points: pts(L), topIndex: 4 }), 62);
-    const L = mk(0.15, rec.angle);
+    // like-for-like: WORST-point (head) conflict for both the rejected and the new geometry
+    const oldC = maxConflictDeg(old, [0, Math.sin(0.7) * 0.33, old.stageAnchor[2] + Math.cos(0.7) * 0.33], pts(old));
+    const rec = recommendHingeAngle((a) => mk(0.28, a), (L) => ({ points: pts(L), topIndex: 4 }), 62);
+    const L = mk(0.28, rec.angle);
     const v = computeViewingVolume(L, { points: pts(L), topIndex: 4 }, 62);
     console.log(`recommended ${rec.angle}° · distance ${v.distance.map((x) => x.toFixed(2))} m · conflict ${v.best.conflictDeg.toFixed(3)}° vs old ${oldC.toFixed(3)}°`);
     expect(v.best.conflictDeg).toBeLessThan(oldC / 2);
+  });
+});
+
+import { mirrorFromRaw } from '../../src/setup/axis-calibration';
+import { sanitize as sanitizeCal } from '../../src/calibration/calibration';
+import { estimateFoldY } from '../../src/core/geometry/layout';
+import { uprightPoint as up2 } from '../../src/tracking/head-estimator';
+describe('review regressions (Directive 02 review round 1)', () => {
+  it('B H-1: mirror is decided with the NEWLY voted rotation (true 180°, stored 0°)', () => {
+    // viewer moves to their LEFT; an un-mirrored camera rotated 180° sees the face move to raw-image LEFT
+    const raw = [
+      ...Array(10).fill(0).map(() => ({ phase: 'left' as const, x: 0.38, y: 0.5, aspect: 4 / 3 })),
+      ...Array(10).fill(0).map(() => ({ phase: 'right' as const, x: 0.62, y: 0.5, aspect: 4 / 3 })),
+    ];
+    // in the 180°-upright frame "left" appears at cx 0.62 > right → mirrorX true (correct for raw frames)
+    expect(mirrorFromRaw(raw, 180).mirrorX).toBe(true);
+    // the bug: deciding in the stale 0° frame flips the answer
+    expect(mirrorFromRaw(raw, 0).mirrorX).toBe(false);
+    void up2;
+  });
+  it('B H-2: v4 profile with x = 0 (only y moved) migrates to the off-centre MODEL, not a centred custom lens', () => {
+    const v4 = { ...defaultCalibration('iphone-duo-inner'), version: 4, cameraProfiles: { inner: { ...defaultCalibration('iphone-duo-inner').cameraProfiles.inner, xMm: 0, yMm: 30 } } };
+    expect(sanitizeCal(v4, 'desktop').cameraProfiles.inner.mount).toBe('model');
+  });
+  it('C H-1: fold estimate uses the known 951-CSS panel, not stale screen.height', () => {
+    expect(estimateFoldY(825, 951, false)).toBeCloseTo(349.5, 6);
+  });
+  it('C H-2: recommended angle and seam crossing are stable across Safari toolbar heights (825 / 902 / 951)', () => {
+    const recs: number[] = [];
+    for (const H of [825, 902, 951]) {
+      const base = { viewportW: 669, viewportH: H, segments: [], estimatedFoldY: estimateFoldY(H, 951, H === 951) };
+      const cal = { ...defaultCalibration('iphone-duo-inner'), displayMode: 'dual' as const, cameraSideWhenUp: 'right' as const };
+      const obj = (L: ReturnType<typeof computeLayout>) => ({ points: [0, 0.5, 1].map((k) => [L.stageAnchor[0], 0.06 * k, L.stageAnchor[2]] as Vec3), topIndex: 2 });
+      const r = recommendHingeAngle((a) => computeLayout(cal, { ...base, hingeAngleDeg: a }), obj, 62);
+      const L = computeLayout(cal, { ...base, hingeAngleDeg: r.angle });
+      expect(computeViewingVolume(L, obj(L), 62).best.crosses).toBe(true);
+      recs.push(r.angle);
+    }
+    console.log('recommended by toolbar height 825/902/951:', recs.join(' / '));
+    expect(Math.max(...recs) - Math.min(...recs)).toBeLessThanOrEqual(15);
+  });
+  it('C M-4/L-8: landscape or an ASSUMED (fixed) angle never reaches READY', () => {
+    const base = { faceTracked: true, trackingConfidence: 0.9, eyeRel: [0, 0.2, 0.3] as [number, number, number], distance: [0.3, 0.45] as [number, number], height: [0.12, 0.3] as [number, number], lateral: [-0.04, 0.04] as [number, number], scaleTrusted: false, lowLight: false, device: 'UNVERIFIED' as const, cameraPosition: 'UNVERIFIED' as const, cameraIdentity: 'UNVERIFIED' as const, projectionValid: true, fps: 60 };
+    const land = new ReadinessEngine();
+    const fixed = new ReadinessEngine();
+    for (let t = 0; t <= 3000; t += 100) {
+      land.evaluate(t, { ...base, hinge: { status: 'UNVERIFIED' }, orientation: 'FAIL' });
+      fixed.evaluate(t, { ...base, hinge: { status: 'FAIL', instruction: '請確認手機摺疊角度' } });
+    }
+    expect(land.evaluate(3100, { ...base, hinge: { status: 'UNVERIFIED' }, orientation: 'FAIL' }).ready).toBe(false);
+    expect(fixed.evaluate(3100, { ...base, hinge: { status: 'FAIL' } }).ready).toBe(false);
+  });
+  it('A M-3: seam with the production BEND geometry — edge rows map to the reference intersection', () => {
+    const cal = { ...defaultCalibration('iphone-duo-inner'), displayMode: 'dual' as const };
+    for (const a of [90, 110, 135]) {
+      const L = computeLayout(cal, { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5, hingeAngleDeg: a });
+      const up = L.dual!.upper;
+      const lo = L.dual!.lower;
+      for (const E of [[0, 0.25, 0.33], [0.08, 0.3, 0.3]] as Vec3[])
+        for (let i = 0; i <= 4; i++) {
+          const k = i / 4;
+          const Xu: Vec3 = [up.pa[0] + (up.pb[0] - up.pa[0]) * k, up.pa[1], up.pa[2]];
+          const Xl: Vec3 = [lo.pc[0] + (lo.pb[0] - lo.pa[0]) * k, lo.pc[1], lo.pc[2]];
+          const ru = refHit(E, Xu, up)!;
+          const rl = refHit(E, Xl, lo)!;
+          const nu = projectToNdc(generalizedPerspective(up, E, 0.003, 30), Xu);
+          const nl = projectToNdc(generalizedPerspective(lo, E, 0.003, 30), Xl);
+          expect((nu[1] + 1) / 2).toBeCloseTo(ru.v, 7);
+          expect((nl[1] + 1) / 2).toBeCloseTo(rl.v, 7);
+          expect(ru.v).toBeCloseTo(0, 9);
+          expect(rl.v).toBeCloseTo(1, 9);
+          expect((nu[0] + 1) / 2).toBeCloseTo((nl[0] + 1) / 2, 7); // same column on both sides of the crease rows
+        }
+    }
   });
 });

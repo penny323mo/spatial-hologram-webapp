@@ -71,7 +71,8 @@ describe('layout', () => {
     expect(w[1]).toBeCloseTo(0.07, 6);
   });
   it('fold estimate accounts for top toolbar', () => {
-    expect(estimateFoldY(840, 890, false)).toBe(395);
-    expect(estimateFoldY(890, 890, true)).toBe(445);
+    expect(estimateFoldY(825, 951, false)).toBe(349.5); // Duo Safari, toolbar at top (stale screen.height NOT used)
+    expect(estimateFoldY(902, 951, false)).toBe(426.5);
+    expect(estimateFoldY(951, 951, true)).toBe(475.5); // Home-Screen PWA
   });
 });

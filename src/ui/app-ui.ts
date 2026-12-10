@@ -16,8 +16,9 @@ type SheetId = 'scenes' | 'motion' | 'tracking' | 'calibrate' | 'settings';
 const SCENES: { id: SceneId; title: string; sub: string; dev?: boolean }[] = [
   { id: 'proof', title: '00 · 空間錯覺驗證', sub: '柱體／方塊／球體／人形（靜止）' },
   { id: 'lab', title: '01 · Geometry Lab', sub: 'Projection validation (developer)', dev: true },
-  { id: 'dancer', title: '02 · Holographic Dancer', sub: 'Stage, dance, light' },
-  { id: 'companion', title: '03 · Spatial Companion', sub: 'Looks at you · tap to interact' },
+  // v1 character scenes use the rejected composition (grid floor, particles) → developer-only until GATE-R7
+  { id: 'dancer', title: '02 · Holographic Dancer', sub: 'v1 composition (developer)', dev: true },
+  { id: 'companion', title: '03 · Spatial Companion', sub: 'v1 composition (developer)', dev: true },
 ];
 const MODES: { id: TrackingMode; sub: string }[] = [
   { id: 'LIVE CAMERA', sub: 'Front camera, on-device' },
@@ -175,6 +176,9 @@ export class AppUI {
           h('div', { class: 'row' },
             h('button', { class: 'btn', 'data-testid': 'export-report', onclick: () => this.onExportReport() }, '匯出空間診斷報告'),
             h('button', { class: 'btn', onclick: () => { a.calibration.update({ setupComplete: false, deviceConfirmed: false, cameraSideWhenUp: 'unknown' }); this.closeSheet(); this.onRecalibrate(); } }, '重新設定')),
+          h('h3', {}, '人面補光（暗環境用）'),
+          h('div', { class: 'seg', 'data-testid': 'consumer-face-light' }, ...(['off', 'low', 'medium', 'auto'] as FaceLightMode[]).map((o) =>
+            h('button', { 'aria-pressed': String(a.cal.faceLight === o), onclick: () => { a.calibration.update({ faceLight: o }); this.renderSheet(); } }, ({ off: '關', low: '低', medium: '中', auto: '自動' } as Record<string, string>)[o]))),
           h('p', { class: 'note' }, '診斷報告只包含數值（唔包含任何影像或人面資料），只會儲存喺你部機，由你決定係咪分享。'),
           h('div', { class: 'row' }, h('label', {}, '開發者模式'), h('button', { class: 'btn', 'data-testid': 'toggle-dev', 'aria-pressed': String(a.cal.developerMode), onclick: () => { a.calibration.update({ developerMode: !a.cal.developerMode }); this.renderSheet(); } }, a.cal.developerMode ? '關閉' : '開啟')),
         );
@@ -365,8 +369,9 @@ export class AppUI {
     }
     if (what === 'hinge') {
       const e = this.app.lastHingeEvent;
-      if (e && e.kind === 'fallback') toast(`Hinge source ${e.from} failed (${e.reason}) → now using ${e.to}. Last reliable angle held during the switch.`, 'error', 7000);
-      else if (e && e.from && e.from !== e.to) toast(`Hinge angle source: ${e.to}`);
+      const dev = this.app.cal.developerMode;
+      if (e && e.kind === 'fallback') toast(dev ? `Hinge source ${e.from} failed (${e.reason}) → now using ${e.to}. Last reliable angle held during the switch.` : '角度感應暫時失效，已改用你確認嘅角度。', 'error', 7000);
+      else if (dev && e && e.from && e.from !== e.to) toast(`Hinge angle source: ${e.to}`);
     }
     if (what === 'context-lost') toast('Graphics context lost — restoring…', 'error');
     if (what === 'context-restored') toast('Graphics restored.');

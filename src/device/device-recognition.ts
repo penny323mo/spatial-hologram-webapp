@@ -57,9 +57,8 @@ export function recognizeDevice(s: RecognitionSignals): Recognition {
   }
   // Layout-viewport dimensions (robust to stale screen.* values). The inner panel is 669 × 951 CSS;
   // Safari toolbars reduce the long side (observed 825–902). Either orientation.
-  const vw = s.visualViewportW ?? s.innerWidth;
-  const vh = s.visualViewportH ?? s.innerHeight;
-  const short = Math.min(s.innerWidth, s.innerHeight, Math.round(Math.min(vw, vh)) || Infinity);
+  // layout viewport only: visualViewport shrinks with pinch-zoom / keyboard (Reviewer C L-9)
+  const short = Math.min(s.innerWidth, s.innerHeight);
   const long = Math.max(s.innerWidth, s.innerHeight);
   let score = 0;
   // toolbars only shorten the vertical axis: portrait keeps width 669, landscape keeps width 951

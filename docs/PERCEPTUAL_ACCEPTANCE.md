@@ -5,7 +5,10 @@ Only the Owner can pass this gate. Status: **DEVICE_VALIDATION_PENDING**. Previo
 ## Minimal procedure (≈ 5 minutes)
 1. Open the live URL on the inner display (Home-Screen PWA preferred: full screen, exact fold position).
 2. Tap **開始空間展示** and follow the prompts (device → placement → angle → camera → position).
-3. When "READY" appears, look naturally with **both eyes** for 30 s, move your head slowly left/right/up/down.
+3. When "準備好" appears, look naturally with **both eyes** for 30 s, move your head slowly left/right/up/down.
+3b. **Then close one eye for 30 s** and repeat. This separates causes (Reviewer D):
+   - one eye works, both eyes do not → binocular physics limit (RC-09), not a bug;
+   - one eye also fails → tracking / projection / calibration problem → export the report.
 4. Scenes → 驗證物件: try **P04 站立人形**, then P01 柱體, P02 立方體, P03 球體.
 5. Settings → **匯出空間診斷報告** (records 10 s, numbers only) → send the JSON file.
 
@@ -21,6 +24,7 @@ Only the Owner can pass this gate. Status: **DEVICE_VALIDATION_PENDING**. Previo
 | 7 | When you move your head, the object stays in place in the world |
 | 8 | No obvious break at the crease |
 | 9 | With BOTH eyes, there is a recognisable spatial illusion |
+| 9b | With ONE eye closed, the illusion is (stronger / same / weaker / absent) |
 | 10 | No technical knowledge was needed |
 
 Also note: viewing distance used, room lighting, whether Center Stage was on, and anything that broke the effect.

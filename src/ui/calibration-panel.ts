@@ -164,7 +164,7 @@ export function buildCalibrationPanel(app: App, sheet: HTMLElement, close: () =>
       const s = app.tracking.calibrateDistance(Number(distInput.value) / 100);
       if (s === null) toast('Distance calibration needs LIVE CAMERA with a tracked face.', 'error');
       else {
-        app.calibration.updateCamera(role(), { depthScale: s });
+        app.calibration.updateCamera(role(), { depthScale: s, distanceCalibrated: true });
         toast(`Depth scale for ${role()} camera set to ${s.toFixed(3)}`);
       }
     },

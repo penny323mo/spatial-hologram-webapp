@@ -79,7 +79,7 @@ export function resolveMount(cfg: MountConfig, orientationType: string | null, d
 }
 
 /** Infer the camera side from where a roughly-centred viewer's face appears (camera space x). */
-export function inferSideFromFace(meanEyeCamX: number, thresholdM = 0.02): CameraSide {
+export function inferSideFromFace(meanEyeCamX: number, thresholdM = 0.03): CameraSide {
   // A viewer centred on the stage appears on the OPPOSITE side of the lens' offset:
   // lens on the right (x>0) → viewer is to the camera's left → eye x in camera space < 0.
   if (meanEyeCamX < -thresholdM) return 'right';

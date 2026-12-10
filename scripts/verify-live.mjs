@@ -7,6 +7,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const url = process.env.LIVE_URL;
 const expectSha = process.env.EXPECT_SHA ?? null;
 if (!url) throw new Error('LIVE_URL required');
+// Without the expected commit, page-vs-build-info consistency cannot prove WHICH version is live.
+if (!expectSha) throw new Error('EXPECT_SHA required (the commit that must be live)');
 mkdirSync('test-results/live', { recursive: true });
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail: String(detail) }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? ' — ' + detail : ''}`); };
@@ -48,7 +50,7 @@ check('JavaScript executes, app boots', booted);
 const build = await page.evaluate(() => document.documentElement.dataset.build);
 const info = await page.evaluate(async (u) => (await fetch(new URL('build-info.json', u))).json(), url).catch(() => null);
 check('build SHA embedded in page = build-info.json', !!build && info?.sha === build, `${build}`);
-if (expectSha) check('deployed version is the expected commit', build === expectSha, `page ${build} vs expected ${expectSha}`);
+check('deployed version is the expected commit', build === expectSha, `page ${build} vs expected ${expectSha}`);
 check('first launch shows the consumer home screen', await page.getByTestId('start-show').isVisible());
 check('default scene is SCENE 00 (Spatial Illusion Proof)', (await page.evaluate(() => window.__spatial.app.active.id)) === 'proof');
 

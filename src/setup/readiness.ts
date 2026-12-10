@@ -63,6 +63,12 @@ export interface GuidanceInput {
   cameraIdentity: CheckStatus;
   projectionValid: boolean;
   fps: number;
+  /** landscape on a Duo → FAIL (fold would be vertical) */
+  orientation?: CheckStatus;
+  /** split view / Display Zoom: viewport not the full inner panel width */
+  geometry?: CheckStatus;
+  /** proof object crosses the fold from the current eye (top on upper, feet on lower) */
+  visibility?: CheckStatus;
 }
 
 const cm = (m: number) => Math.round(m * 100);
@@ -80,10 +86,12 @@ export class ReadinessEngine {
   evaluate(now: number, g: GuidanceInput): ReadinessState {
     const checks: Check[] = [];
     checks.push({ id: 'device', status: g.device, priority: 0, instruction: g.device === 'PASS' ? undefined : '請確認裝置及擺放方式' });
+    checks.push({ id: 'orientation', status: g.orientation ?? 'PASS', priority: 0.5, instruction: g.orientation === 'FAIL' ? '請將手機轉返直向（摺位要橫向）' : undefined });
+    checks.push({ id: 'geometry', status: g.geometry ?? 'PASS', priority: 0.6, instruction: g.geometry === 'ADJUST' ? '請用全螢幕 Safari（唔好分割畫面），或者加到主畫面' : undefined });
     checks.push({ id: 'hinge', status: g.hinge.status, priority: 1, instruction: g.hinge.instruction });
     checks.push({ id: 'cameraIdentity', status: g.cameraIdentity, priority: 2, instruction: g.cameraIdentity === 'PASS' ? undefined : '請確認使用緊內屏鏡頭' });
-    checks.push({ id: 'cameraPosition', status: g.cameraPosition, priority: 3, instruction: g.cameraPosition === 'FAIL' ? '請確認鏡頭喺左邊定右邊' : undefined });
-    checks.push({ id: 'lighting', status: g.lowLight ? 'ADJUST' : 'PASS', priority: 4, instruction: g.lowLight ? '環境太暗，請開燈或開啟「人面補光」' : undefined });
+    checks.push({ id: 'cameraPosition', status: g.cameraPosition, priority: 3, instruction: g.cameraPosition === 'FAIL' ? '鏡頭位置需要重新設定' : undefined });
+    checks.push({ id: 'lighting', status: g.lowLight ? 'ADJUST' : 'PASS', priority: 4, instruction: g.lowLight ? '環境太暗，請開燈，或者喺「設定 → 人面補光」開啟補光' : undefined });
     const face: CheckStatus = g.faceTracked ? (g.trackingConfidence >= 0.4 ? 'PASS' : 'ADJUST') : 'FAIL';
     checks.push({ id: 'face', status: face, priority: 5, instruction: face === 'PASS' ? undefined : '請望向手機，確保個樣喺鏡頭範圍內' });
     if (g.eyeRel) {
@@ -104,9 +112,10 @@ export class ReadinessEngine {
       for (const id of ['distance', 'horizontal', 'vertical'] as const) checks.push({ id, status: 'UNAVAILABLE', priority: 9 });
     }
     checks.push({ id: 'projection', status: g.projectionValid ? 'PASS' : 'FAIL', priority: 10, instruction: g.projectionValid ? undefined : '投影設定無效，請重新校準' });
+    checks.push({ id: 'visibility', status: g.visibility ?? 'UNAVAILABLE', priority: 8.5, instruction: g.visibility === 'ADJUST' ? '請調整視線高度，令物件跨越上下兩塊屏幕' : undefined });
     checks.push({ id: 'latency', status: g.fps >= 24 ? 'PASS' : 'ADJUST', priority: 11 });
 
-    const required: CheckId[] = ['device', 'hinge', 'face', 'distance', 'horizontal', 'vertical', 'projection'];
+    const required: CheckId[] = ['device', 'orientation', 'geometry', 'hinge', 'face', 'distance', 'horizontal', 'vertical', 'projection', ...(g.visibility !== undefined ? (['visibility'] as CheckId[]) : [])];
     // Guided calibration allows user-confirmed (UNVERIFIED) device/hinge/camera position, never FAIL.
     const okStatus = (c: Check) => c.status === 'PASS' || (c.status === 'UNVERIFIED' && ['device', 'hinge', 'cameraPosition', 'cameraIdentity'].includes(c.id));
     const allOk = checks.filter((c) => required.includes(c.id)).every(okStatus) && checks.filter((c) => c.id === 'cameraPosition' || c.id === 'cameraIdentity').every((c) => c.status !== 'FAIL');

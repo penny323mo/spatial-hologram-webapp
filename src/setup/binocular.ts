@@ -58,3 +58,9 @@ export function meanConflictDeg(L: SpatialLayout, E: Vec3, pts: Vec3[], ipdM = 0
 }
 
 export const distance = (a: Vec3, b: Vec3) => length(sub(a, b));
+
+/** worst (largest) conflict over the object points — the head, not the zero-conflict feet (Reviewer D) */
+export function maxConflictDeg(L: SpatialLayout, E: Vec3, pts: Vec3[], ipdM = 0.063): number {
+  const cs = pts.map((p) => conflictDeg(L, E, p, ipdM)).filter((c): c is number => c !== null);
+  return cs.length ? Math.max(...cs) : NaN;
+}

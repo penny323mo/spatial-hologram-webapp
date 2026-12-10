@@ -12,7 +12,7 @@ const VIEWPOINTS: Record<string, [number, number, number]> = {
   higher5: [0, 0.05, 0], left5higher5: [-0.05, 0.05, 0], lower5: [0, -0.05, 0], near30: [0, -0.04, -0.05], mid40: [0, 0.03, 0.04], far50: [0, 0.08, 0.1],
 };
 const ANGLES = [90, 100, 105, 110, 115, 120, 135, 180];
-const FAULTS = ['mirror', 'camera-offset', 'wrong-angle', 'wrong-scale', 'swap-planes', 'single-plane', 'viewport-offset', 'clipping'];
+const FAULTS = ['mirror', 'camera-offset', 'wrong-angle', 'wrong-scale', 'swap-planes', 'single-plane', 'viewport-offset', 'clipping', 'estimated-fold', 'pipeline-centred-lens'];
 
 async function open(page: Page) {
   await page.setViewportSize({ width: 669, height: 951 });
@@ -40,9 +40,19 @@ test('reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU 
       delete r.images;
       rows.push({ viewpoint: name, angle: a, ...r });
     }
+  // the REAL eye pipeline (synthetic face observation → off-centre lens fusion) must also match
+  for (const a of ANGLES) {
+    const r = await page.evaluate(async ({ eye, a }) => (await (window as any).__spatial.observer()).run({ eye, angleDeg: a, size: 384, fault: 'pipeline-correct' }), { eye: [0.06, 0.24, 0.34], a });
+    rows.push({ viewpoint: 'pipeline', angle: a, ...r });
+  }
   writeFileSync(`${OUT}/report-correct.json`, JSON.stringify(rows, null, 2));
-  for (const r of rows) expect(r.iou, `${r.viewpoint} @ ${r.angle}°`).toBeGreaterThanOrEqual(0.95);
-  expect(rows).toHaveLength(80);
+  for (const r of rows) {
+    expect(r.iou, `${r.viewpoint} @ ${r.angle}°`).toBeGreaterThanOrEqual(0.95);
+    // tabletop range: the object must fit on the two physical displays. At 180° (flat) the head would
+    // have to be drawn beyond the far edge of the panel — physically impossible; recorded, not asserted.
+    if (r.angle <= 135) expect(r.gtOutsideMask, `${r.viewpoint} @ ${r.angle}° outside`).toBeLessThanOrEqual(Math.ceil(r.gtPixels * 0.005));
+  }
+  expect(rows).toHaveLength(88);
 });
 
 test('fault injection: every injected geometry error is detected (IoU < 0.90)', async ({ page, browserName }) => {
@@ -63,6 +73,20 @@ test('fault injection: every injected geometry error is detected (IoU < 0.90)', 
     }
   writeFileSync(`${OUT}/report-faults.json`, JSON.stringify(rows, null, 2));
   for (const r of rows) expect(r.iou, `${r.fault} @ ${r.viewpoint}`).toBeLessThan(0.9);
+});
+
+test('sensitivity sweep (recorded, not asserted): hinge-angle error 2/5/10°, eye error 1/2/3 cm', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'synthetic report generated once');
+  test.setTimeout(240_000);
+  mkdirSync(OUT, { recursive: true });
+  await open(page);
+  const rows: any[] = [];
+  for (const a of [90, 115, 135]) {
+    for (const e of [2, 5, 10]) rows.push({ angle: a, kind: 'angleErrDeg', err: e, ...(await page.evaluate(async ({ a, e }) => (await (window as any).__spatial.observer()).run({ eye: [0.05, 0.25, 0.33], angleDeg: a, size: 384, opts: { angleErrDeg: e } }), { a, e })) });
+    for (const e of [0.01, 0.02, 0.03]) rows.push({ angle: a, kind: 'eyeErrX_m', err: e, ...(await page.evaluate(async ({ a, e }) => (await (window as any).__spatial.observer()).run({ eye: [0.05, 0.25, 0.33], angleDeg: a, size: 384, opts: { eyeErr: [e, 0, 0] } }), { a, e })) });
+  }
+  writeFileSync(`${OUT}/report-sensitivity.json`, JSON.stringify(rows, null, 2));
+  expect(rows).toHaveLength(18);
 });
 
 test('binocular reality check: one display image vs. each eye (IPD 55–70 mm)', async ({ page, browserName }) => {

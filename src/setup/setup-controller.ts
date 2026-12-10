@@ -12,7 +12,8 @@ import { readSignals, recognizeDevice, type Recognition } from '../device/device
 import { ProofScene } from '../scenes/proof-scene';
 import { DEVICE_PROFILES } from '../calibration/calibration';
 import { DUO_MODEL } from '../device/duo-model';
-import { mirrorFromMotion, rotationFromFace, type MirrorResult, type MotionSample, type Rotation } from './axis-calibration';
+import { mirrorFromRaw, rotationFromFace, type MirrorResult, type MotionSample, type Rotation } from './axis-calibration';
+import { scoreEye } from './viewing-volume';
 import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessState } from './readiness';
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 
@@ -30,10 +31,14 @@ export class SetupController {
   private lastEval = 0;
   // axis calibration
   axis: { phase: 'idle' | 'left' | 'right' | 'done'; until: number; samples: MotionSample[]; result: MirrorResult | null; rotation: Rotation | null } = { phase: 'idle', until: 0, samples: [], result: null, rotation: null };
+  /** raw (un-rotated) eye positions collected during the axis test (Reviewer B H-1) */
+  private rawAxis: { phase: 'left' | 'right'; x: number; y: number; aspect: number }[] = [];
   private rotVotes: Rotation[] = [];
   // side inference
   side: { collecting: boolean; xs: number[]; until: number; inferred: 'left' | 'right' | 'unknown' } = { collecting: false, xs: [], until: 0, inferred: 'unknown' };
   private listeners = new Set<() => void>();
+  /** most recent automatic side inference (used to detect a contradicting confirmation) */
+  lastInferred: 'left' | 'right' | 'unknown' = 'unknown';
 
   constructor(private app: App) {
     this.recognition = recognizeDevice(readSignals(readSegments().length, readPosture(), isStandalone()));
@@ -109,6 +114,7 @@ export class SetupController {
   startAxisTest(): void {
     this.axis = { phase: 'left', until: performance.now() + 2400, samples: [], result: null, rotation: null };
     this.rotVotes = [];
+    this.rawAxis = [];
     this.emit();
   }
 
@@ -134,7 +140,7 @@ export class SetupController {
     // axis test
     if (this.axis.phase === 'left' || this.axis.phase === 'right') {
       if (fresh) {
-        this.axis.samples.push({ phase: this.axis.phase, cx: rf!.uprightCx });
+        this.rawAxis.push({ phase: this.axis.phase, x: rf!.eyeMid.x, y: rf!.eyeMid.y, aspect: rf!.aspect });
         this.rotVotes.push(rotationFromFace(rf!.eyeMid, rf!.mouth, rf!.aspect));
       }
       if (now >= this.axis.until) {
@@ -142,8 +148,10 @@ export class SetupController {
           this.axis.phase = 'right';
           this.axis.until = now + 2400;
         } else {
-          const res = mirrorFromMotion(this.axis.samples);
           const rot = majority(this.rotVotes);
+          // mirror is decided in the frame given by the NEWLY voted rotation, never the stored one
+          // mirror is decided in the frame given by the NEWLY voted rotation, never the stored one
+          const res: MirrorResult = rot === null ? { mirrorX: null, travel: 0, confidence: 0, reason: 'face orientation unclear' } : mirrorFromRaw(this.rawAxis, rot);
           this.axis = { ...this.axis, phase: 'done', result: res, rotation: rot };
           const role = t.identity.role;
           const patch: Record<string, unknown> = {};
@@ -151,6 +159,7 @@ export class SetupController {
           if (res.mirrorX !== null) {
             patch.mirrorX = res.mirrorX;
             patch.axisCalibrated = true;
+            patch.axisPanel = app.layout.cameraMount?.panel ?? 'upper';
           }
           if (Object.keys(patch).length) app.calibration.updateCamera(role, patch as never, false);
         }
@@ -163,7 +172,10 @@ export class SetupController {
       if (fresh && raw && t.stats.status === 'tracking') this.side.xs.push(raw[0]);
       if (now >= this.side.until) {
         const m = this.side.xs.length ? this.side.xs.reduce((a, b) => a + b, 0) / this.side.xs.length : 0;
-        this.side = { ...this.side, collecting: false, inferred: this.side.xs.length >= 8 ? inferSideFromFace(m) : 'unknown' };
+        // a centred viewer appears ≈ |lens x| off-centre; only suggest when the offset is clearly that big
+        const lensX = Math.abs(app.layout.viewportM.w / 2 - app.cal.cameraEdgeInsetMm / 1000);
+        this.side = { ...this.side, collecting: false, inferred: this.side.xs.length >= 8 ? inferSideFromFace(m, Math.max(0.02, lensX * 0.6)) : 'unknown' };
+        this.lastInferred = this.side.inferred;
         this.emit();
       }
     }
@@ -193,11 +205,14 @@ export class SetupController {
       const d = ang.angleDegrees - rec;
       if (Math.abs(d) <= 6) hinge = { status: ang.source === 'DIRECT_SENSOR_READING' ? 'PASS' : 'UNVERIFIED' };
       else hinge = { status: 'ADJUST', instruction: d < 0 ? '請將手機再打開少少' : '請將手機稍微合埋少少' };
-    } else if (!ang || ang.source === 'UNAVAILABLE') hinge = { status: 'FAIL', instruction: '請確認手機摺疊角度' };
+    } else if (!ang || ang.source === 'UNAVAILABLE' || ang.source === 'FIXED_ANGLE') hinge = { status: 'FAIL', instruction: '請確認手機摺疊角度' }; // ASSUMED never passes (Reviewer C L-8)
     const dual = L.mode === 'dual';
     const cp = app.cal.cameraProfiles[t.identity.role];
     const mount = L.cameraMount;
-    const cameraPosition: CheckStatus = !dual ? 'UNVERIFIED' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
+    // confirmed side contradicted by the automatic inference (as seen now) → FAIL (Reviewer B M-3)
+    const contradicted = dual && mount?.sideConfirmed && this.lastInferred !== 'unknown' && mount.side !== this.lastInferred;
+    const axisStale = live && cp.axisCalibrated && cp.axisPanel !== null && mount && cp.axisPanel !== mount.panel; // B M-2
+    const cameraPosition: CheckStatus = !dual ? 'UNVERIFIED' : contradicted || axisStale ? 'FAIL' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
     const cameraIdentity: CheckStatus = !live ? 'UNAVAILABLE' : t.identity.identified ? (t.identity.role === 'inner' ? 'PASS' : 'UNVERIFIED') : 'UNVERIFIED';
     const device: CheckStatus = app.cal.deviceConfirmed ? (this.recognition.confidence >= 0.9 ? 'PASS' : 'UNVERIFIED') : 'FAIL';
     const eyeRel = live && st.status === 'tracking' ? ([app.eye[0] - L.stageAnchor[0], app.eye[1] - L.stageAnchor[1], app.eye[2] - L.stageAnchor[2]] as [number, number, number]) : null;
@@ -209,7 +224,10 @@ export class SetupController {
       distance: v && Number.isFinite(v.distance[0]) ? v.distance : [0.3, 0.5],
       height: v && Number.isFinite(v.height[0]) ? v.height : [0.1, 0.35],
       lateral: v && Number.isFinite(v.lateral[0]) ? [Math.min(-0.03, v.lateral[0]), Math.max(0.03, v.lateral[1])] : [-0.05, 0.05],
-      scaleTrusted: cp.calibrated,
+      scaleTrusted: cp.distanceCalibrated,
+      orientation: dual && innerWidth > innerHeight ? 'FAIL' : 'PASS',
+      geometry: dual && this.app.cal.deviceProfile === 'iphone-duo-inner' && Math.abs(innerWidth - 669) > 8 && innerWidth < innerHeight ? 'ADJUST' : 'PASS',
+      visibility: eyeRel && v ? (scoreEye(L, app.eye, { points: (app.scenes.proof as ProofScene).proofPoints, topIndex: 2 }, cp.hfovDeg, 4 / 3, L.stageAnchor).crosses ? 'PASS' : 'ADJUST') : 'UNAVAILABLE',
       lowLight: live && st.lowLight,
       hinge,
       device,

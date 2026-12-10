@@ -44,9 +44,12 @@ export class SetupUI {
   private panel = h('div', { class: 'setup', role: 'dialog', 'aria-label': '空間設定助手' });
   private hud = h('div', { class: 'guide-hud', 'aria-live': 'polite' });
   private lastStep = '';
+  private noFaceSince: number | null = null;
+  private showHint = h('div', { class: 'show-hint', 'aria-live': 'polite' });
+  private offSince: number | null = null;
 
   constructor(private app: App, private setup: SetupController, private onShow: () => void) {
-    document.body.append(this.home, this.panel, this.hud);
+    document.body.append(this.home, this.panel, this.hud, this.showHint);
     setup.onChange(() => this.render());
     app.on((w) => {
       if (w === 'tracking' || w === 'hinge') this.render();
@@ -82,7 +85,8 @@ export class SetupUI {
     this.lastStep = step;
     if (step === 'home') return this.renderHome();
     if (step === 'position') return this.renderHud();
-    if (step === 'show') return;
+    if (step === 'show') return this.renderShowHint();
+    this.showHint.classList.remove('on');
     this.panel.innerHTML = '';
     const steps = ['device', 'placement', 'hinge', 'camera'];
     const dots = h('div', { class: 'steps' }, ...steps.map((_x, i) => h('i', { class: i <= steps.indexOf(step) ? 'on' : '' })));
@@ -101,7 +105,12 @@ export class SetupUI {
       this.panel.append(
         h('h2', {}, '擺好手機'),
         h('div', { class: 'illus', html: ICON.tabletop }),
-        h('ol', { class: 'steps-list' }, h('li', {}, '將手機下半部平放喺枱面'), h('li', {}, '內屏向住你，上半部打開'), h('li', {}, '手機保持穩定，唔好拎喺手')),
+        h('ol', { class: 'steps-list' },
+          h('li', {}, '打開手機，內屏向住你'),
+          h('li', {}, '將其中一半平放喺枱面，另一半向上打開（鏡頭喺向上嗰一半）'),
+          h('li', {}, '畫面要直向顯示，摺位係橫向'),
+          h('li', {}, '手機保持穩定，唔好拎喺手')),
+        h('p', { class: 'note' }, '如果之後一直搵唔到你個樣，試下將手機掉轉 180°（換另一半向上）。'),
         h('button', { class: 'btn primary big', 'data-testid': 'placement-done', onclick: () => { s.confirmPlacement(); s.computeRecommendations(); s.go('hinge'); } }, '已經擺好'),
       );
     } else if (step === 'hinge') {
@@ -140,7 +149,7 @@ export class SetupUI {
       h('p', {}, '將 iPhone Duo 半摺放喺枱面，跟住簡單提示調整，就會見到彷彿企喺手機上嘅立體物件。'),
       h('button', { class: 'btn primary hero', 'data-testid': 'start-show', onclick: () => this.start() }, '開始空間展示'),
       h('p', { class: 'note' }, '鏡頭影像只喺本機處理，唔會上載或儲存。呢個係單一觀看者嘅透視錯覺，唔係真正全息投影。'),
-      h('button', { class: 'linklike', 'data-testid': 'open-dev', onclick: () => { this.app.calibration.update({ developerMode: true }); this.setup.go('show'); } }, '開發者模式')));
+      h('button', { class: 'linklike', 'data-testid': 'open-dev', onclick: () => { this.app.calibration.update({ developerMode: true }); this.setup.go(this.app.cal.deviceConfirmed ? 'show' : 'device'); } }, '開發者模式')));
   }
 
   private renderCamera(): void {
@@ -170,9 +179,13 @@ export class SetupUI {
       ok(t.framing.verdict === 'DYNAMIC_CROP_DETECTED' ? false : null, '自動構圖（Center Stage）', t.framing.verdict === 'NOT_RUN' ? '未測試' : t.framing.verdict)));
     const cp = app.cal.cameraProfiles[t.identity.role];
     if (!tracking) {
+      this.noFaceSince ??= performance.now();
       this.panel.append(h('p', { class: 'big-msg' }, '請望向手機，確保個樣喺鏡頭範圍內'));
+      if (performance.now() - this.noFaceSince > 8000)
+        this.panel.append(h('p', { class: 'note warn' }, '搵唔到你個樣？鏡頭可能喺平放嗰一半：試下將手機掉轉 180°，再撳「重新校準」。'));
       return;
     }
+    this.noFaceSince = null;
     // (a) automatic axis test (once per camera)
     if (!cp.axisCalibrated || s.axis.phase === 'left' || s.axis.phase === 'right') {
       if (s.axis.phase === 'idle' || s.axis.phase === 'done') {
@@ -204,6 +217,19 @@ export class SetupUI {
     this.panel.append(h('p', { class: 'big-msg' }, '✓ 鏡頭設定完成'), h('button', { class: 'btn primary big', 'data-testid': 'to-position', onclick: () => s.go('position') }, '下一步：觀看位置'));
   }
 
+  /** show mode: if the viewer leaves the good region for > 2 s, fade in ONE instruction */
+  private renderShowHint(): void {
+    const st = this.setup.state;
+    const now = performance.now();
+    const live = this.app.tracking.mode === 'LIVE CAMERA';
+    const off = live && st && !st.ready && st.instruction;
+    if (off) this.offSince ??= now;
+    else this.offSince = null;
+    const on = off && this.offSince !== null && now - this.offSince > 2000;
+    this.showHint.textContent = on ? st!.instruction! : '';
+    this.showHint.classList.toggle('on', !!on);
+  }
+
   private renderHud(): void {
     const s = this.setup;
     const st = s.state;
@@ -219,14 +245,16 @@ export class SetupUI {
     const dist = Math.hypot(eye[0] - a[0], eye[1] - a[1], eye[2] - a[2]);
     const tracking = this.app.tracking.stats.status === 'tracking';
     const round5 = (m: number) => Math.round((m * 100) / 5) * 5;
+    const camFail = st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
     this.hud.append(
       h('div', { class: 'guide-msg', 'data-testid': 'guide-instruction' }, st?.instruction ?? '…'),
+      ...(camFail ? [h('button', { class: 'btn primary', onclick: () => { this.app.calibration.update({ cameraSideWhenUp: 'unknown' }); this.setup.side = { collecting: false, xs: [], until: 0, inferred: 'unknown' }; this.setup.go('camera'); } }, '重新設定鏡頭位置')] : []),
       h('div', { class: 'guide-sub' },
         tracking ? `估算距離（由舞台中心計）：約 ${round5(dist)} 厘米` : '未追蹤到人面',
         v && Number.isFinite(v.distance[0]) ? ` · 建議 ${round5(v.distance[0])}–${round5(v.distance[1])} 厘米` : '',
         this.app.cal.cameraProfiles[this.app.tracking.identity.role].calibrated ? '' : '（單鏡頭估算，非精確量度）'),
       pills,
-      st?.ready ? h('div', { class: 'guide-ready' }, st.kind === 'sensor' ? 'READY' : 'READY — 引導校準') : h('div', { class: 'guide-progress' }, h('i', { style: `width:${Math.min(100, ((st?.stableForMs ?? 0) / 1800) * 100)}%` })),
+      st?.ready ? h('div', { class: 'guide-ready' }, st.kind === 'sensor' ? '準備好' : '準備好（引導校準）') : h('div', { class: 'guide-progress' }, h('i', { style: `width:${Math.min(100, ((st?.stableForMs ?? 0) / 1800) * 100)}%` })),
       h('button', { class: 'btn small', onclick: () => s.go('show') }, '略過'),
     );
   }

@@ -34,7 +34,7 @@ CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE ACCEPTED. Evidence fo
 
 | Pri | Work package / item | Status |
 |---|---|---|
-| P0 | Core off-axis projection (unchanged) | TESTED · TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) |
+| P0 | Core off-axis projection (v1 deployment; layout/mount changed in the recovery) | v1: TESTED, DEPLOYED, LIVE_VERIFIED (smoke). Recovery build: see state/CURRENT.md R6 |
 | P1 | WP-UDC live tracking: camera enumeration, role identification, lifecycle (mute/ended/revoked/devicechange/posture) | TESTED (synthetic) → DEVICE_VALIDATION_PENDING |
 | P1 | WP-UDC resolution profiles A–D + actual settings logging | TESTED (synthetic) → DEVICE_VALIDATION_PENDING |
 | P2 | WP-UDC per-camera profiles, k1 distortion, migration v3→v4 | TESTED |

@@ -75,13 +75,20 @@ test('background → foreground resumes without errors', async ({ page }) => {
 test('resize / rotation recomputes the physical layout', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => (window as any).__spatial.app.calibration.update({ deviceProfile: 'iphone-duo-inner', displayMode: 'dual' }));
+  await page.evaluate(() => (window as any).__spatial.app.setScene('lab')); // dense reference scene for pixel checks
   const before = await page.evaluate(() => (window as any).__spatial.app.layout.foldYCss);
   expect(before).not.toBeNull();
-  await page.setViewportSize({ width: 860, height: 626 });
+  // another PORTRAIT size (e.g. Safari toolbar collapsing) → layout recomputed, still renders
+  await page.setViewportSize({ width: 669, height: 951 });
   await page.waitForTimeout(300);
   const after = await page.evaluate(() => (window as any).__spatial.app.layout.foldYCss);
   expect(after).not.toBe(before);
   expect((await frameStats(page)).nonBlack).toBeGreaterThan(20);
+  // rotating a Duo to LANDSCAPE is a readiness FAIL by design (fold would be vertical)
+  await page.setViewportSize({ width: 951, height: 620 });
+  await page.waitForTimeout(300);
+  const orient = await page.evaluate(() => { const w = (window as any).__spatial; return w.setup.guidanceInput().orientation; });
+  expect(orient).toBe('FAIL');
 });
 
 test('calibration persists across reloads and can be reset', async ({ page }) => {

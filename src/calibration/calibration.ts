@@ -38,6 +38,10 @@ export interface CameraProfile {
   axisCalibrated: boolean;
   /** lateral correction from the centring step, mm (added to the model x) */
   xCorrectionMm: number;
+  /** panel ('upper'|'lower') the axis test was run on; rotation/mirror are only valid there */
+  axisPanel: 'upper' | 'lower' | null;
+  /** true ONLY after a known-distance capture (enables centimetre wording) */
+  distanceCalibrated: boolean;
   version: 1;
 }
 
@@ -129,7 +133,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, version: 1,
   };
 }
 
@@ -148,7 +152,7 @@ export function defaultCalibration(profileId: DeviceProfileId): Calibration {
     cameraEdgeInsetMm: duo ? DUO_MODEL.cameraEdgeInsetMm.value : 0,
     cameraFromFoldMm: duo ? DUO_MODEL.cameraFromFoldMm.value : 0,
     bendRadiusMm: duo ? DUO_MODEL.bendRadiusMm.value : 0,
-    stageDepthFraction: 0.15,
+    stageDepthFraction: 0.28,
     deviceProfile: profileId,
     displayMode: 'auto',
     hingeAngleDeg: DEFAULT_FIXED_ANGLE,
@@ -194,6 +198,8 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     mount: r.mount === 'custom' ? 'custom' : 'model',
     axisCalibrated: r.axisCalibrated === true,
     xCorrectionMm: num(r.xCorrectionMm, -60, 60, 0),
+    axisPanel: r.axisPanel === 'upper' || r.axisPanel === 'lower' ? r.axisPanel : null,
+    distanceCalibrated: r.distanceCalibrated === true,
     version: 1,
   };
 }
@@ -215,7 +221,9 @@ function migrate(r0: Record<string, unknown>): Record<string, unknown> {
     // xMm/yMm keep them as a CUSTOM mount; everything else uses the physical mount model.
     const OLD_DUO_SCALE = 25.4 / (430 / 3);
     const cps = (r.cameraProfiles ?? {}) as Record<string, Record<string, unknown>>;
-    const conv = Object.fromEntries(Object.entries(cps).map(([k, v]) => [k, { ...v, mount: v && ((v.yMm as number) >= 0 || (v.xMm as number) !== 0) ? 'custom' : 'model' }]));
+    // v1/v4 never let the user move the lens sideways (x was always 0 = the RC-02 error), so only a
+    // NON-ZERO x is a deliberate custom position; everything else uses the off-centre model (Reviewer B H-2)
+    const conv = Object.fromEntries(Object.entries(cps).map(([k, v]) => [k, { ...v, mount: v && typeof v.xMm === 'number' && v.xMm !== 0 ? 'custom' : 'model' }]));
     r = {
       ...r,
       version: 5,
@@ -265,7 +273,7 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
     cameraEdgeInsetMm: num(r.cameraEdgeInsetMm, 0, 60, d.cameraEdgeInsetMm),
     cameraFromFoldMm: num(r.cameraFromFoldMm, 0, 160, d.cameraFromFoldMm),
     bendRadiusMm: num(r.bendRadiusMm, 0, 8, d.bendRadiusMm),
-    stageDepthFraction: num(r.stageDepthFraction, 0.05, 0.7, 0.15),
+    stageDepthFraction: num(r.stageDepthFraction, 0.05, 0.7, 0.28),
     deviceProfile: profile,
     displayMode: pick(r.displayMode, ['auto', 'dual', 'single'] as const, 'auto'),
     hingeAngleDeg: num(r.hingeAngleDeg, 0, 180, d.hingeAngleDeg),

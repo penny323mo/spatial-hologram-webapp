@@ -23,7 +23,7 @@ Source of truth in code: `src/device/duo-model.ts` (`DUO_MODEL`). Provenance: **
 | activeCropRegion | unknown — Center Stage listed | UNKNOWN | — | Apple spec; Framing Integrity Test measures it |
 
 ## Geometry used by the renderer
-World origin = virtual corner of the fold; +X viewer right, +Y up from the table half, +Z toward the viewer. Bend: arc half-length a = r·φ/2, corner offset c = r·tan(φ/2) (φ = 180° − θ). Arc pixels are rendered as plane continuation; each plane starts (c − a) from the corner (error ≤ r(tan(φ/2) − φ/2) ≈ 0.43 mm at 90°).
+World origin = virtual corner of the fold; +X viewer right, +Y up from the table half, +Z toward the viewer. Bend: arc half-length a = r·φ/2, corner offset c = r·tan(φ/2) (φ = 180° − θ). Arc pixels are rendered as plane continuation; each plane starts (c − a) from the corner (pixel displacement up to ~0.6 mm at 90 deg, ~0.4 mm at 110 deg; Reviewer A).
 
 ## Camera mount (Directive 02 §6)
 `camera-half UP` → lens on the upper plane at x = ±(W/2 − inset), surface distance `fromFold` from the crease; optical axis = upper normal. `camera-half DOWN` (180° in-plane rotation, detected via `screen.orientation` vs the orientation recorded at setup) → lens on the lower plane, **opposite side**, axis +Y. Pose: `P_eye_world = R_camera_world · P_eye_camera + T_camera_world` with R/T from the hinge angle snapshot at frame capture time.

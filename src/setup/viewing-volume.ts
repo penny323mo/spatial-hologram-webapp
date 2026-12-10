@@ -8,7 +8,7 @@
 import type { SpatialLayout } from '../core/geometry/layout';
 import { generalizedPerspective, projectToScreenUV } from '../core/math/kooima';
 import { type Vec3, add, dot, length, normalize, sub } from '../core/math/vec3';
-import { meanConflictDeg } from './binocular';
+import { maxConflictDeg } from './binocular';
 
 export interface ProofObject {
   /** world points that must be visible (e.g. feet + head of the silhouette) */
@@ -24,9 +24,11 @@ export interface EyeScore {
   crosses: boolean; // top point on upper display while feet on lower
   cameraMargin: number; // 1 at the optical axis, 0 at the FOV edge, <0 outside
   distFromStage: number;
-  /** mean binocular (vergence) conflict of the object points, degrees (RC-09) */
+  /** worst binocular (vergence) conflict over the object points, degrees (RC-09) */
   conflictDeg: number;
 }
+
+export const GOOD_SCORE = 0.3;
 
 export interface ViewingVolume {
   best: EyeScore;
@@ -76,7 +78,7 @@ export function scoreEye(L: SpatialLayout, eye: Vec3, obj: ProofObject, hfovDeg:
   // beyond ~55 cm the 7 cm object subtends < 7° and the under-display camera sees a small face
   const comfort = distFromStage < 0.25 || distFromStage > 0.8 ? 0 : distFromStage > 0.55 ? 1 - (distFromStage - 0.55) / 0.25 : 1;
   const vis = visible / obj.points.length;
-  const conflict = meanConflictDeg(L, eye, obj.points);
+  const conflict = maxConflictDeg(L, eye, obj.points);
   // stereopsis says "on the glass" when the conflict is large → favour low-conflict geometry
   const stereo = Number.isFinite(conflict) ? 1 / (1 + conflict / 0.5) : 0.5;
   const score = cameraMargin < 0.1 ? 0 : vis * (crosses ? 1 : 0.6) * (0.5 + 0.5 * Math.min(1, cameraMargin * 2)) * (0.4 + 0.6 * comfort) * stereo;
@@ -99,7 +101,9 @@ export function computeViewingVolume(L: SpatialLayout, obj: ProofObject, hfovDeg
       }
   cands.sort((a, b) => b.score - a.score);
   const best = cands[0];
-  const good = cands.filter((c) => c.score >= best.score * 0.85 && best.score > 0);
+  // ABSOLUTE threshold + seam crossing (Reviewer C H-2: a relative threshold made the volume and the
+  // recommended angle jump with the Safari toolbar height and admitted non-crossing candidates)
+  const good = cands.filter((c) => c.crosses && c.score >= GOOD_SCORE);
   const rng = (f: (c: EyeScore) => number): [number, number] => (good.length ? [Math.min(...good.map(f)), Math.max(...good.map(f))] : [NaN, NaN]);
   return {
     best,

@@ -336,8 +336,9 @@ export class TrackingManager {
     this.stats.faceFrames++;
     {
       const f = res.faces[idx];
-      const e1 = f[LM.irisRight] ?? f[0];
-      const e2 = f[LM.irisLeft] ?? f[0];
+      const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const e1 = f[LM.irisRight] ?? mid(f[LM.eyeRightOuter], f[LM.eyeRightInner]);
+      const e2 = f[LM.irisLeft] ?? mid(f[LM.eyeLeftInner], f[LM.eyeLeftOuter]);
       const m1 = f[13] ?? f[0];
       const m2 = f[14] ?? f[0];
       this.rawFace = { eyeMid: { x: (e1.x + e2.x) / 2, y: (e1.y + e2.y) / 2 }, mouth: { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 }, aspect: v.videoWidth / Math.max(1, v.videoHeight), uprightCx: est.centre[0], t: now };

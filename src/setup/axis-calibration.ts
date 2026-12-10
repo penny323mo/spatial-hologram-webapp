@@ -18,6 +18,26 @@ export function rotationFromFace(eyeMid: { x: number; y: number }, mouth: { x: n
   return dx > 0 ? 270 : 90;
 }
 
+import { uprightPoint } from '../tracking/head-estimator';
+
+export interface RawMotionSample {
+  phase: 'left' | 'right';
+  /** RAW normalised eye-midpoint in the unrotated camera frame */
+  x: number;
+  y: number;
+  aspect: number;
+}
+
+/** Mirror decided in the frame given by `rotation` (the NEWLY voted one — Reviewer B H-1). */
+export function mirrorFromRaw(raw: RawMotionSample[], rotation: Rotation): MirrorResult {
+  const samples = raw.map((r) => {
+    const H = 1000;
+    const u = uprightPoint({ x: r.x, y: r.y }, H * r.aspect, H, rotation);
+    return { phase: r.phase, cx: u.x / u.w };
+  });
+  return mirrorFromMotion(samples);
+}
+
 export interface MotionSample {
   phase: 'left' | 'right';
   /** face centre in the UPRIGHT frame, normalised 0..1 */

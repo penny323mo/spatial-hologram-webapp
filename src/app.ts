@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CalibrationStore, type Calibration, type DeviceProfileId } from './calibration/calibration';
 import { readSignals, recognizeDevice } from './device/device-recognition';
+import { DUO_INNER_CSS } from './device/duo-model';
 import { ProofScene } from './scenes/proof-scene';
 import { Character } from './character/character';
 import { estimateFoldY, type SpatialLayout } from './core/geometry/layout';
@@ -71,6 +72,9 @@ export class App {
     const rec = recognizeDevice(readSignals(readSegments().length, readPosture(), isStandalone()));
     const profile: DeviceProfileId = rec.device === 'iphone-duo-inner' ? 'iphone-duo-inner' : rec.device === 'desktop' ? 'desktop' : rec.device === 'tablet' ? 'tablet' : 'generic-phone';
     this.calibration = new CalibrationStore(profile);
+    // a stored but UNCONFIRMED profile (e.g. left over from v1) never overrides live recognition
+    if (!this.calibration.value.deviceConfirmed && this.calibration.value.deviceProfile !== profile)
+      this.calibration.update({ deviceProfile: profile, displayMode: 'auto' });
     this.renderer = new DualPlaneRenderer(container);
     this.hinge = new HingeManager(() => this.calibration.value);
     // camera space → world with the hinge angle at CAPTURE time (SpatialPoseFusion)
@@ -195,7 +199,9 @@ export class App {
     } catch {
       orientationType = null;
     }
-    return { viewportW: w, viewportH: h, segments: readSegments(), estimatedFoldY: estimateFoldY(h, screen.height, isStandalone()), orientationType };
+    // Duo: known panel length (951 CSS); other devices: half the viewport
+    const panelLong = this.cal.deviceProfile === 'iphone-duo-inner' ? DUO_INNER_CSS.long : h;
+    return { viewportW: w, viewportH: h, segments: readSegments(), estimatedFoldY: estimateFoldY(h, panelLong, isStandalone()), orientationType };
   }
 
   ctx(): SceneContext {
