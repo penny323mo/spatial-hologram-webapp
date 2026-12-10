@@ -16,7 +16,7 @@ Branch `recovery/spatial-v2` from baseline tag `baseline-ce5764b` (commit ce5764
 Execution order followed: P0 root cause → device model → off-centre camera → reconstruction → proof scene; P1 recognition → guidance → readiness; P2 consumer UI. Character/dance restoration (P2) kept as-is (Dancer/Companion still available), not part of acceptance until GATE-R7 passes. Native wrapper (P4): research retained, external install/signing paused.
 
 ## Known physical limits (not engineering gaps)
-1. Binocular conflict (RC-09): worst point 1.99 deg -> 0.59 deg, never zero with one image.
+1. Binocular conflict (RC-09): reduced versus v1 but never zero with one image; values generated in `docs/evidence/geometry/RECOMMENDATION.json` (written by the unit test; never hand-copied).
 2. Content cannot exceed the two physical displays (object 0.8 x upper display height; at 180 deg flat the head cannot be shown, recorded in the observer report).
 3. Safari cannot read the hinge angle or the exact device model; one-tap confirmations remain.
 4. Under-display camera FOV / Center Stage behaviour in Safari: unknown until measured on device.

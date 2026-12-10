@@ -22,7 +22,7 @@ Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
 | R5 consumer UX | TESTED | `ui-layout.spec.ts` |
 | R6 deployment | PENDING: PR #1 CI test job PASS; not merged/deployed (review round 3 outstanding) | PR #1 |
 | R7 Owner | DEVICE_VALIDATION_PENDING | PERCEPTUAL_ACCEPTANCE.md |
-| Independent review round 1 (A–E, fresh-context AI reviewers) | A: accept w/ conditions · B: accept w/ conditions · C: **REJECT** · D: accept w/ conditions · E: accept w/ conditions — 13 HIGH findings, all addressed (DECISIONS D-061); round 2 pending | review reports summarised in this ledger |
+| Independent review round 1 (A–E, fresh-context AI reviewers) | A: accept w/ conditions · B: accept w/ conditions · C: **REJECT** · D: accept w/ conditions · E: accept w/ conditions — 13 HIGH findings, all addressed (DECISIONS D-061); round 2: 4/4 round-1 HIGH fixed, new N1 HIGH + evidence REJECT raised and fixed (2b8918c); round 3: ACCEPT WITH CONDITIONS, no CRITICAL/HIGH; conditions addressed (generated geometry evidence, opposite-side confirmation, regression tests) | review reports summarised in this ledger |
 
 ---
 # History (Addendum 01 ledger, unchanged below)

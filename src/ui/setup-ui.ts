@@ -211,6 +211,15 @@ export class SetupUI {
         return;
       }
       const inferred = s.side.inferred;
+      if (s.pendingOpposite) {
+        const zh = (x: string) => (x === 'left' ? '左邊' : '右邊');
+        this.panel.append(
+          h('p', { class: 'big-msg' }, `偵測結果係${zh(inferred)}，你揀咗${zh(s.pendingOpposite)}。確定？`),
+          h('div', { class: 'choice' },
+            h('button', { class: 'choice-card', 'data-testid': 'side-force', onclick: () => s.confirmSide(s.pendingOpposite!, true) }, `確定係${zh(s.pendingOpposite)}`),
+            h('button', { class: 'choice-card suggest', onclick: () => s.confirmSide(inferred as 'left' | 'right') }, `用偵測結果（${zh(inferred)}）`)));
+        return;
+      }
       const sideZh = (x: string) => (x === 'left' ? '左邊' : '右邊');
       if (!s.side.xs.length) {
         this.panel.append(h('p', {}, '而家判斷鏡頭喺屏幕邊一邊：請坐正喺手機正前方。'), h('button', { class: 'btn primary big', 'data-testid': 'side-infer', onclick: () => s.startSideInference() }, '開始'));

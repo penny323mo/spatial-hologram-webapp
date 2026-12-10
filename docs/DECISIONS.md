@@ -70,9 +70,9 @@
 | D-052 | Off-centre lens mount model + orientation-based camera-half up/down + one-tap side | RC-02; Owner observation | Accepted |
 | D-053 | Axis auto-calibration: rotation from facial geometry, mirroring from one guided motion | a still image cannot reveal mirroring | Accepted |
 | D-054 | Bend arc rendered as plane continuation (not black) | Virtual Observer showed a black stripe through the object | Accepted |
-| D-055 | Stage at 15 % of lower-display depth; viewing-volume score includes binocular conflict; comfort 30–55 cm | RC-09: conflict 1.22° → 0.28° | Accepted |
+| D-055 | Stage at 15 % of lower-display depth; viewing-volume score includes binocular conflict; comfort 30–55 cm | RC-09 (mean-conflict figures of that time) | **Superseded by D-061** (stage 28 %, worst-point conflict; values in docs/evidence/geometry/RECOMMENDATION.json) |
 | D-056 | SCENE 00 is the default and the acceptance scene; Geometry Lab is developer-only | RC-06/07 | Accepted |
-| D-057 | Recommended hinge angle is computed (currently 115°), not hard-coded | Directive §7 step 2 | Accepted |
+| D-057 | Recommended hinge angle is computed (current value: values generated in `docs/evidence/geometry/RECOMMENDATION.json` (written by the unit test; never hand-copied)), not hard-coded | Directive §7 step 2 | Accepted |
 | D-058 | Consumer UI 繁中; sliders/diagnostics/lab in Developer Mode only | Directive §13 | Accepted |
 | D-059 | Virtual Observer code-split and loaded only on demand | keeps the consumer bundle unchanged | Accepted |
 | D-060 | Profile switch applies that profile's physical defaults | found by e2e (Duo selected with desktop lens values) | Accepted (found by testing) |

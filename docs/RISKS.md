@@ -55,7 +55,7 @@ Sources: WebKit "WebKit Features for Safari 27.1" (https://webkit.org/blog/18486
 ## Directive 02 risks
 | ID | Risk | Status |
 |---|---|---|
-| R-23 | Binocular conflict makes the illusion weaker for two eyes than on video (physical) | Reduced 4.3×; documented; Owner judges |
+| R-23 | Binocular conflict makes the illusion weaker for two eyes than on video (physical) | Reduced versus v1 (docs/evidence/geometry/RECOMMENDATION.json); Owner judges with the one-eye/two-eye test |
 | R-24 | Lens inset / from-fold / FOV estimates wrong by > 1 cm | One-tap side + auto inference; report collects data for model update |
 | R-25 | iOS refuses portrait-upside-down → camera-half-down placement shows upside-down UI | Assistant asks to place camera half up; panel override in dev |
 | R-26 | Fold position inside Safari (toolbars) estimated; PWA exact | Recommend Home-Screen PWA; segments API when flag on |

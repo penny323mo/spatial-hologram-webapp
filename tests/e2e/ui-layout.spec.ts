@@ -57,3 +57,23 @@ test('every sheet fits the viewport, dock stays on screen, UI can hide and resto
   await page.getByRole('button', { name: 'Show controls' }).click();
   await expect(page.locator('.dock')).toHaveCSS('opacity', '1');
 });
+
+test('Round-2 N1 regression: camera setup always has an exit (redo + opposite-side confirmation)', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    w.app.calibration.update({ deviceProfile: 'iphone-duo-inner', displayMode: 'dual', cameraSideWhenUp: 'right' });
+    w.app.calibration.updateCamera('inner', { axisCalibrated: true, axisPanel: 'upper' }, false);
+    // detection said LEFT, user picks RIGHT → needs an explicit confirmation, nothing stored yet
+    w.setup.side = { collecting: false, xs: [1], until: 0, inferred: 'left' };
+    w.app.calibration.update({ cameraSideWhenUp: 'unknown' });
+    w.setup.confirmSide('right');
+    const pending = w.setup.pendingOpposite;
+    const storedBefore = w.app.cal.cameraSideWhenUp;
+    w.setup.confirmSide('right', true);
+    const storedAfter = w.app.cal.cameraSideWhenUp;
+    w.setup.redoCamera();
+    return { pending, storedBefore, storedAfter, side: w.app.cal.cameraSideWhenUp, axis: w.app.cal.cameraProfiles.inner.axisCalibrated, step: w.setup.step };
+  });
+  expect(r).toEqual({ pending: 'right', storedBefore: 'unknown', storedAfter: 'right', side: 'unknown', axis: false, step: 'camera' });
+});

@@ -8,8 +8,8 @@ Last updated: 2026-12-10 · Owner: penny323mo · Independent reviewer: **none us
 | Repository | https://github.com/penny323mo/spatial-hologram-webapp |
 | Live URL | https://penny323mo.github.io/spatial-hologram-webapp/ |
 | Initial commit | `1192320` |
-| Evidence commit | __EVIDENCE_SHA__ |
-| CI run | __CI_RUN__ |
+| Evidence commit | (not filled — v1 ledger archived as-is; see CURRENT.md) |
+| CI run | (not filled — v1 ledger archived as-is; see CURRENT.md) |
 
 ## Test evidence
 | Suite | Result | Evidence |
@@ -18,8 +18,8 @@ Last updated: 2026-12-10 · Owner: penny323mo · Independent reviewer: **none us
 | Unit (Vitest) | **35 / 35 PASS** (projection 16, tracking 11, calibration/layout 8) | same log |
 | Production build | PASS — 16 precached files | same log |
 | E2E (Playwright: Duo-viewport Chromium, Duo-viewport WebKit, iPhone 15 Pro WebKit, desktop Chromium) | **45 PASS, 3 SKIPPED** (Chromium-only tooling on WebKit), 0 FAIL | `docs/evidence/local-e2e.log`, `docs/evidence/screenshots/` |
-| CI (GitHub Actions, macOS) | __CI_RESULT__ | __CI_RUN__ |
-| Live URL verification | __LIVE_RESULT__ | `docs/evidence/live-verification.json`, `docs/evidence/screenshots/live-*.png` |
+| CI (GitHub Actions, macOS) | (not filled — v1 ledger archived as-is; see CURRENT.md) | (not filled — v1 ledger archived as-is; see CURRENT.md) |
+| Live URL verification | (not filled — v1 ledger archived as-is; see CURRENT.md) | `docs/evidence/live-verification.json`, `docs/evidence/screenshots/live-*.png` |
 
 ## Measured numbers (honest scope)
 Desktop headless Chromium (Mac mini, software GL) with a synthetic camera: inference 7.3 ms/frame (CPU/WASM), tracking 19 Hz. **These are NOT iPhone numbers** and are not used for acceptance. All performance criteria AC-F1…F4 are **DEVICE_VALIDATION_PENDING**.

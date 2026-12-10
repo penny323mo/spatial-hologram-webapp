@@ -76,5 +76,5 @@ GitHub macOS runners have no GPU for headless Chromium (software GL). Functional
 | `reference-and-setup.test.ts` | 2310 + 462 reference cases (Cramer ray–plane solve), axis auto-cal, viewing volume, readiness, binocular conflict | reference shares no code with kooima.ts |
 | `virtual-observer.spec.ts` | correct reconstructions + fault injections (counts in generated SUMMARY.md), binocular IPD 55–70 mm, 24-frame sweep → `docs/evidence/observer/observer-sweep-110deg.mp4` | GT = THREE.PerspectiveCamera; reconstruction = production pixels on independently-computed physical quads |
 | `ui-layout.spec.ts` | consumer first launch, report privacy | — |
-| `verify-live.mjs` | 22 assertions on the public URL incl. build SHA, per-viewport pixels, parallax, offline | — |
+| `verify-live.mjs` | real assertions only (EXPECT_SHA mandatory) on the public URL incl. build SHA, per-viewport pixels, parallax, offline | — |
 Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptance.

@@ -1,0 +1,206 @@
+{
+  "generatedBy": "tests/unit/reference-and-setup.test.ts",
+  "v1RejectedGeometryWorstConflictDeg": 2.069,
+  "byViewportHeight": [
+    {
+      "viewportHeight": 825,
+      "recommendedDeg": 120,
+      "distanceM": [
+        0.4,
+        0.76
+      ],
+      "heightM": [
+        0.169,
+        0.53
+      ],
+      "worstConflictDeg": 0.611,
+      "table": [
+        {
+          "angle": 90,
+          "goodCount": 11,
+          "best": 0.3343112438736835
+        },
+        {
+          "angle": 100,
+          "goodCount": 114,
+          "best": 0.5498984815278506
+        },
+        {
+          "angle": 105,
+          "goodCount": 166,
+          "best": 0.5223743508349346
+        },
+        {
+          "angle": 110,
+          "goodCount": 202,
+          "best": 0.49565631253843856
+        },
+        {
+          "angle": 115,
+          "goodCount": 251,
+          "best": 0.47182080215538275
+        },
+        {
+          "angle": 120,
+          "goodCount": 281,
+          "best": 0.4501123018550929
+        },
+        {
+          "angle": 135,
+          "goodCount": 241,
+          "best": 0.3995849404229909
+        }
+      ]
+    },
+    {
+      "viewportHeight": 867,
+      "recommendedDeg": 120,
+      "distanceM": [
+        0.4,
+        0.76
+      ],
+      "heightM": [
+        0.169,
+        0.53
+      ],
+      "worstConflictDeg": 0.611,
+      "table": [
+        {
+          "angle": 90,
+          "goodCount": 11,
+          "best": 0.3343112438737018
+        },
+        {
+          "angle": 100,
+          "goodCount": 114,
+          "best": 0.5498984815278506
+        },
+        {
+          "angle": 105,
+          "goodCount": 166,
+          "best": 0.5223743508349346
+        },
+        {
+          "angle": 110,
+          "goodCount": 202,
+          "best": 0.49565631253843856
+        },
+        {
+          "angle": 115,
+          "goodCount": 251,
+          "best": 0.47182080215538275
+        },
+        {
+          "angle": 120,
+          "goodCount": 281,
+          "best": 0.4501123018550929
+        },
+        {
+          "angle": 135,
+          "goodCount": 234,
+          "best": 0.3995849404229909
+        }
+      ]
+    },
+    {
+      "viewportHeight": 902,
+      "recommendedDeg": 120,
+      "distanceM": [
+        0.4,
+        0.76
+      ],
+      "heightM": [
+        0.169,
+        0.53
+      ],
+      "worstConflictDeg": 0.611,
+      "table": [
+        {
+          "angle": 90,
+          "goodCount": 11,
+          "best": 0.3343112438736835
+        },
+        {
+          "angle": 100,
+          "goodCount": 114,
+          "best": 0.5498984815278506
+        },
+        {
+          "angle": 105,
+          "goodCount": 166,
+          "best": 0.5223743508349346
+        },
+        {
+          "angle": 110,
+          "goodCount": 202,
+          "best": 0.49565631253849507
+        },
+        {
+          "angle": 115,
+          "goodCount": 251,
+          "best": 0.47182080215538275
+        },
+        {
+          "angle": 120,
+          "goodCount": 281,
+          "best": 0.4501123018550929
+        },
+        {
+          "angle": 135,
+          "goodCount": 227,
+          "best": 0.3995849404230102
+        }
+      ]
+    },
+    {
+      "viewportHeight": 951,
+      "recommendedDeg": 120,
+      "distanceM": [
+        0.4,
+        0.76
+      ],
+      "heightM": [
+        0.169,
+        0.53
+      ],
+      "worstConflictDeg": 0.611,
+      "table": [
+        {
+          "angle": 90,
+          "goodCount": 11,
+          "best": 0.3343112438736835
+        },
+        {
+          "angle": 100,
+          "goodCount": 114,
+          "best": 0.5498984815278506
+        },
+        {
+          "angle": 105,
+          "goodCount": 166,
+          "best": 0.5223743508349346
+        },
+        {
+          "angle": 110,
+          "goodCount": 202,
+          "best": 0.49565631253843856
+        },
+        {
+          "angle": 115,
+          "goodCount": 251,
+          "best": 0.47182080215543454
+        },
+        {
+          "angle": 120,
+          "goodCount": 281,
+          "best": 0.4501123018550929
+        },
+        {
+          "angle": 135,
+          "goodCount": 220,
+          "best": 0.3995849404229909
+        }
+      ]
+    }
+  ]
+}

@@ -319,3 +319,32 @@ describe('Round-2 A: genuine cross-crease continuity with the production BEND ge
       }
   });
 });
+
+import { writeFileSync, mkdirSync } from 'node:fs';
+describe('generated geometry evidence (no hand-copied numbers in docs)', () => {
+  it('writes docs/evidence/geometry/RECOMMENDATION.json from the production engines', () => {
+    const D0 = defaultCalibration('iphone-duo-inner');
+    const out: Record<string, unknown>[] = [];
+    for (const H of [825, 867, 902, 951]) {
+      const base = { viewportW: 669, viewportH: H, segments: [], estimatedFoldY: estimateFoldY(H, 951, H === 951) };
+      const cal = { ...D0, displayMode: 'dual' as const, cameraSideWhenUp: 'right' as const };
+      const obj = (L: ReturnType<typeof computeLayout>) => ({ points: [0, 0.5, 1].map((k) => [L.stageAnchor[0], 0.8 * 0.0789 * k, L.stageAnchor[2]] as Vec3), topIndex: 2 });
+      const r = recommendHingeAngle((a) => computeLayout(cal, { ...base, hingeAngleDeg: a }), obj, 62);
+      const L = computeLayout(cal, { ...base, hingeAngleDeg: r.angle });
+      const v = computeViewingVolume(L, obj(L), 62);
+      out.push({ viewportHeight: H, recommendedDeg: r.angle, distanceM: v.distance.map((x) => +x.toFixed(3)), heightM: v.height.map((x) => +x.toFixed(3)), worstConflictDeg: +v.best.conflictDeg.toFixed(3), table: r.table });
+    }
+    const old = computeLayout({ ...D0, displayMode: 'dual', stageDepthFraction: 0.42 }, { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5, hingeAngleDeg: 110 });
+    const oldPts = [0, 0.5, 1].map((k) => [old.stageAnchor[0], 0.95 * 0.0789 * k, old.stageAnchor[2]] as Vec3);
+    const oldConflict = maxConflictDeg(old, [0, Math.sin(0.7) * 0.33, old.stageAnchor[2] + Math.cos(0.7) * 0.33], oldPts);
+    mkdirSync('docs/evidence/geometry', { recursive: true });
+    writeFileSync('docs/evidence/geometry/RECOMMENDATION.json', JSON.stringify({ generatedBy: 'tests/unit/reference-and-setup.test.ts', v1RejectedGeometryWorstConflictDeg: +oldConflict.toFixed(3), byViewportHeight: out }, null, 2));
+    expect(out).toHaveLength(4);
+  });
+  it('Round-2 N2 regression: a hinge check in ADJUST (stale sensor) never reaches READY', () => {
+    const r = new ReadinessEngine();
+    const g = { faceTracked: true, trackingConfidence: 0.9, eyeRel: [0, 0.2, 0.3] as [number, number, number], distance: [0.3, 0.45] as [number, number], height: [0.12, 0.3] as [number, number], lateral: [-0.04, 0.04] as [number, number], scaleTrusted: false, lowLight: false, hinge: { status: 'ADJUST' as const, instruction: 'x' }, device: 'UNVERIFIED' as const, cameraPosition: 'UNVERIFIED' as const, cameraIdentity: 'UNVERIFIED' as const, projectionValid: true, fps: 60 };
+    for (let t = 0; t <= 4000; t += 100) r.evaluate(t, g);
+    expect(r.evaluate(4100, g).ready).toBe(false);
+  });
+});
