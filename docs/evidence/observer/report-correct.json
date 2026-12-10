@@ -1,0 +1,1682 @@
+[
+  {
+    "viewpoint": "centre",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9921,
+    "gtPixels": 10761,
+    "recPixels": 10722,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.32,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.0132
+  },
+  {
+    "viewpoint": "centre",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9916,
+    "gtPixels": 10761,
+    "recPixels": 10694,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.38,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.0159
+  },
+  {
+    "viewpoint": "centre",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9907,
+    "gtPixels": 10795,
+    "recPixels": 10720,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.44,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.0185
+  },
+  {
+    "viewpoint": "centre",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9903,
+    "gtPixels": 10795,
+    "recPixels": 10710,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.4,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.0166
+  },
+  {
+    "viewpoint": "centre",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9921,
+    "gtPixels": 10829,
+    "recPixels": 10767,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.35,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.0146
+  },
+  {
+    "viewpoint": "centre",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9911,
+    "gtPixels": 10829,
+    "recPixels": 10764,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.33,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.0136
+  },
+  {
+    "viewpoint": "centre",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9919,
+    "gtPixels": 10829,
+    "recPixels": 10785,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.35,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.0147
+  },
+  {
+    "viewpoint": "centre",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9921,
+    "gtPixels": 8703,
+    "recPixels": 8662,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.33,
+    "fovDeg": 16.046,
+    "centroidErrDeg": 0.014
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 90,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9922,
+    "gtPixels": 10702,
+    "recPixels": 10672,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.15,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0062
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 100,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9927,
+    "gtPixels": 10723,
+    "recPixels": 10679,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.05,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.002
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 105,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9932,
+    "gtPixels": 10731,
+    "recPixels": 10696,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.06,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0024
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 110,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9936,
+    "gtPixels": 10739,
+    "recPixels": 10708,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.09,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0035
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 115,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9927,
+    "gtPixels": 10745,
+    "recPixels": 10708,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.08,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0034
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 120,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9922,
+    "gtPixels": 10752,
+    "recPixels": 10720,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.05,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0022
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 135,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9924,
+    "gtPixels": 10762,
+    "recPixels": 10738,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.07,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0028
+  },
+  {
+    "viewpoint": "left5",
+    "angle": 180,
+    "case": {
+      "eye": [
+        -0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9937,
+    "gtPixels": 8618,
+    "recPixels": 8596,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.09,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0038
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9919,
+    "gtPixels": 10702,
+    "recPixels": 10671,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.16,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0067
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9925,
+    "gtPixels": 10723,
+    "recPixels": 10673,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.06,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0024
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.993,
+    "gtPixels": 10731,
+    "recPixels": 10686,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.11,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0047
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9923,
+    "gtPixels": 10739,
+    "recPixels": 10692,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.07,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0028
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9923,
+    "gtPixels": 10745,
+    "recPixels": 10704,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.07,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0028
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9921,
+    "gtPixels": 10752,
+    "recPixels": 10697,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.04,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0016
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9924,
+    "gtPixels": 10762,
+    "recPixels": 10716,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.01,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.0003
+  },
+  {
+    "viewpoint": "right5",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0.05,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9933,
+    "gtPixels": 8616,
+    "recPixels": 8568,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.07,
+    "fovDeg": 15.912,
+    "centroidErrDeg": 0.003
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 90,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9906,
+    "gtPixels": 10757,
+    "recPixels": 10696,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.19,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0075
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 100,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9892,
+    "gtPixels": 10779,
+    "recPixels": 10734,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.15,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0059
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 105,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9902,
+    "gtPixels": 10787,
+    "recPixels": 10745,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.21,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0083
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 110,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.989,
+    "gtPixels": 10796,
+    "recPixels": 10751,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.16,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0063
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 115,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9771,
+    "gtPixels": 10805,
+    "recPixels": 10771,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.27,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.011
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 120,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9791,
+    "gtPixels": 10808,
+    "recPixels": 10778,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.28,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0113
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 135,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9779,
+    "gtPixels": 10822,
+    "recPixels": 10791,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.29,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0118
+  },
+  {
+    "viewpoint": "left10",
+    "angle": 180,
+    "case": {
+      "eye": [
+        -0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9783,
+    "gtPixels": 8681,
+    "recPixels": 8675,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.36,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0147
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9826,
+    "gtPixels": 10758,
+    "recPixels": 10658,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.47,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.019
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9807,
+    "gtPixels": 10780,
+    "recPixels": 10705,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.45,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0182
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9812,
+    "gtPixels": 10788,
+    "recPixels": 10692,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.46,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0184
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9817,
+    "gtPixels": 10797,
+    "recPixels": 10696,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.41,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0168
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.982,
+    "gtPixels": 10806,
+    "recPixels": 10716,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.38,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0152
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9827,
+    "gtPixels": 10809,
+    "recPixels": 10723,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.45,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0183
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9822,
+    "gtPixels": 10823,
+    "recPixels": 10730,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.42,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0171
+  },
+  {
+    "viewpoint": "right10",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0.1,
+        0.25,
+        0.33
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9799,
+    "gtPixels": 8681,
+    "recPixels": 8584,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.51,
+    "fovDeg": 15.531,
+    "centroidErrDeg": 0.0205
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9801,
+    "gtPixels": 10179,
+    "recPixels": 10085,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.46,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.018
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9847,
+    "gtPixels": 10213,
+    "recPixels": 10132,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.31,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.0119
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9871,
+    "gtPixels": 10213,
+    "recPixels": 10153,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.27,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.0104
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9845,
+    "gtPixels": 10213,
+    "recPixels": 10138,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.35,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.0138
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9819,
+    "gtPixels": 10213,
+    "recPixels": 10111,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.35,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.0136
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9842,
+    "gtPixels": 10213,
+    "recPixels": 10131,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.39,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.0152
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9847,
+    "gtPixels": 10213,
+    "recPixels": 10146,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.31,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.0122
+  },
+  {
+    "viewpoint": "higher5",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0,
+        0.3,
+        0.33
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9856,
+    "gtPixels": 9523,
+    "recPixels": 9475,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.39,
+    "fovDeg": 14.897,
+    "centroidErrDeg": 0.015
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9829,
+    "gtPixels": 11353,
+    "recPixels": 11264,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.25,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.0114
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9875,
+    "gtPixels": 11387,
+    "recPixels": 11338,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.16,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.0073
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9851,
+    "gtPixels": 11387,
+    "recPixels": 11325,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.18,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.0082
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9835,
+    "gtPixels": 11387,
+    "recPixels": 11308,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.24,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.0108
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9858,
+    "gtPixels": 11387,
+    "recPixels": 11333,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.23,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.0101
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9837,
+    "gtPixels": 11387,
+    "recPixels": 11317,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.22,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.01
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9852,
+    "gtPixels": 11387,
+    "recPixels": 11336,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.18,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.008
+  },
+  {
+    "viewpoint": "lower5",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0,
+        0.2,
+        0.33
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9855,
+    "gtPixels": 6586,
+    "recPixels": 6558,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.26,
+    "fovDeg": 17.168,
+    "centroidErrDeg": 0.0117
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9812,
+    "gtPixels": 10920,
+    "recPixels": 10845,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.46,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0231
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9817,
+    "gtPixels": 10920,
+    "recPixels": 10837,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.55,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0273
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9837,
+    "gtPixels": 10920,
+    "recPixels": 10849,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.29,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0145
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.983,
+    "gtPixels": 10920,
+    "recPixels": 10833,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.56,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0278
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9853,
+    "gtPixels": 10920,
+    "recPixels": 10843,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.31,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0153
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9841,
+    "gtPixels": 10920,
+    "recPixels": 10854,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.4,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0199
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9849,
+    "gtPixels": 10954,
+    "recPixels": 10880,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.26,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0132
+  },
+  {
+    "viewpoint": "near30",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0,
+        0.21,
+        0.28
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9858,
+    "gtPixels": 8211,
+    "recPixels": 8176,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.26,
+    "fovDeg": 19.198,
+    "centroidErrDeg": 0.0129
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9796,
+    "gtPixels": 10726,
+    "recPixels": 10642,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.4,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.0149
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9789,
+    "gtPixels": 10726,
+    "recPixels": 10644,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.49,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.0182
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9818,
+    "gtPixels": 10726,
+    "recPixels": 10660,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.25,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.0093
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9836,
+    "gtPixels": 10760,
+    "recPixels": 10708,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.33,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.0121
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9842,
+    "gtPixels": 10794,
+    "recPixels": 10762,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.21,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.0078
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9813,
+    "gtPixels": 10794,
+    "recPixels": 10751,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.33,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.0121
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9831,
+    "gtPixels": 10794,
+    "recPixels": 10733,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.27,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.01
+  },
+  {
+    "viewpoint": "mid40",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0,
+        0.28,
+        0.37
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9804,
+    "gtPixels": 8919,
+    "recPixels": 8853,
+    "topErrPx": 1,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.42,
+    "fovDeg": 14.214,
+    "centroidErrDeg": 0.0156
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 90,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 90,
+      "size": 384
+    },
+    "iou": 0.9861,
+    "gtPixels": 10614,
+    "recPixels": 10576,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.25,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0079
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 100,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 100,
+      "size": 384
+    },
+    "iou": 0.9855,
+    "gtPixels": 10614,
+    "recPixels": 10589,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.21,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0065
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 105,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 105,
+      "size": 384
+    },
+    "iou": 0.9831,
+    "gtPixels": 10648,
+    "recPixels": 10611,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.25,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0079
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 110,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 110,
+      "size": 384
+    },
+    "iou": 0.9809,
+    "gtPixels": 10648,
+    "recPixels": 10563,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.29,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0093
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 115,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 115,
+      "size": 384
+    },
+    "iou": 0.9836,
+    "gtPixels": 10648,
+    "recPixels": 10590,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.23,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0072
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 120,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 120,
+      "size": 384
+    },
+    "iou": 0.9852,
+    "gtPixels": 10682,
+    "recPixels": 10645,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.21,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0066
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 135,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 135,
+      "size": 384
+    },
+    "iou": 0.9858,
+    "gtPixels": 10682,
+    "recPixels": 10657,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.23,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0074
+  },
+  {
+    "viewpoint": "far50",
+    "angle": 180,
+    "case": {
+      "eye": [
+        0,
+        0.33,
+        0.43000000000000005
+      ],
+      "angleDeg": 180,
+      "size": 384
+    },
+    "iou": 0.9855,
+    "gtPixels": 9146,
+    "recPixels": 9123,
+    "topErrPx": 0,
+    "bottomErrPx": 0,
+    "centroidErrPx": 0.25,
+    "fovDeg": 12.065,
+    "centroidErrDeg": 0.0079
+  }
+]

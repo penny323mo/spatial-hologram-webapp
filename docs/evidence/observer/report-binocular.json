@@ -1,0 +1,132 @@
+[
+  {
+    "eye": [
+      0,
+      0.25,
+      0.33
+    ],
+    "ipdMm": 55,
+    "leftIoU": 0.6488,
+    "rightIoU": 0.6489,
+    "cyclopeanIoU": 0.9903,
+    "leftErrDeg": 0.2446,
+    "rightErrDeg": 0.2458
+  },
+  {
+    "eye": [
+      0,
+      0.25,
+      0.33
+    ],
+    "ipdMm": 60,
+    "leftIoU": 0.6291,
+    "rightIoU": 0.6279,
+    "cyclopeanIoU": 0.9903,
+    "leftErrDeg": 0.2661,
+    "rightErrDeg": 0.2682
+  },
+  {
+    "eye": [
+      0,
+      0.25,
+      0.33
+    ],
+    "ipdMm": 63,
+    "leftIoU": 0.6153,
+    "rightIoU": 0.6152,
+    "cyclopeanIoU": 0.9903,
+    "leftErrDeg": 0.2815,
+    "rightErrDeg": 0.2819
+  },
+  {
+    "eye": [
+      0,
+      0.25,
+      0.33
+    ],
+    "ipdMm": 65,
+    "leftIoU": 0.6075,
+    "rightIoU": 0.6065,
+    "cyclopeanIoU": 0.9903,
+    "leftErrDeg": 0.2906,
+    "rightErrDeg": 0.292
+  },
+  {
+    "eye": [
+      0,
+      0.25,
+      0.33
+    ],
+    "ipdMm": 70,
+    "leftIoU": 0.5909,
+    "rightIoU": 0.5904,
+    "cyclopeanIoU": 0.9903,
+    "leftErrDeg": 0.3106,
+    "rightErrDeg": 0.3121
+  },
+  {
+    "eye": [
+      0,
+      0.33,
+      0.43000000000000005
+    ],
+    "ipdMm": 55,
+    "leftIoU": 0.7126,
+    "rightIoU": 0.7111,
+    "cyclopeanIoU": 0.9928,
+    "leftErrDeg": 0.1391,
+    "rightErrDeg": 0.1413
+  },
+  {
+    "eye": [
+      0,
+      0.33,
+      0.43000000000000005
+    ],
+    "ipdMm": 60,
+    "leftIoU": 0.6917,
+    "rightIoU": 0.6927,
+    "cyclopeanIoU": 0.9928,
+    "leftErrDeg": 0.1522,
+    "rightErrDeg": 0.1527
+  },
+  {
+    "eye": [
+      0,
+      0.33,
+      0.43000000000000005
+    ],
+    "ipdMm": 63,
+    "leftIoU": 0.6834,
+    "rightIoU": 0.6829,
+    "cyclopeanIoU": 0.9928,
+    "leftErrDeg": 0.16,
+    "rightErrDeg": 0.1605
+  },
+  {
+    "eye": [
+      0,
+      0.33,
+      0.43000000000000005
+    ],
+    "ipdMm": 65,
+    "leftIoU": 0.6755,
+    "rightIoU": 0.6747,
+    "cyclopeanIoU": 0.9928,
+    "leftErrDeg": 0.1646,
+    "rightErrDeg": 0.1655
+  },
+  {
+    "eye": [
+      0,
+      0.33,
+      0.43000000000000005
+    ],
+    "ipdMm": 70,
+    "leftIoU": 0.6575,
+    "rightIoU": 0.6567,
+    "cyclopeanIoU": 0.9928,
+    "leftErrDeg": 0.1763,
+    "rightErrDeg": 0.1779
+  }
+]
