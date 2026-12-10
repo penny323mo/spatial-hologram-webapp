@@ -154,3 +154,7 @@ is not); all metrics come from silhouettes.
 | M-5 F-03 scope | documented above (Owner may overrule) | — |
 | M-6 backdrop rows identical by construction; `i % 1` tautology | documented; tautology removed | — |
 | LOW latency is frame age at render time, LOW faceLost hint persistence | not changed (recorded) | — |
+
+## Independent review #2 — verdict ACCEPT
+H-1, H-2, M-2, M-3, M-4 verified fixed; no regressions found. LOW follow-up (`showingCharacter` true while
+another scene owns the character) fixed in the same PR. GATE-R7 remains DEVICE_VALIDATION_PENDING.

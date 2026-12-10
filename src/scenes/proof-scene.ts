@@ -469,7 +469,7 @@ export class ProofScene implements SpatialScene {
     const ch = this.character;
     const wantChar = this.hero !== 'geometry' && !!ch?.loaded;
     if (ch && ch.root.parent === this.charHolder && !wantChar) this.charHolder.remove(ch.root);
-    this.charShown = wantChar;
+    this.charShown = wantChar && this.isActive; // diagnostics must not claim the character while another scene owns it
     if (wantChar && ch) {
       // inactive (e.g. relayout of all scenes while Dancer is shown): keep the slot, leave the character alone
       if (this.isActive) {
