@@ -157,19 +157,22 @@ test('viewing path C→L→C→R→C: validator detects reversed / missing / off
   await open(page, 'hero=static&backdrop=black');
   await page.waitForFunction(() => (window as any).__spatial.app.scenes.proof.showingCharacter === true, null, { timeout: 60_000 });
   const summary: any[] = [];
+  // colour comparison frames are video evidence only (all assertions use the silhouettes). On CI's
+  // software-GL runner they take > 15 min, so CI measures silhouettes only unless OBSERVER_FRAMES=1.
+  const frames = !process.env.CI || process.env.OBSERVER_FRAMES === '1';
   for (const cond of CONDITIONS) {
     mkdirSync(`${OUT}/path-${cond.id}`, { recursive: true });
     const rows: any[] = [];
     for (let i = 0; i <= 40; i++) {
       const eye: [number, number, number] = [STAGE_EYE[0] + pathX(i), STAGE_EYE[1], STAGE_EYE[2]];
-      const out = await page.evaluate(async ({ eye, cond, i }) => {
+      const out = await page.evaluate(async ({ eye, cond, i, frames }) => {
         const w = (window as any).__spatial;
         const o = await w.observer();
         const ps = w.app.scenes.proof;
         ps.setBackdrop(cond.backdrop);
         const m = o.run({ eye, angleDeg: 115, size: 256, fault: cond.fault });
         let frame = null;
-        {
+        if (frames) {
           // every frame gets a colour panel for the comparison videos
           const col = o.run({ eye, angleDeg: 115, size: 360, fault: cond.fault, opts: { colour: true, fovScale: 2.1 } });
           frame = await w.compose(
@@ -183,7 +186,7 @@ test('viewing path C→L→C→R→C: validator detects reversed / missing / off
         }
         ps.setBackdrop('black');
         return { m: { iou: m.iou, bottomErrPx: m.bottomErrPx, topErrPx: m.topErrPx, centroidDxPx: m.centroidDxPx, fovDeg: m.fovDeg }, frame };
-      }, { eye, cond, i });
+      }, { eye, cond, i, frames });
       if (out.frame) save(`path-${cond.id}/f${String(i).padStart(3, '0')}`, out.frame);
       rows.push({ i, eyeX: eye[0], ...out.m });
     }
