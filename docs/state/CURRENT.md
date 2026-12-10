@@ -9,9 +9,9 @@ CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE_ACCEPTED. **No item i
 | Repository | https://github.com/penny323mo/spatial-hologram-webapp |
 | Live URL | https://penny323mo.github.io/spatial-hologram-webapp/ |
 | v1 commit | `1192320` (CI run 48513686050 — **FAILED** in e2e, see §CI history) |
-| Addendum 01 commit | __A01_SHA__ |
-| CI run | __A01_CI__ |
-| Live verification | __A01_LIVE__ |
+| Addendum 01 commits | `d3f4487` (features + audit fixes) · `d1253e1` (toast/CI-budget fixes) · `67595cb` (CI on ubuntu) |
+| CI run | 48526008482 — **SUCCESS** (typecheck, 82 unit, build, e2e 52 passed / 4 skipped; deploy success) |
+| Live verification | `scripts/verify-live.mjs` against the public URL — **11/11 PASS** (HTTP 200, JS boots, manifest, SW registered, OFFLINE READY, VRM loads, WASM face model loads, 3 scenes operable, no page errors, no failed requests, no third-party requests) · `docs/evidence/live/` |
 
 ## Test evidence (local, Mac mini, 2026-12-10)
 | Suite | Result | Evidence |
@@ -23,7 +23,10 @@ CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE_ACCEPTED. **No item i
 
 ## CI history
 1. Run 48513686050 (v1): **FAILED** — 4 Chromium e2e tests timed out on the macOS CI VM. Root cause found: `AdaptivePerformance` ignored frames > 250 ms, so a software-GL VM never degraded quality and the main thread starved (button never "stable", toast late, 4 Hz tracking). Fixed (D-033) + regression unit test; plus quality lock in the parallax determinism test. Deploy step was skipped → **v1 was never deployed**.
-2. Addendum 01 run: __A01_CI__
+2. Run 48519473498 (d3f4487): **FAILED** — Chromium functional flows exceeded 90 s on the GPU-less VM; an action toast (6 s) expired before use (product bug → fixed); a mock-P1 test used fixed sleeps (→ convergence polling).
+3. Run 48523218232 (d1253e1): **CANCELLED** — "job was not acquired by Runner" (macOS arm64 capacity). No code ran.
+4. Run 48526008482 (67595cb, ubuntu): **SUCCESS** → deployed. First successful deployment (v1 was never deployed).
+5. Live verification first attempt flagged in-memory `blob:` texture URLs as third-party (checker bug: prefix compare); fixed to compare parsed origins → 11/11 PASS.
 
 ## Independent audits (AI reviewer subagents, fresh context, read-only — D-035)
 | Audit | Verdict received | Findings | Resolution |
@@ -36,7 +39,7 @@ Re-audit after fixes: **not performed** (recorded honestly; fixes verified by th
 ## Work package status
 | Item | Status | Evidence |
 |---|---|---|
-| Kooima projection, 5-angle continuity | TESTED · (v1 deploy failed → see Live) | unit + e2e both engines |
+| Kooima projection, 5-angle continuity | TESTED · DEPLOYED · LIVE_VERIFIED (smoke) | unit + e2e both engines + live script |
 | WP-HINGE P0 web | TESTED (UNAVAILABLE by research) | COMPATIBILITY_MATRIX |
 | WP-HINGE P1 native bridge provider | TESTED with MOCK bridge only · DEVICE_VALIDATION_PENDING | e2e E2E-HINGE-2 |
 | WP-HINGE P1 Capacitor wrapper | CODED (config) · **BLOCKED** — no Xcode on build machine; needs Owner + Apple ID + device | `native/ios-wrapper/README.md` |

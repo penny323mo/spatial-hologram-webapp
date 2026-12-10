@@ -1,0 +1,61 @@
+{
+  "url": "https://penny323mo.github.io/spatial-hologram-webapp/",
+  "at": "2026-12-10T10:40:17.544Z",
+  "results": [
+    {
+      "name": "site loads (HTTP)",
+      "ok": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "JavaScript executes, app boots",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "PWA manifest readable",
+      "ok": true,
+      "detail": "Spatial Hologram"
+    },
+    {
+      "name": "service worker registered",
+      "ok": true,
+      "detail": "https://penny323mo.github.io/spatial-hologram-webapp/sw.js"
+    },
+    {
+      "name": "OFFLINE READY (all precache entries verified)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "3D character (VRM) loads",
+      "ok": true,
+      "detail": "{\"s\":\"ready\",\"n\":\"Seed-san\"}"
+    },
+    {
+      "name": "WebAssembly face model loads (synthetic camera)",
+      "ok": true,
+      "detail": "{\"ready\":true,\"status\":\"searching\"}"
+    },
+    {
+      "name": "core scenes operable",
+      "ok": true,
+      "detail": "lab / dancer / companion switched"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no failed requests",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no third-party requests",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

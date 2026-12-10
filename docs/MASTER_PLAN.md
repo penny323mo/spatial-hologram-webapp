@@ -7,34 +7,34 @@ CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE ACCEPTED. Evidence fo
 |---|---|---|
 | 0 | Research device + WebKit API status | TESTED (sources in RISKS.md) |
 | 0 | SPEC / ARCHITECTURE / DECISIONS / RISKS / ACCEPTANCE / TEST_PLAN / STATE | CODED |
-| 1 | Camera Engine (permission, ended, background resume) | TESTED (live: pending) → DEVICE_VALIDATION_PENDING |
-| 1 | Face tracking (MediaPipe WASM, same-origin) | TESTED (live: pending) (synthetic camera) → DEVICE_VALIDATION_PENDING |
+| 1 | Camera Engine (permission, ended, background resume) | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) → DEVICE_VALIDATION_PENDING |
+| 1 | Face tracking (MediaPipe WASM, same-origin) | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) (synthetic camera) → DEVICE_VALIDATION_PENDING |
 | 1 | Eye position estimation + smoothing + loss + multi-face + low light | TESTED (unit) → DEVICE_VALIDATION_PENDING |
-| 1 | Simulation & Static modes, explicit labels | TESTED (live: pending) |
+| 1 | Simulation & Static modes, explicit labels | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) |
 | 1 | Tracking calibration (distance, IPD, FOV, mirror, rotation, offset) | TESTED → DEVICE_VALIDATION_PENDING |
 | 2 | Kooima projection engine | TESTED (unit + in-browser) |
-| 2 | Dual-plane renderer (single canvas, scissor) | TESTED (live: pending) |
+| 2 | Dual-plane renderer (single canvas, scissor) | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) |
 | 2 | Manual hinge calibration + presets 90–180° | TESTED → DEVICE_VALIDATION_PENDING |
-| 2 | Geometry Lab | TESTED (live: pending) → DEVICE_VALIDATION_PENDING (visual illusion) |
+| 2 | Geometry Lab | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) → DEVICE_VALIDATION_PENDING (visual illusion) |
 | 2 | Cross-fold continuity | TESTED (math, 5 angles, 2 engines) → DEVICE_VALIDATION_PENDING (perceptual) |
-| 3 | Character loader (VRM/GLB) + normalisation | TESTED (live: pending) |
-| 3 | Procedural dances + idle + greeting, expressions | TESTED (live: pending) |
-| 3 | Stage: shadows, ring, beams, particles, reflection | TESTED (live: pending) (visual) |
+| 3 | Character loader (VRM/GLB) + normalisation | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) |
+| 3 | Procedural dances + idle + greeting, expressions | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) |
+| 3 | Stage: shadows, ring, beams, particles, reflection | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) (visual) |
 | 3 | Companion: look-at, head follow, tap reactions | TESTED |
-| 4 | UI dock/sheets/onboarding/calibration/diagnostics/immersive | TESTED (live: pending) |
-| 4 | PWA manifest + SW + offline verification + update | TESTED (live: pending) (Chromium) → DEVICE_VALIDATION_PENDING (iOS eviction, standalone camera) |
+| 4 | UI dock/sheets/onboarding/calibration/diagnostics/immersive | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) |
+| 4 | PWA manifest + SW + offline verification + update | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) (Chromium) → DEVICE_VALIDATION_PENDING (iOS eviction, standalone camera) |
 | 4 | Adaptive performance ladder | CODED → DEVICE_VALIDATION_PENDING (thresholds need device data) |
 | 4 | Error recovery (context loss, import failure, camera loss) | TESTED |
 | 5 | Unit + E2E suites, evidence screenshots | TESTED |
-| 5 | CI (GitHub Actions) + Pages deploy | PENDING (v1 CI failed, see state/CURRENT.md) |
-| 5 | Live URL verification | TESTED (live: pending)  |
+| 5 | CI (GitHub Actions) + Pages deploy | DEPLOYED (run 48526008482) |
+| 5 | Live URL verification | TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10)  |
 | 6 | iPhone Duo physical acceptance | DEVICE_VALIDATION_PENDING (guide: DEVICE_ACCEPTANCE.md) |
 
 ## Addendum 01 work packages (priority D1)
 
 | Pri | Work package / item | Status |
 |---|---|---|
-| P0 | Core off-axis projection (unchanged) | TESTED · TESTED (live: pending) |
+| P0 | Core off-axis projection (unchanged) | TESTED · TESTED · DEPLOYED · LIVE_VERIFIED (smoke, 2026-12-10) |
 | P1 | WP-UDC live tracking: camera enumeration, role identification, lifecycle (mute/ended/revoked/devicechange/posture) | TESTED (synthetic) → DEVICE_VALIDATION_PENDING |
 | P1 | WP-UDC resolution profiles A–D + actual settings logging | TESTED (synthetic) → DEVICE_VALIDATION_PENDING |
 | P2 | WP-UDC per-camera profiles, k1 distortion, migration v3→v4 | TESTED |

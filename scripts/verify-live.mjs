@@ -17,7 +17,10 @@ const failed = [];
 const thirdParty = new Set();
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('requestfailed', (r) => failed.push(`${r.url()} ${r.failure()?.errorText}`));
-page.on('request', (r) => { if (!r.url().startsWith(new URL(url).origin)) thirdParty.add(r.url()); });
+// blob:/data: URLs are in-memory (e.g. GLTF textures) and never hit the network; a blob URL's
+// origin is the page origin, so compare parsed origins rather than string prefixes.
+const pageOrigin = new URL(url).origin;
+page.on('request', (r) => { const u = r.url(); if (u.startsWith('data:')) return; try { if (new URL(u).origin !== pageOrigin) thirdParty.add(u); } catch { thirdParty.add(u); } });
 await page.addInitScript(() => localStorage.setItem('spatial-hologram.onboarded', '1'));
 
 const res = await page.goto(url);
