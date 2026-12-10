@@ -60,3 +60,4 @@
 | D-046 | Face light AUTO driven by detection rate + low light (not combined confidence) | AUDIT-UDC MED-2 | Fixed + unit test |
 | D-047 | Camera identity: unassigned explicitly-picked devices never inherit the main profile; v3 migration writes only `inner`; one device per role; preview follows stream; A/B counts the mode actually applied and resets on camera change; export omits deviceIds | AUDIT-UDC MED-3/4/5, LOWs | Fixed |
 | D-048 | Lower-plane camera default measured from the fold | AUDIT-HINGE L4 / AUDIT-FUSION LOW-2 | Fixed + unit test |
+| D-049 | CI test job on `ubuntu-latest` instead of macOS | CI run 48523218232 was cancelled because no hosted macOS arm64 runner was acquired (capacity). Linux runners run Playwright Chromium + WebKit equally; neither has a GPU. Device testing remains the only performance reference | Accepted |
