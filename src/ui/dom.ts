@@ -43,5 +43,6 @@ export function toast(msg: string, kind: 'info' | 'error' = 'info', ms = 3800, a
   const t = h('div', { class: `toast ${kind}` }, msg);
   if (action) t.append(h('button', { class: 'btn', onclick: () => { action.run(); t.remove(); } }, action.label));
   host.append(t);
-  setTimeout(() => t.remove(), ms);
+  // a toast that carries an action must stay long enough to be used on slow devices
+  setTimeout(() => t.remove(), action ? Math.max(ms, 20_000) : ms);
 }

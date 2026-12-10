@@ -61,13 +61,11 @@ test.describe('WP-HINGE in the browser', () => {
     const pts: any[] = [];
     for (const a of [90, 105, 120, 135, 150, 165, 180]) {
       await page.evaluate((a) => (window as any).__mockHinge.emit(a), a);
-      await page.waitForTimeout(450);
+      // smoothed output must CONVERGE to the sensor value (≤1.5°) — polled, not a fixed sleep
+      await page.waitForFunction((a) => Math.abs((window as any).__spatial.app.angle.angleDegrees - a) < 1.5, a, { timeout: 5000 });
       pts.push({ set: a, ...(await app(page)) });
     }
-    for (const p of pts) {
-      expect(p.source).toBe('DIRECT_SENSOR_READING');
-      expect(p.angle).toBeGreaterThan(p.set - 4); // One-Euro smoothing lag allowed; exact value checked below
-    }
+    for (const p of pts) expect(p.source).toBe('DIRECT_SENSOR_READING');
     await page.waitForTimeout(800);
     const settled = await app(page);
     expect(settled.angle).toBeCloseTo(180, 0);
@@ -94,8 +92,10 @@ test.describe('WP-HINGE in the browser', () => {
     await page.waitForTimeout(2000);
     expect((await app(page)).stale).toBe(true);
     await expect(page.locator('.toast.error')).toContainText('Hinge source P1-native failed', { timeout: 6000 });
-    const fb = await app(page);
-    expect(['P3-manual', 'P4-fixed']).toContain(fb.provider);
+    // the ACTIVE provider switched; the output may still show the held (STALE) P1 value for HOLD_MS,
+    // then blends — so wait for the output to carry the fallback source too
+    await page.waitForFunction(() => ['P3-manual', 'P4-fixed'].includes((window as any).__spatial.app.hinge.activeProvider?.id));
+    await page.waitForFunction(() => ['P3-manual', 'P4-fixed'].includes((window as any).__spatial.app.angle.provider), null, { timeout: 5000 });
     await page.screenshot({ path: evidence('hinge-p1-mock-fallback') });
   });
 });

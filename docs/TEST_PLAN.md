@@ -65,3 +65,6 @@ Record for each cell: actual camera, resolution, capture FPS, tracking FPS, rend
 | Duration | ≥ 30 min continuous | NOT_TESTED |
 
 Device procedures DA-HINGE-IMU, DA-HINGE-NATIVE, DA-UDC-1…7, DA-FINAL: see `DEVICE_ACCEPTANCE.md` §8–§10.
+
+### CI environment note (2026-12-10)
+GitHub macOS runners have no GPU for headless Chromium (software GL). Functional e2e flows are therefore slower there; the per-test budget is 240 s on CI vs 90 s locally. This is a time budget only — no acceptance threshold (FPS, Hz, latency) is evaluated in CI. Root-cause analysis of the two CI failures: (1) v1 — adaptive quality ignored >250 ms frames (product bug, fixed D-033); (2) addendum — an action toast expired after 6 s before a slow page could use it (product bug, fixed: action toasts persist ≥ 20 s) and total runtime exceeded 90 s.

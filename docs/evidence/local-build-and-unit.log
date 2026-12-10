@@ -12,8 +12,8 @@
 
  Test Files  7 passed (7)
       Tests  82 passed (82)
-   Start at  17:53:28
-   Duration  103ms (tests 40%, import 28%, transform 23%, worker 9%)
+   Start at  18:14:58
+   Duration  105ms (tests 39%, import 26%, transform 25%, worker 10%)
 
 
 > spatial-hologram-webapp@1.0.0 build
@@ -24,12 +24,12 @@ transforming...
 ✓ 50 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                          1.42 kB │ gzip:   0.57 kB
+dist/index.html                          1.42 kB │ gzip:   0.58 kB
 dist/assets/index-CsOPp2Cr.css          11.01 kB │ gzip:   3.40 kB
-dist/assets/index-CPHOtERM.js          122.93 kB │ gzip:  43.27 kB
+dist/assets/index-DahCIZQp.js          122.95 kB │ gzip:  43.27 kB
 dist/assets/vrm-Dap78x1e.js            146.81 kB │ gzip:  34.65 kB
 dist/assets/vision_bundle-CnWbrpHF.js  153.92 kB │ gzip:  45.35 kB
 dist/assets/three-Dey_jGds.js          640.32 kB │ gzip: 160.64 kB
 
-✓ built in 128ms
-[precache] 16 files, version ccff8d04d463
+✓ built in 123ms
+[precache] 16 files, version b8a1ffc9b6c2

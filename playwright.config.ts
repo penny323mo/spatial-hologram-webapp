@@ -3,7 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 const BASE = 'http://localhost:4173/spatial-hologram-webapp/';
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 90_000,
+  // CI macOS VMs have no GPU (software GL): functional flows are slower there. Budget only —
+  // no performance assertion depends on it (rates are DEVICE acceptance criteria).
+  timeout: process.env.CI ? 240_000 : 90_000,
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
   retries: 0,
