@@ -93,7 +93,13 @@ export class SetupUI {
     if (step === 'position') return this.renderHud();
     if (step === 'show') return this.renderShowHint();
     this.showHint.classList.remove('on');
-    this.panel.innerHTML = '';
+    // build OFF-SCREEN and swap only when the content changed: the camera step re-renders every second
+    // and on tracking events; replacing identical buttons each time can swallow a tap on a slow device
+    // (found by verify-live on the CI runner: 開啟鏡頭 detached before the click landed)
+    const live = this.panel;
+    const scratch = h('div', {});
+    this.panel = scratch;
+    try {
     const steps = ['device', 'placement', 'hinge', 'camera'];
     const dots = h('div', { class: 'steps' }, ...steps.map((_x, i) => h('i', { class: i <= steps.indexOf(step) ? 'on' : '' })));
     this.panel.append(dots);
@@ -146,7 +152,16 @@ export class SetupUI {
     } else if (step === 'camera') {
       this.renderCamera();
     }
+    } finally {
+      this.panel = live;
+    }
+    const html = scratch.innerHTML;
+    if (html !== this.lastPanelHtml || live.childNodes.length === 0) {
+      this.lastPanelHtml = html;
+      live.replaceChildren(...scratch.childNodes);
+    }
   }
+  private lastPanelHtml = '';
 
   private renderHome(): void {
     this.home.innerHTML = '';
