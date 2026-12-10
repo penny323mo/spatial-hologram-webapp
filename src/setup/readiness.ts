@@ -87,7 +87,7 @@ export class ReadinessEngine {
     const checks: Check[] = [];
     checks.push({ id: 'device', status: g.device, priority: 0, instruction: g.device === 'PASS' ? undefined : '請確認裝置及擺放方式' });
     checks.push({ id: 'orientation', status: g.orientation ?? 'PASS', priority: 0.5, instruction: g.orientation === 'FAIL' ? '請將手機轉返直向（摺位要橫向）' : undefined });
-    checks.push({ id: 'geometry', status: g.geometry ?? 'PASS', priority: 0.6, instruction: g.geometry === 'ADJUST' ? '請用全螢幕 Safari（唔好分割畫面），或者加到主畫面' : undefined });
+    checks.push({ id: 'geometry', status: g.geometry ?? 'PASS', priority: 0.6, instruction: g.geometry === 'ADJUST' ? '畫面闊度唔係完整內屏：請關閉分割畫面同「顯示縮放」，用全螢幕 Safari 或加到主畫面' : undefined });
     checks.push({ id: 'hinge', status: g.hinge.status, priority: 1, instruction: g.hinge.instruction });
     checks.push({ id: 'cameraIdentity', status: g.cameraIdentity, priority: 2, instruction: g.cameraIdentity === 'PASS' ? undefined : '請確認使用緊內屏鏡頭' });
     checks.push({ id: 'cameraPosition', status: g.cameraPosition, priority: 3, instruction: g.cameraPosition === 'FAIL' ? '鏡頭位置需要重新設定' : undefined });

@@ -55,6 +55,10 @@ export class SetupUI {
       if (w === 'tracking' || w === 'hinge') this.render();
     });
     this.render();
+    // the camera step depends on time (no-face hint after 8 s) → refresh once per second
+    setInterval(() => {
+      if (this.setup.step === 'camera') this.render();
+    }, 1000);
   }
 
   open(step: 'home' | 'device' | 'camera' | 'position' = 'home'): void {
@@ -186,6 +190,12 @@ export class SetupUI {
       return;
     }
     this.noFaceSince = null;
+    // escape hatch: camera-position FAIL (contradiction / stale axis) → redo axis + side
+    const camFail = this.setup.guidanceInput().cameraPosition === 'FAIL' && app.cal.cameraSideWhenUp !== 'unknown';
+    if (camFail) {
+      this.panel.append(h('p', { class: 'note warn' }, '鏡頭方向或位置同偵測結果唔一致。'), h('button', { class: 'btn primary big', 'data-testid': 'redo-camera', onclick: () => s.redoCamera() }, '重新設定鏡頭'));
+      return;
+    }
     // (a) automatic axis test (once per camera)
     if (!cp.axisCalibrated || s.axis.phase === 'left' || s.axis.phase === 'right') {
       if (s.axis.phase === 'idle' || s.axis.phase === 'done') {
@@ -248,7 +258,7 @@ export class SetupUI {
     const camFail = st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
     this.hud.append(
       h('div', { class: 'guide-msg', 'data-testid': 'guide-instruction' }, st?.instruction ?? '…'),
-      ...(camFail ? [h('button', { class: 'btn primary', onclick: () => { this.app.calibration.update({ cameraSideWhenUp: 'unknown' }); this.setup.side = { collecting: false, xs: [], until: 0, inferred: 'unknown' }; this.setup.go('camera'); } }, '重新設定鏡頭位置')] : []),
+      ...(camFail ? [h('button', { class: 'btn primary', onclick: () => this.setup.redoCamera() }, '重新設定鏡頭位置')] : []),
       h('div', { class: 'guide-sub' },
         tracking ? `估算距離（由舞台中心計）：約 ${round5(dist)} 厘米` : '未追蹤到人面',
         v && Number.isFinite(v.distance[0]) ? ` · 建議 ${round5(v.distance[0])}–${round5(v.distance[1])} 厘米` : '',

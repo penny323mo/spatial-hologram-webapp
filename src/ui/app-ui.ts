@@ -327,7 +327,7 @@ export class AppUI {
     auto.addEventListener('change', () => (t.simAuto = auto.checked));
     knob.style.left = '50%';
     knob.style.top = '50%';
-    this.simpad.append(h('b', {}, 'SIMULATED EYE'), pad, h('label', {}, 'Distance', z), h('label', {}, auto, ' auto orbit'));
+    this.simpad.append(h('b', {}, '模擬視點 SIMULATED'), pad, h('label', {}, '距離', z), h('label', {}, auto, ' 自動環繞'));
   }
 
   private attachCanvasGestures(): void {
@@ -391,7 +391,10 @@ export class AppUI {
     if (mode === 'LIVE CAMERA') {
       sub = ({ off: '', starting: 'starting', 'loading-model': 'loading model', tracking: 'tracking', searching: 'no face', lost: 'face lost', interrupted: 'interrupted', error: 'error' } as Record<string, string>)[st.status] ?? '';
     }
-    this.modeChip.replaceChildren(h('span', { class: 'dot' }), mode, sub ? h('span', { class: 'sub' }, `· ${sub}`) : '');
+    const zhMode: Record<string, string> = { 'LIVE CAMERA': '鏡頭追蹤', 'MANUAL SIMULATION': '模擬（冇真實追蹤）', 'STATIC VIEW': '固定視點' };
+    const zhSub: Record<string, string> = { tracking: '追蹤中', 'no face': '搵唔到人面', 'face lost': '人面離開', interrupted: '鏡頭中斷', error: '錯誤', starting: '開啟中', 'loading model': '載入中' };
+    const dev = a.cal.developerMode;
+    this.modeChip.replaceChildren(h('span', { class: 'dot' }), dev ? mode : zhMode[mode] ?? mode, sub ? h('span', { class: 'sub' }, `· ${dev ? sub : zhSub[sub] ?? sub}`) : '');
     const warn = mode === 'LIVE CAMERA' && st.status === 'error' ? 'camera unavailable' : mode === 'LIVE CAMERA' && st.lowLight ? 'low light' : '';
     this.warnChip.style.display = warn ? '' : 'none';
     this.warnChip.textContent = warn;

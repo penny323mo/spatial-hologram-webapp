@@ -119,7 +119,9 @@ export class VirtualObserver {
     if (c.opts?.angleErrDeg) prodAngle += c.opts.angleErrDeg;
     if (c.opts?.eyeErr) prodEye = [prodEye[0] + c.opts.eyeErr[0], prodEye[1] + c.opts.eyeErr[1], prodEye[2] + c.opts.eyeErr[2]];
     if (fault === 'pipeline-correct' || fault === 'pipeline-centred-lens') {
-      // synthetic face observation from the TRUE lens pose, fused through the production mount config
+      // LENS-MOUNT ROUND-TRIP (not the full eye pipeline: no estimator, no rotation/mirror, no fuseEye):
+      // synthetic camera-space observation from the TRUE lens pose, converted back with the production
+      // mount config. 'pipeline-correct' is an identity check; 'pipeline-centred-lens' is the real fault.
       const truthLayout = computeLayout(calTrue, { ...base, hingeAngleDeg: c.angleDeg });
       const eyeCam = worldToCamera(truthLayout, c.eye);
       const prodMountCal = fault === 'pipeline-centred-lens'
@@ -131,7 +133,8 @@ export class VirtualObserver {
     let L = computeLayout(prodCal, fault === 'estimated-fold' ? { ...base, estimatedFoldY: H / 2 - 30, hingeAngleDeg: prodAngle } : { ...base, hingeAngleDeg: prodAngle });
     if (fault === 'swap-planes' && L.planes.length === 2) L = { ...L, planes: [{ ...L.planes[0], rect: L.planes[1].rect }, { ...L.planes[1], rect: L.planes[0].rect }] };
     if (fault === 'viewport-offset') L = { ...L, planes: L.planes.map((p) => ({ ...p, rect: { ...p.rect, x: p.rect.x + 25 } })) };
-    // clipping fault: clip ONLY content > 1.5 cm in front of the UPPER glass (the pop-out head)
+    // clipping fault: clip content > 1.5 cm in front of the UPPER glass (with the stage at 28 % depth this
+    // is most of the figure seen through the upper display — a coarse fault, Round-2 A)
     if (fault === 'clipping') {
       const up = L.planes.find((p) => p.id === 'upper');
       if (up) app.renderer.nearOverride.set('upper', generalizedPerspective(up.plane, prodEye, 0.003, 30).eyeDistance - 0.015);
@@ -275,8 +278,9 @@ export class VirtualObserver {
       iou: +iou.toFixed(4),
       gtPixels: gtN,
       recPixels: recN,
-      topErrPx: sg.n && sr.n ? Math.abs(sg.bottom - sr.bottom) : size,
-      bottomErrPx: sg.n && sr.n ? Math.abs(sg.top - sr.top) : size,
+      // GL rows are bottom-up: (size − y) is LARGEST at the image top (head), smallest at the feet
+      topErrPx: sg.n && sr.n ? Math.abs(sg.top - sr.top) : size, // min(size − y) = head
+      bottomErrPx: sg.n && sr.n ? Math.abs(sg.bottom - sr.bottom) : size, // max(size − y) = feet
       centroidErrPx: +centroidErrPx.toFixed(2),
       gtOutsideMask: gtOutside,
       fovDeg: +fov.toFixed(3),

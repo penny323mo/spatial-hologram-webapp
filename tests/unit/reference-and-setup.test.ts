@@ -283,3 +283,39 @@ describe('review regressions (Directive 02 review round 1)', () => {
     }
   });
 });
+
+describe('Round-2 A: genuine cross-crease continuity with the production BEND geometry', () => {
+  // A straight world segment from in front of the lower display up to behind the upper display.
+  // For each sample, find the display it projects into (production Kooima) and convert to the
+  // continuous CSS row on the physical panel. With a correct bend model the row coordinate must
+  // move monotonically with NO jump at the crease (jump ≤ local step), for many eyes and angles.
+  it('CSS row of a fold-crossing line is continuous (no gap / overlap at the crease)', () => {
+    const cal = { ...defaultCalibration('iphone-duo-inner'), displayMode: 'dual' as const };
+    for (const a of [90, 105, 115, 120, 135])
+      for (const E of [[0, 0.25, 0.33], [0.06, 0.3, 0.4], [-0.05, 0.2, 0.45]] as Vec3[]) {
+        const L = computeLayout(cal, { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5, hingeAngleDeg: a });
+        const rows: number[] = [];
+        const N = 400;
+        for (let i = 0; i <= N; i++) {
+          const t = i / N;
+          const X: Vec3 = [0.01, 0.002 + 0.06 * t, 0.03 - 0.06 * t]; // rises from the lower display to behind the upper one
+          let row: number | null = null;
+          for (const p of L.planes) {
+            const r = generalizedPerspective(p.plane, E, 0.003, 30);
+            const n = projectToNdc(r, X);
+            const u = (n[0] + 1) / 2;
+            const v = (n[1] + 1) / 2;
+            if (u < 0 || u > 1 || v < -1e-9 || v > 1 + 1e-9) continue;
+            row = p.rect.y + (1 - v) * p.rect.h; // CSS row on the physical panel
+            break;
+          }
+          if (row !== null) rows.push(row);
+        }
+        expect(rows.length).toBeGreaterThan(50);
+        const steps = rows.slice(1).map((r, i) => r - rows[i]);
+        const typical = steps.map(Math.abs).sort((x, y) => x - y)[Math.floor(steps.length / 2)];
+        for (const st of steps) expect(st).toBeLessThanOrEqual(1e-9); // monotonic upward on screen
+        expect(Math.max(...steps.map(Math.abs))).toBeLessThan(typical * 3 + 0.5); // no jump at the crease
+      }
+  });
+});

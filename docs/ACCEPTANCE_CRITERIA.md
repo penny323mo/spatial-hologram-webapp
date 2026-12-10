@@ -109,7 +109,7 @@ Status vocabulary per spec §16. "PASS" is never given for research-only, code-o
 | R0 | Root causes classified PROVEN / SUPPORTED / HYPOTHESIS | doc review | TESTED |
 | R1 | Duo model sourced; off-centre lens; 180° rotation; bend | `camera-mount.test.ts` (39) | TESTED |
 | R2 | 2310 projection + 462 seam reference cases, 11 angles; all prior maths tests kept | `reference-and-setup.test.ts` | TESTED |
-| R3 | Virtual Observer: correct ≥ 0.95 IoU (80 cases); every fault < 0.90 (24 cases) | `virtual-observer.spec.ts` | TESTED (synthetic) |
+| R3 | Virtual Observer: correct ≥ 0.95 IoU; every fault < 0.90 (case counts and values: generated docs/evidence/observer/SUMMARY.md) | `virtual-observer.spec.ts` | TESTED (synthetic) |
 | R4 | Recognition, derived recommendation, axis auto-cal, readiness hysteresis/stability | unit + e2e | TESTED · device part PENDING |
 | R5 | Consumer flow without technical sliders | `ui-layout.spec.ts` | TESTED |
 | R6 | CI + Pages + live verification (no hard-coded PASS) | `verify-live.mjs` | see state/CURRENT.md |

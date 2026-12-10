@@ -128,7 +128,7 @@ export function buildCalibrationPanel(app: App, sheet: HTMLElement, close: () =>
   for (const p of Object.values(DEVICE_PROFILES)) profileSel.append(h('option', { value: p.id }, p.label));
   profileSel.addEventListener('change', () => {
     const p = DEVICE_PROFILES[profileSel.value as DeviceProfileId];
-    upd({ deviceProfile: p.id, mmPerCssPx: p.mmPerCssPx });
+    upd({ deviceProfile: p.id, mmPerCssPx: p.mmPerCssPx, deviceConfirmed: true }); // developer choice = confirmed (Round-2 N4)
   });
   syncers.push(() => (profileSel.value = c().deviceProfile));
   const cardBar = h('div', { style: 'height:14px;border-radius:4px;background:linear-gradient(90deg,#35e0ff,#ff4fd8);margin:6px 0;max-width:100%' });

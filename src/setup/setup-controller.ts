@@ -39,6 +39,8 @@ export class SetupController {
   private listeners = new Set<() => void>();
   /** most recent automatic side inference (used to detect a contradicting confirmation) */
   lastInferred: 'left' | 'right' | 'unknown' = 'unknown';
+  /** panel the inference was made on — compared only on the same panel (Round-2 N1) */
+  inferredPanel: 'upper' | 'lower' | null = null;
 
   constructor(private app: App) {
     this.recognition = recognizeDevice(readSignals(readSegments().length, readPosture(), isStandalone()));
@@ -129,6 +131,20 @@ export class SetupController {
     const panel = app.layout.cameraMount?.panel ?? 'upper';
     const up = panel === 'lower' ? (sideAsSeenNow === 'left' ? 'right' : 'left') : sideAsSeenNow;
     app.calibration.update({ cameraSideWhenUp: up });
+    // the user's explicit choice wins over the automatic suggestion (Round-2 N1)
+    this.lastInferred = 'unknown';
+  }
+
+  /** start the camera step over (axis + side) — the escape from any camera-position FAIL */
+  redoCamera(): void {
+    const app = this.app;
+    app.calibration.updateCamera(app.tracking.identity.role, { axisCalibrated: false, axisPanel: null }, false);
+    app.calibration.update({ cameraSideWhenUp: 'unknown' });
+    this.lastInferred = 'unknown';
+    this.inferredPanel = null;
+    this.axis = { phase: 'idle', until: 0, samples: [], result: null, rotation: null };
+    this.side = { collecting: false, xs: [], until: 0, inferred: 'unknown' };
+    this.go('camera');
   }
 
   // ---- per-frame --------------------------------------------------------------------------
@@ -149,7 +165,6 @@ export class SetupController {
           this.axis.until = now + 2400;
         } else {
           const rot = majority(this.rotVotes);
-          // mirror is decided in the frame given by the NEWLY voted rotation, never the stored one
           // mirror is decided in the frame given by the NEWLY voted rotation, never the stored one
           const res: MirrorResult = rot === null ? { mirrorX: null, travel: 0, confidence: 0, reason: 'face orientation unclear' } : mirrorFromRaw(this.rawAxis, rot);
           this.axis = { ...this.axis, phase: 'done', result: res, rotation: rot };
@@ -176,6 +191,7 @@ export class SetupController {
         const lensX = Math.abs(app.layout.viewportM.w / 2 - app.cal.cameraEdgeInsetMm / 1000);
         this.side = { ...this.side, collecting: false, inferred: this.side.xs.length >= 8 ? inferSideFromFace(m, Math.max(0.02, lensX * 0.6)) : 'unknown' };
         this.lastInferred = this.side.inferred;
+        this.inferredPanel = app.layout.cameraMount?.panel ?? null;
         this.emit();
       }
     }
@@ -201,7 +217,9 @@ export class SetupController {
     const ang = app.angle;
     const rec = this.recommendedAngle;
     let hinge: { status: CheckStatus; instruction?: string } = { status: 'UNVERIFIED' };
-    if (ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE') && !ang.isStale) {
+    if (ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE') && ang.isStale) {
+      hinge = { status: 'ADJUST', instruction: '角度感應暫時冇更新，請保持手機穩定' }; // stale never passes (Round-2 N2)
+    } else if (ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE')) {
       const d = ang.angleDegrees - rec;
       if (Math.abs(d) <= 6) hinge = { status: ang.source === 'DIRECT_SENSOR_READING' ? 'PASS' : 'UNVERIFIED' };
       else hinge = { status: 'ADJUST', instruction: d < 0 ? '請將手機再打開少少' : '請將手機稍微合埋少少' };
@@ -210,7 +228,7 @@ export class SetupController {
     const cp = app.cal.cameraProfiles[t.identity.role];
     const mount = L.cameraMount;
     // confirmed side contradicted by the automatic inference (as seen now) → FAIL (Reviewer B M-3)
-    const contradicted = dual && mount?.sideConfirmed && this.lastInferred !== 'unknown' && mount.side !== this.lastInferred;
+    const contradicted = dual && mount?.sideConfirmed && this.lastInferred !== 'unknown' && this.inferredPanel === mount.panel && mount.side !== this.lastInferred;
     const axisStale = live && cp.axisCalibrated && cp.axisPanel !== null && mount && cp.axisPanel !== mount.panel; // B M-2
     const cameraPosition: CheckStatus = !dual ? 'UNVERIFIED' : contradicted || axisStale ? 'FAIL' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
     const cameraIdentity: CheckStatus = !live ? 'UNAVAILABLE' : t.identity.identified ? (t.identity.role === 'inner' ? 'PASS' : 'UNVERIFIED') : 'UNVERIFIED';

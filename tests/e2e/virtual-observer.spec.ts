@@ -40,7 +40,7 @@ test('reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU 
       delete r.images;
       rows.push({ viewpoint: name, angle: a, ...r });
     }
-  // the REAL eye pipeline (synthetic face observation → off-centre lens fusion) must also match
+  // lens-mount round-trip (camera space → off-centre lens → world); NOT the full estimator pipeline
   for (const a of ANGLES) {
     const r = await page.evaluate(async ({ eye, a }) => (await (window as any).__spatial.observer()).run({ eye, angleDeg: a, size: 384, fault: 'pipeline-correct' }), { eye: [0.06, 0.24, 0.34], a });
     rows.push({ viewpoint: 'pipeline', angle: a, ...r });

@@ -91,7 +91,8 @@ export function computeViewingVolume(L: SpatialLayout, obj: ProofObject, hfovDeg
   const cands: EyeScore[] = [];
   // integer stepping (no floating-point drift at the range ends)
   for (let di = 5; di <= 16; di++)
-    for (let elev = 15; elev <= 75; elev += 5)
+    // ≥ 25°: very shallow eyes see the figure almost only through the upright display (Round-2 D-N2)
+    for (let elev = 25; elev <= 75; elev += 5)
       for (let li = -3; li <= 3; li++) {
         const dist = di * 0.05;
         const lat = li * 0.04;

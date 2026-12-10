@@ -20,7 +20,7 @@ Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
 | R3 renderer-model conformance | TESTED (synthetic): all figures in the GENERATED `docs/evidence/observer/SUMMARY.md` (88 correct, 30 faults, sensitivity, binocular) | `docs/evidence/observer/` |
 | R4 automatic calibration | TESTED (unit/e2e); camera-driven steps need a real face | — |
 | R5 consumer UX | TESTED | `ui-layout.spec.ts` |
-| R6 deployment | __R6__ | __R6E__ |
+| R6 deployment | PENDING: PR #1 CI test job PASS; not merged/deployed (review round 3 outstanding) | PR #1 |
 | R7 Owner | DEVICE_VALIDATION_PENDING | PERCEPTUAL_ACCEPTANCE.md |
 | Independent review round 1 (A–E, fresh-context AI reviewers) | A: accept w/ conditions · B: accept w/ conditions · C: **REJECT** · D: accept w/ conditions · E: accept w/ conditions — 13 HIGH findings, all addressed (DECISIONS D-061); round 2 pending | review reports summarised in this ledger |
 
