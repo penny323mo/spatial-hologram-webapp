@@ -36,6 +36,10 @@ export class SetupController {
   axisStatus: CalStatus | null = null;
   /** direction self-check: lowest / highest calibrated eye X (relative to stage) seen so far */
   dirSeen = { min: 0, max: 0 };
+  /** eye X when the direction check started (review M-2: an off-centre start must not count as a side) */
+  private dirOrigin: number | null = null;
+  /** camera role the running calibration belongs to (review M-4) */
+  private axisRole: string | null = null;
   /** how many times the user reported the direction as reversed (diagnostics) */
   reversedReports = 0;
   /** last 3D viewing-position score (F-05) */
@@ -127,7 +131,9 @@ export class SetupController {
     this.calibrator.reset();
     this.axisStatus = this.calibrator.status();
     this.axisActive = true;
+    this.axisRole = role;
     this.dirSeen = { min: 0, max: 0 };
+    this.dirOrigin = null;
     this.emit();
   }
 
@@ -227,7 +233,11 @@ export class SetupController {
     const rf = t.rawFace;
     const fresh = rf && now - rf.t < 300;
     // axis calibration: one sample per CAMERA FRAME (frameTs), never per render tick
-    if (this.axisActive) {
+    if (this.axisActive && this.axisRole !== null && t.identity.role !== this.axisRole) {
+      this.axisStatus = this.calibrator.abort('校準途中轉咗鏡頭，結果作廢，請重新開始');
+      this.axisActive = false; // nothing saved
+      this.emit();
+    } else if (this.axisActive) {
       if (fresh && t.stats.status === 'tracking') this.axisStatus = this.calibrator.push({ frameTs: rf!.frameTs, eye: rf!.eyeMid, mouth: rf!.mouth, aspect: rf!.aspect, ipd: rf!.ipd });
       else {
         this.calibrator.faceLost();
@@ -239,6 +249,7 @@ export class SetupController {
         // provisional until the user passes the direction self-check
         app.calibration.updateCamera(t.identity.role, { rotation: res.rotation, mirrorX: res.mirrorX, axisCalibrated: true, axisVersion: AXIS_CAL_VERSION, directionConfirmed: false, axisPanel: app.layout.cameraMount?.panel ?? 'upper' }, false);
         this.dirSeen = { min: 0, max: 0 };
+        this.dirOrigin = null;
       } else if (this.axisStatus.state === 'FAILED') this.axisActive = false; // nothing saved
       // re-render only when something the user sees changes (a full re-render per camera frame
       // could swallow taps)
@@ -252,7 +263,8 @@ export class SetupController {
     {
       const cp = app.cal.cameraProfiles[t.identity.role];
       if (cp.axisCalibrated && !cp.directionConfirmed && t.stats.status === 'tracking') {
-        const x = app.eye[0] - app.layout.stageAnchor[0];
+        this.dirOrigin ??= app.eye[0];
+        const x = app.eye[0] - this.dirOrigin;
         const lo = Math.min(this.dirSeen.min, x);
         const hi = Math.max(this.dirSeen.max, x);
         const was = this.directionExplored;

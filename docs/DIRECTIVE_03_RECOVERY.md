@@ -36,6 +36,10 @@ State machine CENTRE → LEFT → RETURN_1 → RIGHT → RETURN_2 → VALIDATE �
 - VALIDATE is a NEW movement ("再向左移少少"), measured from where VALIDATE started, using samples
   that were not used to build the candidate mapping. It must move the candidate world eye X
   DOWN; otherwise FAILED and nothing is saved.
+- Limit (review M-1): VALIDATE is independent in DATA, not in the user's understanding. A user who
+  consistently confuses left and right in all three movements produces a self-consistent wrong
+  mapping. The only guard for that case is the user-judged direction self-check below, which is
+  why READY requires `directionConfirmed`.
 - Rotation from facial geometry (eyes above mouth), ≥ 80 % agreement over the CENTRE phase.
 
 Why the first version left 152 of 4800 matrix cases unfinished (fixed before release): stillness was
@@ -105,6 +109,13 @@ scale (asserted to 1 nm in `reference-stage.spec.ts`). The Geometry Lab stays de
 | F-01 | READY at 5 fps | `latency` REQUIRED: render ≥ 24 fps, tracking ≥ 10 Hz, MEASURED capture→render latency ≤ 150 ms (null = not measured = fail) | `readiness-integrity.test.ts` |
 | F-02 | low light ADJUST could be READY | `lighting` REQUIRED | same |
 | F-03 | camera identity UNAVAILABLE could be READY | `cameraIdentity` REQUIRED (PASS/UNVERIFIED only) | same |
+
+Scope of F-03 (review M-5): in production UNAVAILABLE occurs only when no live camera exists, a
+state F-04 already blocks. A live but UNIDENTIFIED camera stays UNVERIFIED and can still be READY,
+because the axis calibration and direction check are per camera profile and validate whichever
+camera is actually used. Identity is therefore a reporting item, not a geometric precondition.
+This is a decision for the Owner to overrule (requiring a positively identified front camera would
+block devices whose browsers do not expose camera labels).
 | F-04 | skip / simulation showed "ready" | simulation never READY; the show-mode toast is a warning unless READY with a live camera | same + verify-live |
 | F-05 | score 0.205 < GOOD_SCORE 0.30 READY | `position` REQUIRED: the combined 3-D score of the ACTUAL eye ≥ GOOD_SCORE (0.299 fails, 0.30 passes); instruction points toward the best eye | same |
 | F-06 | live verification injected Duo/dual/side | verify-live taps through the consumer flow; asserts that a synthetic camera does NOT complete calibration | `scripts/verify-live.mjs` |
@@ -118,6 +129,8 @@ camera offset 5 cm · backdrops black / reference / hybrid. Numbers: GENERATED
 whole path for every backdrop; reversed / no-tracking / offset clearly lower at the path ends;
 reversed tracking shifts the rendered object in OPPOSITE directions at L and R.
 Videos: `compare-tracking.mp4` (2×2), `compare-backdrops.mp4`, one MP4 per condition.
+The three backdrop rows are identical by construction (silhouettes are measured with backdrops
+hidden); they show that switching backdrops does not move the object, nothing about depth (review M-6).
 Colour panels are qualitative (the production image is tone-mapped, the ground-truth render target
 is not); all metrics come from silhouettes.
 
@@ -128,3 +141,16 @@ is not); all metrics come from silhouettes.
 - Real camera mirroring / rotation on the iPhone Duo (the calibrator determines them; not assumed).
 - The lens position (F-07) remains an estimate unless the alignment step is done.
 - Two-eyed viewing cannot equal a one-camera recording (RC-09).
+
+## Independent review #1 (fresh-context reviewer) — verdict ACCEPT WITH CONDITIONS
+| Finding | Fix | Test |
+|---|---|---|
+| H-1 static hero left the SHARED character frozen in Dancer/Companion; also an inactive Reference Stage re-posed the character on every relayout | `ProofScene` only poses the character while active; `deactivate()` and the character scenes' `activate()` clear static mode | `reference-stage.spec.ts` "leaving the Reference Stage…" (failed before the fix) |
+| H-2 manual mirror/rotation edit kept a confirmed axis calibration | `updateCamera`: any change of rotation / mirror / camera panel not written by the calibrator clears `axisCalibrated` + `directionConfirmed` | `readiness-integrity.test.ts` (fails with the fix removed) |
+| M-1 VALIDATE cannot catch a consistently confused user | documented; direction self-check is the guard | — |
+| M-2 off-centre start half-satisfied the direction check | movement measured from the eye position when the check starts | covered by the Directive 03 UI test |
+| M-3 misleading hint in the return steps | return-specific hint with the restart option | — |
+| M-4 camera switch mid-calibration mixed two cameras | run bound to the camera role at start; a change aborts (nothing saved) | — (UNTESTED in the browser) |
+| M-5 F-03 scope | documented above (Owner may overrule) | — |
+| M-6 backdrop rows identical by construction; `i % 1` tautology | documented; tautology removed | — |
+| LOW latency is frame age at render time, LOW faceLost hint persistence | not changed (recorded) | — |

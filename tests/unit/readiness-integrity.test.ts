@@ -77,3 +77,35 @@ describe('axis calibration versioning (Directive 03 §4)', () => {
     expect(sanitize(forged, 'iphone-duo-inner').cameraProfiles.inner.directionConfirmed).toBe(false);
   });
 });
+
+const mem = new Map<string, string>();
+(globalThis as any).localStorage ??= { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) };
+
+describe('manual axis edits never keep a confirmed calibration (review H-2)', () => {
+  it('changing mirror / rotation / panel by hand invalidates axisCalibrated + directionConfirmed', async () => {
+    const { CalibrationStore } = await import('../../src/calibration/calibration');
+    mem.clear();
+    for (const patch of [{ mirrorX: true }, { rotation: 90 as const }, { plane: 'lower' as const }]) {
+            const s = new CalibrationStore('iphone-duo-inner');
+      const cur = s.value.cameraProfiles.inner;
+      // a calibrator result (writes axisCalibrated itself) is kept
+      s.updateCamera('inner', { mirrorX: !cur.mirrorX ? false : true, axisCalibrated: true, axisVersion: AXIS_CAL_VERSION, directionConfirmed: true }, false);
+      expect(s.value.cameraProfiles.inner.directionConfirmed).toBe(true);
+      // a manual edit of the mapping is not
+      const before = s.value.cameraProfiles.inner;
+      const p = { ...patch } as any;
+      if ('mirrorX' in p) p.mirrorX = !before.mirrorX;
+      s.updateCamera('inner', p);
+      expect(s.value.cameraProfiles.inner.axisCalibrated, JSON.stringify(patch)).toBe(false);
+      expect(s.value.cameraProfiles.inner.directionConfirmed, JSON.stringify(patch)).toBe(false);
+    }
+  });
+  it('unrelated edits (depth scale) keep the calibration', async () => {
+    const { CalibrationStore } = await import('../../src/calibration/calibration');
+        mem.clear();
+    const s = new CalibrationStore('iphone-duo-inner');
+    s.updateCamera('inner', { axisCalibrated: true, axisVersion: AXIS_CAL_VERSION, directionConfirmed: true }, false);
+    s.updateCamera('inner', { depthScale: 1.1 });
+    expect(s.value.cameraProfiles.inner.directionConfirmed).toBe(true);
+  });
+});

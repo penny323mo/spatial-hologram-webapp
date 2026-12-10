@@ -67,3 +67,25 @@ test('backdrops A–D and heroes switch instantly without moving the object, eye
   });
   expect(still).toEqual({ same: true, staticMode: true, lookAtTarget: null, headFollow: 0 });
 });
+
+test('leaving the Reference Stage un-freezes the shared character (review H-1)', async ({ page, browserName }, info) => {
+  test.skip(browserName !== 'chromium' || info.project.name !== 'duo-chromium', 'one engine is enough');
+  test.setTimeout(120_000);
+  await boot(page, { stage: 'hero=static&backdrop=black' });
+  await waitCharacter(page);
+  await page.waitForFunction(() => (window as any).__spatial.app.scenes.proof.showingCharacter === true);
+  expect(await page.evaluate(() => (window as any).__spatial.app.character.staticMode)).toBe(true);
+  for (const id of ['dancer', 'companion']) {
+    const r = await page.evaluate(async (id) => {
+      const a = (window as any).__spatial.app;
+      await a.setScene(id);
+      const ch = a.character;
+      const pose = () => JSON.stringify(ch.vrm.humanoid.getNormalizedPose());
+      await new Promise((r) => setTimeout(r, 300));
+      const p0 = pose();
+      await new Promise((r) => setTimeout(r, 900));
+      return { staticMode: ch.staticMode, moved: p0 !== pose() };
+    }, id);
+    expect(r, id).toEqual({ staticMode: false, moved: true });
+  }
+});

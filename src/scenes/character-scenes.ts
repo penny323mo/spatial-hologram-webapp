@@ -25,6 +25,7 @@ abstract class CharacterSceneBase implements SpatialScene {
   }
 
   activate(): void {
+    this.character.setStatic(false); // static pose belongs to the Reference Stage only
     this.stage.group.add(this.character.root);
   }
   deactivate(): void {

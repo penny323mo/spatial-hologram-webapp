@@ -351,6 +351,10 @@ export class CalibrationStore {
   }
   updateCamera(role: CameraRole, patch: Partial<CameraProfile>, markCalibrated = true): void {
     const cur = this.value.cameraProfiles[role];
+    // a manual change of rotation / mirror / camera panel is NOT a validated calibration (review H-2):
+    // only the calibrator (which sets axisCalibrated itself) may write a confirmed mapping
+    const touchesAxis = (['rotation', 'mirrorX', 'plane'] as const).some((k) => k in patch && patch[k] !== cur[k]);
+    if (touchesAxis && !('axisCalibrated' in patch)) patch = { ...patch, axisCalibrated: false, directionConfirmed: false };
     const next = { ...cur, ...patch, ...(markCalibrated ? { calibrated: true, calibratedAt: new Date().toISOString() } : {}) };
     this.update({ cameraProfiles: { ...this.value.cameraProfiles, [role]: next } });
   }

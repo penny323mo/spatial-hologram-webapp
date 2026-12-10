@@ -287,10 +287,16 @@ export class ProofScene implements SpatialScene {
     return this.charShown;
   }
 
+  /** the character is SHARED with Dancer/Companion: only the active stage may pose it (review H-1) */
+  private isActive = false;
   activate(): void {
+    this.isActive = true;
     if (this.character && this.hero !== 'geometry') this.build();
   }
   deactivate(): void {
+    this.isActive = false;
+    // the character is shared: never leave it frozen for the Dancer / Companion scenes (review H-1)
+    this.character?.setStatic(false);
     if (this.character && this.character.root.parent === this.charHolder) this.charHolder.remove(this.character.root);
     this.charShown = false;
   }
@@ -465,16 +471,19 @@ export class ProofScene implements SpatialScene {
     if (ch && ch.root.parent === this.charHolder && !wantChar) this.charHolder.remove(ch.root);
     this.charShown = wantChar;
     if (wantChar && ch) {
-      ch.setStatic(this.hero === 'static');
-      ch.setMotion(this.hero === 'static' ? 'Static' : 'Dance: Groove');
-      ch.headFollow = 0; // never follows the viewer on this stage
-      ch.root.position.set(0, 0, 0);
-      ch.setHeight(H);
-      if (ch.root.parent !== this.charHolder) this.charHolder.add(ch.root);
+      // inactive (e.g. relayout of all scenes while Dancer is shown): keep the slot, leave the character alone
+      if (this.isActive) {
+        ch.setStatic(this.hero === 'static');
+        ch.setMotion(this.hero === 'static' ? 'Static' : 'Dance: Groove');
+        ch.headFollow = 0; // never follows the viewer on this stage
+        ch.root.position.set(0, 0, 0);
+        ch.setHeight(H);
+        if (ch.root.parent !== this.charHolder) this.charHolder.add(ch.root);
+      }
       // a 3/4 turn gives clear front/back occlusion and an unambiguous facing direction
       this.charHolder.rotation.y = -0.35;
       this.charHolder.position.y = this.pedH;
-      ch.update(0);
+      if (this.isActive) ch.update(0);
     } else switch (this.hero === 'geometry' ? this.variant : 'P04 站立人形') {
       case 'P01 站立柱體': {
         const col = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.09, H * 0.09, H, 40), matte(0xe6e9ef));

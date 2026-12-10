@@ -169,7 +169,8 @@ test('viewing path C→L→C→R→C: validator detects reversed / missing / off
         ps.setBackdrop(cond.backdrop);
         const m = o.run({ eye, angleDeg: 115, size: 256, fault: cond.fault });
         let frame = null;
-        if (i % 1 === 0) {
+        {
+          // every frame gets a colour panel for the comparison videos
           const col = o.run({ eye, angleDeg: 115, size: 360, fault: cond.fault, opts: { colour: true, fovScale: 2.1 } });
           frame = await w.compose(
             [{ title: '真實物件（Ground Truth）', img: col.colourImages.gt }, { title: `實體屏幕重建 · ${cond.title}`, img: col.colourImages.rec }],
@@ -192,7 +193,10 @@ test('viewing path C→L→C→R→C: validator detects reversed / missing / off
   }
   writeFileSync(`${OUT}/path-summary.json`, JSON.stringify(summary, null, 2));
   const by = Object.fromEntries(summary.map((s) => [s.condition, s]));
-  // correct tracking holds on the whole path, for every backdrop (backdrop never changes the object)
+  // correct tracking holds on the whole path. NOTE (review M-6): silhouettes are measured in mask mode,
+  // which hides every backdrop, so the bg-* rows are identical BY CONSTRUCTION — they only show that
+  // switching the backdrop does not move the object, not anything about the backdrops' depth effect.
+  // (Object position under backdrop switching is asserted directly in reference-stage.spec.ts.)
   for (const k of ['correct', 'bg-black', 'bg-reference', 'bg-hybrid']) expect(by[k].minIoU, k).toBeGreaterThanOrEqual(0.95);
   // the validator must SEE the reversal / missing tracking / offset at the off-centre ends
   expect(by.reversed.meanIoUAtEnds).toBeLessThan(0.6);

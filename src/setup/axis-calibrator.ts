@@ -139,7 +139,12 @@ export class AxisCalibrator {
     this.step(f);
     const st = this.state as CalState; // step() may have changed it
     if (st !== 'DONE' && st !== 'FAILED' && f.frameTs - (this.phaseStartTs ?? f.frameTs) > this.p.hintAfterMs && !this.hint)
-      this.hint = st === 'CENTRE' ? '偵測唔到穩定位置：請坐定，確保個樣喺鏡頭範圍內' : '未偵測到足夠移動：請慢慢平移成個頭，移動大約一個頭咁闊';
+      this.hint =
+        st === 'CENTRE'
+          ? '偵測唔到穩定位置：請坐定，確保個樣喺鏡頭範圍內'
+          : st === 'RETURN_1' || st === 'RETURN_2'
+            ? '未返到起點：請返去最開始坐嘅位置停定；如果唔記得，撳「重新開始」'
+            : '未偵測到足夠移動：請慢慢平移成個頭，移動大約一個頭咁闊';
     return this.status();
   }
 
@@ -178,6 +183,12 @@ export class AxisCalibrator {
     this.maxDisp = 0;
     this.hint = null;
     this.frames = this.frames.slice(-1);
+  }
+
+  /** abort from outside (e.g. the camera changed mid-run); nothing is saved */
+  abort(why: string): CalStatus {
+    this.fail(why);
+    return this.status();
   }
 
   private fail(why: string): void {
