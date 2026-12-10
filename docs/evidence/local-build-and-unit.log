@@ -1,3 +1,4 @@
+# HEAD 2b8918c417a8d1d78baada048d3e81b5a88793f5  run 2026-12-10T14:14:25Z
 
 > spatial-hologram-webapp@1.0.0 typecheck
 > tsc --noEmit
@@ -11,9 +12,9 @@
 
 
  Test Files  9 passed (9)
-      Tests  141 passed (141)
-   Start at  20:30:33
-   Duration  252ms (tests 61%, transform 17%, import 17%, worker 5%)
+      Tests  142 passed (142)
+   Start at  22:14:26
+   Duration  264ms (tests 57%, transform 20%, import 18%, worker 5%)
 
 
 > spatial-hologram-webapp@1.0.0 build
@@ -26,11 +27,11 @@ rendering chunks...
 computing gzip size...
 dist/index.html                             1.42 kB │ gzip:   0.58 kB
 dist/assets/index-DXrsWSf1.css             15.17 kB │ gzip:   4.23 kB
-dist/assets/virtual-observer-CTfDK7iJ.js    6.31 kB │ gzip:   2.96 kB
+dist/assets/virtual-observer-CIf4Cnm2.js    6.31 kB │ gzip:   2.96 kB
 dist/assets/vrm-8KoPxji9.js               146.81 kB │ gzip:  34.63 kB
 dist/assets/vision_bundle-CnWbrpHF.js     153.92 kB │ gzip:  45.35 kB
-dist/assets/index-KtcqaRGl.js             169.73 kB │ gzip:  60.86 kB
+dist/assets/index-mNxn-ZQH.js             171.04 kB │ gzip:  61.31 kB
 dist/assets/three-DWxw67Gt.js             641.69 kB │ gzip: 161.07 kB
 
-✓ built in 132ms
-[precache] 17 files, version bdd1a4eb87ee
+✓ built in 127ms
+[precache] 17 files, version 03896d19f1db
