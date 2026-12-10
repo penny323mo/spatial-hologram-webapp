@@ -77,3 +77,93 @@ test('Round-2 N1 regression: camera setup always has an exit (redo + opposite-si
   });
   expect(r).toEqual({ pending: 'right', storedBefore: 'unknown', storedAfter: 'right', side: 'unknown', axis: false, step: 'camera' });
 });
+
+test('Directive 03: motion-driven calibration → direction check → persisted; old calibration invalidated on reload', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'state machine is engine-independent');
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    const s = w.setup;
+    const t = w.app.tracking;
+    s.startAxisTest();
+    const out: string[] = [];
+    // simulated viewer: un-mirrored stream, rotation 0; viewer LEFT appears on the image RIGHT
+    const T: Record<string, number> = { CENTRE: 0, LEFT: -0.15, RETURN_1: 0, RIGHT: 0.15, RETURN_2: 0, VALIDATE: -0.07 };
+    let pos = 0, from = 0, target = 0, t0 = 0, st = '';
+    const base = 1e7;
+    for (let k = 0; k < 2400 && s.axisActive; k++) {
+      const ms = k * 33.3;
+      const cur = s.axisStatus?.state ?? 'CENTRE';
+      if (cur !== st) { st = cur; out.push(cur); from = pos; target = T[cur] ?? 0; t0 = ms + 800; }
+      pos = from + (target - from) * Math.min(1, Math.max(0, (ms - t0) / 600));
+      const x = 0.62 - pos;
+      t.stats.status = 'tracking';
+      t.rawFace = { eyeMid: { x, y: 0.45 }, mouth: { x, y: 0.62 }, aspect: 4 / 3, ipd: 0.13, uprightCx: x, t: base + ms, frameTs: base + ms };
+      s.tick(base + ms);
+      s.tick(base + ms + 5); // a second render tick on the SAME camera frame must be ignored
+    }
+    const cp = w.app.cal.cameraProfiles[t.identity.role];
+    return { failure: s.axisStatus.failure, states: out, final: s.axisStatus.state, mirrorX: cp.mirrorX, axis: cp.axisCalibrated, version: cp.axisVersion, dir: cp.directionConfirmed, dups: s.calibrator.duplicates };
+  });
+  expect(r.final, String(r.failure)).toBe('DONE');
+  expect(r.states).toEqual(['CENTRE', 'LEFT', 'RETURN_1', 'RIGHT', 'RETURN_2', 'VALIDATE']); // loop ends when DONE
+  expect(r).toMatchObject({ mirrorX: true, axis: true, version: 2, dir: false });
+  expect(r.dups).toBeGreaterThan(100);
+  // camera step now shows the direction check; "correct" stays disabled until both sides were seen
+  await page.evaluate(async () => {
+    const w = (window as any).__spatial;
+    // this project has no camera device: present the camera step as "live + face tracked" (UI state only)
+    w.app.tracking.mode = 'LIVE CAMERA';
+    w.app.tracking.camera.state = 'active';
+    w.app.tracking.stats.status = 'tracking';
+    w.ui.setHidden(true);
+    w.setup.go('camera');
+  });
+  await expect(page.getByTestId('dir-track')).toBeVisible();
+  await expect(page.getByTestId('dir-correct')).toBeDisabled();
+  // "reversed" never flips a sign: it restarts the full calibration and invalidates the result
+  await page.getByTestId('dir-reversed').click();
+  const after = await page.evaluate(() => { const w = (window as any).__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { active: w.setup.axisActive, axis: cp.axisCalibrated, reports: w.setup.reversedReports }; });
+  expect(after).toEqual({ active: true, axis: false, reports: 1 });
+  // persisted current-version calibration survives reload; an old (v1-method) one is invalidated
+  await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    w.setup.axisActive = false;
+    w.app.calibration.updateCamera('inner', { axisCalibrated: true, axisVersion: 2, directionConfirmed: true, mirrorX: false }, false);
+  });
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
+  expect(await page.evaluate(() => (window as any).__spatial.app.cal.cameraProfiles.inner)).toMatchObject({ axisCalibrated: true, axisVersion: 2, directionConfirmed: true, mirrorX: false });
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('spatial-hologram.calibration')!);
+    raw.cameraProfiles.inner.axisVersion = 1;
+    localStorage.setItem('spatial-hologram.calibration', JSON.stringify(raw));
+  });
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
+  expect(await page.evaluate(() => (window as any).__spatial.app.cal.cameraProfiles.inner)).toMatchObject({ axisCalibrated: false, directionConfirmed: false });
+});
+
+test('Directive 03 review M-4: a camera switch mid-calibration aborts the run and saves nothing', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'state machine is engine-independent');
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    const s = w.setup;
+    const t = w.app.tracking;
+    s.startAxisTest();
+    const role = t.identity.role;
+    const base = 1e7;
+    for (let k = 0; k < 30; k++) {
+      t.stats.status = 'tracking';
+      t.rawFace = { eyeMid: { x: 0.62, y: 0.45 }, mouth: { x: 0.62, y: 0.62 }, aspect: 4 / 3, ipd: 0.13, uprightCx: 0.62, t: base + k * 33, frameTs: base + k * 33 };
+      s.tick(base + k * 33);
+    }
+    const other = role === 'outer' ? 'inner' : 'outer';
+    t.identity = { ...t.identity, role: other }; // a different physical camera became active
+    s.tick(base + 2000);
+    const cps = w.app.cal.cameraProfiles;
+    return { state: s.axisStatus.state, failure: s.axisStatus.failure, active: s.axisActive, a: cps[role].axisCalibrated, b: cps[other].axisCalibrated };
+  });
+  expect(r).toEqual({ state: 'FAILED', failure: '校準途中轉咗鏡頭，結果作廢，請重新開始', active: false, a: false, b: false });
+});

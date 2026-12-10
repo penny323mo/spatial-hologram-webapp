@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test';
  * Engineering tests start in Developer Mode with setup completed (consumer flow has its own spec).
  * `fresh: true` → first-launch state (home screen, no stored calibration).
  */
-export async function boot(page: Page, opts: { fresh?: boolean } = {}) {
+export async function boot(page: Page, opts: { fresh?: boolean; stage?: string } = {}) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   if (!opts.fresh)
@@ -12,7 +12,8 @@ export async function boot(page: Page, opts: { fresh?: boolean } = {}) {
       if (!localStorage.getItem('spatial-hologram.calibration'))
         localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceConfirmed: true, setupComplete: true, developerMode: true }));
     });
-  await page.goto('./');
+  // engineering tests use the Directive 02 control (geometry object, pure black) unless they opt in
+  await page.goto(`./?${opts.stage ?? 'hero=geometry&backdrop=black'}`);
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
   if (!opts.fresh)
     await page.evaluate(() => {

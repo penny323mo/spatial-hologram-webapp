@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { CalibrationStore, type Calibration, type DeviceProfileId } from './calibration/calibration';
 import { readSignals, recognizeDevice } from './device/device-recognition';
 import { DUO_INNER_CSS } from './device/duo-model';
-import { ProofScene } from './scenes/proof-scene';
+import { BACKDROPS, HEROES, ProofScene } from './scenes/proof-scene';
 import { Character } from './character/character';
 import { estimateFoldY, type SpatialLayout } from './core/geometry/layout';
 import { fuseEye, LayoutCache, type BaseLayoutInput, type FrameSnapshot } from './fusion/spatial-pose-fusion';
@@ -89,7 +89,7 @@ export class App {
       this.emit('hinge');
     });
     this.scenes = {
-      proof: new ProofScene(),
+      proof: new ProofScene(this.character),
       lab: new GeometryLab(),
       dancer: new DancerScene(this.character),
       companion: new CompanionScene(this.character),
@@ -159,6 +159,17 @@ export class App {
     Object.values(this.scenes).forEach((s) => s.setQuality(this.perf.current));
     document.body.append(this.faceLight.el, this.faceLight.keepOut);
     this.resize();
+    // ?hero=static|dance|geometry & ?backdrop=surface|black|world|hybrid (tests, shared comparison links)
+    try {
+      const q = new URLSearchParams(location.search);
+      const ps = this.scenes.proof as ProofScene;
+      const hero = q.get('hero');
+      const bd = q.get('backdrop');
+      if (hero && (HEROES as readonly string[]).includes(hero)) ps.hero = hero as ProofScene['hero'];
+      if (bd && (BACKDROPS as readonly string[]).includes(bd)) ps.setBackdrop(bd as ProofScene['backdrop']);
+    } catch {
+      /* no location (tests) */
+    }
     this.setScene('proof');
     void this.hinge.select('startup');
     void this.offline.init();
@@ -218,7 +229,9 @@ export class App {
     (this.scene.background as THREE.Color).set(id === 'proof' ? 0x000000 : 0x02030a);
     next.activate?.();
     next.relayout(this.ctx());
-    if ((id === 'dancer' || id === 'companion') && this.characterState === 'idle') void this.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
+    // the Reference Stage's default hero is the (licensed) character → load it there too
+    const needsChar = id === 'dancer' || id === 'companion' || (id === 'proof' && (next as ProofScene).hero !== 'geometry');
+    if (needsChar && this.characterState === 'idle') void this.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
     next.activate?.();
     this.emit('scene');
   }

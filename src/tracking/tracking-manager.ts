@@ -341,7 +341,10 @@ export class TrackingManager {
       const e2 = f[LM.irisLeft] ?? mid(f[LM.eyeLeftInner], f[LM.eyeLeftOuter]);
       const m1 = f[13] ?? f[0];
       const m2 = f[14] ?? f[0];
-      this.rawFace = { eyeMid: { x: (e1.x + e2.x) / 2, y: (e1.y + e2.y) / 2 }, mouth: { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 }, aspect: v.videoWidth / Math.max(1, v.videoHeight), uprightCx: est.centre[0], t: now };
+      const aspect = v.videoWidth / Math.max(1, v.videoHeight);
+      // frameTs = CAPTURE time of this camera frame: unique per frame, so consumers that read rawFace
+      // every render tick can drop repeats (Directive 03 §2)
+      this.rawFace = { eyeMid: { x: (e1.x + e2.x) / 2, y: (e1.y + e2.y) / 2 }, mouth: { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 }, aspect, ipd: Math.hypot((e1.x - e2.x) * aspect, e1.y - e2.y), uprightCx: est.centre[0], t: now, frameTs: captureAt };
     }
     if (this.stats.status === 'lost') {
       this.recoveries.push(now - this.lostSince);
@@ -494,7 +497,7 @@ export class TrackingManager {
   }
   private heldTarget: Vec3 | null = null;
   /** raw face geometry of the last detection (for automatic axis calibration); never exported */
-  rawFace: { eyeMid: { x: number; y: number }; mouth: { x: number; y: number }; aspect: number; uprightCx: number; t: number } | null = null;
+  rawFace: { eyeMid: { x: number; y: number }; mouth: { x: number; y: number }; aspect: number; ipd: number; uprightCx: number; t: number; frameTs: number } | null = null;
 
   calibrateDistance(trueDistanceM: number): number | null {
     const raw = this.stats.rawCameraSpace;

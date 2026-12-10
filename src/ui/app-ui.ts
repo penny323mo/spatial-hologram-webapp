@@ -1,7 +1,8 @@
 /**
  * User Interface — minimal, hideable chrome. Every control is wired to a real function.
  */
-import type { App, SceneId } from '../app';
+import { DEFAULT_CHARACTER, type App, type SceneId } from '../app';
+import { BACKDROPS, BACKDROP_LABEL, HEROES, HERO_LABEL, type ProofScene } from '../scenes/proof-scene';
 import type { QualityPreference } from '../perf/adaptive-performance';
 import { RESOLUTION_PROFILES } from '../camera/camera-engine';
 import type { CameraRole, FaceLightMode, KeepOutMode, PreprocessMode, ResolutionProfileId } from '../calibration/calibration';
@@ -14,7 +15,7 @@ import { resetOnboarding, showOnboarding } from './onboarding';
 type SheetId = 'scenes' | 'motion' | 'tracking' | 'calibrate' | 'settings';
 
 const SCENES: { id: SceneId; title: string; sub: string; dev?: boolean }[] = [
-  { id: 'proof', title: '00 · 空間錯覺驗證', sub: '柱體／方塊／球體／人形（靜止）' },
+  { id: 'proof', title: '00 · 參考舞台', sub: '點陣舞台 · 靜止／跳舞角色 · 幾何驗證物件' },
   { id: 'lab', title: '01 · Geometry Lab', sub: 'Projection validation (developer)', dev: true },
   // v1 character scenes use the rejected composition (grid floor, particles) → developer-only until GATE-R7
   { id: 'dancer', title: '02 · Holographic Dancer', sub: 'v1 composition (developer)', dev: true },
@@ -132,9 +133,26 @@ export class AppUI {
       case 'scenes':
         s.append(title('場景'), h('div', { class: 'cards' }, ...SCENES.filter((x) => !x.dev || a.cal.developerMode).map((x) =>
           card(x.title, x.sub, a.active.id === x.id, () => { a.setScene(x.id); this.renderSheet(); }, `scene-${x.id}`))));
-        if (a.active.id === 'proof')
-          s.append(h('h3', {}, '驗證物件'), h('div', { class: 'seg', 'data-testid': 'proof-variants' }, ...a.active.motions().map((m) =>
-            h('button', { 'aria-pressed': String(a.active.currentMotion() === m), onclick: () => { a.active.setMotion(m); this.renderSheet(); } }, m))));
+        if (a.active.id === 'proof') {
+          // Reference Stage switches (Directive 03 §5/§6): same object, position, eye, calibration,
+          // hinge and scale — only the backdrop / hero changes
+          const ps = a.active as ProofScene;
+          s.append(
+            h('h3', {}, '背景'),
+            h('div', { class: 'seg', 'data-testid': 'backdrops' }, ...BACKDROPS.map((b) =>
+              h('button', { 'aria-pressed': String(ps.backdrop === b), 'data-testid': `backdrop-${b}`, onclick: () => { ps.setBackdrop(b); this.renderSheet(); } }, BACKDROP_LABEL[b]))),
+            h('h3', {}, '主角'),
+            h('div', { class: 'seg', 'data-testid': 'heroes' }, ...HEROES.map((x) =>
+              h('button', { 'aria-pressed': String(ps.hero === x), 'data-testid': `hero-${x}`, onclick: () => {
+                ps.setHero(x);
+                if (x !== 'geometry' && a.characterState === 'idle') void a.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
+                this.renderSheet();
+              } }, HERO_LABEL[x]))));
+          if (ps.hero !== 'geometry' && !ps.showingCharacter) s.append(h('p', { class: 'note' }, a.characterState === 'error' ? '角色載入失敗，暫時顯示幾何人形。' : '角色載入中…（暫時顯示幾何人形）'));
+          if (ps.hero === 'geometry')
+            s.append(h('h3', {}, '驗證物件'), h('div', { class: 'seg', 'data-testid': 'proof-variants' }, ...a.active.motions().map((m) =>
+              h('button', { 'aria-pressed': String(a.active.currentMotion() === m), onclick: () => { a.active.setMotion(m); this.renderSheet(); } }, m))));
+        }
         break;
       case 'motion': {
         const ms = a.active.motions();

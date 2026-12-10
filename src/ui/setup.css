@@ -56,3 +56,17 @@ html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y
 .guide-progress { height: 4px; background: var(--stroke); border-radius: 2px; overflow: hidden; margin: 6px 0; }
 .guide-progress i { display: block; height: 100%; background: var(--lime); transition: width .1s linear; }
 .guide-ready { color: var(--lime); font-weight: 700; margin: 6px 0; }
+
+/* Directive 03: motion-driven axis calibration + direction self-check */
+.axis-anim { width: 120px; height: 60px; margin: 4px auto; transition: transform .6s ease; }
+.axis-anim svg { width: 100%; height: 100%; }
+.axis-anim.left { animation: axisL 1.6s ease-in-out infinite; }
+.axis-anim.right { animation: axisR 1.6s ease-in-out infinite; }
+@keyframes axisL { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-34px); } }
+@keyframes axisR { 0%,100% { transform: translateX(0); } 50% { transform: translateX(34px); } }
+@media (prefers-reduced-motion: reduce) { .axis-anim.left { transform: translateX(-24px); animation: none; } .axis-anim.right { transform: translateX(24px); animation: none; } }
+.dir-track { position: relative; height: 44px; margin: 12px 0; border-radius: 22px; background: rgba(255,255,255,.06); border: 1px solid var(--stroke); }
+.dir-track .dir-l, .dir-track .dir-r { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; opacity: .6; }
+.dir-track .dir-l { left: 12px; } .dir-track .dir-r { right: 12px; }
+.dir-dot { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+.choice-card[disabled] { opacity: .45; }

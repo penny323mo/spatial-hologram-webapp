@@ -1,0 +1,37 @@
+[
+  {
+    "condition": "correct",
+    "minIoU": 0.9643,
+    "meanIoUAtEnds": 0.9678285714285713
+  },
+  {
+    "condition": "reversed",
+    "minIoU": 0.1117,
+    "meanIoUAtEnds": 0.1324428571428571
+  },
+  {
+    "condition": "no-tracking",
+    "minIoU": 0.1934,
+    "meanIoUAtEnds": 0.21804999999999994
+  },
+  {
+    "condition": "camera-offset",
+    "minIoU": 0.3177,
+    "meanIoUAtEnds": 0.3442357142857143
+  },
+  {
+    "condition": "bg-black",
+    "minIoU": 0.9643,
+    "meanIoUAtEnds": 0.9678285714285713
+  },
+  {
+    "condition": "bg-reference",
+    "minIoU": 0.9643,
+    "meanIoUAtEnds": 0.9678285714285713
+  },
+  {
+    "condition": "bg-hybrid",
+    "minIoU": 0.9643,
+    "meanIoUAtEnds": 0.9678285714285713
+  }
+]

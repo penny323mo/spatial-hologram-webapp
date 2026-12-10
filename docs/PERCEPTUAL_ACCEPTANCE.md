@@ -31,3 +31,11 @@ Also note: viewing distance used, room lighting, whether Center Stage was on, an
 
 ## Expectation management (physics, see RC-09)
 A single head-tracked image cannot give each eye its own view. Expected outcome with both eyes: strongest at 45–60 cm with the object near the fold; the effect is mostly motion parallax + shading + contact shadow. Single-camera recordings (like the reference video) look stronger than two-eyed viewing.
+
+## Directive 03 additions (Owner test #3)
+1. Run 「重新校準」 once: follow 中間 → 左 → 中間 → 右 → 中間 → 再向左少少. Move the whole head, then stop; there is no time limit.
+2. Direction check: move left — does the dot go LEFT? Move right — RIGHT? Answer 方向正確 / 方向相反. (If "相反", the calibration restarts; please note it.)
+3. Optional 直線對齊: tap ▲/▼ until the column looks straight at the crease while you move up and down.
+4. In 場景 → 背景, switch 原片風格 / 純黑 / 空間點陣 / 混合點陣 without moving; note which gives the strongest depth.
+5. In 場景 → 主角, compare 靜止角色 and 跳舞角色. With 靜止角色, walk your head left/right: does it feel like walking around a fixed figure?
+6. Export 匯出空間診斷報告 and send it (numbers only).

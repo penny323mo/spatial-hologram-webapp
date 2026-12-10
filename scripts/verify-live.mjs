@@ -52,16 +52,39 @@ const info = await page.evaluate(async (u) => (await fetch(new URL('build-info.j
 check('build SHA embedded in page = build-info.json', !!build && info?.sha === build, `${build}`);
 check('deployed version is the expected commit', build === expectSha, `page ${build} vs expected ${expectSha}`);
 check('first launch shows the consumer home screen', await page.getByTestId('start-show').isVisible());
-check('default scene is SCENE 00 (Spatial Illusion Proof)', (await page.evaluate(() => window.__spatial.app.active.id)) === 'proof');
+check('default scene is SCENE 00 (Reference Stage)', (await page.evaluate(() => window.__spatial.app.active.id)) === 'proof');
 
-// put the app in a known dual-plane state (as a confirmed Duo user would)
-await page.evaluate(() => { const w = window.__spatial; w.app.calibration.update({ deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, cameraSideWhenUp: 'right' }); w.setup.go('show'); });
+// F-06: reach the dual-plane state through the NORMAL consumer flow (taps), never by injecting calibration
+await page.getByTestId('start-show').click();
+await page.getByTestId('choose-duo').click();
+await page.getByTestId('placement-done').click();
+const suggested = page.locator('.setup .choice-card.suggest');
+if (await suggested.count()) await suggested.first().click(); else await page.locator('.setup .btn.primary').first().click();
+const atCamera = await page.waitForFunction(() => window.__spatial.setup.step === 'camera', null, { timeout: 10000 }).then(() => true).catch(() => false);
+check('consumer flow: device → placement → hinge → camera step by taps', atCamera);
+await page.getByTestId('enable-camera').click();
+await page.waitForTimeout(3000);
+const flow = await page.evaluate(() => { const w = window.__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { mode: w.app.layout.mode, setupComplete: w.app.cal.setupComplete, axis: cp.axisCalibrated, dir: cp.directionConfirmed, ready: w.setup.state?.ready === true, panel: document.querySelector('.setup')?.textContent?.slice(0, 120) }; });
+check('synthetic camera (no face): calibration NOT completed, NOT ready (no fake calibration)', !flow.setupComplete && !flow.axis && !flow.dir && !flow.ready, JSON.stringify(flow));
 await page.waitForTimeout(500);
 const vs = await viewportStats();
 check('dual-plane layout active', (await page.evaluate(() => window.__spatial.app.layout.mode)) === 'dual');
 check('WebGL renders: UPPER viewport has visible content', vs.upper?.lit > 50, JSON.stringify(vs.upper));
 check('WebGL renders: LOWER viewport has visible content', vs.lower?.lit > 50, JSON.stringify(vs.lower));
 check('proof object present in the scene graph', (await page.evaluate(() => window.__spatial.app.scenes.proof.proofPoints.length)) === 3);
+// Reference Stage (Directive 03 §5/§6): licensed character on stage, world-space dot layers, switching keeps the object fixed
+const charOk = await page.waitForFunction(() => window.__spatial.app.scenes.proof.showingCharacter === true, null, { timeout: 90000 }).then(() => true).catch(() => false);
+check('Reference Stage: static character hero loaded (same-origin VRM)', charOk);
+const stageInfo = await page.evaluate(() => {
+  const ps = window.__spatial.app.scenes.proof;
+  const pts = (bd) => { ps.setBackdrop(bd); let n = 0; ps.root.traverse((o) => { if (o.isPoints && o.visible && o.parent?.visible) n += o.geometry.getAttribute('position').count; }); return n; };
+  const before = JSON.stringify(ps.proofPoints);
+  const counts = { surface: pts('surface'), world: pts('world'), hybrid: pts('hybrid'), black: pts('black') };
+  const after = JSON.stringify(ps.proofPoints);
+  ps.setBackdrop('hybrid');
+  return { counts, sameObject: before === after, hero: ps.hero };
+});
+check('Reference Stage: 3-D dot layers per backdrop (black has none); switching keeps the object position', stageInfo.counts.surface > 500 && stageInfo.counts.world > 500 && stageInfo.counts.hybrid > 500 && stageInfo.counts.black === 0 && stageInfo.sameObject, JSON.stringify(stageInfo));
 
 // projection reacts to the eye; world object stays fixed
 const parallax = await page.evaluate(async () => {
@@ -87,6 +110,11 @@ await page.evaluate(() => { const a = window.__spatial.app; a.tracking.simEye = 
 const s2 = await viewportStats();
 check('different eye positions produce different images (parallax)', s1.upper.sig !== s2.upper.sig || s1.lower.sig !== s2.lower.sig);
 
+// F-04: leaving setup WITHOUT completing calibration must never claim READY
+await page.evaluate(() => window.__spatial.setup.go('show'));
+await page.waitForTimeout(400);
+const toastTxt = await page.locator('.toast').allTextContents();
+check('F-04: show mode after an incomplete setup warns instead of "準備好"', toastTxt.some((t) => t.includes('未完成校準') || t.includes('模擬模式')) && !toastTxt.some((t) => t.startsWith('準備好')), toastTxt.join(' | '));
 // UI interaction actually works
 await page.evaluate(() => { window.__spatial.ui.setHidden(false); });
 await page.getByTestId('settings').click();
@@ -114,7 +142,7 @@ await ctx.setOffline(true);
 await page.reload();
 const offBoot = await page.waitForFunction(() => window.__spatial?.app?.layout, null, { timeout: 30000 }).then(() => true).catch(() => false);
 let offStats = null;
-if (offBoot) { await page.evaluate(() => window.__spatial.setup.go('show')); await page.waitForTimeout(400); offStats = await viewportStats(); }
+if (offBoot) { await page.waitForTimeout(400); offStats = await viewportStats(); }
 check('offline cold reload boots and renders', offBoot && Object.values(offStats ?? {}).some((v) => v.lit > 50), JSON.stringify(offStats));
 await ctx.setOffline(false);
 await page.screenshot({ path: 'test-results/live/live-proof.png' });

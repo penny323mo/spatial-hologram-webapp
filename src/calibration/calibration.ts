@@ -42,8 +42,17 @@ export interface CameraProfile {
   axisPanel: 'upper' | 'lower' | null;
   /** true ONLY after a known-distance capture (enables centimetre wording) */
   distanceCalibrated: boolean;
+  /** version of the axis-calibration METHOD that produced rotation/mirror (Directive 03 §4).
+   *  Anything below AXIS_CAL_VERSION came from the defective time-phase method and is invalid. */
+  axisVersion: number;
+  /** the user confirmed on the direction self-check that left/right move the indicator correctly */
+  directionConfirmed: boolean;
   version: 1;
 }
+
+/** 1 = time-phase average (Directive 02, defective — see tests/unit/axis-regression.test.ts);
+ *  2 = motion-driven state machine + independent validation + user direction check (Directive 03) */
+export const AXIS_CAL_VERSION = 2;
 
 export interface Calibration {
   version: 5;
@@ -59,6 +68,8 @@ export interface Calibration {
   cameraPanelMode: 'auto' | 'upper' | 'lower';
   cameraEdgeInsetMm: number;
   cameraFromFoldMm: number;
+  /** cameraFromFoldMm was set by the straight-line alignment step (else: model ESTIMATE ±25 mm) */
+  cameraFoldAligned: boolean;
   /** flexible-panel bend radius at the hinge, mm */
   bendRadiusMm: number;
   /** stage centre position as a fraction of the lower display depth (from the fold); small = less
@@ -133,7 +144,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, version: 1,
   };
 }
 
@@ -151,6 +162,7 @@ export function defaultCalibration(profileId: DeviceProfileId): Calibration {
     cameraPanelMode: 'auto',
     cameraEdgeInsetMm: duo ? DUO_MODEL.cameraEdgeInsetMm.value : 0,
     cameraFromFoldMm: duo ? DUO_MODEL.cameraFromFoldMm.value : 0,
+    cameraFoldAligned: false,
     bendRadiusMm: duo ? DUO_MODEL.bendRadiusMm.value : 0,
     stageDepthFraction: 0.28,
     deviceProfile: profileId,
@@ -196,10 +208,14 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     calibrated: r.calibrated === true,
     calibratedAt: typeof r.calibratedAt === 'string' ? r.calibratedAt : null,
     mount: r.mount === 'custom' ? 'custom' : 'model',
-    axisCalibrated: r.axisCalibrated === true,
+    // an axis calibration from an older (defective) method is INVALID → must be redone;
+    // every other camera setting is kept (Directive 03 §4)
+    axisCalibrated: r.axisCalibrated === true && r.axisVersion === AXIS_CAL_VERSION,
     xCorrectionMm: num(r.xCorrectionMm, -60, 60, 0),
     axisPanel: r.axisPanel === 'upper' || r.axisPanel === 'lower' ? r.axisPanel : null,
     distanceCalibrated: r.distanceCalibrated === true,
+    axisVersion: r.axisVersion === AXIS_CAL_VERSION ? AXIS_CAL_VERSION : 0,
+    directionConfirmed: r.directionConfirmed === true && r.axisVersion === AXIS_CAL_VERSION && r.axisCalibrated === true,
     version: 1,
   };
 }
@@ -272,6 +288,7 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
     cameraPanelMode: pick(r.cameraPanelMode, ['auto', 'upper', 'lower'] as const, 'auto'),
     cameraEdgeInsetMm: num(r.cameraEdgeInsetMm, 0, 60, d.cameraEdgeInsetMm),
     cameraFromFoldMm: num(r.cameraFromFoldMm, 0, 160, d.cameraFromFoldMm),
+    cameraFoldAligned: r.cameraFoldAligned === true,
     bendRadiusMm: num(r.bendRadiusMm, 0, 8, d.bendRadiusMm),
     stageDepthFraction: num(r.stageDepthFraction, 0.05, 0.7, 0.28),
     deviceProfile: profile,
@@ -326,7 +343,7 @@ export class CalibrationStore {
     let physical: Partial<Calibration> = {};
     if (patch.deviceProfile && patch.deviceProfile !== this.value.deviceProfile) {
       const d = defaultCalibration(patch.deviceProfile);
-      physical = { mmPerCssPx: d.mmPerCssPx, bendRadiusMm: d.bendRadiusMm, cameraEdgeInsetMm: d.cameraEdgeInsetMm, cameraFromFoldMm: d.cameraFromFoldMm };
+      physical = { mmPerCssPx: d.mmPerCssPx, bendRadiusMm: d.bendRadiusMm, cameraEdgeInsetMm: d.cameraEdgeInsetMm, cameraFromFoldMm: d.cameraFromFoldMm, cameraFoldAligned: false };
     }
     this.value = sanitize({ ...this.value, ...physical, ...patch }, this.fallbackProfile);
     this.save();
@@ -334,6 +351,10 @@ export class CalibrationStore {
   }
   updateCamera(role: CameraRole, patch: Partial<CameraProfile>, markCalibrated = true): void {
     const cur = this.value.cameraProfiles[role];
+    // a manual change of rotation / mirror / camera panel is NOT a validated calibration (review H-2):
+    // only the calibrator (which sets axisCalibrated itself) may write a confirmed mapping
+    const touchesAxis = (['rotation', 'mirrorX', 'plane'] as const).some((k) => k in patch && patch[k] !== cur[k]);
+    if (touchesAxis && !('axisCalibrated' in patch)) patch = { ...patch, axisCalibrated: false, directionConfirmed: false };
     const next = { ...cur, ...patch, ...(markCalibrated ? { calibrated: true, calibratedAt: new Date().toISOString() } : {}) };
     this.update({ cameraProfiles: { ...this.value.cameraProfiles, [role]: next } });
   }

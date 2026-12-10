@@ -7,7 +7,7 @@
  */
 import type { VRMHumanBoneName } from '@pixiv/three-vrm';
 
-export const PROCEDURAL_MOTIONS = ['Dance: Groove', 'Dance: Wave Arms', 'Dance: Step Spin', 'Idle', 'Greeting'] as const;
+export const PROCEDURAL_MOTIONS = ['Dance: Groove', 'Dance: Wave Arms', 'Dance: Step Spin', 'Idle', 'Greeting', 'Static'] as const;
 export type ProceduralMotion = (typeof PROCEDURAL_MOTIONS)[number];
 
 type Rot = [number, number, number];
@@ -59,6 +59,20 @@ export function proceduralPose(m: ProceduralMotion, t: number, reactionT = 0): P
   const bar = Math.floor(beat / 4) % 2 === 0 ? 1 : -1;
   const r = p.rot;
   switch (m) {
+    case 'Static': {
+      // Static Character Reference Mode (Directive 03 §6): a fixed, natural standing pose with a
+      // clear facing direction. NO time terms at all — nothing moves; only the viewer does.
+      r.leftUpperArm![2] = -1.22;
+      r.rightUpperArm![2] = 1.22;
+      r.leftUpperArm![1] = -0.12;
+      r.rightUpperArm![1] = 0.12;
+      r.leftLowerArm![1] = -0.25;
+      r.rightLowerArm![1] = 0.25;
+      r.leftUpperLeg![2] = 0.04;
+      r.rightUpperLeg![2] = -0.04;
+      p.happy = 0.25;
+      break;
+    }
     case 'Idle': {
       const br = S(t * 1.7);
       r.chest![0] = 0.03 * br;

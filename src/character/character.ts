@@ -33,6 +33,20 @@ export class Character {
   private nextBlink = 2;
   private reaction: { name: ProceduralMotion; t: number } | null = null;
   headFollow = 0; // 0..1 how much the head turns towards the viewer
+  /** Static Character Reference Mode: no blink, no eye/head follow, no time-based motion */
+  staticMode = false;
+
+  setStatic(on: boolean): void {
+    this.staticMode = on;
+    if (on) {
+      this.headFollow = 0;
+      this.reaction = null;
+    }
+    if (this.vrm?.lookAt) {
+      this.vrm.lookAt.target = on ? null : this.lookTarget;
+      if (on) this.vrm.lookAt.reset(); // eyes straight ahead (no gaze following)
+    }
+  }
   private time = 0;
 
   constructor() {
@@ -57,7 +71,10 @@ export class Character {
       VRMUtils.rotateVRM0(vrm); // VRM0 faces -Z; VRM1 faces +Z (towards the viewer)
       this.vrm = vrm;
       obj = vrm.scene;
-      if (vrm.lookAt) vrm.lookAt.target = this.lookTarget;
+      if (vrm.lookAt) {
+        vrm.lookAt.target = this.staticMode ? null : this.lookTarget;
+        if (this.staticMode) vrm.lookAt.reset();
+      }
       const meta = vrm.meta as unknown as Record<string, unknown>;
       this.info = {
         kind: 'vrm',
@@ -146,7 +163,7 @@ export class Character {
 
   update(dt: number): void {
     if (!this.loaded) return;
-    const step = this.playing ? dt : 0;
+    const step = this.playing && !this.staticMode ? dt : 0;
     this.time += step;
     if (this.mixer) this.mixer.update(step);
     const vrm = this.vrm;
@@ -175,10 +192,13 @@ export class Character {
       hips.position.set(rest[0] + pose.hips[0], rest[1] + pose.hips[1], rest[2] + pose.hips[2]);
     }
     // head follows viewer (companion) — applied on neck/head in normalized space
-    if (this.headFollow > 0) this.applyHeadFollow();
+    if (this.headFollow > 0 && !this.staticMode) this.applyHeadFollow();
     // expressions
     const em = vrm.expressionManager;
-    if (em) {
+    if (em && this.staticMode) {
+      em.setValue('blink', 0);
+      em.setValue('happy', pose.happy);
+    } else if (em) {
       this.blinkT += dt;
       let blink = 0;
       if (this.blinkT > this.nextBlink) {
