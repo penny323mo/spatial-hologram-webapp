@@ -13,10 +13,12 @@ import { resetOnboarding, showOnboarding } from './onboarding';
 
 type SheetId = 'scenes' | 'motion' | 'tracking' | 'calibrate' | 'settings';
 
-const SCENES: { id: SceneId; title: string; sub: string }[] = [
-  { id: 'lab', title: '01 · Geometry Lab', sub: 'Projection validation' },
-  { id: 'dancer', title: '02 · Holographic Dancer', sub: 'Stage, dance, light' },
-  { id: 'companion', title: '03 · Spatial Companion', sub: 'Looks at you · tap to interact' },
+const SCENES: { id: SceneId; title: string; sub: string; dev?: boolean }[] = [
+  { id: 'proof', title: '00 · 空間錯覺驗證', sub: '柱體／方塊／球體／人形（靜止）' },
+  { id: 'lab', title: '01 · Geometry Lab', sub: 'Projection validation (developer)', dev: true },
+  // v1 character scenes use the rejected composition (grid floor, particles) → developer-only until GATE-R7
+  { id: 'dancer', title: '02 · Holographic Dancer', sub: 'v1 composition (developer)', dev: true },
+  { id: 'companion', title: '03 · Spatial Companion', sub: 'v1 composition (developer)', dev: true },
 ];
 const MODES: { id: TrackingMode; sub: string }[] = [
   { id: 'LIVE CAMERA', sub: 'Front camera, on-device' },
@@ -58,29 +60,29 @@ export class AppUI {
     this.attachCanvasGestures();
     app.on((w) => this.onApp(w));
     this.refresh();
-    showOnboarding({
-      enableCamera: async () => {
-        await app.setTrackingMode('LIVE CAMERA');
-        return app.tracking.camera.state === 'active';
-      },
-      simulate: () => void app.setTrackingMode('MANUAL SIMULATION'),
-      calibrate: () => this.toggleSheet('calibrate'),
-    });
+    // Consumer flow (home + Spatial Setup Assistant) replaces the old English onboarding.
   }
+
+  /** set by main.ts: opens the Spatial Setup Assistant */
+  onRecalibrate: () => void = () => {};
+  /** set by main.ts: builds the spatial diagnostics report */
+  onExportReport: () => void = () => {};
 
   private buildDock(): HTMLElement {
     const b = (name: string, label: string, run: () => void, testid?: string) =>
       h('button', { 'aria-label': label, title: label, onclick: run, 'data-testid': testid ?? name }, icon(name));
     this.playBtn = b('pause', 'Pause', () => this.app.togglePlay(), 'play') as HTMLButtonElement;
+    const dev = (el: HTMLElement) => (el.setAttribute('data-dev', ''), el);
     return h('nav', { class: 'dock', 'aria-label': 'Controls' },
-      b('scenes', 'Scenes', () => this.toggleSheet('scenes')),
+      b('scenes', '場景 Scenes', () => this.toggleSheet('scenes')),
       this.playBtn,
-      b('motion', 'Motion', () => this.toggleSheet('motion')),
-      b('eye', 'Tracking mode', () => this.toggleSheet('tracking'), 'tracking'),
+      dev(b('motion', 'Motion', () => this.toggleSheet('motion'))),
+      dev(b('eye', 'Tracking mode', () => this.toggleSheet('tracking'), 'tracking')),
       h('span', { class: 'sep' }),
-      b('calibrate', 'Calibrate', () => this.toggleSheet('calibrate')),
-      b('settings', 'Settings', () => this.toggleSheet('settings')),
-      b('hide', 'Hide controls', () => this.setHidden(true)),
+      h('button', { 'aria-label': '重新校準', title: '重新校準', onclick: () => { this.closeSheet(); this.onRecalibrate(); }, 'data-testid': 'recalibrate' }, icon('calibrate')),
+      dev(b('calibrate', 'Calibrate (advanced)', () => this.toggleSheet('calibrate'), 'calibrate')),
+      b('settings', '設定 Settings', () => this.toggleSheet('settings')),
+      b('hide', '隱藏介面', () => this.setHidden(true)),
     );
   }
 
@@ -128,8 +130,11 @@ export class AppUI {
       h('button', { class: 'card', 'aria-pressed': String(on), onclick: run, 'data-testid': testid }, h('b', {}, t), h('span', {}, sub));
     switch (this.openSheet) {
       case 'scenes':
-        s.append(title('Scenes'), h('div', { class: 'cards' }, ...SCENES.map((x) =>
+        s.append(title('場景'), h('div', { class: 'cards' }, ...SCENES.filter((x) => !x.dev || a.cal.developerMode).map((x) =>
           card(x.title, x.sub, a.active.id === x.id, () => { a.setScene(x.id); this.renderSheet(); }, `scene-${x.id}`))));
+        if (a.active.id === 'proof')
+          s.append(h('h3', {}, '驗證物件'), h('div', { class: 'seg', 'data-testid': 'proof-variants' }, ...a.active.motions().map((m) =>
+            h('button', { 'aria-pressed': String(a.active.currentMotion() === m), onclick: () => { a.active.setMotion(m); this.renderSheet(); } }, m))));
         break;
       case 'motion': {
         const ms = a.active.motions();
@@ -159,10 +164,27 @@ export class AppUI {
       }
       case 'settings': {
         const q = h('div', { class: 'seg' }, ...(['auto', 'high', 'medium', 'low'] as QualityPreference[]).map((p) =>
-          h('button', { 'aria-pressed': String(a.perf.preference === p), onclick: () => { a.setQualityPreference(p); this.renderSheet(); } }, p[0].toUpperCase() + p.slice(1))));
+          h('button', { 'aria-pressed': String(a.perf.preference === p), onclick: () => { a.setQualityPreference(p); this.renderSheet(); } }, ({ auto: '自動', high: '高', medium: '中', low: '低' } as Record<string, string>)[p])));
         const info = a.character.info;
+        // ---- consumer settings (no technical parameters) ----
         s.append(
-          title('Settings'),
+          title('設定'),
+          h('h3', {}, '畫質'), q,
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', onclick: () => this.fileInput.click(), 'data-testid': 'import-model' }, '匯入角色（VRM / GLB）'),
+            h('button', { class: 'btn', onclick: () => this.immersive() }, '沉浸模式')),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', 'data-testid': 'export-report', onclick: () => this.onExportReport() }, '匯出空間診斷報告'),
+            h('button', { class: 'btn', onclick: () => { a.calibration.update({ setupComplete: false, deviceConfirmed: false, cameraSideWhenUp: 'unknown' }); this.closeSheet(); this.onRecalibrate(); } }, '重新設定')),
+          h('h3', {}, '人面補光（暗環境用）'),
+          h('div', { class: 'seg', 'data-testid': 'consumer-face-light' }, ...(['off', 'low', 'medium', 'auto'] as FaceLightMode[]).map((o) =>
+            h('button', { 'aria-pressed': String(a.cal.faceLight === o), onclick: () => { a.calibration.update({ faceLight: o }); this.renderSheet(); } }, ({ off: '關', low: '低', medium: '中', auto: '自動' } as Record<string, string>)[o]))),
+          h('p', { class: 'note' }, '診斷報告只包含數值（唔包含任何影像或人面資料），只會儲存喺你部機，由你決定係咪分享。'),
+          h('div', { class: 'row' }, h('label', {}, '開發者模式'), h('button', { class: 'btn', 'data-testid': 'toggle-dev', 'aria-pressed': String(a.cal.developerMode), onclick: () => { a.calibration.update({ developerMode: !a.cal.developerMode }); this.renderSheet(); } }, a.cal.developerMode ? '關閉' : '開啟')),
+        );
+        if (!a.cal.developerMode) break;
+        s.append(
+          h('h2', { style: 'margin-top:18px' }, 'Developer'),
           h('h3', {}, 'Render quality'), q,
           h('p', { class: 'note mono' }, `Current L${a.perf.current.level}: particles ${a.perf.current.particles}, shadows ${a.perf.current.shadows}, reflection ${a.perf.current.reflection ? 'on' : 'off'}, pixel ratio ≤ ${a.perf.current.pixelRatioCap}, tracking ${a.perf.current.trackingHz} Hz`),
           h('h3', {}, 'Character'),
@@ -179,7 +201,7 @@ export class AppUI {
           h('h3', {}, 'Data'),
           h('div', { class: 'row' },
             h('button', { class: 'btn', onclick: () => a.telemetry.export(a.diagnosticsSnapshot()) }, 'Export diagnostics JSON'),
-            h('button', { class: 'btn', onclick: () => { resetOnboarding(); this.closeSheet(); showOnboarding({ enableCamera: async () => { await a.setTrackingMode('LIVE CAMERA'); return true; }, simulate: () => void a.setTrackingMode('MANUAL SIMULATION'), calibrate: () => this.toggleSheet('calibrate') }, true); } }, 'Replay intro')),
+            h('button', { class: 'btn', onclick: () => { resetOnboarding(); this.closeSheet(); showOnboarding({ enableCamera: async () => { await a.setTrackingMode('LIVE CAMERA'); return true; }, simulate: () => void a.setTrackingMode('MANUAL SIMULATION'), calibrate: () => this.toggleSheet('calibrate') }, true); } }, 'Replay old intro (dev)')),
           h('h3', {}, 'Offline'),
           h('p', { class: 'note mono', 'data-testid': 'offline-detail' }, `${a.offline.label()}${a.offline.state.kind === 'ready' ? ` · ${a.offline.state.total} files · v${a.offline.state.version}` : ''}${a.offline.persisted === false ? ' · storage may be evicted by iOS' : ''}`),
           ...(a.offline.updateAvailable ? [h('button', { class: 'btn primary', onclick: () => a.offline.applyUpdate() }, 'Update available — reload')] : []),
@@ -305,7 +327,7 @@ export class AppUI {
     auto.addEventListener('change', () => (t.simAuto = auto.checked));
     knob.style.left = '50%';
     knob.style.top = '50%';
-    this.simpad.append(h('b', {}, 'SIMULATED EYE'), pad, h('label', {}, 'Distance', z), h('label', {}, auto, ' auto orbit'));
+    this.simpad.append(h('b', {}, '模擬視點 SIMULATED'), pad, h('label', {}, '距離', z), h('label', {}, auto, ' 自動環繞'));
   }
 
   private attachCanvasGestures(): void {
@@ -347,8 +369,9 @@ export class AppUI {
     }
     if (what === 'hinge') {
       const e = this.app.lastHingeEvent;
-      if (e && e.kind === 'fallback') toast(`Hinge source ${e.from} failed (${e.reason}) → now using ${e.to}. Last reliable angle held during the switch.`, 'error', 7000);
-      else if (e && e.from && e.from !== e.to) toast(`Hinge angle source: ${e.to}`);
+      const dev = this.app.cal.developerMode;
+      if (e && e.kind === 'fallback') toast(dev ? `Hinge source ${e.from} failed (${e.reason}) → now using ${e.to}. Last reliable angle held during the switch.` : '角度感應暫時失效，已改用你確認嘅角度。', 'error', 7000);
+      else if (dev && e && e.from && e.from !== e.to) toast(`Hinge angle source: ${e.to}`);
     }
     if (what === 'context-lost') toast('Graphics context lost — restoring…', 'error');
     if (what === 'context-restored') toast('Graphics restored.');
@@ -360,6 +383,7 @@ export class AppUI {
 
   private refresh(): void {
     const a = this.app;
+    document.body.classList.toggle('dev', a.cal.developerMode);
     const st = a.tracking.stats;
     const mode = a.tracking.mode;
     this.modeChip.dataset.mode = mode;
@@ -367,7 +391,10 @@ export class AppUI {
     if (mode === 'LIVE CAMERA') {
       sub = ({ off: '', starting: 'starting', 'loading-model': 'loading model', tracking: 'tracking', searching: 'no face', lost: 'face lost', interrupted: 'interrupted', error: 'error' } as Record<string, string>)[st.status] ?? '';
     }
-    this.modeChip.replaceChildren(h('span', { class: 'dot' }), mode, sub ? h('span', { class: 'sub' }, `· ${sub}`) : '');
+    const zhMode: Record<string, string> = { 'LIVE CAMERA': '鏡頭追蹤', 'MANUAL SIMULATION': '模擬（冇真實追蹤）', 'STATIC VIEW': '固定視點' };
+    const zhSub: Record<string, string> = { tracking: '追蹤中', 'no face': '搵唔到人面', 'face lost': '人面離開', interrupted: '鏡頭中斷', error: '錯誤', starting: '開啟中', 'loading model': '載入中' };
+    const dev = a.cal.developerMode;
+    this.modeChip.replaceChildren(h('span', { class: 'dot' }), dev ? mode : zhMode[mode] ?? mode, sub ? h('span', { class: 'sub' }, `· ${dev ? sub : zhSub[sub] ?? sub}`) : '');
     const warn = mode === 'LIVE CAMERA' && st.status === 'error' ? 'camera unavailable' : mode === 'LIVE CAMERA' && st.lowLight ? 'low light' : '';
     this.warnChip.style.display = warn ? '' : 'none';
     this.warnChip.textContent = warn;

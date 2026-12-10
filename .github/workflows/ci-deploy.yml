@@ -56,3 +56,31 @@ jobs:
       - uses: actions/configure-pages@v6.0.0
       - id: deployment
         uses: actions/deploy-pages@v5.0.1
+
+  verify-live:
+    # real assertions against the PUBLIC URL, for the exact commit that was just deployed
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Wait until GitHub Pages serves this commit
+        run: |
+          for i in $(seq 1 40); do
+            sha=$(curl -fsSL "https://penny323mo.github.io/spatial-hologram-webapp/build-info.json?ts=$(date +%s)" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).sha)}catch{console.log('')}})")
+            echo "live sha: $sha"; [ "$sha" = "${{ github.sha }}" ] && exit 0; sleep 15
+          done; exit 1
+      - run: npm run verify:live
+        env:
+          LIVE_URL: https://penny323mo.github.io/spatial-hologram-webapp/
+          EXPECT_SHA: ${{ github.sha }}
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: live-verification
+          path: test-results/live

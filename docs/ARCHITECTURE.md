@@ -73,3 +73,20 @@ Shared TypeScript core (projection, geometry, tracking, scenes, UI, calibration,
   ├─ GitHub Pages / Safari / PWA  (base /spatial-hologram-webapp/, SW offline)
   └─ Capacitor iOS wrapper        (base /, bundled www/, no SW, + Foldable native plugin → P1)
 ```
+
+## Directive 02 modules
+| Module | Path |
+|---|---|
+| Device physical model | `src/device/duo-model.ts` |
+| DeviceRecognitionEngine | `src/device/device-recognition.ts` |
+| Off-centre camera mount | `src/core/geometry/camera-mount.ts` (+ bend in `layout.ts`) |
+| Axis auto-calibration | `src/setup/axis-calibration.ts` |
+| Viewing volume / hinge recommendation | `src/setup/viewing-volume.ts` |
+| Binocular conflict | `src/setup/binocular.ts` |
+| Readiness + guidance | `src/setup/readiness.ts` |
+| Setup controller (logic) | `src/setup/setup-controller.ts` |
+| Consumer UI (繁中) | `src/ui/setup-ui.ts`, `src/ui/setup.css` |
+| SCENE 00 | `src/scenes/proof-scene.ts` |
+| Virtual Observer (lazy, dev/test) | `src/verify/virtual-observer.ts` |
+| Spatial diagnostics report | `src/diagnostics/spatial-report.ts` |
+Flow: `App.frame()` → `setup.tick()` (readiness 10 Hz) → `SetupUI.render()`; Developer Mode = `cal.developerMode` (`body.dev`, `?dev=1`).

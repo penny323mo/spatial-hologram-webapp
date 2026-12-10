@@ -22,6 +22,8 @@ export class DualPlaneRenderer {
   pixelRatio = 1;
   near = 0.003;
   far = 30;
+  /** per-plane near override (verification fault injection only) */
+  nearOverride = new Map<string, number>();
   private onLost: () => void = () => {};
   private onRestored: () => void = () => {};
 
@@ -34,6 +36,7 @@ export class DualPlaneRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // rendered once per frame, not per plane
     this.renderer.autoClear = false;
+    this.renderer.localClippingEnabled = true; // per-material clip planes (floor pool stays on the lower display)
     this.canvas = this.renderer.domElement;
     this.canvas.id = 'spatial-canvas';
     container.appendChild(this.canvas);
@@ -80,7 +83,7 @@ export class DualPlaneRenderer {
         cam = new OffAxisCamera();
         this.cameras.set(p.id, cam);
       }
-      cam.apply(p.plane, eye, this.near, this.far);
+      cam.apply(p.plane, eye, this.nearOverride.get(p.id) ?? this.near, this.far);
       const glY = viewportH - (p.rect.y + p.rect.h);
       r.setViewport(p.rect.x, glY, p.rect.w, p.rect.h);
       r.setScissor(p.rect.x, glY, p.rect.w, p.rect.h);

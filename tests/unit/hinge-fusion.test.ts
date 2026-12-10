@@ -6,7 +6,10 @@ import { type Vec3, lerp3 } from '../../src/core/math/vec3';
 import { fuseEye, LayoutCache } from '../../src/fusion/spatial-pose-fusion';
 import { AngleHistory, applyImuModel, fitImuModel, fromExterior, fromRadians, gravityPitchDeg, isAtRest, sanitizeAngle } from '../../src/hinge/angle-math';
 
-const cal = { ...defaultCalibration('iphone-duo-inner'), cameraProfiles: { ...defaultCalibration('iphone-duo-inner').cameraProfiles } };
+// These tests exercise the explicit (custom) camera-coordinate path with a sharp fold; the
+// physical off-centre mount model has its own ground-truth suite (camera-mount.test.ts).
+const D0 = defaultCalibration('iphone-duo-inner');
+const cal = { ...D0, bendRadiusMm: 0, cameraProfiles: { inner: { ...D0.cameraProfiles.inner, mount: 'custom' as const }, outer: { ...D0.cameraProfiles.outer, mount: 'custom' as const }, other: { ...D0.cameraProfiles.other, mount: 'custom' as const } } };
 const base = { viewportW: 626, viewportH: 860, segments: [], estimatedFoldY: 430 };
 const ANGLES = [30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180];
 

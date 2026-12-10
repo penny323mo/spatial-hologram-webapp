@@ -4,6 +4,8 @@ import { boot, evidence, frameStats } from './helpers';
 test('boots, renders real WebGL frames, labels the tracking mode', async ({ page }, info) => {
   const errors = await boot(page);
   await expect(page.getByTestId('mode-chip')).toContainText('STATIC VIEW');
+  // dense reference scene: SCENE 00 is pure black by design (one small object)
+  await page.evaluate(() => (window as any).__spatial.app.setScene('lab'));
   const s = await frameStats(page);
   expect(s.nonBlack).toBeGreaterThan(20);
   await page.waitForTimeout(800);

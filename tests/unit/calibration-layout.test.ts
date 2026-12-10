@@ -19,7 +19,7 @@ describe('calibration sanitize', () => {
   it('migrates v3 data: old camera block → inner profile only, manual angle kept', () => {
     const v3 = { version: 3, deviceProfile: 'iphone-duo-inner', hingeAngleDeg: 125, cameraXmm: 4, cameraYmm: 70, cameraPitchDeg: 2, cameraHfovDeg: 70, cameraRotation: 90, mirrorX: false, depthScale: 1.2, ipdMm: 60 };
     const c = sanitize(v3, 'desktop');
-    expect(c.version).toBe(4);
+    expect(c.version).toBe(5);
     expect(c.hingeAngleDeg).toBe(125);
     expect(c.manualAngleSet).toBe(true);
     expect(c.cameraProfiles.inner).toMatchObject({ xMm: 4, yMm: 70, hfovDeg: 70, rotation: 90, mirrorX: false, depthScale: 1.2 });
@@ -40,7 +40,8 @@ describe('profile guess', () => {
 });
 
 describe('layout', () => {
-  const cal = { ...defaultCalibration('iphone-duo-inner'), hingeAngleDeg: 90 };
+  const D0 = defaultCalibration('iphone-duo-inner');
+  const cal = { ...D0, hingeAngleDeg: 90, bendRadiusMm: 0, cameraProfiles: { ...D0.cameraProfiles, inner: { ...D0.cameraProfiles.inner, mount: 'custom' as const } } };
   it('uses viewport segments when present', () => {
     const l = computeLayout(cal, {
       viewportW: 626, viewportH: 860, estimatedFoldY: null,
@@ -70,7 +71,8 @@ describe('layout', () => {
     expect(w[1]).toBeCloseTo(0.07, 6);
   });
   it('fold estimate accounts for top toolbar', () => {
-    expect(estimateFoldY(840, 890, false)).toBe(395);
-    expect(estimateFoldY(890, 890, true)).toBe(445);
+    expect(estimateFoldY(825, 951, false)).toBe(349.5); // Duo Safari, toolbar at top (stale screen.height NOT used)
+    expect(estimateFoldY(902, 951, false)).toBe(426.5);
+    expect(estimateFoldY(951, 951, true)).toBe(475.5); // Home-Screen PWA
   });
 });

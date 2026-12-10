@@ -98,3 +98,19 @@ Status vocabulary per spec §16. "PASS" is never given for research-only, code-o
 | FUSION-05 tracking lost, hinge moves | U-FUSION-05 ✅ | pending |
 | FUSION-06 auto angle fails, camera OK | E2E-HINGE-2 (mock) ✅ | pending |
 | FUSION-07 inner → outer camera | U-FUSION-07 + E2E-UDC-1 ✅ | pending |
+
+---
+
+## Directive 02 — Owner result and recovery gates
+**AC-F04 = FAIL (Owner observation, real iPhone Duo, 2026-12-10).** Automated results below never overturn it.
+
+| Gate | Criterion | Test ID | Status |
+|---|---|---|---|
+| R0 | Root causes classified PROVEN / SUPPORTED / HYPOTHESIS | doc review | TESTED |
+| R1 | Duo model sourced; off-centre lens; 180° rotation; bend | `camera-mount.test.ts` (39) | TESTED |
+| R2 | 2310 projection + 462 seam reference cases, 11 angles; all prior maths tests kept | `reference-and-setup.test.ts` | TESTED |
+| R3 | Virtual Observer: correct ≥ 0.95 IoU; every fault < 0.90 (case counts and values: generated docs/evidence/observer/SUMMARY.md) | `virtual-observer.spec.ts` | TESTED (synthetic) |
+| R4 | Recognition, derived recommendation, axis auto-cal, readiness hysteresis/stability | unit + e2e | TESTED · device part PENDING |
+| R5 | Consumer flow without technical sliders | `ui-layout.spec.ts` | TESTED |
+| R6 | CI + Pages + live verification (no hard-coded PASS) | `verify-live.mjs` | see state/CURRENT.md |
+| R7 | Owner perceptual acceptance (10 questions) | PERCEPTUAL_ACCEPTANCE.md | **DEVICE_VALIDATION_PENDING** |

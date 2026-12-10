@@ -1,5 +1,32 @@
 # CURRENT STATE — evidence ledger
 
+Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
+
+## ⚠️ Owner acceptance
+| Item | Result |
+|---|---|
+| PRODUCT_ACCEPTANCE (v1, baseline-ce5764b) | **REJECTED** by Owner on a real iPhone Duo |
+| SPATIAL_ILLUSION_ACCEPTANCE | **FAIL** |
+| AC-F04 | **FAIL (Owner observation)** |
+| DEVICE_VALIDATION | PARTIAL / INCOMPLETE |
+| GATE-R7 for the recovery build | **DEVICE_VALIDATION_PENDING** — only the Owner can change this |
+
+## Recovery build (branch `recovery/spatial-v2`)
+| Gate | Status | Evidence |
+|---|---|---|
+| R0 root cause | TESTED | SPATIAL_ILLUSION_ROOT_CAUSE.md |
+| R1 device geometry | TESTED | DEVICE_PHYSICAL_MODEL.md, `camera-mount.test.ts` |
+| R2 projection maths | TESTED: 2310 points (4320 plane comparisons) + 462 seam cases + bend seam | `reference-and-setup.test.ts` |
+| R3 renderer-model conformance | TESTED (synthetic): all figures in the GENERATED `docs/evidence/observer/SUMMARY.md` (88 correct, 30 faults, sensitivity, binocular) | `docs/evidence/observer/` |
+| R4 automatic calibration | TESTED (unit/e2e); camera-driven steps need a real face | — |
+| R5 consumer UX | TESTED | `ui-layout.spec.ts` |
+| R6 deployment | PENDING: PR #1 CI test job PASS; not merged/deployed (review round 3 outstanding) | PR #1 |
+| R7 Owner | DEVICE_VALIDATION_PENDING | PERCEPTUAL_ACCEPTANCE.md |
+| Independent review round 1 (A–E, fresh-context AI reviewers) | A: accept w/ conditions · B: accept w/ conditions · C: **REJECT** · D: accept w/ conditions · E: accept w/ conditions — 13 HIGH findings, all addressed (DECISIONS D-061); round 2: 4/4 round-1 HIGH fixed, new N1 HIGH + evidence REJECT raised and fixed (2b8918c); round 3: ACCEPT WITH CONDITIONS, no CRITICAL/HIGH; conditions addressed (generated geometry evidence, opposite-side confirmation, regression tests) | review reports summarised in this ledger |
+
+---
+# History (Addendum 01 ledger, unchanged below)
+
 Last updated: 2026-12-10 · Owner: penny323mo · v1 ledger archived in `v1-STATE.md`.
 CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE_ACCEPTED. **No item in this repo is DEVICE-verified** (no iPhone Duo was available to the build agent).
 
@@ -24,7 +51,7 @@ CODED ≠ TESTED ≠ DEPLOYED ≠ LIVE_VERIFIED ≠ DEVICE_ACCEPTED. **No item i
 ## CI history
 1. Run 48513686050 (v1): **FAILED** — 4 Chromium e2e tests timed out on the macOS CI VM. Root cause found: `AdaptivePerformance` ignored frames > 250 ms, so a software-GL VM never degraded quality and the main thread starved (button never "stable", toast late, 4 Hz tracking). Fixed (D-033) + regression unit test; plus quality lock in the parallax determinism test. Deploy step was skipped → **v1 was never deployed**.
 2. Run 48519473498 (d3f4487): **FAILED** — Chromium functional flows exceeded 90 s on the GPU-less VM; an action toast (6 s) expired before use (product bug → fixed); a mock-P1 test used fixed sleeps (→ convergence polling).
-3. Run 48523218232 (d1253e1): **CANCELLED** — "job was not acquired by Runner" (macOS arm64 capacity). No code ran.
+3. Run 48523218232 (d1253e1): reported as **FAILURE** by GitHub after ~15 min; annotation "job was not acquired by Runner" (macOS arm64 capacity); no test step executed.
 4. Run 48526008482 (67595cb, ubuntu): **SUCCESS** → deployed. First successful deployment (v1 was never deployed).
 5. Live verification first attempt flagged in-memory `blob:` texture URLs as third-party (checker bug: prefix compare); fixed to compare parsed origins → 11/11 PASS.
 

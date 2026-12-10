@@ -68,3 +68,13 @@ Device procedures DA-HINGE-IMU, DA-HINGE-NATIVE, DA-UDC-1…7, DA-FINAL: see `DE
 
 ### CI environment note (2026-12-10)
 GitHub macOS runners have no GPU for headless Chromium (software GL). Functional e2e flows are therefore slower there; the per-test budget is 240 s on CI vs 90 s locally. This is a time budget only — no acceptance threshold (FPS, Hz, latency) is evaluated in CI. Root-cause analysis of the two CI failures: (1) v1 — adaptive quality ignored >250 ms frames (product bug, fixed D-033); (2) addendum — an action toast expired after 6 s before a slow page could use it (product bug, fixed: action toasts persist ≥ 20 s) and total runtime exceeded 90 s.
+
+## Directive 02 tests
+| Suite | What | Independence |
+|---|---|---|
+| `camera-mount.test.ts` | lens pose for 6 angles × 2 sides × 2 bend radii, 180° rotation, same-eye/different-lens, hinge-only and combined motion, centred-lens fault, RC-01/RC-05 reproductions, migration | expected values hand-derived in the test |
+| `reference-and-setup.test.ts` | 2310 + 462 reference cases (Cramer ray–plane solve), axis auto-cal, viewing volume, readiness, binocular conflict | reference shares no code with kooima.ts |
+| `virtual-observer.spec.ts` | correct reconstructions + fault injections (counts in generated SUMMARY.md), binocular IPD 55–70 mm, 24-frame sweep → `docs/evidence/observer/observer-sweep-110deg.mp4` | GT = THREE.PerspectiveCamera; reconstruction = production pixels on independently-computed physical quads |
+| `ui-layout.spec.ts` | consumer first launch, report privacy | — |
+| `verify-live.mjs` | real assertions only (EXPECT_SHA mandatory) on the public URL incl. build SHA, per-viewport pixels, parallax, offline | — |
+Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptance.

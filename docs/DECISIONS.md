@@ -61,3 +61,19 @@
 | D-047 | Camera identity: unassigned explicitly-picked devices never inherit the main profile; v3 migration writes only `inner`; one device per role; preview follows stream; A/B counts the mode actually applied and resets on camera change; export omits deviceIds | AUDIT-UDC MED-3/4/5, LOWs | Fixed |
 | D-048 | Lower-plane camera default measured from the fold | AUDIT-HINGE L4 / AUDIT-FUSION LOW-2 | Fixed + unit test |
 | D-049 | CI test job on `ubuntu-latest` instead of macOS | CI run 48523218232 was cancelled because no hosted macOS arm64 runner was acquired (capacity). Linux runners run Playwright Chromium + WebKit equally; neither has a GPU. Device testing remains the only performance reference | Accepted |
+
+## Directive 02 decisions
+| ID | Decision | Rationale | Status |
+|---|---|---|---|
+| D-050 | Device recognition from layout viewport + DPR + segments/posture with confidence; never `screen.*` alone; confirmed Duo forces dual | RC-01 (stale `screen.width` 466 → single plane) | Accepted |
+| D-051 | mmPerCssPx 0.1658 (DERIVED from 669 CSS width); v4→v5 migration replaces only the old default | RC-05 (7 % error) | Accepted |
+| D-052 | Off-centre lens mount model + orientation-based camera-half up/down + one-tap side | RC-02; Owner observation | Accepted |
+| D-053 | Axis auto-calibration: rotation from facial geometry, mirroring from one guided motion | a still image cannot reveal mirroring | Accepted |
+| D-054 | Bend arc rendered as plane continuation (not black) | Virtual Observer showed a black stripe through the object | Accepted |
+| D-055 | Stage at 15 % of lower-display depth; viewing-volume score includes binocular conflict; comfort 30–55 cm | RC-09 (mean-conflict figures of that time) | **Superseded by D-061** (stage 28 %, worst-point conflict; values in docs/evidence/geometry/RECOMMENDATION.json) |
+| D-056 | SCENE 00 is the default and the acceptance scene; Geometry Lab is developer-only | RC-06/07 | Accepted |
+| D-057 | Recommended hinge angle is computed (current value: values generated in `docs/evidence/geometry/RECOMMENDATION.json` (written by the unit test; never hand-copied)), not hard-coded | Directive §7 step 2 | Accepted |
+| D-058 | Consumer UI 繁中; sliders/diagnostics/lab in Developer Mode only | Directive §13 | Accepted |
+| D-059 | Virtual Observer code-split and loaded only on demand | keeps the consumer bundle unchanged | Accepted |
+| D-060 | Profile switch applies that profile's physical defaults | found by e2e (Duo selected with desktop lens values) | Accepted (found by testing) |
+| D-061 | Review round 1 fixes: stage 28 % depth, object 0.8 × upper display, pedestal, key light from behind, floor clipped to the lower display, self-shadow/specular/rim; worst-point conflict scoring; absolute "good" threshold; fold estimate from the known panel (not `screen.height`); landscape/split-view/visibility/ASSUMED-angle readiness checks; axis decided in the newly voted rotation; v4 x=0 migrates to the model; per-panel axis validity; contradiction check; consumer-only scenes/toasts; per-plane clipping fault; pipeline & estimated-fold faults; sensitivity sweep; generated evidence summary; EXPECT_SHA mandatory + CI live job | Reviewers A–E (2026-12-10) | Accepted |

@@ -45,3 +45,12 @@ Sources: WebKit Safari 27.1 notes (https://webkit.org/blog/18486/webkit-features
 | Tabletop IMU estimate | ⚠️ UNVERIFIED (self-validating wizard) | ⚠️ | ⚠️ |
 | UDC face tracking | ⚠️ DEVICE_VALIDATION_PENDING | ⚠️ | ⚠️ (+ potential native camera control, not implemented) |
 | Offline | ✅ SW (Chromium-tested) | ✅ expected; iOS may evict | ✅ bundled |
+
+## Directive 02 — device-recognition signals (Safari, iPhone Duo)
+| Signal | Status | Note |
+|---|---|---|
+| `screen.width/height` | **UNRELIABLE** (third-party: stays at folded 466 after unfolding) | not used for recognition |
+| `innerWidth/innerHeight`, `visualViewport` | SUPPORTED | inner portrait width 669; height shortened by toolbars (825–902) |
+| `devicePixelRatio` | 3 (MEASURED, simulator) | |
+| Exact device model | **UNSUPPORTED** on the web | one-tap confirmation |
+| `screen.orientation.type` | SUPPORTED in Safari ≥ 16.4 (UNVERIFIED on Duo) | camera-half up/down |

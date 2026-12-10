@@ -1,14 +1,41 @@
 import './ui/styles.css';
+import './ui/setup.css';
 import { App } from './app';
+import { buildSpatialReport, BUILD_SHA, downloadReport, SpatialRecorder } from './diagnostics/spatial-report';
+import { SetupController } from './setup/setup-controller';
 import { AppUI } from './ui/app-ui';
+import { toast } from './ui/dom';
+import { SetupUI } from './ui/setup-ui';
 
 const stage = document.getElementById('stage')!;
 try {
   const app = new App(stage);
   const ui = new AppUI(app);
+  const setup = new SetupController(app);
+  const recorder = new SpatialRecorder();
+  const setupUi = new SetupUI(app, setup, () => ui.setHidden(true));
+  ui.onRecalibrate = () => setupUi.open(app.cal.deviceConfirmed ? 'camera' : 'device');
+  ui.onExportReport = () => {
+    recorder.start(10);
+    toast('正在記錄 10 秒空間數據（只存喺本機）…', 'info', 10500);
+    setTimeout(() => downloadReport(buildSpatialReport(app, setup, recorder)), 10200);
+  };
+  app.on((w) => {
+    if (w !== 'frame') return;
+    const now = performance.now();
+    setup.tick(now);
+    recorder.tick(app, setup);
+  });
   app.start();
+  if (new URLSearchParams(location.search).get('dev') === '1') app.calibration.update({ developerMode: true });
+  document.documentElement.dataset.build = BUILD_SHA;
   // test & debugging handle (no secrets, local only)
-  (window as unknown as { __spatial: unknown }).__spatial = { app, ui };
+  (window as unknown as { __spatial: unknown }).__spatial = {
+    app, ui, setup, setupUi, recorder,
+    report: () => buildSpatialReport(app, setup, recorder),
+    // Virtual Observer is code-split and only loaded on demand (developer / test tooling)
+    observer: async () => new (await import('./verify/virtual-observer')).VirtualObserver(app),
+  };
 } catch (e) {
   stage.innerHTML = `<div style="padding:24px;font:15px system-ui;color:#ffd1d6">Startup failed: ${String((e as Error)?.message ?? e).replace(/</g, '&lt;')}<br><br>This app needs WebGL 2. Try a current Safari, Chrome or Firefox.</div>`;
   throw e;

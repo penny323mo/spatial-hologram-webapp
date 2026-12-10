@@ -6,6 +6,7 @@
  * v3 data is migrated (old single camera block → every camera profile).
  */
 import type { ImuModel } from '../hinge/angle-math';
+import { DUO_MODEL } from '../device/duo-model';
 
 export type DisplayMode = 'auto' | 'dual' | 'single';
 export type HingeMode = 'auto' | 'direct' | 'imu' | 'manual' | 'fixed';
@@ -31,11 +32,38 @@ export interface CameraProfile {
   /** true once the user has run a calibration step for this camera */
   calibrated: boolean;
   calibratedAt: string | null;
+  /** 'model' = position from the physical mount model (side/inset/fold); 'custom' = xMm/yMm/plane */
+  mount: 'model' | 'custom';
+  /** mirror/rotation were determined by the guided head-motion test (not assumed) */
+  axisCalibrated: boolean;
+  /** lateral correction from the centring step, mm (added to the model x) */
+  xCorrectionMm: number;
+  /** panel ('upper'|'lower') the axis test was run on; rotation/mirror are only valid there */
+  axisPanel: 'upper' | 'lower' | null;
+  /** true ONLY after a known-distance capture (enables centimetre wording) */
+  distanceCalibrated: boolean;
   version: 1;
 }
 
 export interface Calibration {
-  version: 4;
+  version: 5;
+  /** user confirmed the device type once (Setup Assistant) */
+  deviceConfirmed: boolean;
+  /** Spatial Setup Assistant completed at least once */
+  setupComplete: boolean;
+  /** shows engineering controls (sliders, Geometry Lab, diagnostics) */
+  developerMode: boolean;
+  /** camera mount (Directive 02 §6) */
+  cameraSideWhenUp: 'left' | 'right' | 'unknown';
+  cameraRefOrientation: string | null;
+  cameraPanelMode: 'auto' | 'upper' | 'lower';
+  cameraEdgeInsetMm: number;
+  cameraFromFoldMm: number;
+  /** flexible-panel bend radius at the hinge, mm */
+  bendRadiusMm: number;
+  /** stage centre position as a fraction of the lower display depth (from the fold); small = less
+   *  binocular conflict (see SPATIAL_ILLUSION_ROOT_CAUSE.md RC-09) */
+  stageDepthFraction: number;
   deviceProfile: DeviceProfileId;
   displayMode: DisplayMode;
   /** MANUAL interior hinge angle (P3), degrees: 0 closed, 180 flat */
@@ -84,7 +112,7 @@ export interface DeviceProfile {
  * NOT published → defaults are guesses that must be calibrated.
  */
 export const DEVICE_PROFILES: Record<DeviceProfileId, DeviceProfile> = {
-  'iphone-duo-inner': { id: 'iphone-duo-inner', label: 'iPhone Duo (inner display, portrait, fold horizontal)', mmPerCssPx: 25.4 / (430 / 3), cameraYmmFromTop: 6, hfovDeg: 62, defaultMode: 'dual', notes: 'Camera location / FOV unverified — run calibration.' },
+  'iphone-duo-inner': { id: 'iphone-duo-inner', label: 'iPhone Duo (inner display, portrait, fold horizontal)', mmPerCssPx: DUO_MODEL.mmPerCssPx.value, cameraYmmFromTop: 6, hfovDeg: 62, defaultMode: 'dual', notes: 'Camera location / FOV unverified — run calibration.' },
   'generic-phone': { id: 'generic-phone', label: 'Generic iPhone / phone', mmPerCssPx: 25.4 / (460 / 3), cameraYmmFromTop: 5, hfovDeg: 60, defaultMode: 'single', notes: 'Single-plane (window) mode.' },
   tablet: { id: 'tablet', label: 'iPad / tablet', mmPerCssPx: 25.4 / (264 / 2), cameraYmmFromTop: 8, hfovDeg: 70, defaultMode: 'single', notes: 'Single-plane (window) mode.' },
   desktop: { id: 'desktop', label: 'Desktop / laptop', mmPerCssPx: 25.4 / 96, cameraYmmFromTop: 8, hfovDeg: 65, defaultMode: 'single', notes: 'CSS reference pixel — calibrate with the ruler.' },
@@ -105,15 +133,26 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, version: 1,
   };
 }
 
 export function defaultCalibration(profileId: DeviceProfileId): Calibration {
   const p = DEVICE_PROFILES[profileId];
   const cam = defaultCameraProfile(profileId);
+  const duo = profileId === 'iphone-duo-inner';
   return {
-    version: 4,
+    version: 5,
+    deviceConfirmed: false,
+    setupComplete: false,
+    developerMode: false,
+    cameraSideWhenUp: 'unknown',
+    cameraRefOrientation: null,
+    cameraPanelMode: 'auto',
+    cameraEdgeInsetMm: duo ? DUO_MODEL.cameraEdgeInsetMm.value : 0,
+    cameraFromFoldMm: duo ? DUO_MODEL.cameraFromFoldMm.value : 0,
+    bendRadiusMm: duo ? DUO_MODEL.bendRadiusMm.value : 0,
+    stageDepthFraction: 0.28,
     deviceProfile: profileId,
     displayMode: 'auto',
     hingeAngleDeg: DEFAULT_FIXED_ANGLE,
@@ -156,6 +195,11 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     k1: num(r.k1, -0.5, 0.5, d.k1),
     calibrated: r.calibrated === true,
     calibratedAt: typeof r.calibratedAt === 'string' ? r.calibratedAt : null,
+    mount: r.mount === 'custom' ? 'custom' : 'model',
+    axisCalibrated: r.axisCalibrated === true,
+    xCorrectionMm: num(r.xCorrectionMm, -60, 60, 0),
+    axisPanel: r.axisPanel === 'upper' || r.axisPanel === 'lower' ? r.axisPanel : null,
+    distanceCalibrated: r.distanceCalibrated === true,
     version: 1,
   };
 }
@@ -168,8 +212,29 @@ function sanitizeImu(raw: unknown): ImuModel | null {
 }
 
 /** v3 → v4 migration: the single camera block becomes every camera profile. */
-function migrate(r: Record<string, unknown>): Record<string, unknown> {
-  if (r.version !== 3) return r;
+function migrate(r0: Record<string, unknown>): Record<string, unknown> {
+  let r = r0;
+  if (r.version === 3) r = migrate3(r);
+  if (r.version === 4) {
+    // v4 → v5: physical-model recovery. The old Duo scale (25.4/143.33 = 0.1772) was 7 % too large
+    // (RC-05); replace it only when it is still the old default. Camera profiles with a user-set
+    // xMm/yMm keep them as a CUSTOM mount; everything else uses the physical mount model.
+    const OLD_DUO_SCALE = 25.4 / (430 / 3);
+    const cps = (r.cameraProfiles ?? {}) as Record<string, Record<string, unknown>>;
+    // v1/v4 never let the user move the lens sideways (x was always 0 = the RC-02 error), so only a
+    // NON-ZERO x is a deliberate custom position; everything else uses the off-centre model (Reviewer B H-2)
+    const conv = Object.fromEntries(Object.entries(cps).map(([k, v]) => [k, { ...v, mount: v && typeof v.xMm === 'number' && v.xMm !== 0 ? 'custom' : 'model' }]));
+    r = {
+      ...r,
+      version: 5,
+      cameraProfiles: conv,
+      mmPerCssPx: r.deviceProfile === 'iphone-duo-inner' && Math.abs((r.mmPerCssPx as number) - OLD_DUO_SCALE) < 1e-6 ? DUO_MODEL.mmPerCssPx.value : r.mmPerCssPx,
+    };
+  }
+  return r;
+}
+
+function migrate3(r: Record<string, unknown>): Record<string, unknown> {
   const cam = {
     plane: 'upper', xMm: r.cameraXmm, yMm: r.cameraYmm, pitchDeg: r.cameraPitchDeg, hfovDeg: r.cameraHfovDeg,
     rotation: r.cameraRotation, mirrorX: r.mirrorX, depthScale: r.depthScale, k1: 0, calibrated: false, calibratedAt: null, version: 1,
@@ -183,7 +248,7 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
   const base = defaultCalibration(fallbackProfile);
   if (!raw || typeof raw !== 'object') return base;
   const r = migrate(raw as Record<string, unknown>);
-  if (r.version !== 4) return base;
+  if (r.version !== 5) return base;
   const profile = pick(r.deviceProfile, Object.keys(DEVICE_PROFILES) as DeviceProfileId[], base.deviceProfile);
   const d = defaultCalibration(profile);
   const cps = (r.cameraProfiles ?? {}) as Record<string, unknown>;
@@ -196,8 +261,19 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
   const cameraSelection: Calibration['cameraSelection'] =
     typeof sel === 'string' && (['auto', 'inner', 'outer', 'other'].includes(sel) || (sel.startsWith('device:') && sel.length < 270)) ? (sel as Calibration['cameraSelection']) : 'auto';
   const foldY = r.foldYCss === null || r.foldYCss === undefined ? null : num(r.foldYCss, 40, 4000, NaN);
+  const side = (v: unknown) => (v === 'left' || v === 'right' ? v : 'unknown');
   return {
-    version: 4,
+    version: 5,
+    deviceConfirmed: r.deviceConfirmed === true,
+    setupComplete: r.setupComplete === true,
+    developerMode: r.developerMode === true,
+    cameraSideWhenUp: side(r.cameraSideWhenUp),
+    cameraRefOrientation: typeof r.cameraRefOrientation === 'string' ? r.cameraRefOrientation.slice(0, 40) : null,
+    cameraPanelMode: pick(r.cameraPanelMode, ['auto', 'upper', 'lower'] as const, 'auto'),
+    cameraEdgeInsetMm: num(r.cameraEdgeInsetMm, 0, 60, d.cameraEdgeInsetMm),
+    cameraFromFoldMm: num(r.cameraFromFoldMm, 0, 160, d.cameraFromFoldMm),
+    bendRadiusMm: num(r.bendRadiusMm, 0, 8, d.bendRadiusMm),
+    stageDepthFraction: num(r.stageDepthFraction, 0.05, 0.7, 0.28),
     deviceProfile: profile,
     displayMode: pick(r.displayMode, ['auto', 'dual', 'single'] as const, 'auto'),
     hingeAngleDeg: num(r.hingeAngleDeg, 0, 180, d.hingeAngleDeg),
@@ -245,7 +321,14 @@ export class CalibrationStore {
     this.persisted = raw !== null;
   }
   update(patch: Partial<Calibration>): void {
-    this.value = sanitize({ ...this.value, ...patch }, this.fallbackProfile);
+    // switching the device profile brings that profile's PHYSICAL model (scale, bend, lens mount)
+    // unless the same patch sets those fields explicitly
+    let physical: Partial<Calibration> = {};
+    if (patch.deviceProfile && patch.deviceProfile !== this.value.deviceProfile) {
+      const d = defaultCalibration(patch.deviceProfile);
+      physical = { mmPerCssPx: d.mmPerCssPx, bendRadiusMm: d.bendRadiusMm, cameraEdgeInsetMm: d.cameraEdgeInsetMm, cameraFromFoldMm: d.cameraFromFoldMm };
+    }
+    this.value = sanitize({ ...this.value, ...physical, ...patch }, this.fallbackProfile);
     this.save();
     this.listeners.forEach((l) => l(this.value));
   }
