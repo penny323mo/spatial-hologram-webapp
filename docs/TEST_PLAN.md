@@ -90,3 +90,17 @@ Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptan
 | `reference-stage.spec.ts` | instant backdrop/hero switching keeps geometry; static hero is static; screenshots | perceived depth |
 | `virtual-observer.spec.ts` (viewing path) | validator sees reversal / no tracking / offset; backdrops do not move the object; MP4 frames | binocular perception |
 | `scripts/verify-live.mjs` | public build = expected commit; consumer flow by taps; synthetic camera cannot complete calibration; stage layers; offline | device behaviour |
+
+## Directive 04 tests
+| Test | Proves | Does not prove |
+|---|---|---|
+| `physical-viewport.test.ts` | resolver cases, equivalence of physical geometry and projection across CSS resolutions | the Owner's true CSS width (INFERRED 787) |
+| `centre-baseline.test.ts`, `direction-check.test.ts` | fresh-sample baseline, bounded correction, side mismatch, shared origin, R2 regression | human behaviour |
+| `screen-centred-chain.test.ts` | known viewer → independent image model → estimator → mount → baseline → world; left/right camera; fault injections detected | real lens intrinsics |
+| `setup-hud.spec.ts` | DOM identity and real pointer/touch taps across HUD updates (Chromium + WebKit); exits from every stuck state | device touch latency |
+| `screen-centred-setup.spec.ts` | whole consumer order in the browser with injected landmarks (synthetic input never reaches READY) | a real face |
+| `viewport-scale.spec.ts` | 669 vs 787 fullscreen: no warning, identical physical layout | — |
+| `depth-scene.spec.ts`, `reference-stage.spec.ts` | sphere path in world space, occlusion, pause, A/B switches keep geometry, rings/blobs visible in pixels | perceived depth |
+| `virtual-observer.spec.ts` | rod / cube / sphere vs independent ground truth; wrong side and double offset detected | binocular perception |
+| `pwa-upgrade.spec.ts` | SW upgrade from an older build on the same origin | iOS Home Screen specifics |
+| `scripts/verify-live.mjs` | live SHA, consumer flow, stage, offline | device behaviour |

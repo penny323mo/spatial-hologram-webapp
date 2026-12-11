@@ -2,7 +2,15 @@
 
 Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
 
-## ⚠️ Owner acceptance — Corrective Directive 03 (2026-12-11)
+## ⚠️ Owner acceptance — Corrective Directive 04 (2026-12-11)
+| Item | Result |
+|---|---|
+| Owner device test #3 (Directive 03 build, deployed `de08704`, LIVE_VERIFIED 28/28 run 48632455603) | **GATE-R7 = FAIL_OWNER_OBSERVATION** · **SPATIAL_ILLUSION_ACCEPTANCE = FAIL** · **PRODUCT_ACCEPTANCE = REJECTED** |
+| Observations | motion calibration much improved; viewer had to compensate for the camera; side asked too late (camera on the LEFT); false viewport warning in the fullscreen PWA; skip button unusable; still no perceived depth |
+| Reproduced defects | R1 98.93 mm side error · R2 direction origin −10/+120 mm · R3 17.6 % scale error · R4 skip button 0/10 survival (`docs/evidence/d04/repro-de08704.txt`) |
+| Directive 04 work | branch `recovery/directive-04` — DIRECTIVE_04_RECOVERY.md; status for that build: DEVICE_VALIDATION_PENDING |
+
+## Owner acceptance — Corrective Directive 03 (history)
 | Item | Result |
 |---|---|
 | Owner device test #2 on `f09b3ea` (recovery build) | **GATE-R7 = FAIL (OWNER OBSERVATION)** · PRODUCT_ACCEPTANCE = **REJECTED** |

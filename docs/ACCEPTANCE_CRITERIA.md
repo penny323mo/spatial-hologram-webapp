@@ -128,3 +128,21 @@ Status vocabulary per spec §16. "PASS" is never given for research-only, code-o
 | AC-D3-08 Live verification via consumer flow, no injected calibration (F-06) | `scripts/verify-live.mjs` | TESTED locally · LIVE_VERIFIED after deploy (see CURRENT.md) |
 | AC-D3-09 Observer detects reversed / missing / offset tracking on the same path | `virtual-observer.spec.ts`, `docs/evidence/observer-d03/` | TESTED (synthetic) |
 | AC-D3-10 Owner: natural left/right movement feels like walking around a fixed character; direction correct; depth from the dot stage | PERCEPTUAL_ACCEPTANCE.md | **DEVICE_VALIDATION_PENDING** (previous: FAIL ×2) |
+
+## Directive 04 — acceptance (Owner: GATE-R7 FAIL_OWNER_OBSERVATION, SPATIAL_ILLUSION FAIL, PRODUCT REJECTED)
+| AC | Criterion | Evidence | Status |
+|---|---|---|---|
+| AC-D4-01 | No silent right-side assumption; side chosen before calibration; unknown side = centred + flagged | `screen-centred-chain.test.ts`, `screen-centred-setup.spec.ts` | pending |
+| AC-D4-02 | Viewer at the true screen centre → calibrated eye X within 5 mm (left and right cameras, half up/down), without moving toward the camera | `screen-centred-chain.test.ts` | pending |
+| AC-D4-03 | Direction origin = centre baseline; R2 case (−55 → ±65 mm) passes; indicator and logic share the origin | `direction-check.test.ts`, e2e | pending |
+| AC-D4-04 | Stale samples after mapping changes are never used (epoch) | `centre-baseline.test.ts` | pending |
+| AC-D4-05 | Scale from the actual CSS span; 669/786/787/788 and proportional sizes → 110.93 ± 0.5 mm; split view → ADJUST; equivalent displays → identical physical geometry and projection | `physical-viewport.test.ts`, `viewport-scale.spec.ts` | pending |
+| AC-D4-06 | No viewport warning for a fullscreen PWA of any proportional size | same | pending |
+| AC-D4-07 | HUD controls keep DOM identity; ≥ 44×44 CSS px; real pointer/touch tap across several updates works in Chromium and WebKit; skip never marks calibration successful | `setup-hud.spec.ts` | pending |
+| AC-D4-08 | Setup can be left from every step (camera denied, no face, readiness never passes) | `setup-hud.spec.ts` | pending |
+| AC-D4-09 | Thin ring stage default, feet on the glass, blob shadows visible on low quality, depth references, A/B switches hold geometry constant | `reference-stage.spec.ts`, `depth-scene.spec.ts` | pending |
+| AC-D4-10 | 立體感測試: world-space sphere path, real occlusion, shared geometry, pause keeps tracking | `depth-scene.spec.ts`, Observer | pending |
+| AC-D4-11 | Validation detects wrong side, missing offset, double offset, wrong scale, stale origin, reversed tracking, wrong hinge, stale fold, static eye | `screen-centred-chain.test.ts`, `virtual-observer.spec.ts` | pending |
+| AC-D4-12 | Diagnostic report exportable from the stuck setup stage; no images, no landmarks, no upload | e2e | pending |
+| AC-D4-13 | Installed-PWA upgrade: new SHA served after the SW update; old caches removed; compatible preferences kept; old axis calibration invalidated | `pwa-upgrade.spec.ts`, verify-live | pending |
+| AC-D4-14 | Owner: sits naturally at the centre, completes setup without compensating, perceives an object standing in the space | Owner device test | **DEVICE_VALIDATION_PENDING** |

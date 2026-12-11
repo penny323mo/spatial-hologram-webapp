@@ -1,0 +1,6 @@
+R1 resolveMount(unknown).side=unknown xM=49.47 mm; true-left xM=-49.47 mm; error=98.93 mm
+R2 controller rule origin=first sample: origin=-55 mm, recorded -10 / +120 mm, explored=false
+R2 with physical-centre origin: -65 / +65 mm, explored=true
+R3 innerWidth 669×951: modelled width 110.93 mm (true 110.93), scale error 0.0 %, geometry check PASS
+R3 innerWidth 787×1119: modelled width 130.50 mm (true 110.93), scale error 17.6 %, geometry check ADJUST (warning)
+R4 HUD 略過 button survived 0/10 single guidance updates (old renderHud clears hud.innerHTML)
