@@ -183,11 +183,11 @@ export class ShowControls {
       return void p.replaceChildren();
     }
     // rebuild only when what the panel shows changed (never per controller tick)
-    const key = [this.open, ps.watchViewer, a.active.id, a.characterState, a.characterUrl, a.loadingUrl, Math.round(a.characterProgress * 20), a.character.info?.name, a.importedCharacter, ps.hero, ps.charMotion, !!ps.perf, ps.perceptualTest, ps.backdrop, ps.dotsHidden, ps.depthRefsOn, ps.refPreset, ps.refLayout, ps.gardenActive].join('|');
+    const key = [this.open, ps.watchViewer, ps.rotatable, ps.presentation, a.active.id, a.characterState, a.characterUrl, a.loadingUrl, Math.round(a.characterProgress * 20), a.character.info?.name, a.importedCharacter, ps.hero, ps.charMotion, !!ps.perf, ps.perceptualTest, ps.backdrop, ps.dotsHidden, ps.depthRefsOn, ps.refPreset, ps.refLayout, ps.gardenActive].join('|');
     if (key === this.panelKey) return;
     this.panelKey = key;
-    const choice = (id: string, label: string, on: boolean, run: () => void) =>
-      h('button', { class: 'show-choice', 'data-testid': id, 'aria-pressed': String(on), onclick: () => { run(); this.render(); } }, label);
+    const choice = (id: string, label: string, on: boolean, run: () => void, disabled = false) =>
+      h('button', { class: 'show-choice', 'data-testid': id, 'aria-pressed': String(on), disabled, onclick: () => { run(); this.render(); } }, label);
     const head = (t: string) => h('h3', {}, t);
     const cur = ps.hero === 'static' ? 'Static' : ps.charMotion;
     const motionBtn = (m: ProceduralMotion) => choice(`motion-${m.replace(/[^A-Za-z]/g, '')}`, MOTION_LABEL[m], a.active.id === 'proof' && !ps.perf && cur === m, () => this.onStage().playMotion(m));
@@ -213,9 +213,15 @@ export class ShowControls {
         break;
       case 'facing': {
         // Directive 05: quick directions; a one-finger drag on the character turns it freely (360°)
-        const f = (id: 'front' | 'left' | 'right' | 'back' | 'me', label: string) => choice(`facing-${id}`, label, false, () => this.onStage().setFacing(id));
-        p.replaceChildren(head('方向（按住角色左右拖動可以自由旋轉）'), h('div', { class: 'show-choices' },
-          choice('watch-viewer', ps.watchViewer ? '👀 一直望住我：開' : '👀 一直望住我：關', ps.watchViewer, () => this.onStage().setWatchViewer(!ps.watchViewer)),
+        // the character can only turn in the show presentation without a controlled test: say WHY instead of
+        // offering buttons that silently do nothing, and offer the one tap that unlocks it
+        const lock = ps.rotatable ? null : !ps.presentation ? 'dev' : ps.perceptualTest ? 'test' : 'wait';
+        const title = { dev: '方向：開發者模式下角色固定喺參考角度', test: '方向：立體感對照進行中，角色固定', wait: '方向：角色未上台' };
+        const f = (id: 'front' | 'left' | 'right' | 'back' | 'me', label: string) => choice(`facing-${id}`, label, false, () => this.onStage().setFacing(id), !!lock);
+        p.replaceChildren(head(lock ? title[lock] : '方向（按住角色左右拖動可以自由旋轉）'), h('div', { class: 'show-choices' },
+          lock === 'dev' ? choice('facing-unlock', '關閉開發者模式', false, () => a.calibration.update({ developerMode: false })) : null,
+          lock === 'test' ? choice('facing-unlock', '結束對照', false, () => ps.leaveTest()) : null,
+          choice('watch-viewer', ps.watchViewer ? '👀 一直望住我：開' : '👀 一直望住我：關', ps.watchViewer, () => this.onStage().setWatchViewer(!ps.watchViewer), !!lock),
           f('me', '面向我'), f('front', '正面'), f('left', '左側'), f('right', '右側'), f('back', '背面')));
         break;
       }

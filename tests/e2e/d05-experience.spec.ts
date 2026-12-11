@@ -306,6 +306,39 @@ test('AC-09 imported VRM turns too; engineering mode keeps the fixed reference a
 });
 
 // ---------------------------------------------------------------- Directive 05: built-in character library
+/**
+ * Owner 2026-12-12: 「方向」 strip — every choice did nothing. Cause: developer mode keeps the fixed reference angle
+ * (AC-09) but the strip still offered the buttons. Now a locked strip says why, its buttons are disabled, and
+ * one tap unlocks it; after that the same buttons turn the character.
+ */
+const wrap = (r: number) => Math.atan2(Math.sin(r), Math.cos(r));
+test('方向 strip: locked in developer mode says why + disables; 關閉開發者模式 unlocks and the buttons turn the character', async ({ page }) => {
+  test.setTimeout(90_000);
+  await toShowSim(page);
+  await page.evaluate(() => (window as any).__spatial.app.calibration.update({ developerMode: true }));
+  await page.getByTestId('show-facing').click();
+  const panel = page.getByTestId('show-panel');
+  await expect(panel.locator('h3')).toHaveText('方向：開發者模式下角色固定喺參考角度');
+  for (const id of ['facing-left', 'facing-back', 'facing-me', 'watch-viewer']) await expect(page.getByTestId(id)).toBeDisabled();
+  await page.getByTestId('facing-unlock').click();
+  await expect(panel.locator('h3')).toHaveText('方向（按住角色左右拖動可以自由旋轉）');
+  await expect(page.getByTestId('facing-unlock')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as any).__spatial.app.cal.developerMode)).toBe(false);
+  await page.getByTestId('facing-left').click();
+  await animWait(page, 5);
+  expect(wrap((await yawOf(page)).holder - (-Math.PI / 2))).toBeCloseTo(0, 3); // same facing (angles are continuous, 360° apart = same)
+  // a controlled test locks it too, with its own way out
+  await page.evaluate(() => (window as any).__spatial.app.scenes.proof.applyPerceptualTest('A'));
+  await page.getByTestId('show-facing').click();
+  await page.getByTestId('show-facing').click();
+  await expect(panel.locator('h3')).toHaveText('方向：立體感對照進行中，角色固定');
+  await expect(page.getByTestId('facing-right')).toBeDisabled();
+  await page.getByTestId('facing-unlock').click();
+  await page.getByTestId('facing-right').click();
+  await animWait(page, 5);
+  expect(wrap((await yawOf(page)).holder - (Math.PI / 2))).toBeCloseTo(0, 3); // same facing (angles are continuous, 360° apart = same)
+});
+
 test('library: real-render thumbnails, one tap → download progress → on stage; remembered; GPU memory released on switch', async ({ page }) => {
   test.setTimeout(120_000);
   await consumer(page);

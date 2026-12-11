@@ -404,7 +404,7 @@ export class ProofScene implements SpatialScene {
     this.applyBackdrop();
   }
   /** any manual choice leaves a controlled test: its overrides (dots hidden, reflection off) end */
-  private leaveTest(): void {
+  leaveTest(): void {
     if (this.perceptualTest === null) return;
     this.perceptualTest = null;
     this.dotsHidden = false;

@@ -124,6 +124,7 @@ html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y
 .show-panel .note { display: none; }
 .show-choices { display: flex; flex-wrap: nowrap; gap: 6px; flex: 0 0 auto; }
 .show-choice { flex: 0 0 auto; min-height: 48px; min-width: 56px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--stroke); background: rgba(120, 200, 255, .06); color: var(--ink); font: 500 14px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.show-choice:disabled { opacity: .4; cursor: default; }
 .show-choice[aria-pressed="true"] { color: var(--cyan); border-color: rgba(53, 224, 255, .55); background: rgba(53, 224, 255, .14); }
 body.ui-hidden .show-bar, body.ui-hidden .show-panel { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(20px); }
 /* consumers: the show bar replaces the compact dock in the show step (developers keep both) */
