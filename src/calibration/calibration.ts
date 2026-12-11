@@ -51,6 +51,8 @@ export interface CameraProfile {
   centreCalibrated: boolean;
   /** last measured centre residual (world X of the centred viewer before correction), mm */
   centreResidualMm: number | null;
+  /** physical model width (mm) the centre correction was measured under; a different width = stale (D04 F3) */
+  centreBasisWmm: number | null;
   version: 1;
 }
 
@@ -157,7 +159,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, version: 1,
   };
 }
 
@@ -236,6 +238,7 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     directionConfirmed: r.directionConfirmed === true && r.axisVersion === AXIS_CAL_VERSION && r.axisCalibrated === true,
     centreCalibrated: r.centreCalibrated === true && r.axisVersion === AXIS_CAL_VERSION,
     centreResidualMm: r.axisVersion === AXIS_CAL_VERSION && typeof r.centreResidualMm === 'number' && Number.isFinite(r.centreResidualMm) ? r.centreResidualMm : null,
+    centreBasisWmm: typeof r.centreBasisWmm === 'number' && Number.isFinite(r.centreBasisWmm) && r.centreBasisWmm > 0 ? r.centreBasisWmm : null,
     version: 1,
   };
 }

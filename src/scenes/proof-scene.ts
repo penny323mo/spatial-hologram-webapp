@@ -20,6 +20,7 @@
  * recommended viewing position — see ViewingVolume).
  */
 import * as THREE from 'three';
+import { SPHERE_RADIUS_H, sphereMinCentreY, spherePath } from './depth-paths';
 import type { Vec3 } from '../core/math/vec3';
 import type { Character } from '../character/character';
 import type { OffAxisCamera } from '../render/off-axis-camera';
@@ -249,6 +250,7 @@ export class ProofScene implements SpatialScene {
   private tests = new THREE.Group();
   private sphere: THREE.Mesh | null = null;
   private spherePath: THREE.CatmullRomCurve3 | null = null;
+  private sphereH = 0;
   private sphereT = 0;
   private foldRelZ = -0.03;
   backdrop: Backdrop = 'hybrid';
@@ -602,23 +604,15 @@ export class ProofScene implements SpatialScene {
     const fz = this.foldRelZ;
     switch (this.depthTest) {
       case 'sphere': {
-        const r = H * 0.07;
+        const r = H * SPHERE_RADIUS_H;
         const sp = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffa630, emissiveIntensity: 1.2, roughness: 0.3 }));
         sp.name = 'depth-sphere';
         const light = new THREE.PointLight(0xffb85a, H * H * 30, H * 1.5, 2);
         sp.add(light);
         this.sphere = sp;
         this.tests.add(sp);
-        const P = (x: number, y: number, z: number) => new THREE.Vector3(x * H, y * H, z * H);
-        this.spherePath = new THREE.CatmullRomCurve3([
-          P(0, 0.55, -0.45), // behind the character
-          P(0.42, 0.55, -0.05), // past its side
-          P(0.12, 0.5, 0.3), // in front of the torso
-          P(0, 0.7, 0.75), // towards the viewer
-          P(-0.2, 0.06, 0.55), // down to the lower display (shadow grows / darkens)
-          new THREE.Vector3(-0.35 * H, 1.05 * H, Math.max(fz, -H * 0.6)), // up across the fold
-          P(-0.25, 0.75, -0.4), // behind again
-        ], true, 'centripetal');
+        this.spherePath = spherePath(H, fz);
+        this.sphereH = H;
         this.placeSphere();
         return H * 1.1;
       }
@@ -653,6 +647,8 @@ export class ProofScene implements SpatialScene {
     if (!this.sphere || !this.spherePath) return;
     const p = this.spherePath.getPointAt(this.sphereT % 1);
     this.sphere.position.copy(p);
+    // never below the floor, whatever the spline does between control points
+    this.sphere.position.y = Math.max(p.y, sphereMinCentreY(this.sphereH));
   }
 
   /** mesh contact shadows: per foot from the VRM bones, else one footprint / object blob */

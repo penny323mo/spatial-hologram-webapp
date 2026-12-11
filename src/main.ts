@@ -14,7 +14,7 @@ try {
   const setup = new SetupController(app);
   const recorder = new SpatialRecorder();
   const setupUi = new SetupUI(app, setup, () => ui.setHidden(true), () => ui.onExportReport?.());
-  ui.onRecalibrate = () => setupUi.open(app.cal.deviceConfirmed ? 'camera' : 'device');
+  ui.onRecalibrate = () => setupUi.recalibrate();
   ui.onExportReport = () => {
     recorder.start(10);
     toast('正在記錄 10 秒空間數據（只存喺本機）…', 'info', 10500);

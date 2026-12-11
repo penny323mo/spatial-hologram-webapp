@@ -122,7 +122,14 @@ export class SetupUI {
 
   /** leave setup safely from ANY state; never marks calibration as successful */
   private skip(): void {
+    this.setup.cancelSession();
     this.setup.go('show');
+  }
+
+  /** main-toolbar 重新校準: a real redo (same as the HUD button), side can be re-chosen (D04 F5) */
+  recalibrate(): void {
+    if (!this.app.cal.deviceConfirmed) return this.setup.go('device');
+    this.setup.redoCamera();
   }
 
   private start(): void {
@@ -137,7 +144,8 @@ export class SetupUI {
       toast('校準方式已更新（螢幕中央校準）：舊嘅鏡頭校準已失效，請重新校準一次。其他設定已保留。', 'info', 7000);
     }
     // returning user without a valid (current-method) calibration → straight to the camera step
-    this.setup.go(cp.axisCalibrated && cp.directionConfirmed ? 'position' : 'camera');
+    const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
+    this.setup.go(cp.axisCalibrated && cp.directionConfirmed && !centreMissing ? 'position' : 'camera');
   }
 
   /** after the side is known: the physical-scale step only when the scale is unresolved */

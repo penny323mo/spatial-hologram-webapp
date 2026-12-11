@@ -99,6 +99,7 @@ test('Directive 03: motion-driven calibration → direction check → persisted;
     const s = w.setup;
     const t = w.app.tracking;
     w.app.calibration.update({ cameraSideWhenUp: 'left' });
+    s.go('camera'); // measurements run only inside the camera step (D04 acceptance F2)
     s.startAxisTest();
     const out: string[] = [];
     // simulated viewer: un-mirrored stream, rotation 0; viewer LEFT appears on the image RIGHT

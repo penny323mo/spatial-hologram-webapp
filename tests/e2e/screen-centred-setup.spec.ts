@@ -29,31 +29,32 @@ async function startSim(page: Page, trueSide: 'left' | 'right') {
       const Z = d[1] * out[1] + d[2] * out[2];
       return { x: (W / 2 - (f * X) / Z) / W, y: (H / 2 - (f * Y) / Z) / H };
     };
-    const sim = { x: 0, from: 0, target: 0, t0: 0, key: '', log: [] as string[], timer: 0 };
+    const sim = { x: 0, from: 0, target: 0, t0: 0, key: '', log: [] as string[], timer: 0, bias: 0 };
     const targetFor = (): [string, number] => {
       const s = w.setup;
       if (s.axisActive) {
         const st = s.axisStatus?.state ?? 'CENTRE';
         return [st, ({ CENTRE: 0, LEFT: -0.08, RETURN_1: 0, RIGHT: 0.08, RETURN_2: 0, VALIDATE: -0.04 } as Record<string, number>)[st] ?? 0];
       }
-      if (s.centre && (s.centre.state === 'SETTLING' || s.centre.state === 'COLLECTING')) return ['RETURN_TO_CENTRE', 0];
+      if (s.centre && (s.centre.state === 'SETTLING' || s.centre.state === 'COLLECTING')) return ['RETURN_TO_CENTRE', sim.bias];
       if (s.direction && !s.direction.explored) {
         // explore: left first, then right (a person following the indicator)
         const seenLeft = s.direction.min !== undefined ? s.direction.min < -0.03 : sim.x < -0.05;
         return [seenLeft ? 'DIR_RIGHT' : 'DIR_LEFT', seenLeft ? 0.06 : -0.06];
       }
-      return ['HOLD', 0];
+      return ['HOLD', sim.bias];
     };
     sim.timer = window.setInterval(() => {
       const now = performance.now();
       const [k, tg] = targetFor();
-      if (k !== sim.key) {
+      if (k !== sim.key || tg !== sim.target) {
         sim.key = k;
         sim.log.push(k);
         sim.from = sim.x;
         sim.target = tg;
         sim.t0 = now + 500; // reaction time
       }
+      if (k === sim.key && tg !== sim.target) { sim.from = sim.x; sim.target = tg; sim.t0 = now; }
       sim.x = sim.from + (sim.target - sim.from) * Math.min(1, Math.max(0, (now - sim.t0) / 700));
       const eye = [sim.x, 0.26, 0.3];
       const lms = new Array(478).fill(0).map(() => ({ x: 0.5, y: 0.5 }));
@@ -127,6 +128,19 @@ test('LEFT camera chosen up front → centre target → calibration → RETURN_T
   expect(r.rep.camera.centre.calibrated).toBe(true);
   expect(r.rep.camera.side).toMatchObject({ chosen: 'left', effective: 'left', confirmed: true });
   expect(r.rep.tracking.invalidations.length).toBeGreaterThan(0);
+  // D04 acceptance F2: fold ▲ after the direction check, then the viewing-position step while the
+  // viewer sits 17 mm off-centre → nothing is re-measured or written in the background
+  const before = await page.evaluate(() => { const w = (window as any).__spatial; return w.app.cal.cameraProfiles[w.app.tracking.identity.role].xCorrectionMm; });
+  await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    (window as any).__sim.bias = 0.017;
+    w.setup.nudgeFold(1);
+    w.setup.confirmFold(true);
+    w.setup.go('position');
+  });
+  await page.waitForTimeout(3000);
+  const f2c = await page.evaluate(() => { const w = (window as any).__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { corr: cp.xCorrectionMm, centre: w.setup.centre, dir: w.setup.direction }; });
+  expect(f2c).toEqual({ corr: before, centre: null, dir: null });
   // review H-2: compensation skipped / not complete → never READY (persisted flag, survives reload)
   const h2 = await page.evaluate(() => {
     const w = (window as any).__spatial;
@@ -179,4 +193,80 @@ test('「唔肯定」: side detected automatically from the centre baseline (no 
   await tap(page, 'side-accept');
   await expect.poll(() => page.evaluate(() => ((w) => w.app.cal.cameraProfiles[w.app.tracking.identity.role])((window as any).__spatial).centreCalibrated), { timeout: 20_000 }).toBe(true);
   expect(await page.evaluate(() => (window as any).__spatial.app.cal.cameraSideWhenUp)).toBe('left');
+});
+
+
+test('D04 acceptance F2: global 略過 during the centre measurement stops it — late samples never write a correction', async ({ page }) => {
+  test.setTimeout(120_000);
+  await toCamera(page);
+  await tap(page, 'side-left');
+  await afterSide(page);
+  await startSim(page, 'left');
+  await page.evaluate(() => ((window as any).__sim.bias = 0.012)); // viewer sits 12 mm right of centre
+  await tap(page, 'axis-test');
+  // freeze the viewer the moment the centre phase starts (deterministic: no race with its completion)
+  await page.waitForFunction(() => {
+    const w = (window as any).__spatial;
+    const c = w.setup.centre;
+    if (c && (c.state === 'SETTLING' || c.state === 'COLLECTING')) { clearInterval((window as any).__sim.timer); return true; }
+    return false;
+  }, null, { timeout: 60_000, polling: 'raf' });
+  await page.getByTestId('setup-skip').click();
+  expect(await page.evaluate(() => (window as any).__spatial.setup.step)).toBe('show');
+  await startSim(page, 'left'); // the face keeps arriving after the skip…
+  await page.evaluate(() => ((window as any).__sim.bias = 0.012));
+  await page.waitForTimeout(3000);
+  const r = await page.evaluate(() => { const w = (window as any).__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { corr: cp.xCorrectionMm, centreCal: cp.centreCalibrated, centre: w.setup.centre, setupComplete: w.app.cal.setupComplete }; });
+  expect(r).toEqual({ corr: 0, centreCal: false, centre: null, setupComplete: false }); // …and writes nothing
+});
+
+test('D04 acceptance F2/F5: global 略過 during fold alignment restores the scene; toolbar 重新校準 really redoes the camera', async ({ page }) => {
+  test.setTimeout(60_000);
+  await toCamera(page);
+  await tap(page, 'side-left');
+  await afterSide(page);
+  const prev = await page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; const p = { hero: ps.hero, variant: ps.variant }; (window as any).__spatial.setup.beginFoldAlign(); return p; });
+  expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.hero)).toBe('geometry');
+  await page.getByTestId('setup-skip').click();
+  const after = await page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; return { hero: ps.hero, variant: ps.variant }; });
+  expect(after).toEqual(prev);
+  // everything done → the toolbar entry must not jump to "next" with the old result
+  await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    w.app.calibration.updateCamera(w.app.tracking.identity.role, { axisCalibrated: true, axisVersion: 3, directionConfirmed: true, centreCalibrated: true, xCorrectionMm: -9, centreBasisWmm: w.app.layout.viewportM.w * 1000 }, false);
+    w.ui.setHidden(false);
+  });
+  await startSim(page, 'left'); // a face in view (the camera step asks for one first)
+  await page.getByTestId('recalibrate').click();
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('camera');
+  const cp = await page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; });
+  expect(cp).toEqual({ axis: false, dir: false, centre: false, corr: 0 });
+  await expect(page.getByTestId('axis-test')).toBeVisible();
+  await expect(page.getByTestId('change-side').first()).toBeVisible(); // the side can be re-chosen
+});
+
+test('D04 acceptance F1/F3: after a restart an incomplete or stale centre compensation routes to the camera step', async ({ page }) => {
+  test.setTimeout(90_000);
+  await toCamera(page);
+  await tap(page, 'side-left');
+  const W = await page.evaluate(() => (window as any).__spatial.app.layout.viewportM.w * 1000);
+  const relaunch = async (patch: Record<string, unknown>) => {
+    await page.evaluate((patch) => {
+      const w = (window as any).__spatial;
+      w.app.calibration.update({ setupComplete: true });
+      // the role resolved after a restart can differ before the camera starts: set every profile
+      for (const role of ['inner', 'outer', 'other']) w.app.calibration.updateCamera(role, { axisCalibrated: true, axisVersion: 3, directionConfirmed: true, ...patch }, false);
+    }, patch);
+    await page.reload();
+    await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
+    if (await page.getByTestId('start-show').isVisible().catch(() => false)) await page.getByTestId('start-show').click();
+    await page.waitForTimeout(500);
+    return page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { step: w.setup.step, centre: c.centreCalibrated, corr: c.xCorrectionMm, complete: w.app.cal.setupComplete }; });
+  };
+  // positive control: complete compensation measured at THIS physical width → viewing position
+  expect(await relaunch({ centreCalibrated: true, xCorrectionMm: -12, centreBasisWmm: W })).toMatchObject({ step: 'position', centre: true, corr: -12 });
+  // F1: compensation skipped (centreCalibrated false) → camera step, never straight to position / READY
+  expect(await relaunch({ centreCalibrated: false, xCorrectionMm: 0, centreBasisWmm: null })).toMatchObject({ step: 'camera', centre: false });
+  // F3: measured under another physical width (e.g. an old ruler scale) → stale after the restart
+  expect(await relaunch({ centreCalibrated: true, xCorrectionMm: -12, centreBasisWmm: 100.35 })).toMatchObject({ step: 'camera', centre: false, corr: 0 });
 });
