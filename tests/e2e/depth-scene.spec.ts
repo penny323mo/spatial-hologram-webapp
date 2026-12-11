@@ -155,7 +155,16 @@ test('A/B switches change visibility only: eye, layout, stage anchor and calibra
     const a = (window as any).__spatial.app;
     return JSON.stringify({ eye: a.eye, anchor: a.layout.stageAnchor, planes: a.layout.planes.map((p: any) => [p.plane.pa, p.plane.pb, p.plane.pc]), cam: a.layout.camera.position, cal: a.cal.cameraProfiles, scale: a.scale.mmPerCssPx });
   });
-  const base = await snap();
+  // baseline only once start-up has settled (the eye moves from the boot default to the session eye;
+  // slow CI WebKit can still be mid-way) — two identical snapshots 500 ms apart
+  let base = await snap();
+  await expect.poll(async () => {
+    await page.waitForTimeout(500);
+    const next = await snap();
+    const same = next === base;
+    base = next;
+    return same;
+  }, { timeout: 15_000 }).toBe(true);
   await page.evaluate(() => (window as any).__spatial.ui.setHidden(false));
   await page.getByTestId('scenes').click();
   for (const id of ['stage-pedestal', 'stage-rings', 'shadows-false', 'shadows-true', 'depthrefs-false', 'depthrefs-true', 'depthtests-rod', 'depthtests-cube', 'depthtests-three', 'depthtests-sphere', 'backdrop-surface', 'backdrop-hybrid', 'backdrop-world']) {
