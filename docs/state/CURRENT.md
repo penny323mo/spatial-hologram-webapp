@@ -1,6 +1,12 @@
 # CURRENT STATE — evidence ledger
 
-Last updated: 2026-12-11 (Owner feedback on 9dfdf41 recorded; Directive 04.2 in progress). Owner: penny323mo.
+Last updated: 2026-12-11 (Directive 05 scope correction received; b642b2e LIVE_VERIFIED). Owner: penny323mo.
+
+## Owner device feedback with Directive 05 (2026-12-11, build up to `b642b2e`)
+Calibration flow basically satisfactory · perspective / head tracking good · one-eye viewing already gives a
+depth illusion · overall ≈ 70 % of the expectation · main gaps: character, scene, art, interactivity.
+Recorded as Owner observations; **not** a GATE-R7 decision (GATE-R7 = DEVICE_VALIDATION_PENDING).
+Plan: `docs/DIRECTIVE_05_SPEC.md` (05.1 basic experience → 05.2 flagship 湖畔花火; everything else backlog).
 
 ## ⚠️ Owner device validation of `9dfdf41` (Directive 04.2, 2026-12-11)
 | Item | Owner result |
@@ -30,6 +36,7 @@ The Directive 04.1 acceptance fixes (F1–F5) are LIVE_VERIFIED at `d4ee45a` (ru
 - WP-00 / WP-00b (crease-line step; depth-first dots): CODED + TESTED (branch `feat/directive-04-2a`, ba790f9). DEVICE_VALIDATION_PENDING.
 - WP-01 Butterfly Garden: CODED + TESTED (e2e both engines; videos `docs/evidence/d042a/`). DEVICE_VALIDATION_PENDING; Owner checkpoint pending.
 - Deployment of PR #7 (`d731b13`, main run 48764525995): test ✓, deploy ✓, **verify-live ✗** (1 check: the consumer-flow script did not know the new 對準摺痕 step). So `d731b13` is DEPLOYED, **not** LIVE_VERIFIED.
+- **`b642b2e` LIVE_VERIFIED** (main run 48773873077: test / deploy / verify-live success, 37/37 incl. 8 crease checks; `docs/evidence/live/live-verification-b642b2e.txt`). Contains PR #8 (review fixes) and PR #9 (CI: full e2e once per change on the PR; main = typecheck + unit + build → deploy → verify-live).
 - PR #7 independent review (2026-12-11), 4 findings reproduced and fixed on `fix/pr7-review`, each with a regression test that fails on `d731b13`:
   1. stale crease line drawn / nudged / kept after a viewport-height change → line, ▲▼ and 對準咗 all use the split the projection uses;
   2. motion switch one-frame jump (up to 2.29 rad, AC-D42-04 ≤ 0.35) → the cross-fade starts from the pose on screen; all ordered pairs worst 0.142 rad;

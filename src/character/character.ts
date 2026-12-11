@@ -52,6 +52,8 @@ export class Character {
   /** cross-fade source: a motion, or (fade interrupted by another choice) the frozen blended pose */
   private fade: { from: ProceduralMotion; fromPose: Pose | null; t: number; d: number; shift: ReturnType<typeof fadeShift> | null } | null = null;
   private lastPose: Pose | null = null;
+  /** +1 for VRM1, -1 for VRM0 (mirrored normalized x / z axes) */
+  private axisSign = 1;
   /** keep the lowest foot on the stage (no floor penetration / floating) */
   groundLock = true;
   private baseY = 0;
@@ -101,6 +103,9 @@ export class Character {
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
       VRMUtils.combineSkeletons(gltf.scene);
       VRMUtils.rotateVRM0(vrm); // VRM0 faces -Z; VRM1 faces +Z (towards the viewer)
+      // the normalized bones of a VRM0 model keep its -Z frame: x / z rotations (and hip x / z offsets)
+      // are mirrored relative to VRM1 (same handling as the three-vrm mixamo example)
+      this.axisSign = vrm.meta?.metaVersion === '0' ? -1 : 1;
       this.vrm = vrm;
       obj = vrm.scene;
       if (vrm.lookAt) {
@@ -166,7 +171,43 @@ export class Character {
 
   /** scale so the character is `height` metres tall */
   setHeight(height: number): void {
-    this.root.scale.setScalar(height / this.nativeHeight);
+    const k = height / this.nativeHeight;
+    this.root.scale.setScalar(k);
+    this.scalePhysics(k);
+  }
+  /** originals of the scale-dependent VRM settings (so repeated setHeight never compounds) */
+  private physicsBase = new WeakMap<object, number[]>();
+  /**
+   * three-vrm spring bones add stiffness / gravity / hit radius in ABSOLUTE world metres, and MToon
+   * 'worldCoordinates' outlines are absolute metres: on a miniature character (×0.04) they act ~25× too
+   * strong (hair flies up, outlines turn into thick bands). Scale them with the model.
+   */
+  private scalePhysics(k: number): void {
+    const vrm = this.vrm;
+    if (!vrm) return;
+    const base = (o: object, now: number[]) => {
+      let b = this.physicsBase.get(o);
+      if (!b) this.physicsBase.set(o, (b = now));
+      return b;
+    };
+    const joints = (vrm.springBoneManager as unknown as { joints?: Set<{ settings: { stiffness: number; gravityPower: number; hitRadius: number } }> } | undefined)?.joints;
+    if (joints) {
+      for (const j of joints) {
+        const b = base(j.settings, [j.settings.stiffness, j.settings.gravityPower, j.settings.hitRadius]);
+        j.settings.stiffness = b[0] * k;
+        j.settings.gravityPower = b[1] * k;
+        j.settings.hitRadius = b[2] * k;
+      }
+      vrm.springBoneManager?.reset();
+    }
+    vrm.scene.traverse((o) => {
+      const ms = (o as THREE.Mesh).material;
+      for (const m of Array.isArray(ms) ? ms : ms ? [ms] : []) {
+        const mt = m as unknown as { isMToonMaterial?: boolean; outlineWidthMode?: string; outlineWidthFactor: number };
+        if (!mt.isMToonMaterial || mt.outlineWidthMode !== 'worldCoordinates') continue;
+        mt.outlineWidthFactor = base(m, [mt.outlineWidthFactor])[0] * k;
+      }
+    });
   }
 
   motions(): string[] {
@@ -236,12 +277,13 @@ export class Character {
       const node = h.getNormalizedBoneNode(bone);
       if (!node) continue;
       const [x, y, z] = pose.rot[bone]!;
-      node.rotation.set(x * weight, y * weight, z * weight);
+      const k = this.axisSign;
+      node.rotation.set(x * weight * k, y * weight, z * weight * k);
     }
     const hips = h.getNormalizedBoneNode('hips');
     if (hips) {
       const rest = h.normalizedRestPose.hips?.position ?? [0, 0, 0];
-      hips.position.set(rest[0] + pose.hips[0], rest[1] + pose.hips[1], rest[2] + pose.hips[2]);
+      hips.position.set(rest[0] + pose.hips[0] * this.axisSign, rest[1] + pose.hips[1], rest[2] + pose.hips[2] * this.axisSign);
     }
     // head follows viewer (companion) — applied on neck/head in normalized space
     if (this.headFollow > 0 && !this.staticMode) this.applyHeadFollow();
@@ -314,11 +356,11 @@ export class Character {
     const hd = vrm.humanoid.getNormalizedBoneNode('head');
     if (neck) {
       neck.rotation.y += yaw * 0.4 * k;
-      neck.rotation.x += -pitch * 0.35 * k;
+      neck.rotation.x += -pitch * 0.35 * k * this.axisSign;
     }
     if (hd) {
       hd.rotation.y += yaw * 0.5 * k;
-      hd.rotation.x += -pitch * 0.45 * k;
+      hd.rotation.x += -pitch * 0.45 * k * this.axisSign;
     }
   }
 

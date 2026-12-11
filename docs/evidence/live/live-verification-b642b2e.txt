@@ -1,0 +1,13 @@
+Directive 04.2A (+ PR #7 review fixes, PR #8; CI change, PR #9) — live verification receipt
+Main run: 48773873077 (commit b642b2ee902fe11f26743efa54685e2553416d1c)
+Jobs: test success (typecheck + unit + build; full e2e ran on the PRs) · deploy success · verify-live success
+PASS deployed version is the expected commit — page b642b2ee902fe11f26743efa54685e2553416d1c
+PASS consumer flow: device → placement → side → scale → hinge → crease → camera step by taps
+PASS crease checks (8): first launch overlay, line == split, ▼/▲ ±1 px, confirm stores split + height,
+     height change invalidates, restored height revalidates, persists across offline cold reload
+PASS exactly one versioned cache = current build — spatial-hologram-d3f45d5a296b
+37/37 checks passed
+Status: LIVE_VERIFIED (automated, Chromium). Supersedes d731b13 (run 48764525995: verify-live FAIL).
+GATE-R7: DEVICE_VALIDATION_PENDING.
+Note: PR #8 was merged before its own PR CI finished (Owner asked for the build quickly); its full e2e
+had run locally on the affected specs (see PR #8 body). PR #9 changed CI only.
