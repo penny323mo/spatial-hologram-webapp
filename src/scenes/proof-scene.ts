@@ -24,6 +24,7 @@ import { SPHERE_RADIUS_H, sphereMinCentreY, spherePath } from './depth-paths';
 import { buildPost, REF_PRESETS, refPosts, type RefLayout, type RefOptions, type RefPreset } from './depth-refs';
 import { PERF_SPHERE_RADIUS, PERFORMANCE_DURATION, performanceState, REST_YAW, type PerformanceState } from './performance';
 import type { ProceduralMotion } from '../character/procedural-motion';
+import { Garden, type GardenFrame } from '../world/garden';
 import type { Vec3 } from '../core/math/vec3';
 import type { Character } from '../character/character';
 import type { OffAxisCamera } from '../render/off-axis-camera';
@@ -314,6 +315,9 @@ export class ProofScene implements SpatialScene {
   proofPoints: Vec3[] = [];
   private unit = 0.07;
   private pedH = 0.003;
+  /** Directive 04.2A WP-01: butterfly garden living in this stage (shared lights / shadows / depth) */
+  garden: Garden | null = null;
+  private gardenOn = false;
 
   constructor(private readonly character?: Character, id: 'proof' | 'depth' = 'proof') {
     this.id = id;
@@ -467,6 +471,12 @@ export class ProofScene implements SpatialScene {
     pm.opacity = this.reflectOn ? 0.78 : 1;
     pm.depthWrite = !additive;
     pm.needsUpdate = true;
+    this.pool.visible = !m;
+    if (this.gardenOn && !m) {
+      // the garden has its own lit ground that receives the shared shadows: no pool / rings / reflection
+      this.pool.visible = this.ring.visible = this.thinRings.visible = this.catcher.visible = false;
+      this.reflectOn = false;
+    }
   }
   /** true when the character hero is actually displayed (loaded) */
   get showingCharacter(): boolean {
@@ -560,6 +570,94 @@ export class ProofScene implements SpatialScene {
     (this.ring.material as THREE.MeshBasicMaterial).clippingPlanes = [this.floorClip];
     this.buildDots(ctx);
     this.build();
+    this.applyGardenLayout();
+  }
+
+  // ---- Directive 04.2A WP-01: butterfly garden ------------------------------------------------------
+  setGarden(on: boolean): void {
+    this.gardenOn = on;
+    if (on && !this.garden) {
+      this.garden = new Garden(3, 1);
+      this.stage.add(this.garden.root);
+    }
+    if (this.garden) this.garden.root.visible = on;
+    this.applyGardenLayout();
+    this.applyBackdrop();
+  }
+  get gardenActive(): boolean {
+    return this.gardenOn;
+  }
+  /** the garden frame in stage-local character heights */
+  private gardenFrame(): GardenFrame | null {
+    const L = this.lastLayout;
+    if (!L?.dual) return null;
+    const U = this.unit;
+    const a = this.stage.position;
+    const up = L.dual.upper;
+    const lo = L.dual.lower;
+    const foldZ = Math.min(lo.pa[2], lo.pc[2]);
+    const nearZ = Math.max(lo.pa[2], lo.pc[2]);
+    const upH = Math.hypot(up.pc[0] - up.pa[0], up.pc[1] - up.pa[1], up.pc[2] - up.pa[2]);
+    const topY = Math.max(up.pa[1], up.pb[1], up.pc[1]);
+    const groundY = -a.y / U;
+    return {
+      x0: (Math.min(up.pa[0], up.pb[0]) - a.x) / U, x1: (Math.max(up.pa[0], up.pb[0]) - a.x) / U,
+      foldZ: (foldZ - a.z) / U, nearZ: (nearZ - a.z) / U, backZ: (foldZ - upH * 0.9 - a.z) / U,
+      topY: (topY - a.y) / U, groundY, floorY: groundY - FLOOR_SINK_U,
+    };
+  }
+  private applyGardenLayout(): void {
+    // the shared key light's shadow frustum covers the whole garden while it is on
+    const cam = this.key.shadow.camera;
+    const k = this.gardenOn ? 2.6 : 1;
+    cam.left = cam.bottom = -this.unit * k;
+    cam.right = cam.top = this.unit * k;
+    cam.far = this.unit * (this.gardenOn ? 8 : 5);
+    cam.updateProjectionMatrix();
+    // a wider frustum over a lit, slightly relief-mapped ground needs a normal-offset bias (no acne)
+    this.key.shadow.normalBias = this.gardenOn ? this.unit * 0.012 : 0;
+    const mapSize = this.gardenOn ? 2048 : 1024;
+    if (this.key.shadow.mapSize.x !== mapSize) {
+      this.key.shadow.mapSize.set(mapSize, mapSize);
+      this.key.shadow.map?.dispose();
+      this.key.shadow.map = null;
+    }
+    const f = this.gardenFrame();
+    if (this.garden && f) this.garden.relayout(f, this.unit);
+  }
+  /** per frame: the character, the posts and an extended fingertip feed the garden's flight world */
+  private feedGarden(): void {
+    const g = this.garden!;
+    g.root.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const local = (o: THREE.Object3D): [number, number, number] => {
+      o.getWorldPosition(v);
+      g.root.worldToLocal(v);
+      return [v.x, v.y, v.z];
+    };
+    const caps: { x: number; z: number; y0: number; y1: number; r: number }[] = [];
+    const ch = this.character;
+    if (this.charShown && ch) {
+      const c = local(this.charHolder);
+      caps.push({ x: c[0], z: c[2], y0: c[1], y1: c[1] + 1.02, r: 0.2 });
+      const tip = ch.vrm?.humanoid.getRawBoneNode('rightIndexDistal' as never) ?? ch.vrm?.humanoid.getRawBoneNode('rightHand' as never);
+      const p = tip ? local(tip) : null;
+      // only a hand held OUT from the body is a perch (not a hand hanging at the hip)
+      g.setPerch('finger', p && Math.hypot(p[0] - c[0], p[2] - c[2]) > 0.26 ? [p[0], p[1] + 0.01, p[2]] : null);
+    } else g.setPerch('finger', null);
+    for (const post of this.refs.children) {
+      const cap = post.getObjectByName('ref-cap');
+      const id = post.name;
+      if (!this.refs.visible || !cap) {
+        g.setPerch(id, null);
+        continue;
+      }
+      const top = local(cap);
+      const base = local(post);
+      caps.push({ x: base[0], z: base[2], y0: base[1], y1: top[1], r: 0.05 });
+      g.setPerch(id, [top[0], top[1] + 0.03, top[2]]);
+    }
+    g.setObstacles(caps);
   }
 
   private disposeGroup(g: THREE.Group): void {
@@ -1048,6 +1146,10 @@ export class ProofScene implements SpatialScene {
       this.placeSphere();
     }
     this.updateBlobs();
+    if (this.gardenOn && this.garden && !this.paused) {
+      this.feedGarden();
+      this.garden.update(dt);
+    }
   }
 
   // ---- Directive 04.2: character motion, tap reaction, performance, controlled tests --------------
@@ -1062,6 +1164,7 @@ export class ProofScene implements SpatialScene {
   }
   /** tap: a ray hitting the character makes it react */
   onTap(ray: THREE.Ray): boolean {
+    if (this.gardenOn && this.garden?.onTap(ray)) return true;
     const ch = this.character;
     if (!ch || !this.charShown) return false;
     // the body, not its bounding box (a box around raised arms covers most of the empty stage): the ray
@@ -1140,6 +1243,7 @@ export class ProofScene implements SpatialScene {
    */
   applyPerceptualTest(id: PerceptualTest): void {
     this.stopPerformance();
+    if (this.gardenOn) this.setGarden(false); // controlled tests keep their own fixed conditions
     this.perceptualTest = id;
     const dance = id !== 'A' && id !== 'B';
     this.stageStyle = 'rings';
