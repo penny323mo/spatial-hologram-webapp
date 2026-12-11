@@ -154,7 +154,7 @@ Remaining T1 items stay OPEN; the effect on the phone's heat is DEVICE_VALIDATIO
 | 48818626832 | targeted: d05-experience · butterfly-garden · depth-refs:119 · virtual-observer, both engines, `f77387b` (20.7 min) | 27 passed · 10 failed (all chromium, D) · 7 did not run · webkit all PASS |
 | 48823225721 | targeted: perf probe + library, both engines, `4a5b3f5` (4.1 min) | webkit library PASS (original limits); chromium library time-out (D); probe recorded |
 | 48820565500 | main push `ba6240b` (PR #13, G1 fail-closed) | deploy success · verify-live **37 / 37** (live = `ba6240b`, product still pre-D05) |
-| PR #10 merge → deploy → live verify | Owner one-time exception for prototype deployment (2026-12-12) | see below |
+| 48828329756 | PR #10 merged → main `6ef9dc0` (Owner one-time exception for prototype deployment, 2026-12-12) | build 19 s · deploy success · verify-live **37 / 37** · live `build-info.json` sha = `6ef9dc0` · SW cache `spatial-hologram-2011baecd61f` (one versioned cache, old cleaned) · 6 VRMs + thumbnails served · **DEPLOYED · LIVE_VERIFIED** (lightweight) |
 
 Product code identity: `git diff f77387b 8804e3e -- src public index.html vite.config.ts package*.json tsconfig.json` is empty — the merged head differs from the verified build only in workflow, docs, tests and the G1 script.
 
