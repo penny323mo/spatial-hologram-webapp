@@ -248,3 +248,29 @@ test('dynamic VRM: performance poses × 3 viewpoints reconstruct from the physic
     expect(r.iou, `t=${r.t} ${r.viewpoint}`).toBeGreaterThanOrEqual(0.95);
   }
 });
+
+/**
+ * Directive 04.2A WP-00 — how precisely must the crease line be known? The production render splits
+ * the two planes 0.5 / 1 / 2 / 3 mm away from the true crease (what an un-aligned H/2 estimate does).
+ * Recorded per offset; a 3 mm offset must already be detectable, a perfectly aligned line is exact.
+ */
+test('crease-line offset sweep: 0 / 0.5 / 1 / 2 / 3 mm (fold seam sensitivity)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'synthetic report generated once');
+  test.setTimeout(240_000);
+  mkdirSync(OUT, { recursive: true });
+  await open(page);
+  const rows: any[] = [];
+  for (const a of [100, 115, 130])
+    for (const mm of [0, 0.5, 1, 2, 3, -3]) {
+      const r = await page.evaluate(async ({ a, mm }) => (await (window as any).__spatial.observer()).run({ eye: [0.03, 0.25, 0.33], angleDeg: a, size: 384, opts: { foldOffsetMm: mm } }), { a, mm });
+      rows.push({ angle: a, foldOffsetMm: mm, iou: r.iou, centroidDxPx: r.centroidDxPx, topErrPx: r.topErrPx, bottomErrPx: r.bottomErrPx });
+    }
+  writeFileSync(`${OUT}/report-crease-offset.json`, JSON.stringify(rows, null, 2));
+  for (const r of rows.filter((x) => x.foldOffsetMm === 0)) expect(r.iou).toBeGreaterThanOrEqual(0.95);
+  // the error grows with the offset (monotone in |offset|) — the seam is a real, measurable fault
+  for (const a of [100, 115, 130]) {
+    const i = (mm: number) => rows.find((x) => x.angle === a && x.foldOffsetMm === mm).iou;
+    expect(i(3)).toBeLessThan(i(0));
+    expect(i(3)).toBeLessThanOrEqual(i(1) + 1e-9);
+  }
+});

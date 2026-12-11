@@ -131,3 +131,17 @@ body.dev[data-setup="show"] .simpad { bottom: calc(var(--sab) + 206px); }
 /* immersive restore: always findable, ≥ 44×44 CSS px */
 .restore { width: 48px !important; height: 48px !important; color: var(--ink-dim) !important; background: rgba(10, 14, 28, .55) !important; }
 .restore svg { width: 20px !important; height: 20px !important; }
+
+/* ---------- Directive 04.2A WP-00: crease-line alignment ---------- */
+.crease { position: fixed; inset: 0; z-index: 40; touch-action: none; cursor: ns-resize; }
+.crease-line { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid #ffc14d; box-shadow: 0 0 8px rgba(255, 193, 77, .8); pointer-events: none; }
+.crease-line::before, .crease-line::after { content: ''; position: absolute; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: #ffc14d; }
+.crease-line::before { left: 6px; }
+.crease-line::after { right: 6px; }
+.crease-card { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--sat, 0px) + 12px); width: min(520px, calc(100vw - 24px));
+  padding: 12px 14px; border-radius: 18px; background: rgba(8, 12, 24, .94); border: 1px solid var(--stroke); cursor: default;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.crease.card-low .crease-card { top: auto; bottom: calc(var(--sab, 0px) + 12px); }
+.crease-card .choice-card { min-height: 48px; }
+.crease-info { font-size: 11px; color: var(--ink-dim); margin-top: 6px; }
+body[data-setup="crease"] .dock { display: none; }

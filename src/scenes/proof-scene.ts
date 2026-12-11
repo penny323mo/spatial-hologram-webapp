@@ -63,6 +63,13 @@ export const PERCEPTUAL_TEST_LABEL: Record<PerceptualTest, string> = {
 
 /** physical dot pitch on/near the displays (m) */
 const DOT_PITCH = 0.0045;
+/** world floor depth below the lower glass, in character heights (Directive 04.2A WP-00b) */
+const FLOOR_SINK_U = 0.3;
+/** deterministic jitter source (Park–Miller) */
+function seeded(seed: number): () => number {
+  let r = seed;
+  return () => (r = (r * 16807) % 2147483647) / 2147483647;
+}
 
 const dotVert = /* glsl */ `
 attribute float aBright;
@@ -584,7 +591,8 @@ export class ProofScene implements SpatialScene {
     // Directive 04.2 WP-03: A/B/C post designs and two position layouts (all in world coordinates)
     const v = [up.pc[0] - up.pa[0], up.pc[1] - up.pa[1], up.pc[2] - up.pa[2]];
     const tilt = Math.atan2(-v[2], v[1]); // upper display leaning back from vertical
-    for (const p of refPosts({ x0: xs[0], x1: xs[1], foldZ, nearZ, U, tilt }, this.refLayout)) this.refs.add(buildPost(p, this.refOptions, [this.floorClip]));
+    for (const p of refPosts({ x0: xs[0], x1: xs[1], foldZ, nearZ, U, tilt, floorY: -FLOOR_SINK_U * U }, this.refLayout))
+      this.refs.add(buildPost(p, this.refOptions, (p.baseY ?? 0) < 0 ? [] : [this.floorClip])); // posts on the sunken floor are not on the lower glass
     void W;
     // centre target ON the upper display at X = 0 (the screen centre, not the lens)
     {
@@ -839,25 +847,39 @@ export class ProofScene implements SpatialScene {
       const b: number[] = [];
       const back = foldZ - upH * 0.9; // back wall depth behind the fold
       const p = DOT_PITCH * 1.25;
-      // table plane y = 0 from the viewer edge to the back wall; the pitch grows with distance from the
-      // viewer (Directive 04.2 WP-04: distance-dependent density — far rows sparser, near rows denser)
+      // Directive 04.2A WP-00b (Owner O-2): the floor is SUNK below the lower glass (a valley around the
+      // glass-level stage) instead of lying on it, and every layer is jittered — a regular grid that lines
+      // up with both displays reads as the flat device surface. Pitch still grows with distance.
+      const jit = seeded(23);
       for (let z = nearZ; z >= back; ) {
         const k = 1 + Math.max(0, (foldZ - z) / (foldZ - back)) * 0.8;
         const pz = p * k;
-        for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += pz) { a.push(x, 0, z); b.push(fade(2.4)([x, 0, z])); }
+        for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += pz) {
+          const q: Vec3 = [x + (jit() - 0.5) * pz * 0.8, -FLOOR_SINK_U * U, z + (jit() - 0.5) * pz * 0.8];
+          a.push(...q);
+          b.push(fade(2.4)(q));
+        }
         z -= pz;
       }
       add(this.dots.world, a, b, 'world-floor');
       // back wall (farthest layer): larger, dimmer dots, sparser
       const wa: number[] = [];
       const wb: number[] = [];
-      for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += p * 1.6) for (let y = p; y <= upH * 1.4; y += p * 1.6) { wa.push(x, y, back); wb.push(fade(2.4)([x, y, back]) * 0.7); }
+      for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += p * 1.6) for (let y = p; y <= upH * 1.4; y += p * 1.6) {
+        const q: Vec3 = [x + (jit() - 0.5) * p * 1.2, y + (jit() - 0.5) * p * 1.2, back];
+        wa.push(...q);
+        wb.push(fade(2.4)(q) * 0.7);
+      }
       add(this.dots.world, wa, wb, 'world-wall', size * 1.5);
       // middle layer: a sparse dot curtain between the stage and the wall (its own parallax rate)
       const ma: number[] = [];
       const mb: number[] = [];
       const midZ = foldZ - upH * 0.42;
-      for (let x = xs[0] - W * 0.45; x <= xs[1] + W * 0.45; x += p * 2.4) for (let y = p * 2; y <= upH * 1.15; y += p * 2.4) { ma.push(x, y, midZ); mb.push(fade(2.2)([x, y, midZ]) * 0.6); }
+      for (let x = xs[0] - W * 0.45; x <= xs[1] + W * 0.45; x += p * 2.4) for (let y = p * 2; y <= upH * 1.15; y += p * 2.4) {
+        const q: Vec3 = [x + (jit() - 0.5) * p * 1.8, y + (jit() - 0.5) * p * 1.8, midZ + (jit() - 0.5) * p * 3];
+        ma.push(...q);
+        mb.push(fade(2.2)(q) * 0.6);
+      }
       add(this.dots.world, ma, mb, 'world-mid', size * 1.15);
       // sparse floating dust in the volume (deterministic, static)
       const d: number[] = [];
@@ -877,13 +899,32 @@ export class ProofScene implements SpatialScene {
     {
       const a: number[] = [];
       const b: number[] = [];
-      quadGrid(lo.pa, lo.pb, lo.pc, DOT_PITCH, 0.0003, a, b, fade(2.0));
+      // a SPARSE, jittered glass reference on the lower display (no dense grid that joins the upper one) …
+      const ga: number[] = [];
+      const gb: number[] = [];
+      quadGrid(lo.pa, lo.pb, lo.pc, DOT_PITCH * 2.2, 0.0003, ga, gb, (q) => fade(2.0)(q) * 0.7);
+      const jg = seeded(31);
+      for (let i = 0; i < ga.length; i += 3) { ga[i] += (jg() - 0.5) * DOT_PITCH * 1.6; ga[i + 2] += (jg() - 0.5) * DOT_PITCH * 1.6; }
+      add(this.dots.hybrid, ga, gb, 'hybrid-glass', size * 0.85);
+      // … a wall at moderate depth and a floor SUNK behind the crease (Owner O-2: the former y = 0 table
+      // plane continued the lower glass across the fold and made both screens read as one flat sheet)
       const wallZ = foldZ - upH * 0.45;
       const p = DOT_PITCH * 1.1;
-      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p) for (let y = p * 0.5; y <= upH * 1.2; y += p) { a.push(x, y, wallZ); b.push(fade(2.2)([x, y, wallZ]) * 0.9); }
-      // table plane between the fold and the wall (continuity of the floor behind the crease)
-      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p) for (let z = wallZ + p; z < foldZ; z += p) { a.push(x, 0, z); b.push(fade(2.2)([x, 0, z])); }
+      const jh = seeded(37);
+      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p) for (let y = p * 0.5; y <= upH * 1.2; y += p) {
+        const q: Vec3 = [x + (jh() - 0.5) * p * 0.9, y + (jh() - 0.5) * p * 0.9, wallZ];
+        a.push(...q);
+        b.push(fade(2.2)(q) * 0.9);
+      }
       add(this.dots.hybrid, a, b, 'hybrid-dots');
+      const fa: number[] = [];
+      const fb: number[] = [];
+      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p * 1.3) for (let z = wallZ + p; z < foldZ - p; z += p * 1.3) {
+        const q: Vec3 = [x + (jh() - 0.5) * p, -FLOOR_SINK_U * U, z + (jh() - 0.5) * p];
+        fa.push(...q);
+        fb.push(fade(2.2)(q) * 0.8);
+      }
+      add(this.dots.hybrid, fa, fb, 'hybrid-floor');
       const f = this.foregroundDots(L, U, st, xs, W, nearZ);
       add(this.dots.hybrid, f.a, f.b, 'hybrid-foreground', size * 0.7);
     }

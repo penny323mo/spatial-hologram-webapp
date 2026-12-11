@@ -34,6 +34,8 @@ export interface ObserverOptions {
   angleErrDeg?: number;
   /** extra eye-position error of the production render (sensitivity sweep), metres */
   eyeErr?: Vec3;
+  /** production splits the planes this far from the true crease (Directive 04.2A WP-00 sensitivity), mm */
+  foldOffsetMm?: number;
   /** colour mode (comparison video): real materials + current backdrop, wider observer FOV */
   colour?: boolean;
   /** observer FOV multiplier relative to the object-fitted FOV (colour mode) */
@@ -155,6 +157,7 @@ export class VirtualObserver {
       prodEye = cameraToWorld(computeLayout(prodMountCal, { ...base, hingeAngleDeg: c.angleDeg }), eyeCam);
     }
     if (fault === 'estimated-fold') prodCal = { ...calTrue, foldYCss: null }; // production uses its fold ESTIMATE
+    if (c.opts?.foldOffsetMm) prodCal = { ...prodCal, foldYCss: H / 2 + c.opts.foldOffsetMm / cal.mmPerCssPx };
     let L = computeLayout(prodCal, fault === 'estimated-fold' ? { ...base, estimatedFoldY: H / 2 - 30, hingeAngleDeg: prodAngle } : { ...base, hingeAngleDeg: prodAngle });
     if (fault === 'swap-planes' && L.planes.length === 2) L = { ...L, planes: [{ ...L.planes[0], rect: L.planes[1].rect }, { ...L.planes[1], rect: L.planes[0].rect }] };
     if (fault === 'viewport-offset') L = { ...L, planes: L.planes.map((p) => ({ ...p, rect: { ...p.rect, x: p.rect.x + 25 } })) };

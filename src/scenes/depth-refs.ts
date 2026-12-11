@@ -42,6 +42,8 @@ export interface RefPost {
   z: number;
   /** cap centre height above the table plane (m) */
   h: number;
+  /** height of the floor the post stands on (m; default 0 = the lower glass / table plane) */
+  baseY?: number;
   color: number;
 }
 
@@ -56,6 +58,8 @@ export interface RefFrame {
   U: number;
   /** upper display tilt back from vertical (rad); 0 at 90°, 0.436 at 115° */
   tilt: number;
+  /** sunken world floor behind the fold (Directive 04.2A WP-00b); posts there stand on it */
+  floorY?: number;
 }
 
 /**
@@ -78,8 +82,9 @@ export function refPosts(f: RefFrame, layout: RefLayout): RefPost[] {
   return [
     // front: on the lower display, nearer than the character but clear of the bottom controls
     { name: 'front', x: f.x0 + W * 0.2, z: f.nearZ - (f.nearZ - f.foldZ) * 0.38, h: U * 0.3, color: 0x7fd8ff },
-    { name: 'leftBack', x: f.x0 + W * 0.22, z: behind(U * 0.6, U * 0.45), h: U * 0.6, color: 0xffc14d },
-    { name: 'rightBack', x: f.x1 - W * 0.2, z: behind(U * 0.45, U * 0.3), h: U * 0.45, color: 0xff8ad8 },
+    // the back posts stand on the (sunken) floor behind the fold; their caps keep the same heights
+    { name: 'leftBack', x: f.x0 + W * 0.22, z: behind(U * 0.6, U * 0.45), h: U * 0.6, baseY: f.floorY ?? 0, color: 0xffc14d },
+    { name: 'rightBack', x: f.x1 - W * 0.2, z: behind(U * 0.45, U * 0.3), h: U * 0.45, baseY: f.floorY ?? 0, color: 0xff8ad8 },
   ];
 }
 
@@ -105,7 +110,9 @@ export function buildPost(p: RefPost, o: RefOptions, clip: THREE.Plane[] = []): 
   g.name = `ref-${p.name}`;
   const sz = REF_SIZES[o.size];
   const baseH = o.base ? 0.0012 : 0;
-  const rodLen = Math.max(0.001, p.h - baseH - sz.sphere * 0.6);
+  const by = p.baseY ?? 0;
+  const ph = p.h - by; // cap height above the post's own floor
+  const rodLen = Math.max(0.001, ph - baseH - sz.sphere * 0.6);
   // B changes ONLY the cap material / lighting; the thick rod (C) gets its own lit, satin material
   const rodMat = o.size === 'thick'
     ? new THREE.MeshStandardMaterial({ color: 0x9aa4b6, roughness: 0.35, metalness: 0.35 })
@@ -118,7 +125,7 @@ export function buildPost(p: RefPost, o: RefOptions, clip: THREE.Plane[] = []): 
     ? new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.28, metalness: 0.1, emissive: new THREE.Color(p.color).multiplyScalar(0.06) })
     : new THREE.MeshBasicMaterial({ color: p.color });
   const cap = new THREE.Mesh(new THREE.SphereGeometry(sz.sphere, o.size === 'thick' ? 40 : 16, o.size === 'thick' ? 28 : 12), capMat);
-  cap.position.y = p.h;
+  cap.position.y = ph;
   cap.name = 'ref-cap';
   g.add(rod, cap);
   if (o.base) {
@@ -143,6 +150,6 @@ export function buildPost(p: RefPost, o: RefOptions, clip: THREE.Plane[] = []): 
       m.receiveShadow = o.lit;
     }
   });
-  g.position.set(p.x, 0, p.z);
+  g.position.set(p.x, by, p.z);
   return g;
 }

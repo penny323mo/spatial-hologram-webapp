@@ -89,6 +89,8 @@ test('spatial dots: ≥ 3 depth layers with distinct relative parallax, all from
   const v = [r['world-foreground'], r['world-mid'], r['world-wall']];
   expect(v[0]).toBeLessThan(v[1] - 1); // foreground moves against the head, background with it
   expect(v[1]).toBeLessThan(v[2] - 0.5);
+  // Directive 04.2A WP-00b: total relative-parallax spread across the layers for a 40 mm head move
+  expect(Math.max(...Object.values(r)) - Math.min(...Object.values(r))).toBeGreaterThanOrEqual(8);
 });
 
 test('the character really occludes background dots (depth buffer), not drawn on top', async ({ page }) => {
@@ -266,4 +268,48 @@ test('a controlled test does not leak into normal use: A → choose a dance → 
   expect(r.inA).toEqual({ dotsHidden: true, test: 'A' });
   expect(r.after).toEqual({ test: null, dotsHidden: false, hero: 'dance', motion: 'Dance: Groove', worldDots: true, reflection: null });
   expect(r.perf).toEqual({ test: null, dotsHidden: false });
+});
+
+/**
+ * Directive 04.2A WP-00b (Owner O-2: "the dots on both screens join into one flat plane"): apart from the
+ * declared glass reference, no world / hybrid dot layer may lie on either display glass, and the layers
+ * must spread in relative parallax.
+ */
+test('depth-first dots: no layer on the glass (≤ 5 % of points within 3 mm), parallax spread ≥ 8 mm', async ({ page }) => {
+  await open(page);
+  const r = await page.evaluate(() => {
+    const a = (window as any).__spatial.app;
+    const ps = a.scenes.proof;
+    const L = a.layout;
+    const planes = [L.dual.upper, L.dual.lower].map((pl: any) => {
+      const u = [pl.pb[0] - pl.pa[0], pl.pb[1] - pl.pa[1], pl.pb[2] - pl.pa[2]];
+      const v = [pl.pc[0] - pl.pa[0], pl.pc[1] - pl.pa[1], pl.pc[2] - pl.pa[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const ln = Math.hypot(n[0], n[1], n[2]);
+      return { pa: pl.pa, u, v, n: n.map((x) => x / ln) };
+    });
+    // distance to the glass RECTANGLE (only points over the panel count as "on the glass")
+    const onGlass = (p: number[]) => planes.some((pl) => {
+      const d = [p[0] - pl.pa[0], p[1] - pl.pa[1], p[2] - pl.pa[2]];
+      const dist = Math.abs(d[0] * pl.n[0] + d[1] * pl.n[1] + d[2] * pl.n[2]);
+      const su = (d[0] * pl.u[0] + d[1] * pl.u[1] + d[2] * pl.u[2]) / (pl.u[0] ** 2 + pl.u[1] ** 2 + pl.u[2] ** 2);
+      const sv = (d[0] * pl.v[0] + d[1] * pl.v[1] + d[2] * pl.v[2]) / (pl.v[0] ** 2 + pl.v[1] ** 2 + pl.v[2] ** 2);
+      return dist < 0.003 && su >= 0 && su <= 1 && sv >= 0 && sv <= 1;
+    });
+    const out: Record<string, { n: number; onGlassFrac: number }> = {};
+    for (const g of [ps.dots.world, ps.dots.hybrid])
+      for (const c of g.children) {
+        const pos = c.geometry.attributes.position.array;
+        let on = 0;
+        for (let i = 0; i < pos.length; i += 3) if (onGlass([pos[i], pos[i + 1], pos[i + 2]])) on++;
+        out[c.name] = { n: pos.length / 3, onGlassFrac: +(on / (pos.length / 3)).toFixed(3) };
+      }
+    return out;
+  });
+  test.info().annotations.push({ type: 'on-glass', description: JSON.stringify(r) });
+  for (const [name, v] of Object.entries(r)) {
+    if (name === 'hybrid-glass') continue; // the declared, sparse glass reference
+    expect(v.onGlassFrac, name).toBeLessThanOrEqual(0.05);
+  }
+  expect(r['hybrid-glass'].n).toBeLessThan(r['world-floor'].n / 3); // the glass reference is sparse
 });
