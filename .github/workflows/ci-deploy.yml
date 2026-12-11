@@ -1,28 +1,31 @@
 name: CI & Deploy
 
-# G1 — risk-based CI (docs/TEST_PLAN.md § G1, Owner P0 2026-12-11)
-#   ordinary PR     : npm ci → typecheck → unit → production build → smoke e2e (one project)  ≈ 1–3 min
-#   FULL regression : whole Playwright suite, all projects, thresholds unchanged — ONLY on Owner request:
-#                     workflow_dispatch suite=full, or PR label `full-regression`
-#   targeted        : workflow_dispatch suite=targeted + explicit Playwright arguments
-#   docs only       : no run at all (no build, deploy or verify-live)
-#   push to main    : build → deploy → verify-live (PR checks are not repeated)
+# G1 (revised, Owner 2026-12-11) — risk-based testing. Table: docs/TEST_PLAN.md § G1.
+#   Level 0 docs only     : docs/** and *.md → no run at all (no build, tests, deploy)
+#   Level 1/2 PR          : typecheck → production build → tests SELECTED FROM THE CHANGED FILES
+#                           (scripts/select-tests.mjs: affected unit + affected e2e + Observer cases for core paths)
+#   push to main          : production build (type-checks) → deploy → lightweight live verification; no test re-run
+#   Level 3 release       : workflow_dispatch suite=release-full ONLY (Owner request) — whole suite on the given
+#                           ref/SHA; never deploys. No label, path, merge, push or schedule starts it.
 on:
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md']
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
     inputs:
       suite:
-        description: 'smoke = boot + consumer flow · targeted = the Playwright arguments below · full = whole suite (Owner request)'
+        description: 'selected = changed-file selection vs main · targeted = the Playwright arguments below · release-full = Level 3 Full Regression (Owner request only)'
         type: choice
-        options: [smoke, targeted, full]
-        default: smoke
+        options: [selected, targeted, release-full]
+        default: selected
       tests:
-        description: 'targeted only: Playwright arguments, e.g. tests/e2e/d05-experience.spec.ts:285 --project=duo-webkit'
+        description: 'targeted only: Playwright arguments, e.g. tests/e2e/d05-experience.spec.ts --project=duo-webkit --grep "AC-07"'
+        type: string
+        default: ''
+      ref:
+        description: 'release-full / targeted: branch, tag or SHA to test (default: the branch selected above)'
         type: string
         default: ''
 
@@ -30,57 +33,46 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite != 'release-full'
     runs-on: ubuntu-latest
-    outputs:
-      full: ${{ steps.scope.outputs.full }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.ref || '' }}
+          fetch-depth: 0
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Test scope
-        id: scope
+      # production build; `npm run build` = tsc --noEmit && vite build (the one type-check)
+      - run: npm run build
+      - name: Install browsers
+        if: github.event_name != 'push'
+        run: npx playwright install --with-deps chromium webkit
+      - name: Selected tests (changed files vs main)
+        if: github.event_name == 'pull_request' || inputs.suite == 'selected'
         env:
-          EVENT: ${{ github.event_name }}
-          SUITE: ${{ inputs.suite }}
-          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'full-regression') }}
-        run: |
-          full=false; why="ordinary change → smoke"
-          if [ "$EVENT" = "push" ]; then why="push to main → build + deploy + verify-live"; fi
-          if [ "$EVENT" = "workflow_dispatch" ]; then why="manual run → $SUITE"; [ "$SUITE" = "full" ] && full=true; fi
-          if [ "$LABELLED" = "true" ]; then full=true; why="label full-regression"; fi
-          echo "full=$full" >> "$GITHUB_OUTPUT"
-          echo "### Test scope: $why" >> "$GITHUB_STEP_SUMMARY"
-          [ "$full" = true ] || echo "Full e2e regression: NOT RUN (G1 risk-based selection)" >> "$GITHUB_STEP_SUMMARY"
-      - if: github.event_name != 'push'
-        run: npm run typecheck
-      - if: github.event_name != 'push'
-        run: npm test
-      # production build (tsc already ran above on PRs; on main `npm run build` type-checks once)
-      - run: ${{ github.event_name == 'push' && 'npm run build' || 'npx vite build' }}
-      - if: github.event_name != 'push' && steps.scope.outputs.full != 'true'
-        run: npx playwright install --with-deps chromium ${{ inputs.suite == 'targeted' && 'webkit' || '' }}
-      - name: Smoke e2e (boot + consumer flow, duo-chromium)
-        if: github.event_name != 'push' && steps.scope.outputs.full != 'true' && inputs.suite != 'targeted'
-        run: |
-          specs="tests/e2e/boot.spec.ts"; [ -f tests/e2e/d05-experience.spec.ts ] && specs="$specs tests/e2e/d05-experience.spec.ts"
-          npx playwright test $specs --project=duo-chromium --grep "boots, renders|manifest and service worker|U1:"
-        env:
-          CI: '1'
-      - name: Targeted e2e
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'targeted'
-        run: npx playwright test $TESTS
+          BASE: origin/${{ github.base_ref || 'main' }}
+        run: node scripts/select-tests.mjs --base "$BASE" --exec
+      - name: Targeted tests (named by hand)
+        if: inputs.suite == 'targeted'
         env:
           CI: '1'
           TESTS: ${{ inputs.tests }}
-      - if: failure() || inputs.suite == 'targeted'
+        run: |
+          echo "### Targeted: npx playwright test $TESTS" >> "$GITHUB_STEP_SUMMARY"
+          echo "FULL_REGRESSION_NOT_RUN" >> "$GITHUB_STEP_SUMMARY"
+          npx playwright test $TESTS
+      - name: Main push scope
+        if: github.event_name == 'push'
+        run: echo "### push to main → build · deploy · live verification (tests ran on the PR; FULL_REGRESSION_NOT_RUN)" >> "$GITHUB_STEP_SUMMARY"
+      - if: github.event_name != 'push' && (failure() || inputs.suite == 'targeted')
         uses: actions/upload-artifact@v7.0.2
         with:
           name: check-evidence
@@ -93,26 +85,32 @@ jobs:
         with:
           path: dist
 
-  full-regression:
-    needs: check
-    if: needs.check.outputs.full == 'true'
+  release-full:
+    # Level 3 — Formal Release Acceptance. Manual only; reports FULL_REGRESSION_PASSED / FAILED; never deploys.
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'release-full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.ref || '' }}
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: echo "### Release acceptance — full regression of $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
+      - run: npm test
       - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test
         env:
           CI: '1'
       - if: always()
+        run: echo "${{ job.status == 'success' && 'FULL_REGRESSION_PASSED' || 'FULL_REGRESSION_FAILED' }}" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: test-evidence
+          name: release-evidence
           path: |
             playwright-report
             test-results
