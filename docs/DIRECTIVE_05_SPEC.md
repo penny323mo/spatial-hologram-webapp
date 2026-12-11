@@ -121,19 +121,32 @@ Rendered screenshots; fixed-viewpoint and moving-viewpoint videos (SIMULATED EYE
 results; performance (software GL relative only, device numbers marked 未確認 until measured); deployment and
 live verification record; open issues.
 
-## T1 — Thermal & Performance (SPECIFIED, Owner 2026-12-12; next P0 — 湖畔花火 and new heavy scenes deferred)
-Baseline (measured, `tests/e2e/perf-probe.spec.ts`, show stage 108.7k triangles · 74 draw calls): meadow decor ≈ ½ and character ≈ ½ of the frame on software GL; rAF uncapped (ProMotion 120 Hz possible); tracking 30 Hz (20 Hz at level 0); `ProofScene.setQuality()` empty → quality levels change only pixel ratio + shadow-map on/off; shadow map 2048 fixed; paused show still renders every frame. T1a (no rebuild / recompile per quality step) IMPLEMENTED.
-Rule for every item: projection geometry, tracking accuracy and calibration are never degraded; Virtual Observer limits unchanged. Verification level L2 (targeted e2e + perf probe before / after); device items are Owner-measured.
+## T1 — Thermal & Performance (revised 2026-12-12 per Owner SDD review; implementation APPROVED; 湖畔花火 / heavy scenes deferred)
+Owner device report: the phone gets seriously hot. Baseline (measured, `tests/e2e/perf-probe.spec.ts`, show stage 108.7k triangles · 74 draw calls): meadow decor ≈ ½ and character ≈ ½ of the frame on software GL; render loop uncapped (every rAF); every frame rendered even when paused and still; tracking 30 Hz (20 Hz at level 0) and, when the page is hidden, face detection keeps running on a timer; `ProofScene.setQuality()` empty → quality levels change only pixel ratio + shadow-map on/off; shadow map 2048 fixed. T1a (no rebuild / recompile per quality step) IMPLEMENTED.
+Rules: projection geometry, tracking accuracy, calibration and every existing geometry / visual threshold are kept. CPU / GPU benchmark gains are never reported as "the phone runs cooler": device heat stays DEVICE_VALIDATION_PENDING until the Owner measures it. Device temperature is not readable by a web app and is never invented. Each phase: G1 targeted tests only; no automatic Full Regression.
 
-| ID | Requirement | Acceptance (automated unless marked Owner) |
-|---|---|---|
-| T1-1 | Mobile FPS cap: render loop capped at 60 fps (30 fps in low-power / sustained-heat mode); never above display refresh | probe: ≤ 61 rendered frames / s at 120 Hz rAF; 30 fps mode ≤ 31; parallax update ≥ capped rate |
-| T1-2 | Face-tracking rate: 30 Hz while the face moves, 15 Hz when the eye is still > 2 s, 5 Hz search when no face; back to 30 Hz within 1 detection | unit + e2e: rate transitions; eye-to-render latency not worse than today at 30 Hz |
-| T1-3 | Effective adaptive quality: every ladder level also sets show-stage load (grass count, decor detail, shadow tier, character shadow) via `ProofScene.setQuality()` | probe at levels 7 / 4 / 1: frame cost strictly decreasing; level 1 ≤ 50 % of level 7 |
-| T1-4 | Grass / geometry LOD: 2800 / 1400 / 700 blades by tier, back-meadow blades thinned first; flowers / lantern / branch keep silhouettes | meadow fold test unchanged (ΔE limits); meadow diagnostic screenshots per tier; Owner look |
-| T1-5 | Shadow tiers: 2048 → 1024 → 512 → blob, character contact shadow always present | depth-refs contact-shadow test per tier; occlusion tests unchanged |
-| T1-6 | Paused / idle rendering: paused or unchanged eye + no animation → render only on change (eye moved, hinge, UI); idle show (no face 30 s) → 15 fps | probe: 0 renders / s when paused and still; resumes ≤ 1 frame after an eye change |
-| T1-7 | Background suspension: hidden page / home screen / sheet over the stage → rAF stopped, camera track stopped, tracking timer stopped; resume restores in < 1 s | e2e: no frames / no tracking ticks while hidden; camera released |
-| T1-8 | Device heat and sustained stability: 20 min continuous show on the iPhone Duo | **Owner**: touch temperature vs. before, battery % per 20 min, no throttling stutter, no reload / crash; app-side frame-time log (median / p95) exported in the diagnostic report |
+Four independent rates (never conflated): **camera sampling** (new face detections / s) · **projection update** (frames whose eye or geometry actually changed) · **render FPS** (frames drawn) · **character animation** (advances only while playing). Re-using the same eye is not a new tracking sample.
 
-Delivery order: T1-1 · T1-6 · T1-7 (largest heat win, no visual change) → T1-3 · T1-4 · T1-5 (quality tiers) → T1-2 → T1-8 Owner run.
+Lifecycle states:
+| State | Render | Camera / face detection | Kept |
+|---|---|---|---|
+| A Active show | at the target FPS | sampling at its rate | — |
+| B Paused show | only when the eye / geometry / UI / an easing changes; still viewer → no redraw; a head movement redraws on the next frame | sampling continues (parallax stays) | animation frozen |
+| C Panel / sheet open over the stage | reduced rate (≤ 20 fps) when a full sheet covers the stage; strips keep the target FPS | unchanged — never stopped / restarted by a panel | calibration, character, tracking continuity |
+| D Home / exit / page hidden | stopped (one loop, re-used) | home / exit: camera off (as today). Hidden: detection stops at once, camera track released after 3 s hidden; back to visible → ONE stream restarted, no re-calibration | calibration |
+
+| ID | Phase | Requirement | Acceptance (automated unless marked Owner) |
+|---|---|---|---|
+| T1-1 | A | Frame cap: target 30 fps (「省電」, default) or 60 fps (setting); never above display refresh. A capped / skipped / idle frame is not rendered and not counted as load | probe at 60 Hz rAF: 30 mode ≤ 31 renders/s, 60 mode ≤ 61; sampling, projection updates and renders reported separately |
+| T1-1b | A | Adaptive quality judged against the target frame budget: only intervals between two WANTED renders count; waiting for the cap, paused-idle time and hidden time never count. Downgrade when the render interval stays > 1.25 × budget for 2 s; upgrade only after 8 s within budget AND spare frame time (the frame's own work < 60 % of the budget); a platform that delivers fewer frames than the target (e.g. iOS Low Power Mode 30 Hz) raises the budget to the display period instead of counting as overload; a level that failed is not retried for 60 s and an upgrade waits ≥ 3 s after any change (no oscillation); sustained overload steps down every 2 s (a slow device sheds load fast). Manual 高 / 中 / 低 unchanged | unit: steady 30 fps cap at 60 Hz → no downgrade; real overload (render > budget) → downgrades; same for 60 fps; failing level not re-entered for 60 s |
+| T1-6 | A | Paused / idle rendering per state B; parallax never frozen | e2e: paused + still eye → 0 renders over 2 s; eye moved → rendered within 1 frame; projection follows the new eye |
+| T1-7 | A | Background / panel lifecycle per states C and D | e2e: hidden → no renders, no detections; visible → one loop (`loopStarts` +0), one camera stream, no calibration asked; rapid hide/show ×5 → one stream |
+| T1-9 | A | Diagnostics: target / actual FPS, frame time median / p95, render count, idle duration, tracking Hz, quality-level history, camera / tracking state — in the diagnostic report | present in `diagnosticsSnapshot()` and the exported report |
+| T1-3 | B | Effective adaptive quality: each ladder level also sets show-stage load via `ProofScene.setQuality()` | probe at levels 7 / 4 / 1: frame cost strictly decreasing; level 1 ≤ 50 % of level 7 |
+| T1-4 | B | Grass / geometry LOD: back-meadow and off-screen detail first (2800 / 1400 / 700 blades); flowers / lantern / branch keep silhouettes | meadow fold test unchanged; diagnostic screenshots per tier; Owner look |
+| T1-5 | B | Shadow tiers 2048 → 1024 → 512 → blob; character foot contact shadow always present | contact-shadow measured on the REAL character-on-meadow stage (not only the reference posts) per tier; occlusion tests unchanged |
+| T1-2 | C | Tracking rate: 30 Hz moving, 15 Hz still > 2 s, 5 Hz searching; back to 30 Hz within 1 detection | unit + e2e transitions; latency not worse at 30 Hz |
+| T1-8 | D | Device heat and sustained stability, 20 min show | **Owner**: touch temperature vs. before, battery % / 20 min, no stutter, no reload / crash; app frame-time log (median / p95) from the diagnostic report |
+
+Protected in every phase: character face and silhouette · head-tracked parallax · character foot contact shadow · front/back occlusion · meadow continuity across the fold · crease projection geometry · eye contact · motion smoothness.
+PWA update guidance: open the installed app, wait for the update notice / reload it offers (the service worker swaps the cached build); calibration lives in `localStorage` and is NOT guaranteed to survive deleting and re-adding the home-screen app.

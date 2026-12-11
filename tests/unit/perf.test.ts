@@ -30,3 +30,80 @@ describe('adaptive performance', () => {
     expect(p.current.level).toBe(7);
   });
 });
+
+describe('T1-1b: quality judged against the target frame budget', () => {
+  const run = (p: AdaptivePerformance, ms: number, intervalMs: number, opts: { counted?: boolean; work?: number; t0?: number } = {}) => {
+    let t = opts.t0 ?? 0;
+    for (let e = 0; e < ms; e += intervalMs) p.tick((t += intervalMs), intervalMs, opts.counted ?? true, opts.work ?? 4);
+    return t;
+  };
+  it('a steady 30 fps cap never downgrades by itself (60 s at 33.3 ms, budget 33.3 ms)', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    const start = p.current.level;
+    run(p, 60_000, 1000 / 30, { work: 25 });
+    expect(p.current.level).toBe(start);
+  });
+  it('real overload in 30 fps mode still downgrades (renders 60 ms apart)', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    const start = p.current.level;
+    run(p, 6000, 60);
+    expect(p.current.level).toBeLessThan(start);
+  });
+  it('60 fps mode: steady 16.7 ms stays; 30 ms renders downgrade', () => {
+    const ok = new AdaptivePerformance();
+    ok.budgetMs = 1000 / 60;
+    run(ok, 30_000, 1000 / 60, { work: 12 });
+    expect(ok.current.level).toBe(6);
+    const slow = new AdaptivePerformance();
+    slow.budgetMs = 1000 / 60;
+    run(slow, 6000, 30);
+    expect(slow.current.level).toBeLessThan(6);
+  });
+  it('a platform that only delivers 30 Hz (display period 33 ms) is a cap, not overload, in 60 fps mode', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 60;
+    p.displayMs = 1000 / 30;
+    run(p, 30_000, 1000 / 30, { work: 10 });
+    expect(p.current.level).toBeGreaterThanOrEqual(6); // never downgraded (with spare time it may even upgrade)
+    expect(p.history.some((h) => h.why.startsWith('slow'))).toBe(false);
+  });
+  it('waiting is not load: uncounted gaps (idle, hidden, cap) never downgrade', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    run(p, 30_000, 2000, { counted: false });
+    expect(p.current.level).toBe(6);
+  });
+  it('no oscillation: a level that failed is not retried for 60 s; an upgrade waits ≥ 3 s after a change', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    let t = run(p, 3000, 60); // overload at level 6 → 5
+    expect(p.current.level).toBe(5);
+    t = run(p, 40_000, 1000 / 30, { work: 5, t0: t }); // plenty of spare time, but level 6 failed < 60 s ago
+    expect(p.current.level).toBe(5);
+    run(p, 30_000, 1000 / 30, { work: 5, t0: t }); // > 60 s after the failure → may retry
+    expect(p.current.level).toBeGreaterThanOrEqual(6);
+    // an upgrade never follows the previous change by < 3 s
+    p.history.forEach((h, i) => { if (i > 0 && h.why.startsWith('within')) expect(h.t - p.history[i - 1].t).toBeGreaterThanOrEqual(3000); });
+  });
+  it('sustained overload sheds load fast: one step per 2 s of overload (not slowed by the anti-oscillation gap)', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    run(p, 7000, 200); // 5 fps for 7 s
+    expect(p.current.level).toBeLessThanOrEqual(3); // 6 → ≤ 3 in 7 s
+  });
+  it('upgrades only with spare frame time (work < 60 % of the budget)', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    run(p, 30_000, 1000 / 30, { work: 30 }); // meets the cap but no headroom
+    expect(p.current.level).toBe(6);
+  });
+  it('manual preference is kept and never auto-changes', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    p.setPreference('medium');
+    run(p, 10_000, 200);
+    expect(p.current.level).toBe(4);
+  });
+});

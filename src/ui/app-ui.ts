@@ -106,6 +106,7 @@ export class AppUI {
     if (this.openSheet === id) return this.closeSheet();
     this.closeSheet();
     this.openSheet = id;
+    this.app.covered = id !== 'calibrate'; // T1 state C: a sheet over the stage draws at ≤ 20 fps (calibration keeps its rate)
     this.sheet.setAttribute('data-sheet', id);
     if (id === 'calibrate') {
       document.body.classList.add('calibrating');
@@ -128,6 +129,7 @@ export class AppUI {
       this.sceneBeforeCalib = null;
     }
     this.openSheet = null;
+    this.app.covered = false;
     this.sheet.classList.remove('open');
     document.querySelectorAll('.dock button').forEach((el) => el.removeAttribute('aria-pressed'));
   }
@@ -213,6 +215,9 @@ export class AppUI {
         s.append(
           title('設定'),
           h('h3', {}, '畫質'), q,
+          h('h3', {}, '幀率'),
+          h('div', { class: 'seg', 'data-testid': 'fps-choice' }, ...([30, 60] as const).map((f) =>
+            h('button', { 'data-testid': `fps-${f}`, 'aria-pressed': String(a.targetFps === f), onclick: () => { a.setTargetFps(f); this.renderSheet(); } }, f === 30 ? '省電 30 FPS' : '流暢 60 FPS'))),
           h('div', { class: 'row' },
             h('button', { class: 'btn', onclick: () => this.fileInput.click(), 'data-testid': 'import-model' }, '匯入角色（VRM / GLB）'),
             h('button', { class: 'btn', onclick: () => this.immersive() }, '沉浸模式')),
@@ -469,7 +474,13 @@ export class AppUI {
   }
 
   private lastSheetTick = 0;
+  private updateOffered = false;
   private onApp(what: string): void {
+    // a new build is installed and waiting: offer the service worker's own reload (consumer-visible, once)
+    if (what === 'offline' && this.app.offline.updateAvailable && !this.updateOffered) {
+      this.updateOffered = true;
+      toast('有新版本可以用。', 'info', 20000, { label: '重新載入', run: () => this.app.offline.applyUpdate() });
+    }
     if (what === 'frame') {
       const now = performance.now();
       this.diag.update(now);

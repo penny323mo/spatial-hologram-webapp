@@ -189,6 +189,35 @@ export class TrackingManager {
     await this.startCamera();
   }
 
+  /**
+   * T1-7 state D: page hidden → face detection stops at once; the camera track is released after a grace
+   * period (quick app switches keep the stream). Visible again → the ONE stream is re-acquired by the camera
+   * engine (its own visibility handler) and detection resumes; nothing is re-calibrated.
+   */
+  hidden = false;
+  private hideTimer = 0;
+  static readonly RELEASE_AFTER_MS = 3000;
+  setHidden(hidden: boolean): void {
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
+    clearTimeout(this.hideTimer);
+    if (hidden) {
+      this.running = false;
+      this.loopGen++;
+      clearTimeout(this.timer);
+      this.hideTimer = window.setTimeout(() => {
+        if (this.hidden && this.mode === 'LIVE CAMERA') this.camera.release();
+      }, TrackingManager.RELEASE_AFTER_MS);
+      return;
+    }
+    if (this.mode !== 'LIVE CAMERA') return;
+    if (this.camera.state === 'active') this.loop();
+    else {
+      this.filter.reset(); // the held eye stays until the first new detection; no stale filter state
+      void this.camera.resumeIfWanted();
+    }
+  }
+
   /** (re)start the camera honouring the user's selection + resolution profile */
   async startCamera(): Promise<void> {
     const cal = this.getCal();
@@ -225,7 +254,7 @@ export class TrackingManager {
   }
 
   private loop(): void {
-    if (this.running || this.mode !== 'LIVE CAMERA' || !this.tracker.ready) return;
+    if (this.running || this.hidden || this.mode !== 'LIVE CAMERA' || !this.tracker.ready) return;
     this.running = true;
     const gen = ++this.loopGen;
     clearTimeout(this.timer);
