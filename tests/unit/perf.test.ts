@@ -75,7 +75,7 @@ describe('T1-1b: quality judged against the target frame budget', () => {
     run(p, 30_000, 2000, { counted: false });
     expect(p.current.level).toBe(6);
   });
-  it('no oscillation: a level that failed is not retried for 60 s; ≥ 3 s between changes', () => {
+  it('no oscillation: a level that failed is not retried for 60 s; an upgrade waits ≥ 3 s after a change', () => {
     const p = new AdaptivePerformance();
     p.budgetMs = 1000 / 30;
     let t = run(p, 3000, 60); // overload at level 6 → 5
@@ -84,8 +84,14 @@ describe('T1-1b: quality judged against the target frame budget', () => {
     expect(p.current.level).toBe(5);
     run(p, 30_000, 1000 / 30, { work: 5, t0: t }); // > 60 s after the failure → may retry
     expect(p.current.level).toBeGreaterThanOrEqual(6);
-    const changes = p.history.map((h) => h.t);
-    for (let i = 1; i < changes.length; i++) expect(changes[i] - changes[i - 1]).toBeGreaterThanOrEqual(3000);
+    // an upgrade never follows the previous change by < 3 s
+    p.history.forEach((h, i) => { if (i > 0 && h.why.startsWith('within')) expect(h.t - p.history[i - 1].t).toBeGreaterThanOrEqual(3000); });
+  });
+  it('sustained overload sheds load fast: one step per 2 s of overload (not slowed by the anti-oscillation gap)', () => {
+    const p = new AdaptivePerformance();
+    p.budgetMs = 1000 / 30;
+    run(p, 7000, 200); // 5 fps for 7 s
+    expect(p.current.level).toBeLessThanOrEqual(3); // 6 → ≤ 3 in 7 s
   });
   it('upgrades only with spare frame time (work < 60 % of the budget)', () => {
     const p = new AdaptivePerformance();

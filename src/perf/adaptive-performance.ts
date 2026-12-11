@@ -64,6 +64,7 @@ export class AdaptivePerformance {
   /** smoothed CPU work per rendered frame (ms) */
   workEma = 0;
   static readonly RETRY_MS = 60_000;
+  /** an UPGRADE waits ≥ 3 s after any change (anti-oscillation); downgrades are paced by 2 s of overload */
   static readonly MIN_GAP_MS = 3000;
 
   onChange(cb: (q: QualitySettings) => void): void {
@@ -124,7 +125,8 @@ export class AdaptivePerformance {
     if (this.emaMs > budget * AdaptivePerformance.SLOW_FACTOR || dtMs > 250) {
       this.slowFor += Math.min(dtMs, 1000);
       this.fastFor = 0;
-      if (this.slowFor > 2000 && nowMs - this.lastChangeAt >= AdaptivePerformance.MIN_GAP_MS && lvl > 0) {
+      // overload: step down every 2 s of sustained overload (a slow device must shed load fast — heat)
+      if (this.slowFor > 2000 && lvl > 0) {
         this.failedAt.set(lvl, nowMs);
         this.setLevel(lvl - 1, nowMs, `slow: ${this.emaMs.toFixed(1)} ms > ${(budget * AdaptivePerformance.SLOW_FACTOR).toFixed(1)} ms budget`);
       }
