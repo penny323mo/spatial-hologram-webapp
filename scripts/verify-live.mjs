@@ -20,7 +20,26 @@ const errors = [];
 const failed = [];
 const thirdParty = new Set();
 const pageOrigin = new URL(url).origin;
+const consoleErrors = [];
 page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+const write = (extra = {}) => writeFileSync('test-results/live/live-verification.json', JSON.stringify({ url, expectSha, build: typeof build === 'undefined' ? null : build, at: new Date().toISOString(), results, consoleErrors, pageErrors: errors, ...extra }, null, 2));
+/** on any failure: screenshot + setup / crease state + console errors + the partial results so far */
+let diagN = 0;
+const diag = async (label) => {
+  const tag = `${String(++diagN).padStart(2, '0')}-${label.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}`;
+  await page.screenshot({ path: `test-results/live/fail-${tag}.png` }).catch(() => {});
+  const state = await page.evaluate(() => {
+    const w = window.__spatial;
+    if (!w?.app) return { booted: false };
+    return { step: w.setup?.step, viewport: { w: w.app.viewport.w, h: w.app.viewport.h }, storedFoldYCss: w.app.cal.foldYCss, storedFoldBasisHCss: w.app.cal.foldBasisHCss, layoutFoldYCss: w.app.layout.foldYCss, foldSource: w.app.layout.foldSource, layoutMode: w.app.layout.mode, creaseNeeded: w.setup?.creaseNeeded };
+  }).catch((e) => ({ evaluateError: String(e) }));
+  writeFileSync(`test-results/live/fail-${tag}.json`, JSON.stringify({ label, url: page.url(), state, consoleErrors, pageErrors: errors, partialResults: results }, null, 2));
+  console.log(`DIAG  ${label} — ${JSON.stringify(state)}`);
+};
+/** a check that also captures diagnostics when it fails */
+const checkD = async (name, ok, detail = '') => { check(name, ok, detail); if (!ok) await diag(name); return !!ok; };
+const crease = () => page.evaluate(() => { const w = window.__spatial; return { step: w.setup.step, y: w.app.cal.foldYCss, basis: w.app.cal.foldBasisHCss, layoutY: w.app.layout.foldYCss, src: w.app.layout.foldSource, H: w.app.viewport.h, needed: w.setup.creaseNeeded, line: parseFloat(document.querySelector('[data-testid=crease-line]')?.style.top ?? 'NaN') }; });
 page.on('requestfailed', (r) => { if (!r.url().startsWith('blob:')) failed.push(`${r.url()} ${r.failure()?.errorText}`); });
 page.on('request', (r) => { const u = r.url(); if (u.startsWith('data:')) return; try { if (new URL(u).origin !== pageOrigin) thirdParty.add(u); } catch { thirdParty.add(u); } });
 
@@ -43,11 +62,13 @@ const viewportStats = () => page.evaluate(() => {
   return out;
 });
 
+let build;
+try {
 const res = await page.goto(url);
 check('site loads (HTTP 200)', res?.status() === 200, `status ${res?.status()}`);
 const booted = await page.waitForFunction(() => window.__spatial?.app?.layout, null, { timeout: 30000 }).then(() => true).catch(() => false);
 check('JavaScript executes, app boots', booted);
-const build = await page.evaluate(() => document.documentElement.dataset.build);
+build = await page.evaluate(() => document.documentElement.dataset.build);
 const info = await page.evaluate(async (u) => (await fetch(new URL('build-info.json', u))).json(), url).catch(() => null);
 check('build SHA embedded in page = build-info.json', !!build && info?.sha === build, `${build}`);
 check('deployed version is the expected commit', build === expectSha, `page ${build} vs expected ${expectSha}`);
@@ -64,16 +85,25 @@ check('camera side chosen before any calibration (side step)', (await page.evalu
 if (await page.getByTestId('scale-full').isVisible().catch(() => false)) await page.getByTestId('scale-full').click();
 const suggested = page.locator('.setup .choice-card.suggest');
 if (await suggested.count()) await suggested.first().click(); else await page.locator('.setup .btn.primary').first().click();
-// Directive 04.2A WP-00: Safari reports no viewport segments → 對準摺痕 comes next (confirm the shown line)
+// Directive 04.2A WP-00: Safari reports no viewport segments → a first launch has no crease line, so
+// 對準摺痕 MUST come after the hinge. Every step below is a real tap; nothing is injected.
 const atCrease = await page.waitForFunction(() => ['crease', 'camera'].includes(window.__spatial.setup.step), null, { timeout: 10000 }).then(() => page.evaluate(() => window.__spatial.setup.step === 'crease')).catch(() => false);
+const c0 = await crease();
+await checkD('crease: first launch (no segments, no stored line) → 對準摺痕 after the hinge, overlay visible', atCrease && c0.needed && c0.src === 'estimated' && c0.y === null && (await page.getByTestId('crease-overlay').isVisible()), JSON.stringify(c0));
+await checkD('crease: the drawn line IS the projection split', c0.line === c0.layoutY, JSON.stringify(c0));
 if (atCrease) {
-  const shown = await page.getByTestId('crease-overlay').isVisible();
+  await page.getByTestId('crease-down').click();
+  const c1 = await crease();
+  await page.getByTestId('crease-up').click();
+  const c2 = await crease();
+  await checkD('crease: ▼ / ▲ move the line AND the split by exactly 1 px', c1.layoutY === c0.layoutY + 1 && c1.line === c1.layoutY && c1.src === 'calibrated' && c2.layoutY === c0.layoutY && c2.line === c2.layoutY, JSON.stringify({ c0: c0.layoutY, c1: [c1.layoutY, c1.line], c2: [c2.layoutY, c2.line] }));
   await page.getByTestId('crease-ok').click();
-  const stored = await page.evaluate(() => ({ y: window.__spatial.app.cal.foldYCss, basis: window.__spatial.app.cal.foldBasisHCss, src: window.__spatial.app.layout.foldSource }));
-  check('crease step (對準摺痕) shown and confirmed → stored with the viewport height', shown && stored.y !== null && stored.basis !== null && stored.src === 'calibrated', JSON.stringify(stored));
+  const c3 = await crease();
+  await checkD('crease: 對準咗 stores the shown split with the viewport height; no longer needed', c3.y === c0.layoutY && c3.basis === c3.H && c3.src === 'calibrated' && c3.layoutY === c0.layoutY && !c3.needed, JSON.stringify(c3));
 }
 const atCamera = await page.waitForFunction(() => window.__spatial.setup.step === 'camera', null, { timeout: 10000 }).then(() => true).catch(() => false);
-check('consumer flow: device → placement → hinge → camera step by taps', atCamera);
+await checkD('consumer flow: device → placement → side → scale → hinge → crease → camera step by taps', atCamera);
+if (!atCamera) throw new Error('camera step not reached — the remaining checks depend on it');
 await page.getByTestId('enable-camera').click();
 await page.waitForTimeout(3000);
 const flow = await page.evaluate(() => { const w = window.__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { mode: w.app.layout.mode, setupComplete: w.app.cal.setupComplete, axis: cp.axisCalibrated, dir: cp.directionConfirmed, ready: w.setup.state?.ready === true, panel: document.querySelector('.setup')?.textContent?.slice(0, 120) }; });
@@ -135,6 +165,20 @@ await page.getByTestId('show-settings').click();
 check('UI: settings sheet opens on tap', await page.locator('.sheet.open').isVisible());
 await page.getByTestId('show-settings').click();
 
+// crease line is tied to the viewport height it was measured in (a real resize, no state injection)
+{
+  const vp = page.viewportSize();
+  const before = await crease();
+  await page.setViewportSize({ width: vp.width, height: vp.height - 60 });
+  const inval = await page.waitForFunction(() => window.__spatial.app.layout.foldSource === 'estimated', null, { timeout: 15000 }).then(() => true).catch(() => false);
+  const after = await crease();
+  await checkD('crease: a different viewport height ignores the stored line and asks again', inval && after.needed && after.y === before.y, JSON.stringify({ before, after }));
+  await page.setViewportSize(vp);
+  const back = await page.waitForFunction(() => window.__spatial.app.layout.foldSource === 'calibrated', null, { timeout: 15000 }).then(() => true).catch(() => false);
+  const again = await crease();
+  await checkD('crease: back at the measured height the stored line is valid again (not asked)', back && !again.needed && again.layoutY === before.y, JSON.stringify(again));
+}
+
 // face model really runs inference on camera frames (synthetic camera has no face)
 await page.evaluate(() => window.__spatial.app.setTrackingMode('LIVE CAMERA'));
 const inf = await page.waitForFunction(() => window.__spatial.app.tracking.stats.processedFrames >= 5, null, { timeout: 60000 }).then(() => true).catch(() => false);
@@ -158,13 +202,22 @@ const offBoot = await page.waitForFunction(() => window.__spatial?.app?.layout, 
 let offStats = null;
 if (offBoot) { await page.waitForTimeout(400); offStats = await viewportStats(); }
 check('offline cold reload boots and renders', offBoot && Object.values(offStats ?? {}).some((v) => v.lit > 50), JSON.stringify(offStats));
+if (offBoot) {
+  const r = await crease();
+  await checkD('crease: the confirmed line persists across a cold reload (returning user is not asked again)', r.src === 'calibrated' && !r.needed && r.y !== null, JSON.stringify(r));
+}
 await ctx.setOffline(false);
 await page.screenshot({ path: 'test-results/live/live-proof.png' });
 
+} catch (e) {
+  // an aborted run still reports what it verified and WHERE it stopped
+  check(`run aborted: ${String(e?.message ?? e).split('\n')[0]}`, false);
+  await diag('aborted');
+}
 check('no page errors', errors.length === 0, errors.join(' | '));
 check('no failed network requests', failed.filter((f) => !/ERR_INTERNET_DISCONNECTED/.test(f)).length === 0, failed.join(' | '));
 check('no third-party requests', thirdParty.size === 0, [...thirdParty].join(' | '));
-writeFileSync('test-results/live/live-verification.json', JSON.stringify({ url, expectSha, build, at: new Date().toISOString(), results }, null, 2));
+write();
 await browser.close();
 console.log(`${results.filter((r) => r.ok).length}/${results.length} checks passed`);
 process.exit(results.every((r) => r.ok) ? 0 : 1);

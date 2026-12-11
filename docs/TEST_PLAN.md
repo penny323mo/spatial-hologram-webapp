@@ -118,3 +118,36 @@ Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptan
 | `perceptual-tests.spec.ts` | A–F invariants, 5 dot layers with distinct relative parallax, dot occlusion by the character, surface dots on the glass after a hinge change, performance sphere front/behind in pixels | perception |
 | `virtual-observer.spec.ts` (dynamic VRM; report copied to `docs/evidence/d042/observer-dynamic-vrm.json`) | 8 performance poses × 3 viewpoints reconstruct from the physical screens (IoU ≥ 0.95, min 0.963) | binocular perception |
 | `d042-evidence.spec.ts` (`EVIDENCE=1`) | records the comparison images/videos and software-GL perf numbers | device performance |
+
+## Directive 04.2A tests — crease alignment and live verification (after the d731b13 verify-live failure)
+
+### Root cause of main run 48764525995 (verify-live FAIL)
+Reproduced locally with the d731b13 script against the live site (RED, exit 1, 7/8 checks then abort).
+Runtime state at the failure, read from the live page: `step: "crease"`, viewport 669×951, stored crease
+`null`, layout split 475.5 (`estimated`). `afterHinge()` enters 對準摺痕 when no viewport segments and no
+valid line exist; the script waited for `camera`, then `enable-camera` timed out and the uncaught error
+ended the run before any result file was written (hence no live artifacts).
+
+### `scripts/verify-live.mjs` — consumer flow it must cover (real taps only, nothing injected)
+Device → placement → camera side → scale (if shown) → hinge → **crease (if required)** → camera → existing
+downstream checks. Crease checks:
+1. first launch: 對準摺痕 follows the hinge, overlay visible, split `estimated`, nothing stored;
+2. the drawn line equals the projection split;
+3. ▼ / ▲ move line and split by exactly 1 px;
+4. 對準咗 stores the shown split with the viewport height, source `calibrated`, step → camera;
+5. a real viewport-height change ignores the stored line and asks again; back at the measured height it is valid;
+6. the confirmed line persists across the offline cold reload.
+Failure handling: every failed flow check and any abort writes `test-results/live/fail-NN-*.png` + `.json`
+(setup step, viewport, stored `foldYCss` / `foldBasisHCss`, effective layout `foldYCss`, fold source, console
+and page errors, partial results); `live-verification.json` is written in every case (uploaded with `if: always()`).
+
+### Regression coverage (e2e, `duo-chromium` + `duo-webkit`)
+| Case | Test |
+|---|---|
+| first-launch crease calibration | `ui-layout.spec.ts` consumer first launch; verify-live 1–4 |
+| returning user, valid line → not asked | `crease-calibration.spec.ts` 略過 … "a valid line is not asked again"; verify-live 6 |
+| changed viewport height | `crease-calibration.spec.ts` "a different viewport height …" + 3 stale-line tests; verify-live 5 |
+| direct confirmation without dragging | "stale line … 對準咗 directly stores the SHOWN split" |
+| manual adjustment (drag, ±1) | "returning user … drag + ▲/▼"; "stale line … ▲"; "stale line … drag → confirm → reload" |
+| skip and restore | "略過 restores the previous state" |
+| re-entry after confirmation | "from the show: 場景 → 重新對準摺痕 → back to the show" |
