@@ -26,8 +26,13 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npx playwright test
+      # the full e2e suite runs ONCE per change: on the pull request (and on manual runs). A push to main
+      # deploys what the PR already tested; typecheck + unit + build still gate it, and verify-live checks
+      # the deployed site. (Owner 2026-12-11: no repeated full test runs before a result can be seen.)
+      - if: github.event_name != 'push'
+        run: npx playwright install --with-deps chromium webkit
+      - if: github.event_name != 'push'
+        run: npx playwright test
         env:
           CI: '1'
       - if: always()
