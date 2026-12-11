@@ -101,6 +101,7 @@ Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptan
 | `screen-centred-setup.spec.ts` | whole consumer order in the browser with injected landmarks (synthetic input never reaches READY) | a real face |
 | `viewport-scale.spec.ts` | 669 vs 787 fullscreen: no warning, identical physical layout | — |
 | `depth-scene.spec.ts`, `reference-stage.spec.ts` | sphere path in world space, occlusion, pause, A/B switches keep geometry, rings/blobs visible in pixels | perceived depth |
-| `virtual-observer.spec.ts` | rod / cube / sphere vs independent ground truth; wrong side and double offset detected | binocular perception |
-| `pwa-upgrade.spec.ts` | SW upgrade from an older build on the same origin | iOS Home Screen specifics |
+| `virtual-observer.spec.ts` | wrong side and double offset detected (IoU ≈ 0.23–0.46 < 0.90) at 3 viewpoints. Rod / cube / sphere are covered by `depth-scene.spec.ts` pixel tests, NOT by Observer silhouettes (open item) | binocular perception |
+| `pwa-upgrade.spec.ts` | real SW upgrade from the previous release `de08704` to this build on the same origin/path; prefs kept, v2 calibration invalidated with a notice. Needs `UPGRADE_A/B` fixtures (local; CI shallow checkout skips) | iOS Home Screen specifics |
+| `screen-centred-chain.test.ts` (camera half down) | 180°-rotated phone: side mirrored, centred viewer < 5 mm | — |
 | `scripts/verify-live.mjs` | live SHA, consumer flow, stage, offline | device behaviour |

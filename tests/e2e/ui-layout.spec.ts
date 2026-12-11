@@ -16,6 +16,12 @@ test('consumer first launch: home → device → placement → camera side → h
   await page.screenshot({ path: evidence(`consumer-3a-side-${info.project.name}`) });
   await page.getByTestId('side-left').click();
   expect(await page.evaluate(() => (window as any).__spatial.app.layout.cameraMount?.side)).toBe('left');
+  // a viewport that is not the full Duo panel (phone / desktop projects) → physical-scale step first
+  if (await page.getByTestId('scale-full').isVisible().catch(() => false)) {
+    expect(await page.evaluate(() => (window as any).__spatial.app.scale.status)).toBe('ADJUST');
+    await page.screenshot({ path: evidence(`consumer-3b-scale-${info.project.name}`) });
+    await page.getByTestId('scale-full').click();
+  }
   const rec = await page.evaluate(() => (window as any).__spatial.setup.recommendedAngle);
   expect([90, 100, 105, 110, 115, 120, 135]).toContain(rec);
   await page.screenshot({ path: evidence(`consumer-3-hinge-${info.project.name}`) });

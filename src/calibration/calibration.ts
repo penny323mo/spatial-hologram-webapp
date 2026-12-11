@@ -360,7 +360,16 @@ export class CalibrationStore {
     }
     this.value = sanitize(raw, fallbackProfile);
     this.persisted = raw !== null;
+    // upgrade: a stored axis calibration from an older METHOD is invalidated explicitly (preferences kept)
+    try {
+      const cps = (raw as { cameraProfiles?: Record<string, { axisCalibrated?: unknown; axisVersion?: unknown }> } | null)?.cameraProfiles ?? {};
+      this.axisInvalidatedByUpgrade = Object.values(cps).some((p) => p?.axisCalibrated === true && Number(p.axisVersion ?? 0) < AXIS_CAL_VERSION);
+    } catch {
+      this.axisInvalidatedByUpgrade = false;
+    }
   }
+  /** true when this launch invalidated an older-method axis calibration (shown once to the user) */
+  axisInvalidatedByUpgrade = false;
   update(patch: Partial<Calibration>): void {
     // switching the device profile brings that profile's PHYSICAL model (scale, bend, lens mount)
     // unless the same patch sets those fields explicitly

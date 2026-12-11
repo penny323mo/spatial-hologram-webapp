@@ -131,7 +131,13 @@ export class SetupUI {
     if (!c.deviceConfirmed) return this.setup.go('device');
     if (!c.setupComplete) return this.setup.go('placement');
     void this.app.setTrackingMode('LIVE CAMERA');
-    this.setup.go('position');
+    const cp = c.cameraProfiles[this.app.tracking.identity.role];
+    if (this.app.calibration.axisInvalidatedByUpgrade && !this.upgradeNoticeShown) {
+      this.upgradeNoticeShown = true;
+      toast('校準方式已更新（螢幕中央校準）：舊嘅鏡頭校準已失效，請重新校準一次。其他設定已保留。', 'info', 7000);
+    }
+    // returning user without a valid (current-method) calibration → straight to the camera step
+    this.setup.go(cp.axisCalibrated && cp.directionConfirmed ? 'position' : 'camera');
   }
 
   /** after the side is known: the physical-scale step only when the scale is unresolved */
@@ -185,6 +191,7 @@ export class SetupUI {
     }
   }
   private lastPanelHtml = '';
+  private upgradeNoticeShown = false;
 
   private renderDevice(): void {
     const s = this.setup;
@@ -225,12 +232,12 @@ export class SetupUI {
     };
     this.panel.append(
       h('h2', {}, '鏡頭喺邊一邊？'),
-      h('div', { class: 'illus diagram', html: stageDiagram(cur) }),
       h('p', {}, '由你坐嘅位置望過去，向上嗰一半螢幕嘅前置鏡頭（螢幕邊一粒細點，用緊時旁邊會有綠燈）喺左邊定右邊？'),
       h('div', { class: 'choice' },
         h('button', { class: `choice-card ${cur === 'left' ? 'suggest' : ''}`, 'data-testid': 'side-left', onclick: () => pick('left') }, '◀︎ 左邊'),
         h('button', { class: `choice-card ${cur === 'right' ? 'suggest' : ''}`, 'data-testid': 'side-right', onclick: () => pick('right') }, '右邊 ▶︎')),
       h('button', { class: 'linklike', 'data-testid': 'side-unsure', onclick: () => { s.sideUnsure = true; this.afterSide(); } }, '唔肯定 — 校準後自動偵測'),
+      h('div', { class: 'illus diagram', html: stageDiagram(cur) }),
     );
   }
 
@@ -380,11 +387,12 @@ export class SetupUI {
       const st2 = s.axisStatus;
       if (!s.axisActive) {
         if (st2?.state === 'FAILED') this.panel.append(h('p', { class: 'note warn', 'data-testid': 'axis-failed' }, st2.failure ?? '校正失敗'));
+        // the primary action stays near the top: the sheet is limited to the lower display
         this.panel.append(
-          h('div', { class: 'illus diagram', html: stageDiagram(side) }),
           h('p', { class: 'big-msg centre-msg', 'data-testid': 'centre-instruction' }, this.centreText()),
-          h('p', { class: 'note' }, '之後跟住提示將成個頭向左、返中間、向右、返中間，再向左少少作驗證，最後返返中央。每一步移好之後停定就得，唔使趕。'),
           h('button', { class: 'btn primary big', 'data-testid': 'axis-test', onclick: () => s.startAxisTest() }, st2?.state === 'FAILED' ? '重新開始' : '開始'),
+          h('p', { class: 'note' }, '之後跟住提示將成個頭向左、返中間、向右、返中間，再向左少少作驗證，最後返返中央。每一步移好之後停定就得，唔使趕。'),
+          h('div', { class: 'illus diagram', html: stageDiagram(side) }),
           h('button', { class: 'linklike', 'data-testid': 'change-side', onclick: () => s.go('side') }, `鏡頭位置：${side === 'unknown' ? '自動偵測' : `${SIDE_ZH(side)}側`}（更改）`));
         return;
       }
@@ -404,10 +412,10 @@ export class SetupUI {
         const sug = c.result.suggestedSide;
         this.panel.append(
           h('p', { class: 'big-msg', 'data-testid': 'side-mismatch' }, side === 'unknown' ? `偵測到鏡頭喺${SIDE_ZH(sug)}側，啱唔啱？` : `偵測到鏡頭似乎喺${SIDE_ZH(sug)}側（你揀咗${SIDE_ZH(side)}側）。要改？`),
-          h('div', { class: 'illus diagram', html: stageDiagram(sug) }),
           h('div', { class: 'choice' },
             h('button', { class: 'choice-card suggest', 'data-testid': 'side-accept', onclick: () => s.resolveSideFromCentre(true) }, `係，鏡頭喺${SIDE_ZH(sug)}側`),
-            h('button', { class: 'choice-card', 'data-testid': 'side-keep', onclick: () => (side === 'unknown' ? s.beginCentre() : s.resolveSideFromCentre(false)) }, side === 'unknown' ? '唔係，重新量度' : `唔改，保持${SIDE_ZH(side)}側`)));
+            h('button', { class: 'choice-card', 'data-testid': 'side-keep', onclick: () => (side === 'unknown' ? s.beginCentre() : s.resolveSideFromCentre(false)) }, side === 'unknown' ? '唔係，重新量度' : `唔改，保持${SIDE_ZH(side)}側`)),
+          h('div', { class: 'illus diagram', html: stageDiagram(sug) }));
         return;
       }
       if (c.state === 'REJECTED') {
@@ -418,10 +426,10 @@ export class SetupUI {
         return;
       }
       this.panel.append(
-        h('div', { class: 'illus diagram', html: stageDiagram(side) }),
         h('p', { class: 'big-msg', 'data-testid': 'centre-prompt', 'data-state': 'RETURN_TO_CENTRE' }, '請返返螢幕正中央，望住中央標記，停定'),
         ...(c.hint ? [h('p', { class: 'note warn' }, c.hint)] : []),
-        h('button', { class: 'btn small', onclick: () => s.beginCentre() }, '重新量度'));
+        h('button', { class: 'btn small', onclick: () => s.beginCentre() }, '重新量度'),
+        h('div', { class: 'illus diagram', html: stageDiagram(side) }));
       return;
     }
     // (3) direction self-check: indicator and acceptance share the centre-baseline origin

@@ -24,6 +24,8 @@ export type Fault =
   | 'none' | 'mirror' | 'camera-offset' | 'wrong-angle' | 'wrong-scale' | 'swap-planes' | 'single-plane' | 'viewport-offset' | 'clipping'
   // pipeline faults (Reviewer A H2): the eye / fold come through the REAL production paths
   | 'pipeline-correct' | 'pipeline-centred-lens' | 'estimated-fold'
+  // Directive 04 WP-09: camera side / lateral compensation faults (true lens on the viewer's LEFT)
+  | 'wrong-side' | 'double-offset'
   // Directive 03 §9: tracking failures along a viewing path
   | 'no-tracking';
 
@@ -130,6 +132,17 @@ export class VirtualObserver {
     if (this.prodDelta) prodEye = [c.eye[0] + this.prodDelta[0], c.eye[1] + this.prodDelta[1], c.eye[2] + this.prodDelta[2]];
     if (c.opts?.angleErrDeg) prodAngle += c.opts.angleErrDeg;
     if (c.opts?.eyeErr) prodEye = [prodEye[0] + c.opts.eyeErr[0], prodEye[1] + c.opts.eyeErr[1], prodEye[2] + c.opts.eyeErr[2]];
+    if (fault === 'wrong-side' || fault === 'double-offset') {
+      // same lens-mount round trip with the TRUE lens on the viewer's LEFT; production either models
+      // the RIGHT side or applies the lens offset a second time as a lateral correction
+      const leftTrue = { ...calTrue, cameraSideWhenUp: 'left' as const, cameraPanelMode: 'upper' as const, cameraProfiles: { ...calTrue.cameraProfiles, inner: { ...calTrue.cameraProfiles.inner, mount: 'model' as const, xCorrectionMm: 0 } } };
+      const eyeCam = worldToCamera(computeLayout(leftTrue, { ...base, hingeAngleDeg: c.angleDeg, cameraRole: 'inner' }), c.eye);
+      const lensMm = (cal.mmPerCssPx * W) / 2 - cal.cameraEdgeInsetMm;
+      const prodMountCal = fault === 'wrong-side'
+        ? { ...leftTrue, cameraSideWhenUp: 'right' as const }
+        : { ...leftTrue, cameraProfiles: { ...leftTrue.cameraProfiles, inner: { ...leftTrue.cameraProfiles.inner, xCorrectionMm: -lensMm } } };
+      prodEye = cameraToWorld(computeLayout(prodMountCal, { ...base, hingeAngleDeg: c.angleDeg, cameraRole: 'inner' }), eyeCam);
+    }
     if (fault === 'pipeline-correct' || fault === 'pipeline-centred-lens') {
       // LENS-MOUNT ROUND-TRIP (not the full eye pipeline: no estimator, no rotation/mirror, no fuseEye):
       // synthetic camera-space observation from the TRUE lens pose, converted back with the production

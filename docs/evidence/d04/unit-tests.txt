@@ -1,0 +1,11 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+(node:21883) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  17 passed (17)
+      Tests  238 passed (238)
+   Start at  09:31:34
+   Duration  649ms (tests 82%, import 9%, transform 8%, worker 2%)
+

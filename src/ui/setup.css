@@ -7,7 +7,7 @@ body:not(.dev) .chip.offline { display: none; }
 body:not(.dev)[data-setup="device"] .hud-top, body:not(.dev)[data-setup="placement"] .hud-top, body:not(.dev)[data-setup="side"] .hud-top, body:not(.dev)[data-setup="scale"] .hud-top,
 body:not(.dev)[data-setup="hinge"] .hud-top, body:not(.dev)[data-setup="camera"] .hud-top, body:not(.dev)[data-setup="position"] .hud-top { display: none; }
 body:not(.dev) .guide-hud .pills { display: none; }
-.show-hint { position: fixed; left: 50%; bottom: calc(var(--sab) + 18px); transform: translateX(-50%); z-index: 54; padding: 10px 16px;
+.show-hint { position: fixed; left: 50%; bottom: calc(var(--sab) + 84px); transform: translateX(-50%); z-index: 54; padding: 10px 16px;
   border-radius: 16px; background: rgba(0,0,0,.7); border: 1px solid var(--stroke); font-size: 16px; font-weight: 650; opacity: 0; transition: opacity .6s; pointer-events: none; }
 .show-hint.on { opacity: 1; pointer-events: auto; cursor: pointer; }
 

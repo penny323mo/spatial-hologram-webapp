@@ -110,3 +110,24 @@ test('every setup step has a persistent exit: footer 略過 from a failed calibr
   const r = await page.evaluate(() => { const w = (window as any).__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { done: w.app.cal.setupComplete, axis: cp.axisCalibrated, dir: cp.directionConfirmed }; });
   expect(r).toEqual({ done: false, axis: false, dir: false });
 });
+
+test('show-mode hint is dismissible by tap and never covers the dock controls', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    w.app.tracking.mode = 'LIVE CAMERA';
+    w.setup.state = { ...(w.setup.state ?? {}), ready: false, instruction: '請稍微向後坐', checks: [] };
+    w.setupUi.offSince = performance.now() - 5000;
+    w.setupUi.render();
+  });
+  const hint = page.locator('.show-hint.on');
+  await expect(hint).toBeVisible();
+  const hb = (await hint.boundingBox())!;
+  const db = (await page.locator('.dock').boundingBox())!;
+  expect(hb.y + hb.height).toBeLessThanOrEqual(db.y); // strictly above the dock
+  await hint.tap();
+  await expect(page.locator('.show-hint.on')).toHaveCount(0);
+  // the same instruction is not shown again right away
+  await page.evaluate(() => { const w = (window as any).__spatial; w.setupUi.offSince = performance.now() - 5000; w.setupUi.render(); });
+  await expect(page.locator('.show-hint.on')).toHaveCount(0);
+});

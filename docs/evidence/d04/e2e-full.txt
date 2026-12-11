@@ -1,0 +1,8 @@
+
+Running 126 tests using 4 workers
+
+  Slow test file: [duo-chromium] › tests/e2e/virtual-observer.spec.ts (6.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  25 skipped
+  101 passed (8.2m)
+EXIT 0

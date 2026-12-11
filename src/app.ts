@@ -339,7 +339,7 @@ export class App {
     this.perf.tick(now, dtMs);
     // 1) ONE hinge snapshot for this frame → geometry (cheap path if only the angle moved)
     this.angle = this.hinge.current(now);
-    const L = this.layoutCache.get(this.cal, this.base, this.angle.angleDegrees, this.tracking.identity.role, this.calVersion);
+    const L = this.layoutCache.get(this.physCal, this.base, this.angle.angleDegrees, this.tracking.identity.role, this.calVersion);
     const geometryChanged = L !== this.layout;
     if (geometryChanged) {
       this.layout = L;
