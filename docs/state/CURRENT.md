@@ -28,7 +28,14 @@ The Directive 04.1 acceptance fixes (F1–F5) are LIVE_VERIFIED at `d4ee45a` (ru
 - O-2: the dots on both screens read as one flat plane. Root cause: the densest world layer lies ON the lower glass (0 mm parallax); a regular grid continues across the crease.
 - Design and plan: `docs/DIRECTIVE_04_2A_SPEC.md`.
 - WP-00 / WP-00b (crease-line step; depth-first dots): CODED + TESTED (branch `feat/directive-04-2a`, ba790f9). DEVICE_VALIDATION_PENDING.
-- WP-01 Butterfly Garden: CODED + TESTED (e2e both engines; videos `docs/evidence/d042a/`). NOT deployed yet; DEVICE_VALIDATION_PENDING; Owner checkpoint pending.
+- WP-01 Butterfly Garden: CODED + TESTED (e2e both engines; videos `docs/evidence/d042a/`). DEVICE_VALIDATION_PENDING; Owner checkpoint pending.
+- Deployment of PR #7 (`d731b13`, main run 48764525995): test ✓, deploy ✓, **verify-live ✗** (1 check: the consumer-flow script did not know the new 對準摺痕 step). So `d731b13` is DEPLOYED, **not** LIVE_VERIFIED.
+- PR #7 independent review (2026-12-11), 4 findings reproduced and fixed on `fix/pr7-review`, each with a regression test that fails on `d731b13`:
+  1. stale crease line drawn / nudged / kept after a viewport-height change → line, ▲▼ and 對準咗 all use the split the projection uses;
+  2. motion switch one-frame jump (up to 2.29 rad, AC-D42-04 ≤ 0.35) → the cross-fade starts from the pose on screen; all ordered pairs worst 0.142 rad;
+  3. entering the garden kept the A–F test and replay switched the garden off; button state stale → garden leaves the test, panel key includes it;
+  4. a butterfly hidden behind the character took the tap → nearest visible target along the ray.
+  Crease step 2 (bend-radius choice) is DEFERRED (SDD).
 
 ## ⚠️ Owner acceptance — Corrective Directive 04 (2026-12-11)
 | Item | Result |

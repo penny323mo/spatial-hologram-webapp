@@ -136,17 +136,24 @@ export class Garden {
     }
   }
 
-  /** tap: a ray in WORLD space; a butterfly within reach of the ray flees */
-  onTap(ray: THREE.Ray): boolean {
+  /**
+   * tap: a ray in WORLD space. The butterfly NEAREST along the ray (within reach of it) flees; one farther
+   * than `maxWorldT` (e.g. behind the character's body) is hidden and cannot take the tap.
+   */
+  onTap(ray: THREE.Ray, maxWorldT = Infinity): boolean {
     this.root.updateMatrixWorld();
     const inv = this.root.matrixWorld.clone().invert();
-    const r = ray.clone().applyMatrix4(inv);
+    const r = ray.clone().applyMatrix4(inv); // direction re-normalised → t in local U
+    const maxT = maxWorldT / this.root.scale.x;
     let hit: Bug | null = null;
-    let best = 0.16;
+    let bestT = Infinity;
+    const p = new THREE.Vector3();
     for (const b of this.bugs) {
-      const d = r.distanceToPoint(new THREE.Vector3(...b.f.pos));
-      if (d < best) {
-        best = d;
+      p.set(...b.f.pos);
+      if (r.distanceToPoint(p) >= 0.16) continue;
+      const t = p.sub(r.origin).dot(r.direction);
+      if (t > 0 && t < maxT && t < bestT) {
+        bestT = t;
         hit = b;
       }
     }

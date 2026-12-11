@@ -575,6 +575,9 @@ export class ProofScene implements SpatialScene {
 
   // ---- Directive 04.2A WP-01: butterfly garden ------------------------------------------------------
   setGarden(on: boolean): void {
+    // entering the garden ends a controlled A–F test (its hidden dots / reflection override must not stay,
+    // and a replay must not re-apply the test, which would switch the garden off again)
+    if (on) this.leaveTest();
     this.gardenOn = on;
     if (on && !this.garden) {
       this.garden = new Garden(3, 1);
@@ -1169,19 +1172,22 @@ export class ProofScene implements SpatialScene {
   }
   /** tap: a ray hitting the character makes it react */
   onTap(ray: THREE.Ray): boolean {
-    if (this.gardenOn && this.garden?.onTap(ray)) return true;
     const ch = this.character;
-    if (!ch || !this.charShown) return false;
     // the body, not its bounding box (a box around raised arms covers most of the empty stage): the ray
-    // must pass within 0.12 U of a body bone
+    // must pass within 0.12 U of a body bone. `bodyT` = distance along the ray to the body's near side.
     const U = this.unit;
     const v = new THREE.Vector3();
-    const near = ['head', 'neck', 'chest', 'spine', 'hips', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot'].some((b) => {
-      const n = ch.vrm?.humanoid.getRawBoneNode(b as never);
-      return !!n && ray.distanceSqToPoint(n.getWorldPosition(v)) < (U * 0.12) ** 2;
-    });
-    if (!near) return false;
-    ch.react('Greeting');
+    let bodyT = Infinity;
+    if (ch && this.charShown)
+      for (const b of ['head', 'neck', 'chest', 'spine', 'hips', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot']) {
+        const n = ch.vrm?.humanoid.getRawBoneNode(b as never);
+        if (!n || ray.distanceSqToPoint(n.getWorldPosition(v)) >= (U * 0.12) ** 2) continue;
+        bodyT = Math.min(bodyT, v.sub(ray.origin).dot(ray.direction) - U * 0.12);
+      }
+    // PR #7 review item 4: a butterfly hidden BEHIND the body cannot take the tap (nearest visible first)
+    if (this.gardenOn && this.garden?.onTap(ray, bodyT)) return true;
+    if (bodyT === Infinity) return false;
+    ch!.react('Greeting');
     return true;
   }
   startPerformance(): void {

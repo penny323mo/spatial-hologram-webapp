@@ -64,6 +64,14 @@ check('camera side chosen before any calibration (side step)', (await page.evalu
 if (await page.getByTestId('scale-full').isVisible().catch(() => false)) await page.getByTestId('scale-full').click();
 const suggested = page.locator('.setup .choice-card.suggest');
 if (await suggested.count()) await suggested.first().click(); else await page.locator('.setup .btn.primary').first().click();
+// Directive 04.2A WP-00: Safari reports no viewport segments → 對準摺痕 comes next (confirm the shown line)
+const atCrease = await page.waitForFunction(() => ['crease', 'camera'].includes(window.__spatial.setup.step), null, { timeout: 10000 }).then(() => page.evaluate(() => window.__spatial.setup.step === 'crease')).catch(() => false);
+if (atCrease) {
+  const shown = await page.getByTestId('crease-overlay').isVisible();
+  await page.getByTestId('crease-ok').click();
+  const stored = await page.evaluate(() => ({ y: window.__spatial.app.cal.foldYCss, basis: window.__spatial.app.cal.foldBasisHCss, src: window.__spatial.app.layout.foldSource }));
+  check('crease step (對準摺痕) shown and confirmed → stored with the viewport height', shown && stored.y !== null && stored.basis !== null && stored.src === 'calibrated', JSON.stringify(stored));
+}
 const atCamera = await page.waitForFunction(() => window.__spatial.setup.step === 'camera', null, { timeout: 10000 }).then(() => true).catch(() => false);
 check('consumer flow: device → placement → hinge → camera step by taps', atCamera);
 await page.getByTestId('enable-camera').click();

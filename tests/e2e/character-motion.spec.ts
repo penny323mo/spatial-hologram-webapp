@@ -155,3 +155,47 @@ test('character choice: import a VRM file, then 切回原裝角色', async ({ pa
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.importedCharacter), { timeout: 30_000 }).toBe(false);
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.showingCharacter)).toBe(true);
 });
+
+/**
+ * PR #7 review item 2 (AC-D42-04, ≤ 0.35 rad per frame): switching motions through the same entry the show
+ * buttons use (ProofScene.playMotion) on the REAL VRM bones, every ordered pair, at three switch times;
+ * the frame-to-frame change of every normalized bone rotation component stays ≤ 0.35 rad through the fade.
+ */
+test('motion switches on the real VRM: no frame-to-frame jump > 0.35 rad (every ordered pair)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await stage(page);
+  const r = await page.evaluate(() => {
+    const a = (window as any).__spatial.app;
+    const ps = a.scenes.proof;
+    const ch = a.character;
+    const motions = ['Idle', 'Wave', 'Greeting', 'Turn', 'Step', 'Reach', 'Dance: Groove', 'Dance: Wave Arms', 'Dance: Step Spin', 'Dance: Full Turn'];
+    const bones = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot'];
+    const nodes = bones.map((b) => ch.vrm.humanoid.getNormalizedBoneNode(b)).filter(Boolean);
+    const snap = () => nodes.map((n: any) => [n.rotation.x, n.rotation.y, n.rotation.z]).flat();
+    const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+    const jump = (p: number[], q: number[]) => p.reduce((m, v, i) => Math.max(m, Math.abs(wrap(q[i] - v))), 0);
+    ch.playing = true;
+    a.playing = true;
+    let worst = { v: 0, from: '', to: '', frames: 0, at: 0 };
+    for (const from of motions)
+      for (const to of motions) {
+        if (from === to) continue;
+        for (const frames of [6, 10, 90]) {
+          ps.playMotion(from);
+          for (let i = 0; i < frames; i++) ch.update(1 / 60);
+          let prev = snap();
+          ps.playMotion(to); // the show button path (resets the clock, starts the cross-fade)
+          for (let i = 0; i < 40; i++) {
+            ch.update(1 / 60);
+            const cur = snap();
+            const j = jump(prev, cur);
+            if (j > worst.v) worst = { v: j, from, to, frames, at: i };
+            prev = cur;
+          }
+        }
+      }
+    return worst;
+  });
+  test.info().annotations.push({ type: 'worst-switch-jump-rad', description: JSON.stringify(r) });
+  expect(r.v, JSON.stringify(r)).toBeLessThanOrEqual(0.35);
+});

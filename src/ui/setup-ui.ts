@@ -127,8 +127,8 @@ export class SetupUI {
       h('h3', {}, '對準摺痕'),
       h('p', {}, '用手指上下拖動條黃線，令佢正正壓住屏幕中間嘅摺痕（睇得到、摸得到嘅凹位）。對準咗，上下兩塊屏嘅畫面就會喺摺位接得順。'),
       h('div', { class: 'choice three' },
-        h('button', { class: 'choice-card', 'data-testid': 'crease-up', 'aria-label': '向上 1 點', onclick: () => s.setCreaseY((this.app.cal.foldYCss ?? this.app.layout.foldYCss ?? 0) - 1) }, '▲'),
-        h('button', { class: 'choice-card', 'data-testid': 'crease-down', 'aria-label': '向下 1 點', onclick: () => s.setCreaseY((this.app.cal.foldYCss ?? this.app.layout.foldYCss ?? 0) + 1) }, '▼'),
+        h('button', { class: 'choice-card', 'data-testid': 'crease-up', 'aria-label': '向上 1 點', onclick: () => s.setCreaseY(s.creaseY - 1) }, '▲'),
+        h('button', { class: 'choice-card', 'data-testid': 'crease-down', 'aria-label': '向下 1 點', onclick: () => s.setCreaseY(s.creaseY + 1) }, '▼'),
         h('button', { class: 'choice-card suggest', 'data-testid': 'crease-ok', onclick: () => s.confirmCrease() }, '對準咗')),
       h('button', { class: 'linklike', 'data-testid': 'crease-skip', onclick: () => s.skipCrease() }, '略過（用估算位置，摺位可能見到斷層）'),
       this.creaseInfo);
@@ -152,7 +152,7 @@ export class SetupUI {
     this.crease.addEventListener('pointercancel', end);
   }
   private renderCrease(): void {
-    const y = this.app.cal.foldYCss ?? this.app.layout.foldYCss ?? this.app.viewport.h / 2;
+    const y = this.setup.creaseY;
     this.creaseLine.style.top = `${y}px`;
     // instructions on the lower display (toasts live at the top); on top only if the line is very low
     this.crease.classList.toggle('card-low', y < this.app.viewport.h * 0.62);

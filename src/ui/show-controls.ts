@@ -167,7 +167,7 @@ export class ShowControls {
       return void p.replaceChildren();
     }
     // rebuild only when what the panel shows changed (never per controller tick)
-    const key = [this.open, a.active.id, a.characterState, a.character.info?.name, a.importedCharacter, ps.hero, ps.charMotion, !!ps.perf, ps.perceptualTest, ps.backdrop, ps.dotsHidden, ps.depthRefsOn, ps.refPreset, ps.refLayout].join('|');
+    const key = [this.open, a.active.id, a.characterState, a.character.info?.name, a.importedCharacter, ps.hero, ps.charMotion, !!ps.perf, ps.perceptualTest, ps.backdrop, ps.dotsHidden, ps.depthRefsOn, ps.refPreset, ps.refLayout, ps.gardenActive].join('|');
     if (key === this.panelKey) return;
     this.panelKey = key;
     const choice = (id: string, label: string, on: boolean, run: () => void) =>

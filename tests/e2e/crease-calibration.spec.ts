@@ -92,3 +92,59 @@ test('from the show: 場景 → 重新對準摺痕 → back to the show', async 
   await expect.poll(async () => (await st(page)).step).toBe('show');
   expect((await st(page)).y).toBe(433);
 });
+
+/** PR #7 review item 1: after a height change the stale stored line must not be drawn, nudged or kept */
+async function staleLine(page: Page) {
+  await home(page);
+  await page.evaluate(() => { const w = (window as any).__spatial; w.app.calibration.update({ foldYCss: w.app.viewport.h / 2 + 4, foldBasisHCss: w.app.viewport.h }); });
+  const vp = page.viewportSize()!;
+  await page.setViewportSize({ width: vp.width, height: vp.height - 60 });
+  await expect.poll(async () => (await st(page)).src, { timeout: 15_000 }).toBe('estimated');
+  await page.getByTestId('start-show').click();
+  await expect.poll(async () => (await st(page)).step).toBe('crease');
+  const s = await st(page);
+  // the drawn line IS the projection split (not the stale stored value)
+  const lineTop = await page.getByTestId('crease-line').evaluate((e) => parseFloat((e as HTMLElement).style.top));
+  expect(lineTop).toBe(s.layoutY);
+  return s;
+}
+
+test('stale line after a height change: 對準咗 directly stores the SHOWN split with the new height', async ({ page }) => {
+  const s = await staleLine(page);
+  await page.getByTestId('crease-ok').click();
+  const a = await st(page);
+  expect(a.y).toBe(s.layoutY);
+  expect(a.basis).toBe(s.H);
+  expect(a.src).toBe('calibrated');
+  expect(a.layoutY).toBe(s.layoutY); // the split did not jump
+  expect(await page.evaluate(() => (window as any).__spatial.setup.creaseNeeded)).toBe(false);
+});
+
+test('stale line after a height change: ▲ moves the shown split by exactly 1 px', async ({ page }) => {
+  const s = await staleLine(page);
+  await page.getByTestId('crease-up').click();
+  const a = await st(page);
+  expect(a.layoutY).toBe(s.layoutY! - 1);
+  expect(a.y).toBe(s.layoutY! - 1);
+  expect(a.basis).toBe(s.H);
+  const lineTop = await page.getByTestId('crease-line').evaluate((e) => parseFloat((e as HTMLElement).style.top));
+  expect(lineTop).toBe(a.layoutY);
+});
+
+test('stale line after a height change: drag → confirm → reload keeps it', async ({ page }) => {
+  const s = await staleLine(page);
+  const box = (await page.locator('body').boundingBox())!;
+  await page.mouse.move(box.width / 2, s.layoutY! - 10);
+  await page.mouse.down();
+  await page.mouse.move(box.width / 2, s.layoutY! + 7, { steps: 4 });
+  await page.mouse.up();
+  await page.getByTestId('crease-ok').click();
+  const a = await st(page);
+  expect(a.y).toBe(s.layoutY! + 7);
+  expect(a.basis).toBe(s.H);
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
+  const b = await st(page);
+  expect(b.src).toBe('calibrated');
+  expect(b.layoutY).toBe(s.layoutY! + 7);
+});
