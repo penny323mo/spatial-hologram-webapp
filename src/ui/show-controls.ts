@@ -4,7 +4,7 @@
  * auto-hidden. 「隱藏介面」 enters immersive mode (a tap on empty space or the restore button
  * brings the controls back). 「退出展示」 returns home and releases the camera and render loop.
  */
-import { DEFAULT_CHARACTER, type App } from '../app';
+import { CHARACTERS, type App, type CharacterEntry } from '../app';
 import { ACTION_MOTIONS, DANCE_MOTIONS, MOTION_LABEL, type ProceduralMotion } from '../character/procedural-motion';
 import { REF_LAYOUT_LABEL, REF_PRESET_LABEL, type RefLayout, type RefPreset } from '../scenes/depth-refs';
 import { PERFORMANCE_DURATION } from '../scenes/performance';
@@ -12,7 +12,7 @@ import { BACKDROPS, BACKDROP_LABEL, PERCEPTUAL_TESTS, PERCEPTUAL_TEST_LABEL, typ
 import type { SetupController } from '../setup/setup-controller';
 import { h } from './dom';
 
-type Panel = 'character' | 'motion' | 'dance' | 'scene' | null;
+type Panel = 'character' | 'motion' | 'dance' | 'facing' | 'scene' | null;
 
 export interface ShowHost {
   setHidden(hidden: boolean): void;
@@ -30,7 +30,7 @@ export class ShowControls {
   constructor(private app: App, private setup: SetupController, private host: ShowHost) {
     document.body.append(this.panel, this.el);
     app.on((w) => {
-      if (w === 'character' || w === 'scene' || w === 'play') this.render();
+      if (w === 'character' || w === 'character-progress' || w === 'scene' || w === 'play' || w === 'orientation') this.render();
     });
     setup.onChange(() => this.render());
     // performance progress label (cheap: 4 Hz)
@@ -47,8 +47,16 @@ export class ShowControls {
   /** the Reference Stage must be the active scene for character controls */
   private onStage(): ProofScene {
     if (this.app.active.id !== 'proof') this.app.setScene('proof');
-    if (this.app.characterState === 'idle') void this.app.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
+    if (this.app.characterState === 'idle') this.app.loadPreferredCharacter();
     return this.ps;
+  }
+
+  /** one tap: load (downloading on first use, cached afterwards) and put the character on stage */
+  pickCharacter(c: CharacterEntry): void {
+    const a = this.app;
+    this.onStage();
+    if (a.loadingUrl !== c.url && (a.importedCharacter || a.characterUrl !== c.url || !a.character.loaded)) void a.loadCharacter(c.url, c.label);
+    if (this.ps.hero === 'geometry') this.ps.setHero('static');
   }
 
   startPerformance(): void {
@@ -112,6 +120,7 @@ export class ShowControls {
       character: btn('show-character', () => this.toggle('character')),
       motion: btn('show-motion', () => this.toggle('motion')),
       dance: btn('show-dance', () => this.toggle('dance')),
+      facing: btn('show-facing', () => this.toggle('facing')),
       scene: btn('show-scene', () => this.toggle('scene')),
       recal: btn('show-recalibrate', () => {
         this.close();
@@ -123,9 +132,11 @@ export class ShowControls {
       }),
       settings: btn('show-settings', () => { this.close(); this.host.toggleSettings(); }),
     };
+    // Directive 05.1 U2: ONE row in the lowest band of the lower display (the character's feet project
+    // above it): choices scroll sideways on the left, playback controls stay fixed on the right
     this.el.replaceChildren(
-      h('div', { class: 'show-row' }, b.perform, b.pause, b.replay, b.hide, b.exit),
-      h('div', { class: 'show-row' }, b.character, b.motion, b.dance, b.scene, b.recal, b.settings),
+      h('div', { class: 'show-scroll' }, b.perform, b.scene, b.character, b.motion, b.dance, b.facing, b.recal, b.settings),
+      h('div', { class: 'show-fixed' }, b.pause, b.replay, b.hide, b.exit),
     );
     return b;
   }
@@ -143,16 +154,21 @@ export class ShowControls {
       const v = String(on);
       if (el.getAttribute('aria-pressed') !== v) el.setAttribute('aria-pressed', v);
     };
-    set(b.perform, perfOn ? `停止表演 ${Math.ceil(PERFORMANCE_DURATION - ps.perf!.t)}s` : '▶ 開始表演', perfOn);
-    set(b.pause, a.playing ? '❚❚ 暫停' : '▶ 繼續', !a.playing);
-    set(b.replay, '↺ 重新播放', false);
-    set(b.hide, '隱藏介面', false);
-    set(b.exit, '退出展示', false);
+    set(b.perform, perfOn ? `停止 ${Math.ceil(PERFORMANCE_DURATION - ps.perf!.t)}s` : '▶ 表演', perfOn);
+    set(b.pause, a.playing ? '❚❚' : '▶', !a.playing);
+    b.pause.setAttribute('aria-label', a.playing ? '暫停' : '繼續');
+    set(b.replay, '↺', false);
+    b.replay.setAttribute('aria-label', '重新播放');
+    set(b.hide, '隱藏', false);
+    b.hide.setAttribute('aria-label', '隱藏介面');
+    set(b.exit, '返回', false);
+    b.exit.setAttribute('aria-label', '退出展示，返回主畫面');
     set(b.character, '角色', this.open === 'character');
     set(b.motion, '動作', this.open === 'motion');
     set(b.dance, '舞蹈', this.open === 'dance');
+    set(b.facing, '方向', this.open === 'facing');
     set(b.scene, '場景', this.open === 'scene');
-    set(b.recal, '重新校準', false);
+    set(b.recal, '校準', false);
     set(b.settings, '設定', false);
     this.renderPanel();
   }
@@ -167,7 +183,7 @@ export class ShowControls {
       return void p.replaceChildren();
     }
     // rebuild only when what the panel shows changed (never per controller tick)
-    const key = [this.open, a.active.id, a.characterState, a.character.info?.name, a.importedCharacter, ps.hero, ps.charMotion, !!ps.perf, ps.perceptualTest, ps.backdrop, ps.dotsHidden, ps.depthRefsOn, ps.refPreset, ps.refLayout, ps.gardenActive].join('|');
+    const key = [this.open, ps.watchViewer, a.active.id, a.characterState, a.characterUrl, a.loadingUrl, Math.round(a.characterProgress * 20), a.character.info?.name, a.importedCharacter, ps.hero, ps.charMotion, !!ps.perf, ps.perceptualTest, ps.backdrop, ps.dotsHidden, ps.depthRefsOn, ps.refPreset, ps.refLayout, ps.gardenActive].join('|');
     if (key === this.panelKey) return;
     this.panelKey = key;
     const choice = (id: string, label: string, on: boolean, run: () => void) =>
@@ -177,21 +193,17 @@ export class ShowControls {
     const motionBtn = (m: ProceduralMotion) => choice(`motion-${m.replace(/[^A-Za-z]/g, '')}`, MOTION_LABEL[m], a.active.id === 'proof' && !ps.perf && cur === m, () => this.onStage().playMotion(m));
     switch (this.open) {
       case 'character': {
-        const info = a.character.info;
-        const builtIn = a.characterState === 'ready' && !a.importedCharacter;
         p.replaceChildren(
           head('角色'),
-          h('p', { class: 'note', 'data-testid': 'character-current' }, a.characterState === 'loading' ? '載入中…' : info ? `而家：${info.name}` : '未載入'),
           h('div', { class: 'show-choices' },
-            choice('character-builtin', '原裝角色（Seed-san）', builtIn, () => {
-              const wasIdle = a.characterState === 'idle';
-              this.onStage(); // starts the built-in load when nothing is loaded
-              if (!wasIdle && a.characterState !== 'loading' && (a.importedCharacter || !a.character.loaded)) void a.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
-              if (ps.hero === 'geometry') ps.setHero('static');
+            ...CHARACTERS.map((c, i) => {
+              const on = !a.importedCharacter && a.characterUrl === c.url && a.characterState === 'ready';
+              const loading = a.loadingUrl === c.url;
+              const btn = choice(i === 0 ? 'character-builtin' : `character-${c.id}`, loading ? `${c.label} ${Math.round(a.characterProgress * 100)}%` : c.label, on || loading, () => this.pickCharacter(c));
+              btn.prepend(h('img', { class: 'chip-thumb', src: `${import.meta.env.BASE_URL}characters/thumbs/${c.id}.jpg`, alt: '' }));
+              return btn;
             }),
-            choice('character-import', '匯入 VRM / GLB…', false, () => { this.onStage(); this.host.openImport(); }),
-            ...(a.importedCharacter ? [choice('character-back', '切回原裝角色', false, () => void a.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label))] : [])),
-          h('p', { class: 'note' }, '原裝角色：「Seed-san」© VirtualCast, Inc.（VRM Public License 1.0）。匯入嘅模型只會留喺你部機，請只用你有權使用嘅模型。'),
+            choice('character-import', '匯入 VRM / GLB…', false, () => { this.onStage(); this.host.openImport(); })),
         );
         break;
       }
@@ -199,6 +211,14 @@ export class ShowControls {
         p.replaceChildren(head('動作'), h('div', { class: 'show-choices' }, ...ACTION_MOTIONS.map(motionBtn)),
           h('p', { class: 'note' }, '輕觸角色，佢會同你打招呼。暫停時頭部追蹤照常運作。'));
         break;
+      case 'facing': {
+        // Directive 05: quick directions; a one-finger drag on the character turns it freely (360°)
+        const f = (id: 'front' | 'left' | 'right' | 'back' | 'me', label: string) => choice(`facing-${id}`, label, false, () => this.onStage().setFacing(id));
+        p.replaceChildren(head('方向（按住角色左右拖動可以自由旋轉）'), h('div', { class: 'show-choices' },
+          choice('watch-viewer', ps.watchViewer ? '👀 一直望住我：開' : '👀 一直望住我：關', ps.watchViewer, () => this.onStage().setWatchViewer(!ps.watchViewer)),
+          f('me', '面向我'), f('front', '正面'), f('left', '左側'), f('right', '右側'), f('back', '背面')));
+        break;
+      }
       case 'dance':
         p.replaceChildren(head('舞蹈'), h('div', { class: 'show-choices' }, ...DANCE_MOTIONS.map(motionBtn)));
         break;

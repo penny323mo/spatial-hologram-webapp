@@ -1,0 +1,78 @@
+{
+  "note": "headless Chromium, SwiftShader software GL, 626×860 @1x: relative comparison only, NOT device performance",
+  "perf": [
+    {
+      "id": "seed-san",
+      "label": "Seed-san",
+      "loadMs": 4104,
+      "drawCalls": 80,
+      "sceneTriangles": 97662,
+      "modelTriangles": 45058,
+      "materials": 27,
+      "gpuGeometries": 85,
+      "gpuTextures": 22,
+      "msPerFrame": 74.1
+    },
+    {
+      "id": "mint",
+      "label": "Mint",
+      "loadMs": 4712,
+      "drawCalls": 229,
+      "sceneTriangles": 71202,
+      "modelTriangles": 28292,
+      "materials": 105,
+      "gpuGeometries": 158,
+      "gpuTextures": 42,
+      "msPerFrame": 67.1
+    },
+    {
+      "id": "shino",
+      "label": "千駄ヶ谷 篠",
+      "loadMs": 4406,
+      "drawCalls": 126,
+      "sceneTriangles": 60230,
+      "modelTriangles": 31211,
+      "materials": 27,
+      "gpuGeometries": 131,
+      "gpuTextures": 42,
+      "msPerFrame": 60.9
+    },
+    {
+      "id": "vivi",
+      "label": "Vivi",
+      "loadMs": 4571,
+      "drawCalls": 152,
+      "sceneTriangles": 54216,
+      "modelTriangles": 25834,
+      "materials": 24,
+      "gpuGeometries": 159,
+      "gpuTextures": 40,
+      "msPerFrame": 60.6
+    },
+    {
+      "id": "vita",
+      "label": "Vita",
+      "loadMs": 4425,
+      "drawCalls": 139,
+      "sceneTriangles": 54512,
+      "modelTriangles": 26130,
+      "materials": 24,
+      "gpuGeometries": 146,
+      "gpuTextures": 40,
+      "msPerFrame": 58.1
+    },
+    {
+      "id": "shibu",
+      "label": "渋（暗夜）",
+      "loadMs": 4254,
+      "drawCalls": 120,
+      "sceneTriangles": 62140,
+      "modelTriangles": 33758,
+      "materials": 23,
+      "gpuGeometries": 127,
+      "gpuTextures": 39,
+      "msPerFrame": 60.7
+    }
+  ],
+  "textures": "texture sizes after preparation: characters.json (maxTextureOut, all ≤ 1024 px)"
+}

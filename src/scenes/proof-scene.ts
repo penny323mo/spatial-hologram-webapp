@@ -31,6 +31,7 @@ import type { OffAxisCamera } from '../render/off-axis-camera';
 import type { QualitySettings } from '../perf/adaptive-performance';
 import type { SceneContext, SpatialScene } from './scene-types';
 
+const WATCH_KEY = 'spatial-hologram.watch-viewer';
 export const PROOF_VARIANTS = ['P01 站立柱體', 'P02 立方體', 'P03 浮空球體', 'P04 站立人形'] as const;
 export type ProofVariant = (typeof PROOF_VARIANTS)[number];
 
@@ -380,7 +381,9 @@ export class ProofScene implements SpatialScene {
   }
 
   setHero(h: Hero): void {
+    const decor = (h === 'geometry') !== (this.hero === 'geometry');
     this.hero = h;
+    if (decor) this.syncGarden(); // the geometry validation objects stand on the engineering stage
     this.build();
   }
   setBackdrop(b: Backdrop): void {
@@ -406,7 +409,7 @@ export class ProofScene implements SpatialScene {
     this.perceptualTest = null;
     this.dotsHidden = false;
     this.reflectionOverride = null;
-    this.applyBackdrop();
+    this.syncGarden();
   }
   setDepthRefs(on: boolean): void {
     this.leaveTest();
@@ -437,8 +440,14 @@ export class ProofScene implements SpatialScene {
     this.build();
   }
   /** fixed target ON the upper display at the screen centreline (X = 0) — setup only */
+  private calibrating = false;
   setCentreTarget(on: boolean): void {
     this.centreTarget.visible = on && !this.maskMode;
+    // calibration steps show the centre target on a plain stage (no decor: clearer, and cheaper per frame)
+    if (on !== this.calibrating) {
+      this.calibrating = on;
+      this.syncGarden();
+    }
   }
   private applyStageStyle(): void {
     const ped = this.stageStyle === 'pedestal';
@@ -472,7 +481,7 @@ export class ProofScene implements SpatialScene {
     pm.depthWrite = !additive;
     pm.needsUpdate = true;
     this.pool.visible = !m;
-    if (this.gardenOn && !m) {
+    if (this.garden && !m) {
       // the garden has its own lit ground that receives the shared shadows: no pool / rings / reflection
       this.pool.visible = this.ring.visible = this.thinRings.visible = this.catcher.visible = false;
       this.reflectOn = false;
@@ -558,7 +567,7 @@ export class ProofScene implements SpatialScene {
     this.key.position.set(this.unit * 0.25, this.unit * 2.4, -this.unit * 1.1);
     this.fill.position.set(-this.unit * 0.6, this.unit * 1.2, this.unit * 2);
     this.rim.position.set(this.unit * 0.5, this.unit * 0.9, -this.unit * 0.4);
-    this.rim.intensity = this.unit * this.unit * 40;
+    this.rim.intensity = this.garden ? 0 : this.unit * this.unit * 40; // meadow: no cyan floodlight (see applyGardenLayout)
     const cam = this.key.shadow.camera;
     cam.left = cam.bottom = -this.unit;
     cam.right = cam.top = this.unit;
@@ -579,18 +588,142 @@ export class ProofScene implements SpatialScene {
     // and a replay must not re-apply the test, which would switch the garden off again)
     if (on) this.leaveTest();
     this.gardenOn = on;
-    if (on && !this.garden) {
-      this.garden = new Garden(3, 1);
-      this.stage.add(this.garden.root);
-    }
-    if (!on && this.garden) {
-      // leaving the garden releases every geometry / material / texture it created
-      this.stage.remove(this.garden.root);
-      this.garden.dispose();
-      this.garden = null;
+    this.syncGarden();
+  }
+  /**
+   * one garden object at most: the butterfly garden (3 butterflies), or — in the show presentation —
+   * the natural stage decor (same meadow, flowers, stones, lanterns, branch; no butterflies). Leaving
+   * releases every geometry / material / texture it created.
+   */
+  refreshDecor(): void {
+    this.syncGarden();
+  }
+  private syncGarden(): void {
+    const decor = this.presentation && !this.perceptualTest && this.hero !== 'geometry' && !this.calibrating;
+    const want = this.gardenOn ? 3 : decor ? 0 : -1;
+    const have = this.garden ? this.garden.butterflyCount : -1;
+    if (want !== have) {
+      if (this.garden) {
+        this.stage.remove(this.garden.root);
+        this.garden.dispose();
+        this.garden = null;
+      }
+      if (want >= 0) {
+        this.garden = new Garden(want, 1);
+        this.stage.add(this.garden.root);
+      }
     }
     this.applyGardenLayout();
     this.applyBackdrop();
+  }
+
+  // ---- Directive 05.1: show presentation (consumer) vs engineering (developer) -------------------
+  /** consumer show: natural decor instead of markers, a living character facing the viewer */
+  presentation = false;
+  setPresentation(on: boolean): void {
+    if (on === this.presentation) return;
+    this.presentation = on;
+    if (on) {
+      this.depthRefsOn = false; // S1: no thin posts / coloured spheres
+      this.backdrop = 'black'; //  S1: no artificial dots (the decor gives the depth cues)
+    } else {
+      this.depthRefsOn = true;
+      this.backdrop = 'hybrid';
+    }
+    this.syncGarden();
+    if (this.lastLayout) this.build();
+  }
+  // ---- Directive 05: character orientation --------------------------------------------------------
+  // Independent state: model correction (VRM 0.x turned at load, Character) · USER yaw (here, persists
+  // through relayout / motion / pause / quality) · ANIMATION yaw (performance timeline) · head / eye
+  // follow (Character, from the eye world position) · viewer position · projection (never touched).
+  // Presentation: holder yaw = user yaw + (performance yaw − its rest yaw), so a performance starts and
+  // ends at the user's angle. Engineering mode / controlled tests keep the fixed 3/4 reference angle.
+  /** user-controlled yaw in rad; 0 = facing the calibrated centre viewing position (character on the
+   *  centreline). Continuous: full turns accumulate, never wrapped. */
+  userYaw = 0;
+  private yawGoal: number | null = null;
+  private yawClock = 0;
+  private tmpPos = new THREE.Vector3();
+  private lastEyeW: readonly [number, number, number] | null = null;
+  /** a drag / direction button can turn the character (presentation, character on stage, no test) */
+  get rotatable(): boolean {
+    return this.live && this.charShown;
+  }
+  /** a ray that grabs the character for rotation (a little wider than the tap target) */
+  grabsCharacter(ray: THREE.Ray): boolean {
+    return this.rotatable && this.bodyT(ray, 0.22) < Infinity;
+  }
+  /**
+   * 「一直望住我」: the character keeps turning (body, then head and eyes) to face the viewer's tracked eye.
+   * Off by default; a manual drag or a fixed direction switches it off (the user's choice wins).
+   */
+  watchViewer = (() => {
+    try {
+      return localStorage.getItem(WATCH_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+  setWatchViewer(on: boolean): void {
+    this.watchViewer = on;
+    this.yawGoal = null;
+    this.yawClock = performance.now();
+    try {
+      localStorage.setItem(WATCH_KEY, on ? '1' : '0');
+    } catch { /* storage blocked */ }
+  }
+  rotateCharacterBy(d: number): void {
+    if (!this.rotatable) return;
+    if (this.watchViewer) this.setWatchViewer(false);
+    this.yawGoal = null;
+    this.userYaw += d;
+    this.applyYaw();
+  }
+  /** quick directions; 'me' = towards the viewer's current eye position (once, not continuously) */
+  setFacing(kind: 'front' | 'left' | 'right' | 'back' | 'me'): void {
+    if (kind !== 'me' && this.watchViewer) this.setWatchViewer(false);
+    let want = { front: 0, left: -Math.PI / 2, right: Math.PI / 2, back: Math.PI, me: 0 }[kind];
+    if (kind === 'me' && this.lastEyeW) {
+      const p = this.charHolder.getWorldPosition(new THREE.Vector3());
+      want = Math.atan2(this.lastEyeW[0] - p.x, this.lastEyeW[2] - p.z);
+    }
+    const d = THREE.MathUtils.euclideanModulo(want - this.userYaw + Math.PI, Math.PI * 2) - Math.PI; // shortest way round
+    this.yawGoal = this.userYaw + d;
+    this.yawClock = performance.now();
+  }
+  private applyYaw(): void {
+    this.charHolder.rotation.y = this.live ? this.userYaw + (this.perfState ? this.perfState.yaw - REST_YAW : 0) : this.perfState?.yaw ?? REST_YAW;
+  }
+  /** wall-clock easing towards a direction button's target (also while the show is paused) */
+  private stepYaw(): void {
+    if (this.watchViewer && this.rotatable && this.lastEyeW) {
+      // continuous: ease the body towards the viewer (≈ 0.45 s), the shortest way round
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - this.yawClock) / 1000);
+      this.yawClock = now;
+      const p = this.charHolder.getWorldPosition(this.tmpPos);
+      const want = Math.atan2(this.lastEyeW[0] - p.x, this.lastEyeW[2] - p.z);
+      const d = THREE.MathUtils.euclideanModulo(want - this.userYaw + Math.PI, Math.PI * 2) - Math.PI;
+      this.userYaw += d * (1 - Math.exp(-dt / 0.45));
+      this.applyYaw();
+      return;
+    }
+    if (this.yawGoal === null) return;
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - this.yawClock) / 1000);
+    this.yawClock = now;
+    this.userYaw += (this.yawGoal - this.userYaw) * (1 - Math.exp(-dt / 0.12));
+    if (Math.abs(this.yawGoal - this.userYaw) < 1e-3) {
+      this.userYaw = this.yawGoal;
+      this.yawGoal = null;
+    }
+    this.applyYaw();
+  }
+
+  /** the character is alive (breathing, blinking, smiling, eye contact) — not in controlled tests */
+  private get live(): boolean {
+    return this.presentation && !this.perceptualTest;
   }
   get gardenActive(): boolean {
     return this.gardenOn;
@@ -617,14 +750,21 @@ export class ProofScene implements SpatialScene {
   private applyGardenLayout(): void {
     // the shared key light's shadow frustum covers the whole garden while it is on
     const cam = this.key.shadow.camera;
-    const k = this.gardenOn ? 2.6 : 1;
+    const k = this.garden ? 2.6 : 1;
     cam.left = cam.bottom = -this.unit * k;
     cam.right = cam.top = this.unit * k;
-    cam.far = this.unit * (this.gardenOn ? 8 : 5);
+    cam.far = this.unit * (this.garden ? 8 : 5);
+    // the cyan rim is for the character's outline: on the meadow it must not light the whole ground (it made
+    // the near meadow cyan and the far one not — one meadow, two colours)
+    this.rim.distance = 0;
+    this.rim.intensity = this.garden ? 0 : this.unit * this.unit * 40; // MToon characters keep their own rim
+    // …and the character's front, which the rim used to brighten, is lit by the frontal fill instead: a
+    // DIRECTIONAL light shades both meadow terraces identically (same normal), so no colour step at the fold
+    this.fill.intensity = this.garden ? 1.0 : 0.35;
     cam.updateProjectionMatrix();
     // a wider frustum over a lit, slightly relief-mapped ground needs a normal-offset bias (no acne)
-    this.key.shadow.normalBias = this.gardenOn ? this.unit * 0.012 : 0;
-    const mapSize = this.gardenOn ? 2048 : 1024;
+    this.key.shadow.normalBias = this.garden ? this.unit * 0.012 : 0;
+    const mapSize = this.garden ? 2048 : 1024;
     if (this.key.shadow.mapSize.x !== mapSize) {
       this.key.shadow.mapSize.set(mapSize, mapSize);
       this.key.shadow.map?.dispose();
@@ -1072,15 +1212,19 @@ export class ProofScene implements SpatialScene {
     if (wantChar && ch) {
       // inactive (e.g. relayout of all scenes while Dancer is shown): keep the slot, leave the character alone
       if (this.isActive) {
-        ch.setStatic(this.hero === 'static');
-        ch.setMotion(this.hero === 'static' ? 'Static' : this.perfState?.motion ?? this.charMotion);
-        ch.headFollow = 0; // never follows the viewer on this stage
+        // presentation (Directive 05.1 C2): the "static" hero is a living idle (breathing, blinking, eye
+        // contact, head follow, gentle smile); engineering mode and controlled tests keep the frozen pose
+        const live = this.live;
+        ch.setStatic(this.hero === 'static' && !live);
+        ch.setMotion(this.hero === 'static' ? (live ? 'Idle' : 'Static') : this.perfState?.motion ?? this.charMotion);
+        ch.headFollow = live ? 0.8 : 0;
+        ch.smile = live ? 0.35 : 0;
         ch.root.position.set(0, 0, 0);
         ch.setHeight(H);
         if (ch.root.parent !== this.charHolder) this.charHolder.add(ch.root);
       }
       // a 3/4 turn gives clear front/back occlusion and an unambiguous facing direction
-      this.charHolder.rotation.y = this.perfState?.yaw ?? REST_YAW;
+      this.applyYaw();
       this.charHolder.position.set((this.perfState?.root[0] ?? 0) * H, this.pedH, (this.perfState?.root[2] ?? 0) * H);
       if (this.isActive) ch.update(0);
     } else if (this.id === 'depth' && this.depthTest !== 'sphere') {
@@ -1138,7 +1282,8 @@ export class ProofScene implements SpatialScene {
     this.applyBackdrop();
   }
 
-  update(dt: number): void {
+  private lookAtEye = new THREE.Vector3();
+  update(dt: number, _t = 0, ctx?: SceneContext): void {
     // static hero / geometry: nothing moves (no rotation, float, look-at). Only the dance hero and the
     // depth-test sphere animate; the camera NEVER auto-rotates (projection follows the head only)
     const ch = this.character;
@@ -1147,14 +1292,17 @@ export class ProofScene implements SpatialScene {
       if (want !== this.charShown && this.isActive) this.build(); // character finished loading (or was unloaded)
       if (this.perf && this.charShown) this.stepPerformance(dt);
       // a tap reaction plays even on the static hero (then it freezes again)
-      if (this.charShown) ch.update(this.hero === 'dance' || ch.reacting || ch.transitioning ? dt : 0);
+      if (ctx) this.lastEyeW = ctx.eye;
+      this.stepYaw();
+      if (this.charShown && this.live && ctx) ch.setLookTarget(this.lookAtEye.set(ctx.eye[0], ctx.eye[1], ctx.eye[2]));
+      if (this.charShown) ch.update(this.hero === 'dance' || this.live || ch.reacting || ch.transitioning ? dt : 0);
     }
     if (this.sphere && !this.paused) {
       this.sphereT = (this.sphereT + dt / 12) % 1;
       this.placeSphere();
     }
     this.updateBlobs();
-    if (this.gardenOn && this.garden && !this.paused) {
+    if (this.garden && !this.paused) {
       this.feedGarden();
       this.garden.update(dt);
     }
@@ -1171,21 +1319,28 @@ export class ProofScene implements SpatialScene {
     this.build();
   }
   /** tap: a ray hitting the character makes it react */
-  onTap(ray: THREE.Ray): boolean {
+  /**
+   * the body, not its bounding box (a box around raised arms covers most of the empty stage): the ray
+   * must pass within `r` U of a body bone. Returns the distance along the ray to the body's near side.
+   */
+  private bodyT(ray: THREE.Ray, r: number): number {
     const ch = this.character;
-    // the body, not its bounding box (a box around raised arms covers most of the empty stage): the ray
-    // must pass within 0.12 U of a body bone. `bodyT` = distance along the ray to the body's near side.
     const U = this.unit;
     const v = new THREE.Vector3();
-    let bodyT = Infinity;
-    if (ch && this.charShown)
+    let t = Infinity;
+    if (ch?.vrm && this.charShown)
       for (const b of ['head', 'neck', 'chest', 'spine', 'hips', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot']) {
-        const n = ch.vrm?.humanoid.getRawBoneNode(b as never);
-        if (!n || ray.distanceSqToPoint(n.getWorldPosition(v)) >= (U * 0.12) ** 2) continue;
-        bodyT = Math.min(bodyT, v.sub(ray.origin).dot(ray.direction) - U * 0.12);
+        const n = ch.vrm.humanoid.getRawBoneNode(b as never);
+        if (!n || ray.distanceSqToPoint(n.getWorldPosition(v)) >= (U * r) ** 2) continue;
+        t = Math.min(t, v.sub(ray.origin).dot(ray.direction) - U * r);
       }
+    return t;
+  }
+  onTap(ray: THREE.Ray): boolean {
+    const ch = this.character;
+    const bodyT = this.bodyT(ray, 0.12);
     // PR #7 review item 4: a butterfly hidden BEHIND the body cannot take the tap (nearest visible first)
-    if (this.gardenOn && this.garden?.onTap(ray, bodyT)) return true;
+    if (this.garden?.onTap(ray, bodyT)) return true;
     if (bodyT === Infinity) return false;
     ch!.react('Greeting');
     return true;
@@ -1205,7 +1360,7 @@ export class ProofScene implements SpatialScene {
     this.perfState = null;
     this.perfSphere.visible = false;
     this.perfLight.intensity = 0;
-    this.charHolder.rotation.y = REST_YAW;
+    this.applyYaw();
     this.charHolder.position.set(0, this.pedH, 0);
   }
   /** jump the performance clock (tests / evidence); applies the state immediately */
@@ -1227,7 +1382,7 @@ export class ProofScene implements SpatialScene {
     const ch = this.character!;
     if (ch.motion !== st.motion) ch.setMotion(st.motion);
     const U = this.unit;
-    this.charHolder.rotation.y = st.yaw;
+    this.applyYaw();
     this.charHolder.position.set(st.root[0] * U, this.pedH, st.root[2] * U);
     if (st.sphere) {
       this.perfSphere.visible = true;
@@ -1256,6 +1411,7 @@ export class ProofScene implements SpatialScene {
     this.stopPerformance();
     if (this.gardenOn) this.setGarden(false); // controlled tests keep their own fixed conditions
     this.perceptualTest = id;
+    this.syncGarden(); // no decor in a controlled test
     const dance = id !== 'A' && id !== 'B';
     this.stageStyle = 'rings';
     this.applyStageStyle();

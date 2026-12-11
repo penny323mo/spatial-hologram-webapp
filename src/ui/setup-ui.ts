@@ -8,7 +8,8 @@
  *  - persistent controls: the guidance HUD and the setup sheet footer are created ONCE; only text /
  *    progress / status update, so a tap can never be swallowed by a re-render (WP-04)
  */
-import type { App } from '../app';
+import { CHARACTERS, type App } from '../app';
+import { ACTION_MOTIONS, DANCE_MOTIONS, MOTION_LABEL, type ProceduralMotion } from '../character/procedural-motion';
 import type { SetupController } from '../setup/setup-controller';
 import type { CheckStatus } from '../setup/readiness';
 import type { ProofScene } from '../scenes/proof-scene';
@@ -113,6 +114,8 @@ export class SetupUI {
     setup.onChange(() => this.render());
     app.on((w) => {
       if (w === 'tracking' || w === 'hinge' || w === 'layout') this.render();
+      // the character picker shows the download progress / the loaded state
+      else if ((w === 'character' || w === 'character-progress') && this.setup.step === 'home' && this.homeStage === 'character') this.renderHome();
     });
     this.render();
     // the camera step depends on time (no-face hint after 8 s) → refresh once per second
@@ -229,7 +232,9 @@ export class SetupUI {
       // F-04: "ready" only when the readiness engine says so — never after skip / simulation
       if (s.state?.ready && app.tracking.mode === 'LIVE CAMERA' && !app.tracking.synthetic) toast('準備好！而家可以自然咁望住手機上嘅立體物件。', 'info', 4000);
       else toast(app.tracking.mode === 'LIVE CAMERA' ? '⚠ 未完成校準：立體效果未必正確。撳「重新校準」完成設定。' : '⚠ 模擬模式：冇真實頭部追蹤，冇真正視差。', 'info', 6000);
-      this.onShow();
+      if (this.hidePending && this.onPreviewHide) this.onPreviewHide();
+      else this.onShow();
+      this.hidePending = false;
     }
     this.lastStep = step;
     if (step === 'home') return this.renderHome();
@@ -387,12 +392,112 @@ export class SetupUI {
     }
   }
 
+  /**
+   * Directive 05.1 U1: once calibrated, 開始 opens a short picker (scene → character + motion →
+   * settings → 開始預覽) instead of jumping straight into the show. Until then (first launch, or a
+   * calibration that must be redone) 開始 goes to the calibration steps as before.
+   */
+  private homeStage: 'home' | 'scene' | 'character' | 'settings' = 'home';
+  private hideOnStart = false;
+  private useSim = false;
+  private get ready(): boolean {
+    const c = this.app.cal;
+    if (!this.app.layout || !c.deviceConfirmed || !c.setupComplete || this.setup.creaseNeeded) return false;
+    const cp = c.cameraProfiles[this.app.tracking.identity.role];
+    const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
+    return cp.axisCalibrated && cp.directionConfirmed && !centreMissing && !this.app.calibration.axisInvalidatedByUpgrade;
+  }
+  private pickerStep(stage: 'scene' | 'character' | 'settings'): void {
+    this.homeStage = stage;
+    if (this.app.characterState === 'idle') this.app.loadPreferredCharacter();
+    this.renderHome();
+  }
+  private renderPicker(): HTMLElement {
+    const a = this.app;
+    const ps = a.scenes.proof as ProofScene;
+    const stage = this.homeStage as 'scene' | 'character' | 'settings';
+    const order = ['scene', 'character', 'settings'] as const;
+    const idx = order.indexOf(stage);
+    const card = (id: string, title: string, sub: string, on: boolean, run: () => void) =>
+      h('button', { class: `pick-card ${on ? 'on' : ''}`, 'data-testid': id, 'aria-pressed': String(on), onclick: () => { run(); this.renderHome(); } }, h('b', {}, title), h('span', {}, sub));
+    const chip = (id: string, label: string, on: boolean, run: () => void) =>
+      h('button', { class: 'show-choice', 'data-testid': id, 'aria-pressed': String(on), onclick: () => { run(); this.renderHome(); } }, label);
+    let body: HTMLElement;
+    if (stage === 'scene') {
+      body = h('div', { class: 'pick-cards' },
+        card('pick-scene-stage', '花園舞台', '角色企喺草地上，花、石燈籠、樹枝圍住佢', !ps.gardenActive, () => { if (a.active.id !== 'proof') a.setScene('proof'); ps.setGarden(false); }),
+        card('pick-scene-garden', '蝴蝶花園', '三隻蝴蝶喺花之間飛，可以輕觸佢哋', ps.gardenActive, () => { if (a.active.id !== 'proof') a.setScene('proof'); if (ps.backdrop === 'black' || ps.backdrop === 'surface') ps.setBackdrop('world'); ps.setGarden(true); }));
+    } else if (stage === 'character') {
+      const cur: ProceduralMotion = ps.hero === 'static' ? 'Static' : ps.charMotion;
+      const loading = a.characterState === 'loading';
+      body = h('div', {},
+        h('div', { class: 'char-grid' }, ...CHARACTERS.map((c) => {
+          const on = !a.importedCharacter && a.characterUrl === c.url && a.characterState === 'ready';
+          const busy = a.loadingUrl === c.url;
+          return h('button', {
+            class: `char-card ${on ? 'on' : ''} ${busy ? 'busy' : ''}`, 'data-testid': `pick-character-${c.id}`, 'aria-pressed': String(on),
+            onclick: () => {
+              if (a.loadingUrl !== c.url && (a.importedCharacter || a.characterUrl !== c.url || !a.character.loaded)) void a.loadCharacter(c.url, c.label);
+              this.renderHome();
+            },
+          },
+          h('img', { src: `${import.meta.env.BASE_URL}characters/thumbs/${c.id}.jpg`, alt: c.label, loading: 'lazy' }),
+          h('b', {}, c.label),
+          h('span', {}, busy ? `下載中 ${Math.round(a.characterProgress * 100)}%` : c.kind),
+          busy ? h('i', { class: 'char-progress', style: `width:${Math.round(a.characterProgress * 100)}%` }) : '');
+        })),
+        h('p', { class: 'note', 'data-testid': 'pick-character-state' }, loading ? '第一次揀要下載（約 10 MB），之後即開，離線都用得。' : a.characterState === 'error' ? `載入失敗：${a.characterError}` : ''),
+        h('h3', {}, '動作'),
+        h('div', { class: 'show-choices wrap' }, ...[...ACTION_MOTIONS, ...DANCE_MOTIONS].map((m) => chip(`pick-motion-${m.replace(/[^A-Za-z]/g, '')}`, m === 'Static' ? '自然站立' : MOTION_LABEL[m], cur === m, () => ps.playMotion(m)))),
+        h('p', { class: 'note' }, `${CHARACTERS.map((c) => c.credit).join('；')}。`));
+    } else {
+      const live = !this.useSim;
+      body = h('div', {},
+        h('h3', {}, '頭部追蹤'),
+        h('div', { class: 'show-choices wrap' },
+          chip('pick-track-camera', '前置鏡頭（建議）', live, () => { this.useSim = false; }),
+          chip('pick-track-sim', '冇鏡頭（模擬，冇真實視差）', !live, () => { this.useSim = true; })),
+        h('h3', {}, '角色眼神'),
+        h('div', { class: 'show-choices wrap' },
+          chip('pick-watch-on', '一直望住我（跟住你轉身）', ps.watchViewer, () => ps.setWatchViewer(true)),
+          chip('pick-watch-off', '自然（只係眼同頭跟）', !ps.watchViewer, () => ps.setWatchViewer(false))),
+        h('h3', {}, '開始後'),
+        h('div', { class: 'show-choices wrap' },
+          chip('pick-ui-show', '顯示操作列', !this.hideOnStart, () => { this.hideOnStart = false; }),
+          chip('pick-ui-hide', '隱藏介面（輕觸畫面再叫返出嚟）', this.hideOnStart, () => { this.hideOnStart = true; })),
+        h('button', { class: 'linklike', 'data-testid': 'pick-recalibrate', onclick: () => { this.homeStage = 'home'; this.recalibrate(); } }, '重新校準'));
+    }
+    const titles = { scene: '揀場景', character: '揀角色同動作', settings: '設定' };
+    return h('div', { class: 'home-inner picker', 'data-testid': `picker-${stage}` },
+      h('p', { class: 'pick-steps' }, ...order.map((_s, i) => h('span', { class: i === idx ? 'on' : i < idx ? 'done' : '' }, `${i + 1}`))),
+      h('h2', {}, titles[stage]),
+      body,
+      h('div', { class: 'pick-nav' },
+        h('button', { class: 'btn', 'data-testid': 'pick-back', onclick: () => { this.homeStage = idx === 0 ? 'home' : order[idx - 1]; this.renderHome(); } }, '上一步'),
+        idx < 2
+          ? h('button', { class: 'btn primary', 'data-testid': 'pick-next', onclick: () => this.pickerStep(order[idx + 1]) }, '下一步')
+          : h('button', { class: 'btn primary', 'data-testid': 'preview-go', onclick: () => this.startPreview() }, '開始預覽')));
+  }
+  private startPreview(): void {
+    this.homeStage = 'home';
+    this.hidePending = this.hideOnStart; // applied when the show step is entered
+    if (this.useSim) {
+      void this.app.setTrackingMode('MANUAL SIMULATION');
+      this.setup.go('show');
+    } else this.start();
+  }
+  private hidePending = false;
+  /** set by the app UI: hide the show controls when the preview starts */
+  onPreviewHide: (() => void) | null = null;
+
   private renderHome(): void {
     this.home.innerHTML = '';
+    if (this.homeStage !== 'home' && this.ready) return void this.home.append(this.renderPicker());
+    this.homeStage = 'home';
     this.home.append(h('div', { class: 'home-inner' },
       h('h1', { html: '口袋<em>空間舞台</em>' }),
       h('p', {}, '將 iPhone Duo 半摺放喺枱面，跟住簡單提示調整，就會見到彷彿企喺手機上嘅立體物件。'),
-      h('button', { class: 'btn primary hero', 'data-testid': 'start-show', onclick: () => this.start() }, '開始空間展示'),
+      h('button', { class: 'btn primary hero', 'data-testid': 'start-show', onclick: () => (this.ready ? this.pickerStep('scene') : this.start()) }, '開始'),
       h('p', { class: 'note' }, '鏡頭影像只喺本機處理，唔會上載或儲存。呢個係單一觀看者嘅透視錯覺，唔係真正全息投影。'),
       h('button', { class: 'linklike', 'data-testid': 'open-dev', onclick: () => { this.app.calibration.update({ developerMode: true }); this.setup.go(this.app.cal.deviceConfirmed ? 'show' : 'device'); } }, '開發者模式')));
   }

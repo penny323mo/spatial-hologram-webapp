@@ -25,18 +25,15 @@ const save = (name: string, dataUrl: string) => writeFileSync(`${OUT}/${name}.pn
 
 test.describe.configure({ mode: 'serial' });
 
-test('reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU ≥ 0.95)', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'one engine is enough for the synthetic geometry report');
-  test.setTimeout(300_000);
-  mkdirSync(OUT, { recursive: true });
-  await open(page);
+/** 10 viewpoints × 8 hinge angles + lens round trip; thresholds identical for every stage */
+async function reconstruction(page: Page, tag = '') {
   const rows: any[] = [];
   for (const [name, d] of Object.entries(VIEWPOINTS).filter(([n]) => n !== 'left5higher5'))
     for (const a of ANGLES) {
       const eye = [STAGE_EYE[0] + d[0], STAGE_EYE[1] + d[1], STAGE_EYE[2] + d[2]];
       const withImg = a === 110 || name === 'centre';
       const r = await page.evaluate(async ({ eye, a, withImg }) => (await (window as any).__spatial.observer()).run({ eye, angleDeg: a, size: 384 }, withImg), { eye, a, withImg });
-      if (r.images) save(`ok-${name}-${a}`, r.images.sideBySide);
+      if (r.images) save(`${tag}ok-${name}-${a}`, r.images.sideBySide);
       delete r.images;
       rows.push({ viewpoint: name, angle: a, ...r });
     }
@@ -45,7 +42,7 @@ test('reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU 
     const r = await page.evaluate(async ({ eye, a }) => (await (window as any).__spatial.observer()).run({ eye, angleDeg: a, size: 384, fault: 'pipeline-correct' }), { eye: [0.06, 0.24, 0.34], a });
     rows.push({ viewpoint: 'pipeline', angle: a, ...r });
   }
-  writeFileSync(`${OUT}/report-correct.json`, JSON.stringify(rows, null, 2));
+  writeFileSync(`${OUT}/${tag}report-correct.json`, JSON.stringify(rows, null, 2));
   for (const r of rows) {
     expect(r.iou, `${r.viewpoint} @ ${r.angle}°`).toBeGreaterThanOrEqual(0.95);
     // tabletop range: the object must fit on the two physical displays. At 180° (flat) the head would
@@ -53,13 +50,10 @@ test('reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU 
     if (r.angle <= 135) expect(r.gtOutsideMask, `${r.viewpoint} @ ${r.angle}° outside`).toBeLessThanOrEqual(Math.ceil(r.gtPixels * 0.005));
   }
   expect(rows).toHaveLength(88);
-});
+}
 
-test('fault injection: every injected geometry error is detected (IoU < 0.90)', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'synthetic report generated once');
-  test.setTimeout(240_000);
-  mkdirSync(OUT, { recursive: true });
-  await open(page);
+/** every injected geometry fault must be detected; thresholds identical for every stage */
+async function faultInjection(page: Page, tag = '') {
   const rows: any[] = [];
   // all OFF-centre: at x = 0 a mirror error is physically a no-op (mirrored eye = same eye)
   for (const vp of ['left10', 'right5', 'left5higher5'])
@@ -67,12 +61,58 @@ test('fault injection: every injected geometry error is detected (IoU < 0.90)', 
       const d = VIEWPOINTS[vp];
       const eye = [STAGE_EYE[0] + d[0], STAGE_EYE[1] + d[1], STAGE_EYE[2] + d[2]];
       const r = await page.evaluate(async ({ eye, f }) => (await (window as any).__spatial.observer()).run({ eye, angleDeg: 110, fault: f, size: 384 }, true), { eye, f });
-      if (vp === 'left10') save(`fault-${f}`, r.images.sideBySide);
+      if (vp === 'left10') save(`${tag}fault-${f}`, r.images.sideBySide);
       delete r.images;
       rows.push({ viewpoint: vp, fault: f, ...r });
     }
-  writeFileSync(`${OUT}/report-faults.json`, JSON.stringify(rows, null, 2));
+  writeFileSync(`${OUT}/${tag}report-faults.json`, JSON.stringify(rows, null, 2));
   for (const r of rows) expect(r.iou, `${r.fault} @ ${r.viewpoint}`).toBeLessThan(0.9);
+}
+
+/** the actual consumer stage: presentation (developer mode off), the character, natural decor */
+async function openDecorated(page: Page) {
+  await open(page, 'hero=static');
+  await page.waitForFunction(() => { const ps = (window as any).__spatial.app.scenes.proof; return ps.showingCharacter && !!ps.garden; }, null, { timeout: 60_000 });
+  const st = await page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; return { presentation: ps.presentation, hero: ps.hero, decor: ps.garden.root.getObjectsByProperty('name', 'garden-grass').length > 0, lanterns: ps.garden.root.getObjectsByProperty('name', 'garden-lantern').length }; });
+  expect(st).toMatchObject({ presentation: true, hero: 'static', decor: true, lanterns: 2 });
+  await page.evaluate(() => { (window as any).__spatial.app.scenes.proof.paused = true; }); // one pose for both passes
+}
+
+test('reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU ≥ 0.95)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one engine is enough for the synthetic geometry report');
+  test.setTimeout(300_000);
+  mkdirSync(OUT, { recursive: true });
+  await open(page);
+  await reconstruction(page);
+});
+
+test('fault injection: every injected geometry error is detected (IoU < 0.90)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'synthetic report generated once');
+  test.setTimeout(240_000);
+  mkdirSync(OUT, { recursive: true });
+  await open(page);
+  await faultInjection(page);
+});
+
+/**
+ * Supplementary review item 3: the same geometry validation on the ACTUAL decorated consumer stage (character,
+ * meadow, lanterns, branch — not only the clean engineering stage). Decor = depth-writing black occluders in
+ * both passes (VirtualObserver.paintDecor); IoU ≥ 0.95 and the outside-the-displays limit are unchanged.
+ */
+test('decorated consumer stage: reconstruction matches ground truth (IoU ≥ 0.95, same limits)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one engine is enough for the synthetic geometry report');
+  test.setTimeout(420_000);
+  mkdirSync(OUT, { recursive: true });
+  await openDecorated(page);
+  await reconstruction(page, 'decor-');
+});
+
+test('decorated consumer stage: every injected geometry error is still detected (IoU < 0.90)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'synthetic report generated once');
+  test.setTimeout(360_000);
+  mkdirSync(OUT, { recursive: true });
+  await openDecorated(page);
+  await faultInjection(page, 'decor-');
 });
 
 test('sensitivity sweep (recorded, not asserted): hinge-angle error 2/5/10°, eye error 1/2/3 cm', async ({ page, browserName }) => {

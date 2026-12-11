@@ -1,0 +1,98 @@
+{
+  "label": "before-b642b2e",
+  "url": "http://localhost:4198/spatial-hologram-webapp/",
+  "build": "b642b2ee902fe11f26743efa54685e2553416d1c",
+  "eye": [
+    0,
+    0.25,
+    0.42
+  ],
+  "viewport": "626×860 @2x (duo-webkit)",
+  "scene": "garden (setGarden(true)), show mode, paused",
+  "perf": {
+    "msPerFrame": 16.7,
+    "drawCalls": 83,
+    "triangles": 99822,
+    "gpuGeometries": 142,
+    "gpuTextures": 32
+  },
+  "horizonCss": 321,
+  "upper": {
+    "rows": [
+      657,
+      848
+    ],
+    "mean": [
+      60.7,
+      111.6,
+      94.9
+    ],
+    "median": [
+      53,
+      109,
+      92
+    ],
+    "lumMean": 99.6,
+    "lumStd": 47.8,
+    "lumHist8": [
+      0.068,
+      0.112,
+      0.319,
+      0.316,
+      0.079,
+      0.051,
+      0.018,
+      0.037
+    ],
+    "darkRatio": 0.0738
+  },
+  "lower": {
+    "rows": [
+      872,
+      1247
+    ],
+    "mean": [
+      58.5,
+      117.3,
+      94.9
+    ],
+    "median": [
+      63,
+      124,
+      99
+    ],
+    "lumMean": 103.2,
+    "lumStd": 39.9,
+    "lumHist8": [
+      0.104,
+      0.038,
+      0.134,
+      0.482,
+      0.217,
+      0.009,
+      0.007,
+      0.009
+    ],
+    "darkRatio": 0.1071
+  },
+  "fold": {
+    "upperBand": [
+      48,
+      101,
+      92
+    ],
+    "lowerBand": [
+      61,
+      119,
+      95
+    ],
+    "delta": [
+      -13,
+      -18,
+      -3
+    ],
+    "rgRatioDelta": -0.037,
+    "deltaE76": 11.3
+  },
+  "screenshot": "docs/evidence/d05/meadow/meadow-before-b642b2e.png"
+}

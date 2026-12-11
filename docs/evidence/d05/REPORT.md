@@ -1,0 +1,162 @@
+# Directive 05.1 Implementation Report (2026-12-11)
+
+Spec: `docs/DIRECTIVE_05_SPEC.md` (single authoritative source). Status vocabulary: SPECIFIED · IMPLEMENTED ·
+TARGETED_TESTED · PREVIEW_DEPLOYED · FULL_REGRESSION_PASSED · LIVE_VERIFIED · OWNER_ACCEPTED.
+GATE-R7 (Owner on-device acceptance) stays **DEVICE_VALIDATION_PENDING**. This report does not claim naked-eye 3D has been achieved.
+
+## 1. Delivery identity
+| Item | Value |
+|---|---|
+| Implementation commits | `22b5568` (D05.1) · `f77387b` (T1a perf + test timing) · `3dcf363` (L4 segmented-download fixture) · `4a5b3f5` perf probe — branch `feat/directive-05`, head see §9 |
+| PR | #10 https://github.com/penny323mo/spatial-hologram-webapp/pull/10 |
+| Merge / deploy / live verification | see §9 |
+
+## 2. Requirements and status
+| ID | Content | Status |
+|---|---|---|
+| U1–U3 | 開始 → 場景 → 角色 + 動作 → 設定 → 開始預覽; one-row show bar, never over the character; hide / back / pause / replay | IMPLEMENTED · TARGETED_TESTED |
+| C2 / O1 | Faces the viewer, eye contact (eyes first, then head, natural range), blink, breathing, smile; touch rotation AC-01…AC-10 | IMPLEMENTED · TARGETED_TESTED (SIMULATED EYE) |
+| L1–L6 | 6 built-in characters (Seed-san, Mint twin-tail, 千駄ヶ谷 篠, Vivi, Vita, 渋), licence ledger, download progress, cache, remembered choice, GPU release | IMPLEMENTED · TARGETED_TESTED |
+| W1 | 一直望住我 switch (方向 strip + 設定 step; remembered) | IMPLEMENTED · TARGETED_TESTED |
+| S1 / S2 | Show mode hides posts / spheres / dots; natural decor | IMPLEMENTED · TARGETED_TESTED |
+| S3 | Upper and lower meadow are one consistent meadow | IMPLEMENTED · TARGETED_TESTED; look → Owner |
+| S4 | No decor during calibration steps or on the geometry validation stage | IMPLEMENTED · TARGETED_TESTED |
+| V1 | Virtual Observer validates both the clean stage and the decorated consumer stage | IMPLEMENTED · TARGETED_TESTED |
+| V2 | Butterfly occlusion: differential measurement + negative control | IMPLEMENTED · TARGETED_TESTED |
+| T1a | No meadow rebuild / shader recompile per adaptive-quality step; decor materials persist | **IMPLEMENTED · TARGETED_TESTED**; heat effect DEVICE_VALIDATION_PENDING |
+| T1 | FPS cap · tracking rate · `setQuality()` · shadow tiers · paused rendering · actual phone heat | **SPECIFIED · OPEN** (see §7) |
+| G1 | Risk-based CI: changed-file selection, fail-closed targeted mode, Full Regression only as manual release acceptance | **IMPLEMENTED** (PR #11, #12, #13 → main `ba6240b`) |
+| Miku | Five BOOTH Miku models | Not used: login required and redistribution prohibited / not granted (`docs/ASSETS.md`) |
+
+## 3. Acceptance results (targeted, local, Mac mini)
+| Verification | Result |
+|---|---|
+| Unit tests | 281 / 281 |
+| tsc | clean |
+| Affected e2e (duo-webkit + duo-chromium) | d05-experience, butterfly-garden, character-motion, screen-centred-setup, show-controls: all pass (see §4 for the classification of `character-motion:122`) |
+| Virtual Observer (10 tests) | 10 / 10 |
+| Full regression | this PR's CI run (§9) |
+
+## 4. Final classification of the original 10 E2E failures
+| # | Test | Classification | Root cause | Resolution |
+|---|---|---|---|---|
+| 1, 8 | butterfly-garden occlusion (chromium, webkit) | Measurement interference | The newly added stone-lantern point light lit the character's brown belt warm orange; it fell inside the "monarch orange" colour range (0.009 > 0.005) | Lantern PointLight removed (it also caused the meadow colour step), so base = 0 again. The **original absolute limits are kept unchanged**, with a differential measurement and a negative control added |
+| 2 | character-motion:122 tap reaction (chromium) | Flaky / not reproduced | Hit-test logic is identical to `main`. Under heavy parallel load: 6/6 + 18/18 passes, and 6/6 with a 3 s delay hypothesis test | No change to the test or its limits. Root cause **未確認**; kept on watch |
+| 3, 9 | character-motion:145 import then 切回原裝角色 (chromium, webkit) | Obsolete test expectation | The D05 character library replaced the `character-back` button with the Seed-san chip | Test switched to tapping `character-builtin` (same assertions) |
+| 4–7 | screen-centred-setup :97 / :163 / :184 / :199 | Product regression | Presentation decor (2800 grass blades, 2048 shadow map) also rendered during calibration steps, slowing frames and adding visual clutter | S4: no decor while the centre target is shown; all 4 pass |
+| 10 | virtual-observer:28 outside 918 > 473 | Product regression | `?hero=geometry` (the engineering validation stage) still showed the meadow, so meadow pixels counted as "outside the displays" | S4: no decor on the geometry stage; V1 adds separate validation of the decorated stage |
+| (new) | virtual-observer:153 viewing-path validator (0.888 > 0.6) | Measurement interference | `hero=static` + consumer calibration = decorated stage; the meadow was painted white in the silhouette, so IoU was dominated by the ground | V1: decor rendered as black occluders; passes (limits unchanged) |
+
+Unresolved: none (#2 is flaky / not reproduced, root cause 未確認).
+
+## 5. S3 meadow visual regression
+Root causes (measured, not guessed): ① Standard (specular) materials made shading view-dependent; the upper display sees the back meadow at a grazing angle against the back light and gets a pale yellow sheen. ② Per-face normals + double-sided rendering made back-lit blades black from above. ③ The cyan character rim light and the lantern point lights pooled only on one terrace. ④ The 0.42 U bare patch around the character read as a flat floor.
+Fix: Lambert diffuse floor + grass; blades two-sided with the up normal; one palette; on the meadow the rim light is off and the frontal directional fill (1.0) lights the character's front instead; lanterns glow by their emissive window only; bare patch 0.2 U.
+
+Diagnostic tool `tools/meadow-diagnostic.mjs` (repeatable; any build URL; fixed viewpoint eye [0, 0.25, 0.42], same lighting, webkit 626×860 @2x):
+
+| Metric | Before (b642b2e, the version the Owner tested) | After |
+|---|---|---|
+| Upper meadow mean RGB | (60.7, 111.6, 94.9), teal-tinted | (79.6, 112.6, 52.8) |
+| Lower meadow mean RGB | (58.5, 117.3, 94.9) | (77.3, 116.1, 49.8) |
+| Luminance mean / std, upper | 99.6 / 47.8 | 101.3 / 38.1 |
+| Luminance mean / std, lower | 103.2 / 39.9 | 103.0 / 28.5 |
+| Dark-pixel ratio (L < 35), upper | 7.4 % (black blades) | 12.3 % (black lantern + branch leaves + cast shadows; these objects do not exist in before; no black blades) |
+| Dark-pixel ratio (L < 35), lower | 10.7 % (black blades) | 5.1 % (character / flower cast shadows) |
+| Fold bands (34 px above / below), median | (48,101,92) vs (61,119,95) | (86,128,53) vs (87,128,53) |
+| **Fold ΔE76** | **11.3** | **0.4** |
+
+Gate e2e `meadow: same colour just above and just below the fold`: fold cut into 20 segments; median step (−1, 0–1, 0) / 255, R/G 0.003 (limit ≤ 14 per channel, R/G < 0.08). Shadows and depth kept (screenshots `meadow/`).
+Screenshots: `meadow/meadow-before-b642b2e.png`, `meadow/meadow-after.png`, plus a chromium set; intermediate state `meadow/meadow-intermediate-rim-off.png`.
+
+## 6. V2 butterfly occlusion / V1 Virtual Observer
+- Occlusion (chromium / webkit): front 0.092 / 0.094 (> 0.05), behind 0 / 0 (< 0.005), base 0 / 0.
+  **Negative control**: butterfly forced to ignore depth and draw through the character → leak 0.110 / 0.097. Detected (≥ 0.005 and > 0.05).
+- Virtual Observer (limits unchanged):
+
+| Stage | Reconstruction (88 cases) min IoU | Outside the displays (≤ 135°) | Fault injection (36 cases) max IoU |
+|---|---|---|---|
+| Clean geometry reference stage | 0.9745 (≥ 0.95) | 0 | 0.831 (< 0.90, all detected) |
+| Actual decorated consumer stage (character + meadow + lanterns + branch) | 0.9602 (≥ 0.95) | 0 | 0.794 (< 0.90, all detected) |
+
+Data: `observer/*.json`, example `observer/decor-ok-left5-110.png` (left = ground truth, middle = physical-screen reconstruction, right = overlap).
+
+## 4b. CI run 48800566944 (full regression, PR #10) — 270 tests: 179 passed · 13 failed · 71 skipped · 7 did not run · 53.4 min → **FULL_REGRESSION_FAILED** (history kept)
+Categories: A product defect · B rendering performance · C test design / timing · D CI environment limit · E unconfirmed.
+
+Key evidence (perf probe `tests/e2e/perf-probe.spec.ts`, recorded not asserted, same show stage):
+
+| Runner / engine | GL | Buffer | ms / frame (show · no decor · no character · no shadows) |
+|---|---|---|---|
+| CI chromium | SwiftShader (Subzero) software | 626×860 (quality already at level 1) | 499–744 · 268 · 225 · 473 |
+| CI webkit | software (WebKit masks the string) | 1252×1720 | 175–308 · 139 · 74 · 136 |
+| Mac mini chromium headless | SwiftShader (LLVM) software | 1252×1720 | 103–118 · 56 · 79 · 95 |
+| Mac mini webkit | Apple GPU | 1252×1720 | 2–3 |
+
+Easing in the app advances at most 0.1 s per frame, so at ≥ 0.5 s / frame each animation second costs ≥ 5 wall seconds.
+
+| # | Test (project) | Cat. | Evidence / root cause | Resolution | Targeted result |
+|---|---|---|---|---|---|
+| 1 | butterfly A–F → 重新播放 (chromium) | D + B | Click / attribute time-outs only; CI chromium show stage 0.5–0.75 s / frame | none (thresholds and timeouts unchanged) | local chromium + webkit PASS · CI webkit PASS · **CI chromium FAIL (D)** |
+| 2 | U1 (chromium) | D + B | as #1 | — | same as #1 |
+| 3 | U2 (chromium) | D + B | as #1 | — | same as #1 |
+| 4 | AC-01 (chromium) | D + B | `mouse.move` time-out | — | same as #1 |
+| 5 | AC-05 (chromium) | D + B | `click` time-out; re-run: easing 0.99955 vs > 0.9999 when time ran out | — | same as #1 |
+| 6 | AC-07 follow 0.403 vs < 0.05 (chromium) | C, then D | 5 wall seconds = < 1 s of animation on CI (dt cap 0.1 s / frame) | waits counted in animation time (`animWait`), same 5 s, same limits | local PASS · CI webkit PASS · CI chromium time-out (D) |
+| 7 | AC-09 (chromium) | D + B | `mouse.move` time-out | — | same as #1 |
+| 8 | library (chromium) | D + B | `evaluate` time-out; re-run time-out again | segmented-download fixture (see #12) | local PASS · CI webkit PASS · CI chromium time-out (D) |
+| 9 | 一直望住我 0.0403 vs < 0.03 (chromium) | C, then D | target computed from the eye BEFORE the frame sampled the new one, plus wall-clock wait | target from the eye in use; animation-time wait; limit 0.03 unchanged | local PASS · CI webkit PASS · CI chromium time-out (D) |
+| 10 | decorated Observer reconstruction 420 s (chromium) | D + B | 88 decorated renders at 0.5–0.75 s each plus mask passes; local 35.5 s | none (timeout NOT extended) | local PASS (min IoU 0.9602) · **CI chromium time-out again (7.2 min)** |
+| 11 | AC-05 yawGoal π/2 vs null (webkit) | C | yaw easing needs ≥ 9 frames; CI frames > 0.55 s → not done in 5 wall s | animation-time wait, same 5 s | **CI webkit PASS** |
+| 12 | library progress 1 vs > 1 (webkit) | C | a localhost transfer can arrive in one progress event | controlled segmented download (real bytes, 16 chunks × 60 ms, Content-Length) on both engines; ORIGINAL limits (> 1 event, min < 1) | **CI webkit PASS** (run 48823225721); local both PASS |
+| 13 | depth-refs:119 contact shadow 27.78 vs < 16.23 (webkit) | E | on = 27.78 vs off = 20.23 once on CI webkit; local 14.17 / 20.23 at every quality level, 6 / 6 | none | **CI webkit PASS** (run 48818626832); root cause 未確認 |
+| — | 7 did not run (serial after #10): decorated fault injection, sensitivity sweep, binocular, movement sequence, viewing path, dynamic VRM, crease sweep | D (blocked) | serial mode stops after #10 | — | local chromium 10 / 10 PASS (9.5 min); **CI: did not run again (blocked by #10)** |
+
+A (product defect) found while investigating heat: every adaptive-quality step relaid out the whole scene → the meadow was disposed, rebuilt and 7 shaders recompiled (5 rebuilds and 9 new programs in 15 s). Fixed (T1a). It added stalls to every show-stage case but was not the main CI cause (chromium still times out after the fix).
+
+Status: **TARGETED_TESTS_PASSED on webkit (CI) and on both engines locally; CI chromium show-stage cases NOT PASSED (D — software GL on the runner); FULL_REGRESSION_NOT_RUN** for the fixed version.
+
+## 7. Thermal optimisation status (T1: all OPEN)
+| Item | Current state | Status |
+|---|---|---|
+| Mobile FPS cap | None; rAF runs every vsync (ProMotion can reach 120 Hz) | OPEN |
+| Face-tracking rate | 30 Hz (20 Hz at the lowest quality level), adaptive by performance; no heat- or idle-based reduction | OPEN |
+| `ProofScene.setQuality()` | Empty function, has no effect (only global shadowMap on/off and pixelRatioCap apply) | OPEN |
+| Reflection cost | In show mode (black backdrop / meadow) the reflection pass does not run, so it costs nothing; ProofScene does not follow the quality setting | Partial · OPEN |
+| Shadow resolution | 2048 with the meadow, 1024 otherwise; not tiered by quality | OPEN |
+| Idle / background | Home screen suspends the render loop; while paused it still renders every frame; on hidden the rAF is stopped by the browser | OPEN |
+
+Performance comparison (chromium software GL, relative only; device fps / temperature / power 未確認):
+
+| | Before b642b2e | After |
+|---|---|---|
+| ms / frame | 120.9 | 127.5 (+5 %) |
+| draw calls | 83 | 70 |
+| triangles | 99.8k | 107.3k (adds lanterns, branch, 2800 blades) |
+
+T1a (implemented): 15 s of quality stepping 6 → 0 on the show stage — meadow rebuilds 5 → 0, new shader programs 9 → 2, mean ms/frame 117.4 → 104.5 (chromium SwiftShader, relative only).
+Frame cost by component (perf probe, §4b): the meadow decor is about half of the show-stage frame and the character about half on software GL; the scene does not shed load at lower quality levels (`setQuality()` empty) — T1.
+Remaining T1 items stay OPEN; the effect on the phone's heat is DEVICE_VALIDATION_PENDING.
+
+## 8. Remaining issues
+- T1 thermal (P0): FPS cap, tracking rate, `setQuality()`, shadow tiers, paused rendering, phone heat — OPEN.
+- CI chromium show-stage cases cannot complete on the GitHub runner's software GL (§4b, D); decorated Observer + 7 serial cases verified locally only.
+- depth-refs:119 one-off CI webkit reading: root cause 未確認.
+- `character-motion:122` occasional failure: root cause 未確認.
+- Evidence videos (`*.mp4`) were recorded before the S3 lighting fix; they show rotation / eye-contact behaviour, the meadow look is out of date.
+- Meadow look, character lighting, eye contact, rotation feel: all pending Owner device validation.
+- 05.2 湖畔花火 not started (no redistributable yukata VRM yet).
+
+## 9. CI, deployment, live verification
+| Run | Scope | Result |
+|---|---|---|
+| 48800566944 | full regression, `22b5568` | FULL_REGRESSION_FAILED (§4b) |
+| 48818626832 | targeted: d05-experience · butterfly-garden · depth-refs:119 · virtual-observer, both engines, `f77387b` (20.7 min) | 27 passed · 10 failed (all chromium, D) · 7 did not run · webkit all PASS |
+| 48823225721 | targeted: perf probe + library, both engines, `4a5b3f5` (4.1 min) | webkit library PASS (original limits); chromium library time-out (D); probe recorded |
+| 48820565500 | main push `ba6240b` (PR #13, G1 fail-closed) | deploy success · verify-live **37 / 37** (live = `ba6240b`, product still pre-D05) |
+| PR #10 merge → deploy → live verify | Owner one-time exception for prototype deployment (2026-12-12) | see below |
+
+Product code identity: `git diff f77387b 8804e3e -- src public index.html vite.config.ts package*.json tsconfig.json` is empty — the merged head differs from the verified build only in workflow, docs, tests and the G1 script.
+
+Status: LOCAL_TARGETED_TESTS_PASSED · CI_WEBKIT_TARGETED_PASSED · CI_CHROMIUM_TARGETED_FAILED (D + B — software GL on the runner AND a heavy show stage; not closed as a pure environment issue) · FULL_REGRESSION_FAILED (`22b5568`, history) · FULL_REGRESSION_NOT_RUN (fixed version) · OWNER_APPROVED_PROTOTYPE_DEPLOYMENT (one-time, not a permanent relaxation) · DEVICE_VALIDATION_PENDING
+GATE-R7: DEVICE_VALIDATION_PENDING.
