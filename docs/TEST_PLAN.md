@@ -151,3 +151,13 @@ and page errors, partial results); `live-verification.json` is written in every 
 | manual adjustment (drag, ±1) | "returning user … drag + ▲/▼"; "stale line … ▲"; "stale line … drag → confirm → reload" |
 | skip and restore | "略過 restores the previous state" |
 | re-entry after confirmation | "from the show: 場景 → 重新對準摺痕 → back to the show" |
+
+## G1 — CI governance: risk-based test selection (Owner P0, 2026-12-11)
+| ID | Requirement | Acceptance |
+|---|---|---|
+| G1.1 | Ordinary PR: `npm ci` → typecheck → unit → production build → smoke e2e (duo-chromium: `boot.spec.ts` + D05 U1 consumer flow where present) | PR CI wall time ≤ 3 min (evidence: run time in the PR) |
+| G1.2 | Full Playwright regression (all projects, thresholds unchanged) ONLY on Owner request: `workflow_dispatch` suite = `full`, or PR label `full-regression`. Core-path changes do NOT trigger it automatically | full job present and selectable; ordinary / core PRs show "Full e2e regression: NOT RUN" in the job summary |
+| G1.3 | Targeted CI verification: `workflow_dispatch` suite = `targeted` with explicit Playwright arguments (failed / affected tests only) | only the named tests run |
+| G1.4 | Docs-only changes (`docs/**`, `**/*.md`) trigger nothing: no build, deploy or verify-live (main has no required checks, so nothing blocks) | a docs-only push / PR starts no workflow run |
+| G1.5 | Push to main: build → deploy → verify-live; PR checks are not repeated | main run has no unit / e2e step |
+A full suite that did not run is reported NOT RUN, never PASS. Local verification follows the risk level of the change (L1 look / L2 interaction / L3 geometry).
