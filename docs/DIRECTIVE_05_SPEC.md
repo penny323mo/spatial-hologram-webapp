@@ -120,3 +120,20 @@ be authored to that bar is listed as an asset gap with candidates and licences.
 Rendered screenshots; fixed-viewpoint and moving-viewpoint videos (SIMULATED EYE, labelled); test + regression
 results; performance (software GL relative only, device numbers marked 未確認 until measured); deployment and
 live verification record; open issues.
+
+## T1 — Thermal & Performance (SPECIFIED, Owner 2026-12-12; next P0 — 湖畔花火 and new heavy scenes deferred)
+Baseline (measured, `tests/e2e/perf-probe.spec.ts`, show stage 108.7k triangles · 74 draw calls): meadow decor ≈ ½ and character ≈ ½ of the frame on software GL; rAF uncapped (ProMotion 120 Hz possible); tracking 30 Hz (20 Hz at level 0); `ProofScene.setQuality()` empty → quality levels change only pixel ratio + shadow-map on/off; shadow map 2048 fixed; paused show still renders every frame. T1a (no rebuild / recompile per quality step) IMPLEMENTED.
+Rule for every item: projection geometry, tracking accuracy and calibration are never degraded; Virtual Observer limits unchanged. Verification level L2 (targeted e2e + perf probe before / after); device items are Owner-measured.
+
+| ID | Requirement | Acceptance (automated unless marked Owner) |
+|---|---|---|
+| T1-1 | Mobile FPS cap: render loop capped at 60 fps (30 fps in low-power / sustained-heat mode); never above display refresh | probe: ≤ 61 rendered frames / s at 120 Hz rAF; 30 fps mode ≤ 31; parallax update ≥ capped rate |
+| T1-2 | Face-tracking rate: 30 Hz while the face moves, 15 Hz when the eye is still > 2 s, 5 Hz search when no face; back to 30 Hz within 1 detection | unit + e2e: rate transitions; eye-to-render latency not worse than today at 30 Hz |
+| T1-3 | Effective adaptive quality: every ladder level also sets show-stage load (grass count, decor detail, shadow tier, character shadow) via `ProofScene.setQuality()` | probe at levels 7 / 4 / 1: frame cost strictly decreasing; level 1 ≤ 50 % of level 7 |
+| T1-4 | Grass / geometry LOD: 2800 / 1400 / 700 blades by tier, back-meadow blades thinned first; flowers / lantern / branch keep silhouettes | meadow fold test unchanged (ΔE limits); meadow diagnostic screenshots per tier; Owner look |
+| T1-5 | Shadow tiers: 2048 → 1024 → 512 → blob, character contact shadow always present | depth-refs contact-shadow test per tier; occlusion tests unchanged |
+| T1-6 | Paused / idle rendering: paused or unchanged eye + no animation → render only on change (eye moved, hinge, UI); idle show (no face 30 s) → 15 fps | probe: 0 renders / s when paused and still; resumes ≤ 1 frame after an eye change |
+| T1-7 | Background suspension: hidden page / home screen / sheet over the stage → rAF stopped, camera track stopped, tracking timer stopped; resume restores in < 1 s | e2e: no frames / no tracking ticks while hidden; camera released |
+| T1-8 | Device heat and sustained stability: 20 min continuous show on the iPhone Duo | **Owner**: touch temperature vs. before, battery % per 20 min, no throttling stutter, no reload / crash; app-side frame-time log (median / p95) exported in the diagnostic report |
+
+Delivery order: T1-1 · T1-6 · T1-7 (largest heat win, no visual change) → T1-3 · T1-4 · T1-5 (quality tiers) → T1-2 → T1-8 Owner run.
