@@ -161,6 +161,8 @@ async function toShowSim(page: Page) {
     a.tracking.simAuto = false;
     a.tracking.simEye = [0, 0.25, 0.42];
   });
+  // wait until a frame has actually USED the new eye (a fixed wait read the previous eye on a slow runner)
+  await page.waitForFunction(() => (window as any).__spatial.app.eye.join() === '0,0.25,0.42', null, { timeout: 30_000 });
   await page.waitForTimeout(300);
 }
 /** screen point of a character bone (where a finger would press) */
@@ -320,6 +322,16 @@ test('方向 strip: locked in developer mode says why + disables; 關閉開發�
   const panel = page.getByTestId('show-panel');
   await expect(panel.locator('h3')).toHaveText('方向：開發者模式下角色固定喺參考角度');
   for (const id of ['facing-left', 'facing-back', 'facing-me', 'watch-viewer']) await expect(page.getByTestId(id)).toBeDisabled();
+  // a drag in developer mode does not turn it either — but says so once, with the same one-tap way out
+  await page.getByTestId('show-facing').click(); // close the strip so the stage is free
+  await drag(page, await bonePoint(page), 90);
+  await expect(page.locator('.toasts')).toContainText('開發者模式下角色固定喺參考角度');
+  await page.locator('.toasts button', { hasText: '關閉開發者模式' }).click();
+  expect(await page.evaluate(() => (window as any).__spatial.app.cal.developerMode)).toBe(false);
+  await drag(page, await bonePoint(page), 90);
+  expect(Math.abs((await yawOf(page)).user)).toBeGreaterThan(1.2); // the same drag turns it now
+  await page.evaluate(() => (window as any).__spatial.app.calibration.update({ developerMode: true }));
+  await page.getByTestId('show-facing').click();
   await page.getByTestId('facing-unlock').click();
   await expect(panel.locator('h3')).toHaveText('方向（按住角色左右拖動可以自由旋轉）');
   await expect(page.getByTestId('facing-unlock')).toHaveCount(0);
