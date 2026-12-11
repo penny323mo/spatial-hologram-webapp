@@ -25,6 +25,8 @@ export interface SpatialScene {
   /** cheap per-frame geometry update when ONLY the hinge angle changed (no rebuild) */
   updateGeometry?(layout: SpatialLayout): void;
   update(dt: number, t: number, ctx: SceneContext): void;
+  /** T1-6: something still moves while the show is paused (an easing, a reaction) → keep drawing */
+  busy?(): boolean;
   setQuality(q: QualitySettings): void;
   /** a tap ray in world space; return true if consumed */
   onTap?(ray: THREE.Ray): boolean;

@@ -188,7 +188,7 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
     stage: { hero: proof.hero, backdrop: proof.backdrop, characterShown: proof.showingCharacter, stageStyle: proof.stageStyle, shadows: proof.shadowsOn, depthRefs: proof.depthRefsOn, depthTest: app.active.id === 'depth' ? (app.active as ProofScene).depthTest : null },
     positionScore: setup.positionScore,
     viewingVolume: setup.volume ? { distance: setup.volume.distance, height: setup.volume.height, lateral: setup.volume.lateral, bestEye: v3(setup.volume.best.eye), bestScore: setup.volume.best.score } : null,
-    performance: { fps: app.perf.fps, frameMs: app.perf.frameMs, quality: app.perf.current.level, contextLosses: app.renderer.contextLossCount, webglError: glError },
+    performance: { fps: app.perf.fps, frameMs: app.perf.frameMs, quality: app.perf.current.level, contextLosses: app.renderer.contextLossCount, webglError: glError, thermal: app.thermalDiagnostics() },
     recording: rec.samples,
   };
 }

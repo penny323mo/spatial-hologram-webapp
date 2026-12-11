@@ -692,6 +692,14 @@ export class ProofScene implements SpatialScene {
     this.yawGoal = this.userYaw + d;
     this.yawClock = performance.now();
   }
+  /**
+   * T1-6: what still moves while the show is PAUSED. Motion cross-fades, tap reactions and performances
+   * advance on animation time (frozen while paused) — only the direction easing runs on wall-clock time.
+   * (一直望住我 follows eye changes, which redraw anyway; the 2 s settle window covers its easing.)
+   */
+  busy(): boolean {
+    return this.yawGoal !== null;
+  }
   private applyYaw(): void {
     this.charHolder.rotation.y = this.live ? this.userYaw + (this.perfState ? this.perfState.yaw - REST_YAW : 0) : this.perfState?.yaw ?? REST_YAW;
   }

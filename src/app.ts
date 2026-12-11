@@ -89,6 +89,84 @@ export class App {
   viewport = { w: 0, h: 0 };
   private listeners = new Set<(what: string) => void>();
   private lastT = 0;
+  // ---- T1 Phase A: frame cap, idle rendering, lifecycle (docs/DIRECTIVE_05_SPEC.md § T1) ----------------
+  /** target render FPS: 30 = 省電 (default), 60 = 流暢; stored on this device only */
+  targetFps: 30 | 60 = (() => {
+    try {
+      return localStorage.getItem('spatial-hologram.fps') === '60' ? 60 : 30;
+    } catch {
+      return 30;
+    }
+  })();
+  /** a full sheet covers the stage (state C): render at ≤ 20 fps, tracking untouched */
+  covered = false;
+  private lastRenderAt = -Infinity;
+  private lastRaf = 0;
+  private rafWin: number[] = [];
+  /** something other than rendering (idle, hidden, resume) happened since the last render → not a perf sample */
+  private gap = true;
+  /** keep rendering until this time after any change (easings settle) */
+  private activeUntil = 0;
+  private dirty = true;
+  private idleSince = 0;
+  /** T1-9 diagnostics */
+  readonly loopStats = { renders: 0, capSkips: 0, idleSkips: 0, hiddenSkips: 0, idleMs: 0, rendersWin: [] as number[] };
+  setTargetFps(f: 30 | 60): void {
+    this.targetFps = f;
+    try {
+      localStorage.setItem('spatial-hologram.fps', String(f));
+    } catch {
+      /* private mode */
+    }
+    this.markDirty();
+    this.emit('quality');
+  }
+  /** a state change the renderer cannot see (UI, scene option): draw again and let easings settle */
+  markDirty(): void {
+    this.dirty = true;
+  }
+  /** T1-9: the four rates and the lifecycle state, kept apart (diagnostic report) */
+  thermalDiagnostics(): Record<string, unknown> {
+    const st = this.tracking.stats;
+    const live = this.tracking.mode === 'LIVE CAMERA';
+    const fs = this.perf.frameStats();
+    const now = performance.now();
+    return {
+      targetFps: this.targetFps,
+      covered: this.covered,
+      frameBudgetMs: +this.frameBudgetMs.toFixed(1),
+      displayMs: +this.perf.displayMs.toFixed(1),
+      renderFps: this.loopStats.rendersWin.length,
+      frameMsMedian: fs.median,
+      frameMsP95: fs.p95,
+      frameWorkMs: +this.perf.workEma.toFixed(2),
+      renders: this.loopStats.renders,
+      capSkips: this.loopStats.capSkips,
+      idleSkips: this.loopStats.idleSkips,
+      hiddenSkips: this.loopStats.hiddenSkips,
+      idleMsTotal: Math.round(this.loopStats.idleMs + (this.idleSince ? now - this.idleSince : 0)),
+      idleNowMs: this.idleSince ? Math.round(now - this.idleSince) : 0,
+      projectionUpdateHz: this.projectionUpdateHz,
+      cameraSamplingHz: live ? st.hz : 0,
+      trackingTargetHz: this.tracking.targetHz,
+      trackingMode: this.tracking.mode,
+      trackingStatus: st.status,
+      trackingHidden: this.tracking.hidden,
+      cameraState: this.tracking.camera.state,
+      cameraLiveTracks: this.tracking.camera.liveTracks,
+      cameraReleases: this.tracking.camera.releases,
+      loopRunning: this.running,
+      loopStarts: this.loopStarts,
+      playing: this.playing,
+      qualityLevel: this.perf.current.level,
+      qualityPreference: this.perf.preference,
+      qualityHistory: this.perf.history.slice(-20),
+    };
+  }
+  /** budget the frame cap and the quality judge use (ms) */
+  get frameBudgetMs(): number {
+    return this.covered ? 50 : 1000 / this.targetFps;
+  }
   private sceneTime = 0;
 
   constructor(container: HTMLElement) {
@@ -168,12 +246,18 @@ export class App {
       this.emit('posture');
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
+      const hidden = document.visibilityState === 'hidden';
+      // state D: no face detection while hidden; the camera track is released after a short grace period
+      this.tracking.setHidden(hidden);
+      this.gap = true;
+      if (!hidden) {
         this.lastT = performance.now();
-        this.perf.skipNext = true;
+        this.markDirty();
         this.resize();
       }
     });
+    // any user input may change what is shown (UI options, gestures): draw again (paused-idle state B)
+    for (const ev of ['pointerdown', 'pointerup', 'click', 'input', 'change', 'keydown'] as const) document.addEventListener(ev, () => this.markDirty(), { capture: true, passive: true });
   }
 
   on(cb: (what: string) => void): () => void {
@@ -181,6 +265,7 @@ export class App {
     return () => this.listeners.delete(cb);
   }
   emit(what: string): void {
+    if (what !== 'frame') this.dirty = true;
     this.listeners.forEach((l) => l(what));
   }
 
@@ -249,10 +334,11 @@ export class App {
     if (this.rafId) return;
     this.loopStarts++;
     this.lastT = performance.now();
+    this.gap = true;
     const loop = (now: number) => {
       if (!this.rafId) return;
       this.rafId = requestAnimationFrame(loop);
-      this.frame(now);
+      this.scheduledFrame(now);
     };
     this.rafId = requestAnimationFrame(loop);
   }
@@ -424,6 +510,7 @@ export class App {
   rotateCharacter(dYaw: number): void {
     const ps = this.scenes.proof as ProofScene;
     const watching = ps.watchViewer;
+    this.markDirty(); // a long drag on a paused show keeps drawing
     ps.rotateCharacterBy(dYaw);
     if (watching !== ps.watchViewer) this.emit('orientation'); // a drag switched 一直望住我 off
   }
@@ -433,11 +520,40 @@ export class App {
     return !!(ray && this.active.onTap?.(ray));
   }
 
-  private frame(now: number): void {
+  /**
+   * rAF entry (one loop): frame cap → render decision. Intentional skips (cap, hidden) are never perf samples.
+   * Rates kept apart: camera sampling (tracking manager) · projection update (eye / geometry changed) ·
+   * render FPS (this) · character animation (only while playing).
+   */
+  private scheduledFrame(now: number): void {
+    const rafDt = now - this.lastRaf;
+    this.lastRaf = now;
+    if (rafDt > 0 && rafDt < 100) {
+      this.rafWin.push(rafDt);
+      if (this.rafWin.length > 120) this.rafWin.shift();
+      // the display period = the shortest recent rAF interval (a 30 Hz platform cap raises it)
+      this.perf.displayMs = Math.min(34, Math.max(1000 / 144, Math.min(...this.rafWin)));
+    }
+    if (document.visibilityState === 'hidden') {
+      this.loopStats.hiddenSkips++;
+      this.gap = true;
+      return;
+    }
+    const budget = this.frameBudgetMs;
+    this.perf.budgetMs = budget;
+    // frame cap: render when at least one budget (less half a display period of jitter) has passed
+    if (now - this.lastRenderAt < budget - this.perf.displayMs / 2) {
+      this.loopStats.capSkips++;
+      return;
+    }
+    this.frame(now, false);
+  }
+
+  /** one frame; `force` (tests, probes, external callers) always renders */
+  private frame(now: number, force = true): void {
+    const t0 = performance.now();
     const dtMs = now - this.lastT;
-    this.lastT = now;
     const dt = Math.min(0.1, Math.max(0, dtMs / 1000));
-    this.perf.tick(now, dtMs);
     // 1) ONE hinge snapshot for this frame → geometry (cheap path if only the angle moved)
     this.angle = this.hinge.current(now);
     const L = this.layoutCache.get(this.physCal, this.base, this.angle.angleDegrees, this.tracking.identity.role, this.calVersion);
@@ -452,8 +568,27 @@ export class App {
     // assuming the face is parallel to the display; normal viewing is the two-eye centre
     const off = this.viewpoint === 'centre' ? 0 : ((this.viewpoint === 'left' ? -1 : 1) * this.cal.ipdMm) / 2000;
     const w = off ? ([s.world[0] + off, s.world[1], s.world[2]] as typeof s.world) : s.world;
-    const eyeChanged = off ? !this.eye || this.eye[0] !== w[0] || this.eye[1] !== w[1] || this.eye[2] !== w[2] : s.world !== this.eye;
-    this.eye = w;
+    // a projection update = the eye really moved (≥ 0.05 mm) or the geometry changed; the same eye re-used is not one
+    const eyeChanged = !this.eye || Math.hypot(this.eye[0] - w[0], this.eye[1] - w[1], this.eye[2] - w[2]) >= 5e-5;
+    if (geometryChanged || eyeChanged || this.dirty) {
+      this.activeUntil = now + 2000;
+      this.dirty = false;
+    }
+    // state B (paused show): nothing moves → nothing is drawn; parallax resumes on the next eye change
+    const animating = this.playing || !!this.active.busy?.() || this.geometryViz.enabled;
+    if (!force && !animating && now > this.activeUntil) {
+      if (!this.idleSince) this.idleSince = now;
+      this.loopStats.idleSkips++;
+      this.gap = true;
+      this.lastT = now;
+      return;
+    }
+    if (this.idleSince) {
+      this.loopStats.idleMs += now - this.idleSince;
+      this.idleSince = 0;
+    }
+    this.lastT = now;
+    if (eyeChanged) this.eye = w;
     const snap: FrameSnapshot = { frameId: ++this.frameId, t: now, hingeAngleDeg: this.angle.angleDegrees, eye: this.eye, layout: this.layout };
     this.snapshot = snap;
     if (geometryChanged || eyeChanged) {
@@ -484,6 +619,17 @@ export class App {
       renderH: this.renderer.drawingBufferSize.h,
       contextLosses: this.renderer.contextLossCount,
     });
+    // T1-1b: only an interval between two consecutive WANTED renders is a perf sample
+    const sinceRender = now - this.lastRenderAt;
+    const counted = !force && !this.gap && Number.isFinite(sinceRender);
+    if (!force) {
+      this.lastRenderAt = now;
+      this.gap = false;
+    }
+    this.loopStats.renders++;
+    this.loopStats.rendersWin.push(now);
+    while (this.loopStats.rendersWin.length && now - this.loopStats.rendersWin[0] > 1000) this.loopStats.rendersWin.shift();
+    this.perf.tick(now, sinceRender, counted, performance.now() - t0);
     this.emit('frame');
   }
 
@@ -524,6 +670,7 @@ export class App {
       hinge: { sample: this.angle, stats: this.hinge.stats(performance.now()), providers: this.hinge.availabilityTable() },
       offline: this.offline.state,
       quality: this.perf.current,
+      thermal: this.thermalDiagnostics(),
     };
   }
 }

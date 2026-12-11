@@ -66,7 +66,7 @@ export class CameraEngine {
     this.video.muted = true;
     this.video.autoplay = true;
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.wantActive && this.state !== 'active') void this.start(this.requested.deviceId, this.requested.profile);
+      if (document.visibilityState === 'visible') void this.resumeIfWanted();
     });
     navigator.mediaDevices?.addEventListener?.('devicechange', () => void this.refreshDevices().then(() => this.deviceListeners.forEach((l) => l())));
     // permission revoked while running (where the Permissions API supports 'camera')
@@ -203,6 +203,24 @@ export class CameraEngine {
     return prev !== null && prev !== this.settings.deviceId;
   }
 
+  /** T1-7: release the track while the page is hidden but keep the intent (re-acquired when visible) */
+  release(): void {
+    if (!this.stream) return;
+    this.startGen++;
+    this.stopTracks();
+    this.releases++;
+    this.set('idle');
+  }
+  releases = 0;
+  /** visible again: one stream, only if the app still wants the camera and none is live or starting */
+  resumeIfWanted(): Promise<CameraState> | void {
+    if (!this.wantActive || this.state === 'active' || this.state === 'requesting' || document.visibilityState !== 'visible') return;
+    return this.start(this.requested.deviceId, this.requested.profile);
+  }
+  /** live video tracks right now (T1-7: never more than one) */
+  get liveTracks(): number {
+    return this.stream?.getVideoTracks().filter((t) => t.readyState === 'live').length ?? 0;
+  }
   stop(): void {
     this.wantActive = false;
     this.startGen++;

@@ -38,8 +38,10 @@ export class DiagnosticsOverlay {
     const segs = readSegments();
     const buf = a.renderer.drawingBufferSize;
     const rows: [string, string][] = [
-      ['FPS', `${a.perf.fps}`],
-      ['Frame time', `${a.perf.frameMs.toFixed(1)} ms`],
+      ['FPS (render / target)', `${a.perf.fps} / ${a.covered ? 20 : a.targetFps}`],
+      ['Frame time', `${a.perf.frameMs.toFixed(1)} ms · p50 ${a.perf.frameStats().median} · p95 ${a.perf.frameStats().p95}`],
+      ['Proj. updates', `${a.projectionUpdateHz} /s`],
+      ['Idle', `${Math.round(a.loopStats.idleMs / 1000)} s · renders ${a.loopStats.renders}`],
       ['Tracking mode', a.tracking.mode],
       ['Tracking status', live ? st.status : '—'],
       ['Tracking freq', live ? `${st.hz} Hz` : '—'],
