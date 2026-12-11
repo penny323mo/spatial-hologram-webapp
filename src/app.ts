@@ -69,6 +69,8 @@ export class App {
   eye: Vec3 = [0, 0.26, 0.3];
   playing = true;
   characterState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+  /** the loaded character came from a user file (WP-02: 切回原裝角色) */
+  importedCharacter = false;
   characterError = '';
   viewport = { w: 0, h: 0 };
   private listeners = new Set<(what: string) => void>();
@@ -209,12 +211,32 @@ export class App {
     this.setScene(first);
     void this.hinge.select('startup');
     void this.offline.init();
+    this.resume();
+  }
+
+  /** id of the ONE render loop (0 = suspended); never more than one loop (Directive 04.2 WP-01) */
+  private rafId = 0;
+  /** loops ever started (tests: re-entry must not create a second loop) */
+  loopStarts = 0;
+  get running(): boolean {
+    return this.rafId !== 0;
+  }
+  /** start (or restart after suspend) the render loop; a no-op when it is already running */
+  resume(): void {
+    if (this.rafId) return;
+    this.loopStarts++;
     this.lastT = performance.now();
     const loop = (now: number) => {
-      requestAnimationFrame(loop);
+      if (!this.rafId) return;
+      this.rafId = requestAnimationFrame(loop);
       this.frame(now);
     };
-    requestAnimationFrame(loop);
+    this.rafId = requestAnimationFrame(loop);
+  }
+  /** stop rendering and all per-frame work (exit to the home screen) */
+  suspend(): void {
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
   }
 
   resize(): void {
@@ -284,6 +306,7 @@ export class App {
       const full = isUserFile ? url : `${import.meta.env.BASE_URL}${url}`;
       await this.character.load(full, label);
       this.characterState = 'ready';
+      this.importedCharacter = isUserFile;
       this.characterError = '';
       this.relayout();
       this.active.activate?.();

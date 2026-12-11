@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
-import { proceduralPose, PROCEDURAL_MOTIONS, type ProceduralMotion } from './procedural-motion';
+import { blendPose, fadeShift, proceduralPose, PROCEDURAL_MOTIONS, type Pose, type ProceduralMotion } from './procedural-motion';
 
 export interface CharacterInfo {
   name: string;
@@ -48,6 +48,38 @@ export class Character {
     }
   }
   private time = 0;
+  /** cross-fade from the previous motion (Directive 04.2 WP-02: smooth transitions) */
+  /** cross-fade source: a motion, or (fade interrupted by another choice) the frozen blended pose */
+  private fade: { from: ProceduralMotion; fromPose: Pose | null; t: number; d: number; shift: ReturnType<typeof fadeShift> | null } | null = null;
+  private lastPose: Pose | null = null;
+  /** keep the lowest foot on the stage (no floor penetration / floating) */
+  groundLock = true;
+  private baseY = 0;
+  private restFootY = 0;
+  /** last ground-lock correction (model units, diagnostics / tests) */
+  groundOffset = 0;
+
+  /** restart the motion clock (replay; identical start state for controlled comparisons) */
+  resetTime(): void {
+    this.time = 0;
+    this.fade = null;
+    this.reaction = null;
+  }
+  /** jump the motion clock (performance seek): the current motion's pose at `time`, no cross-fade */
+  seek(time: number): void {
+    this.time = time;
+    this.fade = null;
+    this.reaction = null;
+  }
+  get transitioning(): boolean {
+    return this.fade !== null;
+  }
+  get reacting(): boolean {
+    return this.reaction !== null;
+  }
+  get motionTime(): number {
+    return this.time;
+  }
 
   constructor() {
     this.root.name = 'character';
@@ -101,7 +133,9 @@ export class Character {
     const box = new THREE.Box3().setFromObject(obj);
     this.nativeHeight = Math.max(0.1, box.max.y - box.min.y);
     obj.position.y -= box.min.y;
+    this.baseY = obj.position.y;
     this.root.add(obj);
+    this.restFootY = this.footY() ?? 0;
     const first = this.motions()[0];
     this.setMotion(this.motions().includes(this.motion) ? this.motion : first);
     return this.info;
@@ -142,6 +176,10 @@ export class Character {
   }
 
   setMotion(name: string): void {
+    if (this.vrm && name !== this.motion && (PROCEDURAL_MOTIONS as readonly string[]).includes(this.motion) && (PROCEDURAL_MOTIONS as readonly string[]).includes(name))
+      this.fade = this.playing
+        ? { from: this.motion as ProceduralMotion, fromPose: this.fade && this.lastPose ? this.lastPose : null, t: 0, d: 0.45, shift: null }
+        : null; // paused: show the chosen motion's pose at once (a fade could never advance)
     this.motion = name;
     if (this.mixer && name.startsWith('Clip: ')) {
       const clip = this.clips.find((c) => `Clip: ${c.name || 'untitled'}` === name);
@@ -178,7 +216,18 @@ export class Character {
       weight = Math.min(1, this.reaction.t / 0.25, (d - this.reaction.t) / 0.4);
       if (this.reaction.t >= d) this.reaction = null;
     }
-    const pose = proceduralPose(motion, this.time, this.reaction?.t ?? 0);
+    let pose = proceduralPose(motion, this.time, this.reaction?.t ?? 0);
+    if (this.fade && !this.reaction) {
+      // the cross-fade advances whenever playback runs — also into the static pose (whose clock is frozen)
+      this.fade.t += this.playing ? dt : 0;
+      const w = Math.min(1, this.fade.t / this.fade.d);
+      const e = w * w * (3 - 2 * w); // smoothstep
+      const from = this.fade.fromPose ?? proceduralPose(this.fade.from, this.time);
+      this.fade.shift ??= fadeShift(from, pose);
+      pose = blendPose(from, pose, e, this.fade.shift);
+      if (w >= 1) this.fade = null;
+    }
+    this.lastPose = pose;
     // reset then apply
     for (const bone of Object.keys(pose.rot) as VRMHumanBoneName[]) {
       const node = h.getNormalizedBoneNode(bone);
@@ -213,6 +262,35 @@ export class Character {
       em.setValue('happy', pose.happy * (this.reaction ? 1 : 0.6));
     }
     vrm.update(dt);
+    if (this.groundLock) this.applyGroundLock();
+  }
+
+  /** lowest foot-bone height in the character root's (unscaled) frame */
+  private footY(): number | null {
+    const vrm = this.vrm;
+    if (!vrm) return null;
+    vrm.scene.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    let min = Infinity;
+    for (const b of ['leftFoot', 'rightFoot', 'leftToes', 'rightToes'] as VRMHumanBoneName[]) {
+      const n = vrm.humanoid.getRawBoneNode(b);
+      if (!n) continue;
+      n.getWorldPosition(v);
+      this.root.worldToLocal(v);
+      min = Math.min(min, v.y);
+    }
+    return Number.isFinite(min) ? min : null;
+  }
+
+  /** shift the model so the lowest foot sits at its rest height (feet on the stage, never through it) */
+  private applyGroundLock(): void {
+    const vrm = this.vrm!;
+    vrm.scene.position.y = this.baseY;
+    const y = this.footY();
+    if (y === null) return;
+    this.groundOffset = this.restFootY - y;
+    vrm.scene.position.y = this.baseY + this.groundOffset;
+    vrm.scene.updateMatrixWorld(true);
   }
 
   private applyHeadFollow(): void {

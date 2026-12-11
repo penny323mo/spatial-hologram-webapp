@@ -237,7 +237,8 @@ test('D04 acceptance F2/F5: global 略過 during fold alignment restores the sce
     w.ui.setHidden(false);
   });
   await startSim(page, 'left'); // a face in view (the camera step asks for one first)
-  await page.getByTestId('recalibrate').click();
+  // consumers: the show bar's 重新校準 (the developer dock entry is covered by the same host.recalibrate)
+  await page.getByTestId(await page.getByTestId('show-recalibrate').isVisible() ? 'show-recalibrate' : 'recalibrate').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('camera');
   const cp = await page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; });
   expect(cp).toEqual({ axis: false, dir: false, centre: false, corr: 0 });

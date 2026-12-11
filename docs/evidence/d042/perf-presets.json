@@ -1,0 +1,39 @@
+{
+ "note": "headless Chromium, software GL (SwiftShader), simulated eye, 626×860 @1x; relative comparison only, NOT iPhone Duo numbers. Tracking rate and latency are NOT measured here (no live camera): qualityTargetTrackingHz is the quality tier target",
+ "A": {
+  "fpsAvg": 23.9,
+  "frameMsMedian": 40.2,
+  "frameMsMax": 74.4,
+  "qualityLevel": 1,
+  "qualityTargetTrackingHz": 30,
+  "trackingHzMeasured": null,
+  "latencyMeasured": null
+ },
+ "C": {
+  "fpsAvg": 23.4,
+  "frameMsMedian": 40.2,
+  "frameMsMax": 48.8,
+  "qualityLevel": 1,
+  "qualityTargetTrackingHz": 30,
+  "trackingHzMeasured": null,
+  "latencyMeasured": null
+ },
+ "E": {
+  "fpsAvg": 20.5,
+  "frameMsMedian": 49,
+  "frameMsMax": 96.5,
+  "qualityLevel": 1,
+  "qualityTargetTrackingHz": 30,
+  "trackingHzMeasured": null,
+  "latencyMeasured": null
+ },
+ "F": {
+  "fpsAvg": 20.4,
+  "frameMsMedian": 46.2,
+  "frameMsMax": 56.8,
+  "qualityLevel": 1,
+  "qualityTargetTrackingHz": 30,
+  "trackingHzMeasured": null,
+  "latencyMeasured": null
+ }
+}

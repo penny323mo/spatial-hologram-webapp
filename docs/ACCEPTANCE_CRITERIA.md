@@ -146,3 +146,23 @@ Status vocabulary per spec §16. "PASS" is never given for research-only, code-o
 | AC-D4-12 | Diagnostic report exportable from the stuck setup stage; no images, no landmarks, no upload | e2e | TESTED |
 | AC-D4-13 | Installed-PWA upgrade: new SHA served after the SW update; old caches removed; compatible preferences kept; old axis calibration invalidated | `pwa-upgrade.spec.ts`, verify-live | TESTED locally (real SW, de08704 → this build); not run in CI (shallow checkout) → verify-live checks the deployed SHA |
 | AC-D4-14 | Owner: sits naturally at the centre, completes setup without compensating, perceives an object standing in the space | Owner device test | **DEVICE_VALIDATION_PENDING** |
+
+## Directive 04.2 — acceptance (Owner on `9dfdf41`: static depth FAIL 0/100, post-calibration UX FAIL; never overridden)
+Spec: `DIRECTIVE_04_2_SPEC.md`. Engineering, visual evidence, deployment and Owner perception are separate columns: none implies another.
+
+| AC | Criterion (short) | Engineering evidence | Engineering | Visual evidence (`docs/evidence/d042/`) | Owner |
+|---|---|---|---|---|---|
+| AC-D42-01 | Controls visible after calibration, no auto-hide | `show-controls.spec.ts` | TESTED (Chromium + WebKit, touch) | `user-flow.mp4` | PENDING |
+| AC-D42-02 | All consumer controls without developer mode; ≥ 44×44 px; sim pad never covers them | `show-controls.spec.ts` | TESTED | `user-flow.mp4` | PENDING |
+| AC-D42-03 | Exit: tracks stopped, loop + tracking stopped, calibration kept; re-entry one loop, ≤ 1 stream | `show-controls.spec.ts` | TESTED: loop/tracking/calibration on both engines; track stop + one stream on re-entry with a real fake-device stream (Chromium only; WebKit has no fake camera) | — | PENDING |
+| AC-D42-04 | Motions change real bones + pixels; no transition jump > 0.35 rad | `d042-motion.test.ts`, `character-motion.spec.ts` | TESTED | `user-flow.mp4` | PENDING |
+| AC-D42-05 | Feet −1…+4 mm, planted slide < 0.03 U, hands ≥ 0.08 U from chest axis, shadows follow feet | `character-motion.spec.ts` | Feet / slide / shadow TESTED (`motion-contact.json`: lowest foot 0…+1.29 mm relative to the rest-pose foot height, planted slide ≤ 0.79 mm). **Hand clause RESTATED by the implementer (25 mm → 0.08 U, wrist bone, measured min 0.081 U): pending ratification by the directive author / Owner; not claimed as passed** | — | PENDING |
+| AC-D42-06 | Pause freezes pose, projection keeps following the eye | `character-motion.spec.ts` | TESTED | — | PENDING |
+| AC-D42-07 | Ref A flat (< 3), B/C shaded (> 40) + highlight, C contact shadow, independent switches | `depth-refs.spec.ts` | TESTED (A 0 · B 150.6 · C 149.4; floor 20.2 → 14.2 with shadow) | `refs-A/B/C.png`, `refs-pixel-stats.json` | PENDING (Owner said A looks flat) |
+| AC-D42-08 | ≥ 3 dot layers with distinct parallax; occlusion; surface dots ≤ 0.5 mm off the glass after a hinge change | `perceptual-tests.spec.ts` | TESTED (5 layers −4.69/−1/0/+1.27/+4.04 mm per 40 mm head move; 0–1 of ~150 occluded dots show through; one defect found + fixed: rebuild hysteresis 0.5° → 0.1°) | `perceptual-stats.json` | PENDING |
+| AC-D42-09 | Performance 20–30 s, replayable, real root motion; sphere behind body / in front of arm / behind forearm | `d042-performance.test.ts`, `perceptual-tests.spec.ts` | TESTED (26 s; pixel cover 1.00 / 0.00 (arm in the disc behind it) / 0.85–1.00; replay identical from two different previous motions (bone check); defects found + fixed: keyframes re-placed from the measured Reach pose, cross-fade into replay removed) | `performance-F.mp4` | PENDING |
+| AC-D42-10 | Presets A–F differ only in the declared variable | `perceptual-tests.spec.ts` | TESTED | `test-A..D.mp4` (same scripted eye) | PENDING |
+| AC-D42-11 | No regression; perf recorded | full suites; `perf-presets.json` | regression suites pass; software-GL fps recorded (A 23.9 · C 23.4 · E 20.5 · F 20.4, NOT device numbers). **Tracking rate and latency NOT measured** (no live camera in CI) → PARTIAL | — | PENDING |
+| AC-D42-12 | Owner binocular acceptance A–F | Owner device test (`DEVICE_ACCEPTANCE_GUIDE_D042.md`) | — | — | **DEVICE_VALIDATION_PENDING** |
+
+All recordings use a scripted, labelled SIMULATED eye. They show that the rendering behaves as designed; they cannot show whether a person perceives depth.

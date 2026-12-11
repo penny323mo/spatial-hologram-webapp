@@ -105,3 +105,16 @@ Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptan
 | `pwa-upgrade.spec.ts` | real SW upgrade from the previous release `de08704` to this build on the same origin/path; prefs kept, v2 calibration invalidated with a notice. Needs `UPGRADE_A/B` fixtures (local; CI shallow checkout skips) | iOS Home Screen specifics |
 | `screen-centred-chain.test.ts` (camera half down) | 180°-rotated phone: side mirrored, centred viewer < 5 mm | — |
 | `scripts/verify-live.mjs` | live SHA, consumer flow, stage, offline | device behaviour |
+
+## Directive 04.2 tests
+| Test | Proves | Does not prove |
+|---|---|---|
+| `d042-motion.test.ts` | every motion finite and distinct; no single-frame bone jump > 0.35 rad inside motions and across cross-fades (continuous raw yaw + fade shift) | how the motion looks |
+| `d042-refs-geometry.test.ts` | baseline layout reproduces the Owner calculation (−4.70 / +1.82 / +0.60 mm); spread layout ≥ 15 mm behind the glass | perceived depth |
+| `d042-performance.test.ts` | 26 s, 9 beats, deterministic, continuous; root translation; sphere keyframes; never through the floor | pixels (see e2e) |
+| `show-controls.spec.ts` | consumer show bar after setup, touch targets, panels survive updates, immersive restore, perform/pause/replay, exit + re-entry (tracks, loop count, calibration kept), sim pad never covers controls | iOS touch latency |
+| `character-motion.spec.ts` | real VRM bones + pixels per motion; lowest foot relative to the rest-pose foot height (not an absolute mesh-to-stage distance), slide, wrist-to-chest distance, shadow sync; pause; tap reaction; import + switch back | animation quality judgement |
+| `depth-refs.spec.ts` | A/B/C cap luminance statistics, independent switches, contact shadow darkening, depth-tested posts | whether B/C read as 3-D to a person |
+| `perceptual-tests.spec.ts` | A–F invariants, 5 dot layers with distinct relative parallax, dot occlusion by the character, surface dots on the glass after a hinge change, performance sphere front/behind in pixels | perception |
+| `virtual-observer.spec.ts` (dynamic VRM; report copied to `docs/evidence/d042/observer-dynamic-vrm.json`) | 8 performance poses × 3 viewpoints reconstruct from the physical screens (IoU ≥ 0.95, min 0.963) | binocular perception |
+| `d042-evidence.spec.ts` (`EVIDENCE=1`) | records the comparison images/videos and software-GL perf numbers | device performance |
