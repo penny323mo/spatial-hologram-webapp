@@ -1,0 +1,38 @@
+merge 7e65829cd857648d531465ffdc3f86d2d2c2f641
+run 48698380997
+completed success
+test: success
+deploy: success
+verify-live: success
+2026-12-11T02:46:39.6215259Z PASS  site loads (HTTP 200) — status 200
+2026-12-11T02:46:40.2058101Z PASS  JavaScript executes, app boots
+2026-12-11T02:46:40.6773638Z PASS  build SHA embedded in page = build-info.json — 7e65829cd857648d531465ffdc3f86d2d2c2f641
+2026-12-11T02:46:40.6781535Z PASS  deployed version is the expected commit — page 7e65829cd857648d531465ffdc3f86d2d2c2f641 vs expected 7e65829cd857648d531465ffdc3f86d2d2c2f641
+2026-12-11T02:46:40.9174035Z PASS  first launch shows the consumer home screen
+2026-12-11T02:46:41.0085727Z PASS  default scene is SCENE 00 (Reference Stage)
+2026-12-11T02:47:08.8040360Z PASS  camera side chosen before any calibration (side step)
+2026-12-11T02:47:14.8305471Z PASS  consumer flow: device → placement → hinge → camera step by taps
+2026-12-11T02:47:22.0004991Z PASS  synthetic camera (no face): calibration NOT completed, NOT ready (no fake calibration) — {"mode":"dual","setupComplete":false,"axis":false,"dir":false,"ready":false,"panel":"鏡頭設定需要用前置鏡頭追蹤你嘅視點。影像只喺本機記憶體處理。開啟鏡頭略過設定，直接展示匯出診斷報告"}
+2026-12-11T02:47:23.3877818Z PASS  dual-plane layout active
+2026-12-11T02:47:23.3884838Z PASS  WebGL renders: UPPER viewport has visible content — {"lit":13479,"sig":1500482467}
+2026-12-11T02:47:23.3885983Z PASS  WebGL renders: LOWER viewport has visible content — {"lit":9650,"sig":2596896416}
+2026-12-11T02:47:23.8189269Z PASS  proof object present in the scene graph
+2026-12-11T02:47:24.5785618Z PASS  Reference Stage: static character hero loaded (same-origin VRM)
+2026-12-11T02:47:24.9841244Z PASS  Reference Stage: 3-D dot layers per backdrop (black has none); switching keeps the object position — {"counts":{"surface":900,"world":2164,"hybrid":1386,"black":0},"sameObject":true,"hero":"static"}
+2026-12-11T02:47:25.4350174Z PASS  projection matrices update with the eye position — 2.88462
+2026-12-11T02:47:25.4351312Z PASS  world object position stays fixed while the eye moves
+2026-12-11T02:47:27.4654347Z PASS  different eye positions produce different images (parallax)
+2026-12-11T02:47:28.9746017Z PASS  F-04: show mode after an incomplete setup warns instead of "準備好" — ⚠ 模擬模式：冇真實頭部追蹤，冇真正視差。
+2026-12-11T02:47:33.3888437Z PASS  UI: settings sheet opens on tap
+2026-12-11T02:47:39.9844641Z PASS  WASM face model runs inference on camera frames (≥5 frames; synthetic camera, no face) — {"ready":true,"frames":5,"status":"searching"}
+2026-12-11T02:47:41.8731898Z PASS  PWA manifest readable — Spatial Hologram
+2026-12-11T02:47:42.2501754Z PASS  service worker registered — https://penny323mo.github.io/spatial-hologram-webapp/sw.js
+2026-12-11T02:47:43.0000769Z PASS  OFFLINE READY (every precache entry verified by the SW)
+2026-12-11T02:47:44.1282369Z PASS  exactly one versioned cache = current build (old versions cleaned) — spatial-hologram-e375eab3398d
+2026-12-11T02:47:46.5241508Z PASS  offline cold reload boots and renders — {"upper":{"lit":25895,"sig":1397284771},"lower":{"lit":39050,"sig":2581529489}}
+2026-12-11T02:47:54.0971433Z PASS  no page errors
+2026-12-11T02:47:54.0971909Z PASS  no failed network requests
+2026-12-11T02:47:54.0972353Z PASS  no third-party requests
+2026-12-11T02:47:54.1462101Z 29/29 checks passed
+
+[exited with code 0]

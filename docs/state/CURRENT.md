@@ -1,6 +1,6 @@
 # CURRENT STATE — evidence ledger
 
-Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
+Last updated: 2026-12-11 (Corrective Directive 04 deployed). Owner: penny323mo.
 
 ## ⚠️ Owner acceptance — Corrective Directive 04 (2026-12-11)
 | Item | Result |
@@ -8,7 +8,9 @@ Last updated: 2026-12-10 (Corrective Directive 02). Owner: penny323mo.
 | Owner device test #3 (Directive 03 build, deployed `de08704`, LIVE_VERIFIED 28/28 run 48632455603) | **GATE-R7 = FAIL_OWNER_OBSERVATION** · **SPATIAL_ILLUSION_ACCEPTANCE = FAIL** · **PRODUCT_ACCEPTANCE = REJECTED** |
 | Observations | motion calibration much improved; viewer had to compensate for the camera; side asked too late (camera on the LEFT); false viewport warning in the fullscreen PWA; skip button unusable; still no perceived depth |
 | Reproduced defects | R1 98.93 mm side error · R2 direction origin −10/+120 mm · R3 17.6 % scale error · R4 skip button 0/10 survival (`docs/evidence/d04/repro-de08704.txt`) |
-| Directive 04 work | branch `recovery/directive-04` — DIRECTIVE_04_RECOVERY.md; status for that build: DEVICE_VALIDATION_PENDING |
+| Directive 04 work | PR #4 (`recovery/directive-04`), merged as `7e65829`. See DIRECTIVE_04_RECOVERY.md §6–§7 |
+| Directive 04 build status | CODED · TESTED (unit 240/240; e2e local 101 passed / 25 skipped / 0 failed; CI run 48695904748 100 passed / 26 skipped) · independent review ACCEPT WITH CONDITIONS, 2 HIGH + 3 MEDIUM fixed · **DEPLOYED · LIVE_VERIFIED**: CI run 48698380997, test ✓ deploy ✓ verify-live ✓ **29/29**, live SHA = `7e65829cd857648d531465ffdc3f86d2d2c2f641`, SW cache `spatial-hologram-e375eab3398d` (`docs/evidence/live/live-verification-7e65829.txt`) |
+| GATE-R7 for this build | **DEVICE_VALIDATION_PENDING**. Owner guide: `docs/DEVICE_ACCEPTANCE_GUIDE_D04.md`. Only the Owner can change it |
 
 ## Owner acceptance — Corrective Directive 03 (history)
 | Item | Result |
