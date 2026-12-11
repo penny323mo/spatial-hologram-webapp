@@ -33,6 +33,8 @@ export class Character {
   private nextBlink = 2;
   private reaction: { name: ProceduralMotion; t: number } | null = null;
   headFollow = 0; // 0..1 how much the head turns towards the viewer
+  /** resting smile (0..1, 'happy' expression floor) — Directive 05.1 presentation */
+  smile = 0;
   /** Static Character Reference Mode: no blink, no eye/head follow, no time-based motion */
   staticMode = false;
 
@@ -92,11 +94,19 @@ export class Character {
     return !!(this.vrm || this.gltfScene);
   }
 
-  async load(url: string, label?: string): Promise<CharacterInfo> {
+  /**
+   * @param onProgress download progress (bytes loaded, total or 0 when the server sends no length)
+   * @param stillWanted checked after the download: a superseded request releases its model and throws
+   */
+  async load(url: string, label?: string, onProgress?: (loaded: number, total: number) => void, stillWanted: () => boolean = () => true): Promise<CharacterInfo> {
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
-    const gltf = await loader.loadAsync(url);
-    this.unload();
+    const gltf = await loader.loadAsync(url, (e) => onProgress?.(e.loaded, e.lengthComputable ? e.total : 0));
+    if (!stillWanted()) {
+      VRMUtils.deepDispose(gltf.scene);
+      throw new Error('superseded');
+    }
+    this.unload(); // the previous model's geometries / materials / textures are released (one model in memory)
     const vrm = gltf.userData.vrm as VRM | undefined;
     let obj: THREE.Object3D;
     if (vrm) {
@@ -198,6 +208,13 @@ export class Character {
         j.settings.gravityPower = b[1] * k;
         j.settings.hitRadius = b[2] * k;
       }
+      // collider sphere / capsule radii are absolute metres too (offsets and capsule tails are local and
+      // scale with the bones): unscaled, a 1.6 m model's head collider pushes the miniature hair outwards
+      const colliders = (vrm.springBoneManager as unknown as { colliders?: Set<{ shape: { radius?: number } }> } | undefined)?.colliders;
+      for (const c of colliders ?? []) {
+        if (typeof c.shape.radius !== 'number') continue;
+        c.shape.radius = base(c.shape, [c.shape.radius])[0] * k;
+      }
       vrm.springBoneManager?.reset();
     }
     vrm.scene.traverse((o) => {
@@ -286,7 +303,7 @@ export class Character {
       hips.position.set(rest[0] + pose.hips[0] * this.axisSign, rest[1] + pose.hips[1], rest[2] + pose.hips[2] * this.axisSign);
     }
     // head follows viewer (companion) — applied on neck/head in normalized space
-    if (this.headFollow > 0 && !this.staticMode) this.applyHeadFollow();
+    if (this.headFollow > 0 && !this.staticMode) this.applyHeadFollow(dt);
     // expressions
     const em = vrm.expressionManager;
     if (em && this.staticMode) {
@@ -304,7 +321,7 @@ export class Character {
         }
       }
       em.setValue('blink', blink);
-      em.setValue('happy', pose.happy * (this.reaction ? 1 : 0.6));
+      em.setValue('happy', Math.max(this.smile, pose.happy * (this.reaction ? 1 : 0.6)));
     }
     vrm.update(dt);
     if (this.groundLock) this.applyGroundLock();
@@ -338,29 +355,54 @@ export class Character {
     vrm.scene.updateMatrixWorld(true);
   }
 
-  private applyHeadFollow(): void {
+  // smoothed head-follow state: the eyes (VRM lookAt) move at once, head / neck follow with a lag
+  private hfYaw = 0;
+  private hfPitch = 0;
+  private hfW = 0;
+  /** 0..1: how much the viewer is inside the natural follow range (exposed for tests) */
+  get followWeight(): number {
+    return this.hfW;
+  }
+  private applyHeadFollow(dt: number): void {
     const vrm = this.vrm!;
     const head = vrm.humanoid.getRawBoneNode('head');
     if (!head) return;
     const headPos = new THREE.Vector3();
     head.getWorldPosition(headPos);
     const toEye = this.lookTarget.position.clone().sub(headPos);
-    // into character-root local frame
+    // into character-root local frame (includes the user's / animation yaw of the holder)
     const inv = new THREE.Quaternion();
     this.root.getWorldQuaternion(inv).invert();
     toEye.applyQuaternion(inv);
-    const yaw = THREE.MathUtils.clamp(Math.atan2(toEye.x, toEye.z), -0.9, 0.9);
-    const pitch = THREE.MathUtils.clamp(Math.atan2(toEye.y, Math.hypot(toEye.x, toEye.z)), -0.5, 0.6);
+    const raw = Math.atan2(toEye.x, toEye.z);
+    // natural range: full follow up to ~57°, fading out by ~92° (a viewer behind the character is not
+    // followed: no head twist over the shoulder; the gaze returns forward)
+    const a = Math.abs(raw);
+    const inRange = a < 1.0 ? 1 : a > 1.6 ? 0 : 1 - (a - 1.0) / 0.6;
+    const yaw = THREE.MathUtils.clamp(raw, -0.9, 0.9) * inRange;
+    const pitch = THREE.MathUtils.clamp(Math.atan2(toEye.y, Math.hypot(toEye.x, toEye.z)), -0.5, 0.6) * inRange;
+    const al = 1 - Math.exp(-Math.max(0, dt) / 0.22);
+    this.hfYaw += (yaw - this.hfYaw) * al;
+    this.hfPitch += (pitch - this.hfPitch) * al;
+    this.hfW += (inRange - this.hfW) * al;
+    // eyes: follow only inside the range (otherwise straight ahead)
+    if (vrm.lookAt) {
+      const want = inRange > 0.35 ? this.lookTarget : null;
+      if (vrm.lookAt.target !== want) {
+        vrm.lookAt.target = want;
+        if (!want) vrm.lookAt.reset();
+      }
+    }
     const k = this.headFollow;
     const neck = vrm.humanoid.getNormalizedBoneNode('neck');
     const hd = vrm.humanoid.getNormalizedBoneNode('head');
     if (neck) {
-      neck.rotation.y += yaw * 0.4 * k;
-      neck.rotation.x += -pitch * 0.35 * k * this.axisSign;
+      neck.rotation.y += this.hfYaw * 0.4 * k;
+      neck.rotation.x += -this.hfPitch * 0.35 * k * this.axisSign;
     }
     if (hd) {
-      hd.rotation.y += yaw * 0.5 * k;
-      hd.rotation.x += -pitch * 0.45 * k * this.axisSign;
+      hd.rotation.y += this.hfYaw * 0.5 * k;
+      hd.rotation.x += -this.hfPitch * 0.45 * k * this.axisSign;
     }
   }
 

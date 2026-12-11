@@ -4,6 +4,7 @@
 const VERSION = '__BUILD_VERSION__';
 const PRECACHE = /** @type {string[]} */ (__PRECACHE_MANIFEST__);
 const CACHE = `spatial-hologram-${VERSION}`;
+const CHAR_CACHE = 'spatial-characters-v1'; // not version-scoped: a character file never changes in place
 const SCOPE = new URL(self.registration.scope);
 const toUrl = (p) => new URL(p, SCOPE).href;
 
@@ -27,6 +28,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const k of await caches.keys()) if (k.startsWith('spatial-hologram-') && k !== CACHE) await caches.delete(k);
+      // optional characters: only an older character-cache generation is dropped (a new app version keeps it)
+      for (const k of await caches.keys()) if (k.startsWith('spatial-characters-') && k !== CHAR_CACHE) await caches.delete(k);
       await self.clients.claim();
     })(),
   );
@@ -63,6 +66,19 @@ self.addEventListener('fetch', (event) => {
       // Origin header, so a strict match would miss every precached asset offline.
       const hit = await cache.match(req, { ignoreSearch: true, ignoreVary: true });
       if (hit) return hit;
+      // optional characters: cached on first successful load (kept across app versions), then offline
+      if (url.pathname.includes('/characters/extra/')) {
+        const chars = await caches.open(CHAR_CACHE);
+        const got = await chars.match(req, { ignoreSearch: true, ignoreVary: true });
+        if (got) return got;
+        try {
+          const net = await fetch(req);
+          if (net.ok) await chars.put(req, net.clone());
+          return net;
+        } catch {
+          return Response.error();
+        }
+      }
       try {
         return await fetch(req);
       } catch {

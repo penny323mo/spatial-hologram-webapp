@@ -23,7 +23,8 @@ function precacheManifest(): Plugin {
         }
       };
       walk(outDir);
-      const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map') && f !== '.nojekyll').sort();
+      // optional characters (15–18 MB each) are cached on first use by the service worker, not precached
+      const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map') && f !== '.nojekyll' && !f.startsWith('characters/extra/')).sort();
       const hash = createHash('sha256');
       for (const f of list) hash.update(f).update(readFileSync(join(outDir, f)));
       const version = hash.digest('hex').slice(0, 12);

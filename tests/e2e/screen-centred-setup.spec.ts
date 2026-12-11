@@ -263,6 +263,12 @@ test('D04 acceptance F1/F3: after a restart an incomplete or stale centre compen
     await page.reload();
     await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
     if (await page.getByTestId('start-show').isVisible().catch(() => false)) await page.getByTestId('start-show').click();
+    // Directive 05.1 U1: a valid calibration opens the picker first (scene → character → settings → 開始預覽)
+    if (await page.getByTestId('picker-scene').isVisible().catch(() => false)) {
+      await page.getByTestId('pick-next').click();
+      await page.getByTestId('pick-next').click();
+      await page.getByTestId('preview-go').click();
+    }
     await page.waitForTimeout(500);
     return page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { step: w.setup.step, centre: c.centreCalibrated, corr: c.xCorrectionMm, complete: w.app.cal.setupComplete }; });
   };

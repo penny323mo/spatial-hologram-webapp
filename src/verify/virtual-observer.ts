@@ -105,7 +105,33 @@ function quad(corners: THREE.Vector3[], tex: THREE.Texture): THREE.Mesh {
 
 export class VirtualObserver {
   private white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  private black = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
   constructor(private app: App) {}
+
+  /**
+   * Decorated consumer stage (Directive 05): the natural decor (meadow, lanterns, branch, flowers) is part of
+   * the real scene. In the silhouette passes it is drawn BLACK but still writes depth — an occluder, not part
+   * of the measured subject — so the subject's visible silhouette (incl. grass / branch in front of it) is
+   * compared, and the "fits on the displays" check stays about the subject, not about scenery that
+   * deliberately runs to the screen edges. Same treatment in the production and the ground-truth pass.
+   * No decor (clean geometry stage) → nothing changes (scene.overrideMaterial = white, as before).
+   */
+  private paintDecor(proof: ProofScene): (() => void) | null {
+    const decor = proof.garden?.root;
+    if (!decor) return null;
+    const saved: [THREE.Object3D, THREE.Material | THREE.Material[], boolean][] = [];
+    proof.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.material) return;
+      saved.push([o, m.material, o.visible]);
+      let inDecor = false;
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === decor) { inDecor = true; break; }
+      const transparent = ([] as THREE.Material[]).concat(m.material).some((x) => x.transparent);
+      if (!m.isMesh || (inDecor && transparent)) o.visible = false; // soft shadow discs etc. do not occlude
+      else m.material = inDecor ? this.black : this.white;
+    });
+    return () => saved.forEach(([o, mat, v]) => { (o as THREE.Mesh).material = mat; o.visible = v; });
+  }
 
   /** Run one case. Leaves the app state as it found it. */
   run(c: ObserverCase, withImages = false): ObserverResult {
@@ -173,9 +199,10 @@ export class VirtualObserver {
     proof.relayout({ layout: trueLayout, unit: app.ctx().unit, eye: c.eye, quality: app.perf.current });
     const colour = !!c.opts?.colour;
     if (!colour) proof.setMaskMode(true);
+    const unpaint = colour ? null : this.paintDecor(proof);
     const savedOverride = app.scene.overrideMaterial;
     const savedBg = (app.scene.background as THREE.Color).getHex();
-    app.scene.overrideMaterial = colour ? null : this.white;
+    app.scene.overrideMaterial = colour || unpaint ? null : this.white;
     (app.scene.background as THREE.Color).set(0x000000);
     app.renderer.render(app.scene, L, prodEye, H, colour && proof.prePass ? { prePass: (rr, cc, id) => proof.prePass(rr, app.scene, cc, id) } : undefined);
     const gl = r.getContext();
@@ -277,9 +304,10 @@ export class VirtualObserver {
     gtScene.background = new THREE.Color(0x000000);
     const parent = proof.root.parent;
     gtScene.add(proof.root);
-    const gt = read(gtScene, this.white);
+    const gt = read(gtScene, unpaint ? null : this.white);
     parent?.add(proof.root);
     // restore app
+    unpaint?.();
     proof.setMaskMode(false);
     app.scene.overrideMaterial = savedOverride;
     (app.scene.background as THREE.Color).set(savedBg);

@@ -1,12 +1,29 @@
 # CURRENT STATE — evidence ledger
 
-Last updated: 2026-12-11 (Directive 05 scope correction received; b642b2e LIVE_VERIFIED). Owner: penny323mo.
+Last updated: 2026-12-11 (Directive 05.1 coded on `feat/directive-05`; b642b2e LIVE_VERIFIED). Owner: penny323mo.
 
 ## Owner device feedback with Directive 05 (2026-12-11, build up to `b642b2e`)
 Calibration flow basically satisfactory · perspective / head tracking good · one-eye viewing already gives a
 depth illusion · overall ≈ 70 % of the expectation · main gaps: character, scene, art, interactivity.
 Recorded as Owner observations; **not** a GATE-R7 decision (GATE-R7 = DEVICE_VALIDATION_PENDING).
 Plan: `docs/DIRECTIVE_05_SPEC.md` (05.1 basic experience → 05.2 flagship 湖畔花火; everything else backlog).
+
+### Phase 05.1 build (branch `feat/directive-05`)
+| Item | Status |
+|---|---|
+| U1 flow (開始 → 場景 → 角色 + 動作 → 設定 → 開始預覽; valid calibration reused) | CODED · TESTED (`tests/e2e/d05-experience.spec.ts`) |
+| U2 one-row show bar in the lowest band; option strip above it; never over the character (head → feet, 6 motions × 5 eyes) | CODED · TESTED |
+| U3 hide / back (返回) / pause / replay | CODED · TESTED (existing show-controls e2e) |
+| C1 / L1–L6 character library: Seed-san, Mint (teal twin-tail), 千駄ヶ谷 篠, Vivi, Vita, 渋（暗夜）; thumbnails, progress, cache, remembered, GPU release (`docs/ASSETS.md`) | CODED · TESTED |
+| Hatsune Miku models (5 BOOTH items) | NOT USED — login required and redistribution prohibited / not granted (ledger) |
+| Orientation & touch rotation AC-01 … AC-10 | CODED · TESTED; videos `docs/evidence/d05/` (SIMULATED EYE) |
+| C2 faces the viewer, eye contact (eyes then head, natural range), blink, breathing, smile (show only) | CODED · TESTED |
+| S1 show hides posts / spheres / dots; developer mode keeps them | CODED · TESTED |
+| S2 natural depth cues: meadow, flowers, stones, 2 stone lanterns, foreground branch | CODED · TESTED (presence); art quality → Owner |
+| 一直望住我 switch (character turns to keep facing the tracked eye) | CODED · TESTED (SIMULATED EYE) |
+| Meadow: same colour upper / lower display (one floor colour, two-sided up-normal grass, no cyan rim flood) | CODED · TESTED (fold step gate) · fold ΔE 11.3 → 0.4 (`docs/evidence/d05/meadow/`); look → Owner (DEVICE_VALIDATION_PENDING) |
+| Physics at miniature scale: spring stiffness / gravity / hit radius, collider radii, MToon outlines scaled | CODED · TESTED (renders) |
+| Owner | DEVICE_VALIDATION_PENDING |
 
 ## ⚠️ Owner device validation of `9dfdf41` (Directive 04.2, 2026-12-11)
 | Item | Owner result |

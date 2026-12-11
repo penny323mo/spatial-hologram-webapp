@@ -38,6 +38,72 @@ Gap: no CC0 / redistributable **yukata** VRM was found. Proposal for 05.2: the O
 Studio (free; the Owner owns the export) — otherwise the 05.2 character is a non-yukata CC0 model (listed
 as a gap, not hidden).
 
+## Built-in character library (Owner requirement: no manual asset handling)
+Search, licence check, download, conversion, optimisation, integration and tests are done by the agent;
+the Owner only opens the app and picks. Picker: 開始 → 場景 → **角色**（real-render thumbnails, name, kind,
+one tap = load + use; download progress on first use) → 設定 → 開始預覽. Import stays as an extra option.
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| L1 | ≥ 5 built-in characters incl. Seed-san, a fresh Japanese girl, a twin-tail idol, a fantasy character | 6 shipped (`docs/ASSETS.md`): Seed-san, Mint (teal twin-tail idol, recoloured sample), 千駄ヶ谷 篠, Vivi, Vita, 渋（暗夜） |
+| L2 | Licence verified per file, redistributable; no purchase, no login, no bypass | ledger lists embedded meta + terms; Hatsune Miku models rejected (login / redistribution prohibited or not granted) |
+| L3 | Default ships with the app; others on demand with progress; cached; offline afterwards; remembered; no needless re-download on app update | e2e: progress < 1 seen then ready; reload → last choice loads; SW: `spatial-characters-v1` outside the versioned precache |
+| L4 | One model in memory; switching releases GPU resources | e2e: GPU geometry / texture counts return exactly after A → B → A |
+| L5 | Model quality: orientation (VRM 0.x / 1.0), bones, height, textures ≤ 1024 px, hair physics, expressions / eyes, motion retarget, feet on ground | `tools/prep-characters.mjs`; axis + physics scaling in `Character`; renders per character in `docs/evidence/d05/` |
+| L6 | Per-character renders, size, triangles, materials, textures, performance comparison | `docs/evidence/d05/characters.json`, `characters-perf.json`, `characters.mp4` |
+
+## Character orientation & touch rotation
+State kept separate: model correction (VRM 0.x turned at load) · user yaw (`ProofScene.userYaw`, persists
+through relayout, motion change, pause, quality change) · animation yaw (performance) · head follow and eye
+follow (`Character`, target = the calibrated eye's world position, never the physical camera) · viewer
+position · projection. Presentation: holder yaw = user yaw + (performance yaw − rest yaw) — a performance
+starts and ends at the user's angle. Engineering mode / controlled tests keep the fixed 3/4 reference angle.
+Default: facing the calibrated centre viewing position (character on the centreline → yaw 0). Gestures on
+the stage canvas: idle → pressed → dragging (> 12 px, started on the character) → released; tap, double tap,
+second finger, pointercancel and lost capture are distinct; a drag never greets, never hides the UI, never
+counts toward a double tap; UI controls never reach the canvas; one canvas spans both displays (drag crosses
+the fold). 360 px of horizontal drag = one turn. 方向 strip: 面向我 / 正面 / 左側 / 右側 / 背面 (eased, shortest way).
+Eye contact: eyes at once, head / neck with a 0.22 s lag; follow fades between 57° and 92° off-axis (turned
+away → no over-the-shoulder twist, gaze forward).
+Requirement ID for this section: **O1** (AC-01 … AC-10 below).
+
+## Owner feedback 2026-12-11 / supplementary review — requirements
+Status vocabulary (Owner rapid-iteration policy): SPECIFIED · IMPLEMENTED · TARGETED_TESTED · PREVIEW_DEPLOYED ·
+FULL_REGRESSION_PASSED · LIVE_VERIFIED · OWNER_ACCEPTED. Risk level decides the verification depth (L1 look /
+L2 interaction / L3 geometry).
+
+| ID | Risk | Requirement | Acceptance | Modules · verification |
+|---|---|---|---|---|
+| W1 | L2 | 一直望住我 switch (show 方向 strip + 設定 step; remembered in `spatial-hologram.watch-viewer`). On: the body keeps turning to face the tracked eye (0.45 s easing) so eyes and head always look at the viewer; a drag or a fixed direction switches it off. Off: the user angle stays | switch on → viewer moves → character turns to the eye; drag → off; reload → remembered | `proof-scene.ts`, `show-controls.ts`, `setup-ui.ts` · e2e `d05-experience` |
+| S3 | L1 | Upper and lower meadow read as ONE meadow: no colour step at the fold; natural shading, cast shadows and relief kept (not identical RGB) | e2e `meadow: same colour just above and just below the fold`: median step over ≥ 16 fold segments, each channel ≤ 14 / 255, R/G ≤ 0.08; no black blades; screenshot | `garden.ts`, `proof-scene.ts` (lights) · e2e + `tools/meadow-diagnostic.mjs` |
+| S4 | L2 | Calibration steps (centre target) and the `?hero=geometry` validation stage show no decor | existing screen-centred-setup and virtual-observer e2e pass unchanged | `proof-scene.ts`, `app.ts` |
+| V1 | L3 | Virtual Observer validates BOTH the clean geometry stage and the actual decorated consumer stage (character + meadow + lanterns + branch); decor = depth-writing black occluders in both passes; thresholds unchanged (IoU ≥ 0.95, outside ≤ 0.5 %, every injected fault IoU < 0.90) | `virtual-observer.spec.ts` (4 tests: reconstruction + faults × 2 stages) | `verify/virtual-observer.ts` |
+| V2 | L2 | Butterfly occlusion: original absolute limits plus differential measurement; a NEGATIVE CONTROL (butterfly drawn through the character) must be detected | `butterfly-garden.spec.ts` occlusion | test only |
+| T1 | — | Thermal / power (Owner: phone warm after short use): mobile FPS cap · face-tracking rate · effective `ProofScene.setQuality()` · reflection cost · shadow resolution · idle / background work | SPECIFIED — measurement on device + per-item AC to be written before implementation | OPEN (P0, next work package) |
+| G1 | — | CI risk-based test selection (no needless repeated full e2e across local / PR / main) | SPECIFIED; today: full e2e once per PR / manual, not again on push to main | OPEN |
+
+S3 root causes (measured): (1) view-dependent shading — Standard (specular) materials gave the back meadow,
+seen at a grazing angle against the back key light, a pale sheen the lower display never shows; (2) per-face
+blade normals with double-sided rendering — back-lit sides read black from above; (3) the cyan character rim
+light and the lantern point lights pooled on one terrace only; (4) a 0.42 U bare patch read as a flat floor.
+Fix: Lambert (diffuse only) floor and grass, blades two-sided with the ground's normal, one floor palette, rim
+light off on the meadow (character front lit by the frontal DIRECTIONAL fill instead), lantern glow by its
+emissive window only, bare patch 0.2 U. Diagnostic before (b642b2e) fold ΔE 11.3 → after 0.4
+(`docs/evidence/d05/meadow/`).
+
+| AC | Test (`tests/e2e/d05-experience.spec.ts`) |
+|---|---|
+| AC-01 faces the viewer | default user / holder yaw 0 in the show |
+| AC-02 360° one finger | 360 px drag → ≥ 2π − 0.25 |
+| AC-03 kept on release | unchanged 600 ms later |
+| AC-04 paused | drag while paused turns; show clock unchanged |
+| AC-05 world untouched | stage / garden matrices, display planes, eye equal before / after; drag across the fold |
+| AC-06 tracking / projection | same planes and eye; loop count unchanged |
+| AC-07 rotation vs eye contact | follow weight > 0.9 front, < 0.05 back (eyes off), back to > 0.9 |
+| AC-08 no mis-triggers | drag: no greeting, UI not hidden, gesture idle; tap still greets; empty-stage drag no turn; multi-touch / cancel no tap |
+| AC-09 imported VRM | imported file turns; engineering mode keeps −0.35 rad and ignores drags |
+| AC-10 no extra loop / inference | `loopStarts` unchanged; no new timers |
+
 ## Phase 05.2 — 湖畔花火 (plan; detailed design before implementation)
 Japanese summer night: wooden lakeside viewing deck (foreground, lower display), railing and lanterns,
 trees with falling petals (mid-ground), animated lake with fireworks reflections, far-shore buildings,

@@ -1,7 +1,7 @@
 /**
  * User Interface — minimal, hideable chrome. Every control is wired to a real function.
  */
-import { DEFAULT_CHARACTER, type App, type SceneId } from '../app';
+import { type App, type SceneId } from '../app';
 import { BACKDROPS, BACKDROP_LABEL, DEPTH_TESTS, DEPTH_TEST_LABEL, HEROES, HERO_LABEL, STAGE_LABEL, STAGE_STYLES, type ProofScene } from '../scenes/proof-scene';
 import type { QualityPreference } from '../perf/adaptive-performance';
 import { RESOLUTION_PROFILES } from '../camera/camera-engine';
@@ -155,7 +155,7 @@ export class AppUI {
             h('div', { class: 'seg', 'data-testid': 'heroes' }, ...HEROES.map((x) =>
               h('button', { 'aria-pressed': String(ps.hero === x), 'data-testid': `hero-${x}`, onclick: () => {
                 ps.setHero(x);
-                if (x !== 'geometry' && a.characterState === 'idle') void a.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
+                if (x !== 'geometry' && a.characterState === 'idle') a.loadPreferredCharacter();
                 this.renderSheet();
               } }, HERO_LABEL[x]))));
           // Directive 04 WP-08: A/B switches — geometry, eye, calibration and scale stay identical
@@ -373,18 +373,60 @@ export class AppUI {
     this.simpad.append(h('b', {}, '模擬視點 SIMULATED'), pad, h('label', {}, '距離', z), h('label', {}, auto, ' 自動環繞'));
   }
 
+  /**
+   * Directive 05 gesture state machine on the stage canvas (one canvas spans both displays, and the
+   * pointer is captured, so a drag continues across the fold):
+   *   idle → pressed (one pointer) → dragging (> 12 px, started ON the character) → released
+   *   pressed → released without moving = tap (character greeting / butterfly / double tap = hide UI)
+   *   a second finger, pointercancel or lost capture → cancelled (no tap, no rotation) until all fingers lift
+   * A drag turns ONLY the character (horizontal, 360°, continuous); it never counts as a tap or a double tap.
+   * UI elements sit above the canvas, so operating them never reaches this handler.
+   */
+  gesture: 'idle' | 'pressed' | 'dragging' | 'cancelled' = 'idle';
   private attachCanvasGestures(): void {
     const c = this.app.renderer.canvas;
-    let down: { x: number; y: number; t: number } | null = null;
+    let down: { id: number; x: number; y: number; lastX: number; t: number; grab: boolean } | null = null;
+    const pointers = new Set<number>();
     let lastTap = 0;
     // durations from the EVENT timestamps (input time), not handler time: a slow frame must not turn a tap into a long press
     let restoredByFirst = false;
-    c.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY, t: e.timeStamp }));
-    c.addEventListener('pointerup', (e) => {
-      if (!down) return;
-      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-      const dur = e.timeStamp - down.t;
+    const RAD_PER_PX = (Math.PI * 2) / 360; // one full turn per 360 CSS px of horizontal drag
+    const cancel = () => {
+      if (this.gesture !== 'idle') this.gesture = pointers.size ? 'cancelled' : 'idle';
       down = null;
+    };
+    c.addEventListener('pointerdown', (e) => {
+      pointers.add(e.pointerId);
+      if (pointers.size > 1) return cancel(); // multi-touch: never a tap or a rotation
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, t: e.timeStamp, grab: this.app.grabsCharacter(e.clientX, e.clientY) };
+      this.gesture = 'pressed';
+      try {
+        c.setPointerCapture(e.pointerId);
+      } catch { /* synthetic pointer */ }
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      if (this.gesture === 'pressed' && down.grab && Math.abs(e.clientX - down.x) > 12) {
+        this.gesture = 'dragging'; // counted from the press point: the dead zone costs no angle
+      }
+      if (this.gesture === 'dragging') {
+        this.app.rotateCharacter((e.clientX - down.lastX) * RAD_PER_PX);
+        down.lastX = e.clientX;
+      }
+    });
+    const end = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      const d = down;
+      const state = this.gesture;
+      if (!pointers.size) this.gesture = 'idle';
+      if (!d || e.pointerId !== d.id || state !== 'pressed') {
+        if (state === 'dragging') lastTap = 0; // a drag is never the first half of a double tap
+        down = null;
+        return;
+      }
+      down = null;
+      const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+      const dur = e.timeStamp - d.t;
       if (moved > 12 || dur > 600) return;
       if (this.openSheet) return this.closeSheet();
       const now = e.timeStamp;
@@ -401,6 +443,20 @@ export class AppUI {
       if (!hit && document.body.classList.contains('ui-hidden')) {
         this.setHidden(false);
         restoredByFirst = true;
+      }
+    };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', (e) => {
+      pointers.delete(e.pointerId);
+      cancel();
+      if (!pointers.size) this.gesture = 'idle';
+    });
+    c.addEventListener('lostpointercapture', (e) => {
+      // capture lost without a pointerup (e.g. the system took the touch): end the gesture without a tap
+      if (down && e.pointerId === down.id && pointers.has(e.pointerId)) {
+        pointers.delete(e.pointerId);
+        cancel();
+        if (!pointers.size) this.gesture = 'idle';
       }
     });
   }

@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { buildButterfly, disposeButterflyTextures, poseButterfly, SPECIES, type ButterflyRig } from './butterfly';
 import { createFlight, scare, stepFlight, type Capsule, type FlightState, type FlightWorld, type Perch, type V3 } from './flight';
 
+/** meadow palette shared by both terraces and the grass (tuned by measuring both displays) */
+const MEADOW = { floor: 0x6f9a48, soil: 0x7a6a44, moss: 0x5a8a3c, dry: 0x9aa65a, blade: 0x86b85a };
 export interface GardenFrame {
   /** stage-local, in U */
   x0: number;
@@ -54,6 +56,7 @@ export class Garden {
   private frame: GardenFrame | null = null;
   private world: FlightWorld = { min: [-1, 0.1, -1], max: [1, 1.3, 1], obstacles: [], perches: [] };
   private flowerPerches: Perch[] = [];
+  private lanternPerches: Perch[] = [];
   private extraPerches = new Map<string, V3>();
   private extraObstacles: Capsule[] = [];
   private grassTime = { value: 0 };
@@ -92,6 +95,9 @@ export class Garden {
       });
   }
 
+  get butterflyCount(): number {
+    return this.bugs.length;
+  }
   /** obstacles other than the garden's own (character, posts) in local U */
   setObstacles(c: Capsule[]): void {
     this.extraObstacles = c;
@@ -108,7 +114,7 @@ export class Garden {
     const stems: Capsule[] = this.flowerPerches.map((p) => ({ x: p.pos[0], z: p.pos[2], y0: p.pos[1] - 0.4, y1: p.pos[1] - 0.06, r: 0.02 }));
     this.world.obstacles = [...this.extraObstacles, ...stems];
     // keep perch objects stable (ids) but update positions in place
-    const perches: Perch[] = [...this.flowerPerches];
+    const perches: Perch[] = [...this.flowerPerches, ...this.lanternPerches];
     for (const [id, pos] of this.extraPerches) perches.push({ id, pos });
     this.world.perches = perches;
   }
@@ -208,9 +214,11 @@ export class Garden {
       const p = g.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < p.count; i++) p.setZ(i, (rnd() - 0.5) * 0.012); // gentle relief
       g.computeVertexNormals();
-      // mottled meadow: per-vertex moss / soil / dry-grass variation (no flat sheet of one colour)
+      // meadow floor: ONE palette for both terraces, matched to the grass blades (the lower display looks
+      // down onto the floor, the upper one along the blades — different colours made the same meadow read
+      // as two flat sheets). Gentle low-frequency patches only, no diagonal streaks.
       const base = new THREE.Color(color);
-      const tint = [new THREE.Color(0x3b2a1a), new THREE.Color(0x56702e), new THREE.Color(0x1a2614)];
+      const tint = [new THREE.Color(MEADOW.soil), new THREE.Color(MEADOW.moss), new THREE.Color(MEADOW.dry)];
       const col = new Float32Array(p.count * 3);
       const c = new THREE.Color();
       const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
@@ -218,28 +226,35 @@ export class Garden {
         // smooth patches (sum of sines over the ground position), not per-vertex noise
         const x = p.getX(i) * 7;
         const y = p.getY(i) * 7;
-        const n = (k: number) => 0.5 + 0.25 * Math.sin(x * (0.9 + k * 0.4) + ph[k]) * Math.cos(y * (1.1 - k * 0.2) + ph[(k + 1) % 3]) + 0.25 * Math.sin((x + y) * 0.6 + ph[k] * 2);
-        c.copy(base).lerp(tint[0], n(0) * 0.45).lerp(tint[1], n(1) * 0.35).lerp(tint[2], n(2) * 0.3);
+        const n = (k: number) => 0.5 + 0.5 * Math.sin(x * (0.5 + k * 0.23) + ph[k]) * Math.cos(y * (0.6 - k * 0.11) + ph[(k + 1) % 3]);
+        c.copy(base).lerp(tint[0], n(0) * 0.14).lerp(tint[1], n(1) * 0.18).lerp(tint[2], n(2) * 0.1);
         col.set([c.r, c.g, c.b], i * 3);
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95 }));
+      // Lambert (diffuse only): the colour of a patch of meadow must not depend on the viewing angle. With a
+      // specular (Standard) material the upper display, which sees the back meadow at a grazing angle against
+      // the back key light, got a pale yellow sheen the lower display (looking down) never shows — a colour
+      // step exactly at the fold.
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }));
       m.rotation.x = -Math.PI / 2;
       m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
       m.receiveShadow = true;
       m.name = 'garden-ground';
       this.scenery.add(m);
     };
-    soil(f.x0, f.x1, f.foldZ, f.nearZ, f.groundY + 0.002, 0x1e2a16);
-    soil(f.x0 - W * 0.2, f.x1 + W * 0.2, f.backZ - 0.1, f.foldZ, f.floorY, 0x15200f);
+    soil(f.x0, f.x1, f.foldZ, f.nearZ, f.groundY + 0.002, MEADOW.floor);
+    soil(f.x0 - W * 0.2, f.x1 + W * 0.2, f.backZ - 0.1, f.foldZ, f.floorY, MEADOW.floor);
     // grass: instanced tapered blades with a wind sway in the vertex shader
     const blade = new THREE.BufferGeometry();
     blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.05, 0, 0, 0.05, 0, 0, -0.03, 0.5, 0, 0.03, 0.5, 0, 0, 1, 0], 3));
     // darker root, lighter tip
-    blade.setAttribute('color', new THREE.Float32BufferAttribute([0.35, 0.45, 0.3, 0.35, 0.45, 0.3, 0.75, 0.9, 0.6, 0.75, 0.9, 0.6, 1, 1, 0.8], 3));
-    blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
-    blade.computeVertexNormals();
-    const gm = new THREE.MeshStandardMaterial({ color: 0x5f9a42, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+    blade.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.55, 0.45, 0.5, 0.55, 0.45, 0.8, 0.88, 0.72, 0.8, 0.88, 0.72, 0.95, 1, 0.82], 3));
+    // both windings with the GROUND's normal (up) on every vertex: a blade is lit like the meadow floor from
+    // either side. With per-face normals + DoubleSide the back-lit side read black from above (lower display)
+    // and bright yellow along the view (upper display), so one meadow looked like two different sheets.
+    blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 0, 2, 1, 1, 2, 3, 2, 4, 3]);
+    blade.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    const gm = new THREE.MeshLambertMaterial({ color: MEADOW.blade, vertexColors: true }); // view-independent, as the floor
     const time = this.grassTime;
     gm.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = time;
@@ -251,17 +266,17 @@ export class Garden {
         transformed.z += cos(uTime * 1.3 + ph * 0.7) * 0.06 * position.y * position.y;`,
       );
     };
-    const N = 1600;
+    const N = 2800; // the lower display looks down: enough blades that it also reads as grass, not floor
     const grass = new THREE.InstancedMesh(blade, gm, N);
     grass.name = 'garden-grass';
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     let n = 0;
     for (let i = 0; i < N * 3 && n < N; i++) {
-      const back = rnd() < 0.55;
+      const back = rnd() < 0.45;
       const x = f.x0 - (back ? W * 0.15 : 0) + rnd() * (W + (back ? W * 0.3 : 0));
       const z = back ? f.backZ + rnd() * (f.foldZ - f.backZ - 0.02) : f.foldZ + 0.02 + rnd() * (f.nearZ - f.foldZ - 0.04);
-      if (!back && Math.hypot(x, z) < 0.42) continue; // keep the character's stage clear
+      if (!back && Math.hypot(x, z) < 0.2) continue; // keep the character's feet clear (a wide bare patch read as a flat floor)
       const y = back ? f.floorY : f.groundY;
       q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.4, rnd() * Math.PI, (rnd() - 0.5) * 0.4));
       const s = 0.045 + rnd() * 0.08;
@@ -305,6 +320,119 @@ export class Garden {
       this.scenery.add(top);
       this.flowerPerches.push({ id: `flower-${i}`, pos: [x, base + h + 0.012, z] });
     }
+    // Directive 05.1 S2: natural depth cues instead of engineering markers — a stone lantern on the sunken
+    // meadow behind the fold, a small one at the front, and a leafy branch in the foreground (it occludes
+    // and reveals as the head moves)
+    const big = this.buildLantern(0.62, rnd);
+    big.position.set(f.x0 + W * 0.2, f.floorY, f.backZ + (f.foldZ - f.backZ) * 0.35);
+    big.rotation.y = 0.4;
+    this.scenery.add(big);
+    const small = this.buildLantern(0.3, rnd);
+    small.position.set(f.x1 - W * 0.16, f.groundY, f.foldZ + (f.nearZ - f.foldZ) * 0.55);
+    small.rotation.y = -0.3;
+    this.scenery.add(small);
+    this.lanternPerches = [
+      { id: 'lantern-big', pos: [big.position.x, big.position.y + 0.62 * 1.02, big.position.z] },
+      { id: 'lantern-small', pos: [small.position.x, small.position.y + 0.3 * 1.02, small.position.z] },
+    ];
+    this.scenery.add(this.buildBranch(f, rnd));
+  }
+
+  /** stone tōrō: plinth, shaft, platform, glowing fire box, curved hexagonal roof, jewel finial */
+  private buildLantern(h: number, rnd: () => number): THREE.Group {
+    const g = new THREE.Group();
+    g.name = 'garden-lantern';
+    // weathered granite with moss toward the bottom (vertex colours)
+    const stone = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92, metalness: 0 });
+    const paint = (geo: THREE.BufferGeometry, y0: number) => {
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      const col = new Float32Array(p.count * 3);
+      const c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        // slight chisel irregularity
+        p.setXYZ(i, p.getX(i) * (1 + (rnd() - 0.5) * 0.04), p.getY(i), p.getZ(i) * (1 + (rnd() - 0.5) * 0.04));
+        const y = (p.getY(i) + y0) / h;
+        c.setRGB(0.12, 0.115, 0.1).lerp(new THREE.Color(0x1a2410), Math.max(0, 0.55 - y) * 1.2 * rnd());
+        c.multiplyScalar(0.8 + rnd() * 0.25);
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.computeVertexNormals();
+      return geo;
+    };
+    const piece = (geo: THREE.BufferGeometry, y: number) => {
+      const m = new THREE.Mesh(paint(geo, y), stone);
+      m.position.y = y;
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+      return m;
+    };
+    const lathe = (pts: [number, number][], seg: number) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * h, y * h)), seg);
+    piece(lathe([[0, 0], [0.2, 0], [0.21, 0.04], [0.17, 0.07], [0.12, 0.1], [0, 0.1]], 6), 0); // plinth
+    piece(lathe([[0, 0], [0.07, 0], [0.06, 0.3], [0.065, 0.32], [0, 0.32]], 16), 0.1 * h); // shaft
+    piece(lathe([[0, 0], [0.09, 0], [0.17, 0.05], [0.17, 0.07], [0, 0.07]], 6), 0.42 * h); // platform
+    // fire box: four stone posts and warm glowing paper panels
+    const boxY = 0.49 * h;
+    const bh = 0.16 * h;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const post = piece(new THREE.BoxGeometry(0.035 * h, bh, 0.035 * h), boxY + bh / 2);
+      post.position.x = Math.cos(a) * 0.1 * h;
+      post.position.z = Math.sin(a) * 0.1 * h;
+    }
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.15 * h, bh * 0.92, 0.15 * h), new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa84a, emissiveIntensity: 1.6, roughness: 0.9 }));
+    glow.position.y = boxY + bh / 2;
+    g.add(glow);
+    // no PointLight: its orange pool fell mostly on the back meadow (upper display) and tinted it differently
+    // from the front meadow. The lantern glows by its emissive window only.
+    // roof: a curved hexagonal cap with upturned eaves, then the jewel finial
+    piece(lathe([[0, 0], [0.25, 0.0], [0.27, 0.03], [0.2, 0.05], [0.12, 0.1], [0.05, 0.15], [0, 0.16]], 6), boxY + bh);
+    const jewel = piece(lathe([[0, 0], [0.04, 0.0], [0.05, 0.03], [0.035, 0.07], [0.01, 0.1], [0, 0.11]], 12), boxY + bh + 0.16 * h);
+    jewel.scale.setScalar(1);
+    return g;
+  }
+
+  /** a leafy branch reaching in from the near left, above the lower display (foreground occluder) */
+  private buildBranch(f: GardenFrame, rnd: () => number): THREE.Group {
+    const g = new THREE.Group();
+    g.name = 'garden-branch';
+    const zNear = f.nearZ - 0.2;
+    const pts = [
+      new THREE.Vector3(f.x0 - 0.35, 1.15, zNear),
+      new THREE.Vector3(f.x0 + 0.05, 1.02, zNear - 0.05),
+      new THREE.Vector3(f.x0 + 0.3, 0.98, zNear - 0.12),
+      new THREE.Vector3(f.x0 + 0.48, 0.9, zNear - 0.2),
+    ];
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const bark = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.95 });
+    const main = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.014, 8), bark);
+    main.castShadow = true;
+    g.add(main);
+    // tapering twigs
+    const leafGeo = new THREE.BufferGeometry();
+    // a pointed leaf with a centre fold (two triangles each side)
+    leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.018, 0.004, 0.025, 0, 0.006, 0.07, -0.018, 0.004, 0.025], 3));
+    leafGeo.setIndex([0, 1, 2, 0, 2, 3]);
+    leafGeo.computeVertexNormals();
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f7a35, roughness: 0.7, side: THREE.DoubleSide });
+    const N = 90;
+    const leaves = new THREE.InstancedMesh(leafGeo, leafMat, N);
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const col = new THREE.Color();
+    for (let i = 0; i < N; i++) {
+      const t = 0.15 + rnd() * 0.85;
+      const p = curve.getPoint(t);
+      p.add(new THREE.Vector3((rnd() - 0.5) * 0.08, (rnd() - 0.6) * 0.06, (rnd() - 0.5) * 0.08));
+      q.setFromEuler(new THREE.Euler(rnd() * 1.2 + 0.6, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.8));
+      const s = 0.7 + rnd() * 0.6;
+      m4.compose(p, q, new THREE.Vector3(s, s, s));
+      leaves.setMatrixAt(i, m4);
+      leaves.setColorAt(i, col.setHSL(0.27 + rnd() * 0.06, 0.45 + rnd() * 0.2, 0.22 + rnd() * 0.12));
+    }
+    leaves.castShadow = true;
+    g.add(leaves);
+    return g;
   }
 
   private buildFlower(color: number, h: number, rnd: () => number): THREE.Group {

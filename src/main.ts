@@ -17,6 +17,7 @@ try {
   // Directive 04.2 WP-01: after calibration the controls stay visible (never only a static picture)
   const setupUi = new SetupUI(app, setup, () => ui.setHidden(false), () => ui.onExportReport?.());
   ui.onRecalibrate = () => setupUi.recalibrate();
+  setupUi.onPreviewHide = () => ui.setHidden(true);
   const show = new ShowControls(app, setup, { setHidden: (x) => ui.setHidden(x), toggleSettings: () => ui.toggleSettings(), closeSheets: () => ui.closeSheet(), openImport: () => ui.openImport(), recalibrate: () => setupUi.recalibrate() });
   ui.onExportReport = () => {
     recorder.start(10);

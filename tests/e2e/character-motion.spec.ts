@@ -142,7 +142,7 @@ test('a tap on the character makes it react; a tap elsewhere does not', async ({
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.character.reacting)).toBe(true);
 });
 
-test('character choice: import a VRM file, then 切回原裝角色', async ({ page }) => {
+test('character choice: import a VRM file, then back to the built-in Seed-san (library chip)', async ({ page }) => {
   await stage(page);
   await page.evaluate(() => { const w = (window as any).__spatial; w.ui.setHidden(false); w.app.calibration.update({ developerMode: false }); w.setup.go('show'); });
   await page.getByTestId('show-character').click();
@@ -150,8 +150,9 @@ test('character choice: import a VRM file, then 切回原裝角色', async ({ pa
   await page.getByTestId('character-import').click();
   await (await chooser).setFiles('public/characters/seed-san.vrm');
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.importedCharacter), { timeout: 30_000 }).toBe(true);
-  await expect(page.getByTestId('character-back')).toBeVisible();
-  await page.getByTestId('character-back').click();
+  // Directive 05: the library strip replaces 切回原裝角色 — the Seed-san chip is not pressed while an import is on stage
+  await expect(page.getByTestId('character-builtin')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('character-builtin').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.importedCharacter), { timeout: 30_000 }).toBe(false);
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.showingCharacter)).toBe(true);
 });

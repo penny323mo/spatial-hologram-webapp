@@ -78,8 +78,10 @@ test('flies in depth (behind the fold AND over the lower display), lands, shadow
 
 test('occlusion: the same butterfly behind the character is hidden, in front of it visible (shared depth buffer)', async ({ page }) => {
   await open(page);
-  const pick = async (side: number) => {
-    const xy = await page.evaluate(([side, PROJECT]) => {
+  // park = the butterfly is moved away but the SAME patch is measured: the baseline of orange-ish pixels
+  // that are not the butterfly (e.g. the warm-lit brown belt of the character)
+  const pick = async (side: number, park = false) => {
+    const xy = await page.evaluate(([side, PROJECT, park]) => {
       const ps = (window as any).__spatial.app.scenes.proof;
       const g = ps.garden;
       const a = (window as any).__spatial.app;
@@ -101,8 +103,14 @@ test('occlusion: the same butterfly behind the character is hidden, in front of 
       b.rig.root.rotation.set(-1.2, 0, 0); // face the viewer with the wing surface
       ps.paused = true;
       const w = g.root.localToWorld(g.root.position.clone().set(...P));
+      if (park) {
+        g.setPerch('hold', [g.frame.x1 - 0.1, 1.1, g.frame.backZ + 0.1]);
+        ps.paused = false;
+        g.update(1 / 60);
+        ps.paused = true;
+      }
       return (new Function('return ' + PROJECT)())([w.x, w.y, w.z]);
-    }, [side, PROJECT] as const);
+    }, [side, PROJECT, park] as const);
     await page.waitForTimeout(300);
     const buf = await page.screenshot({ clip: { x: xy[0] - 30, y: xy[1] - 30, width: 60, height: 60 } });
     await page.screenshot({ path: test.info().outputPath(`occl-${side}.png`), clip: { x: xy[0] - 60, y: xy[1] - 60, width: 120, height: 120 } });
@@ -122,9 +130,38 @@ test('occlusion: the same butterfly behind the character is hidden, in front of 
   };
   const front = await pick(-1);
   const behind = await pick(1);
-  test.info().annotations.push({ type: 'occlusion', description: JSON.stringify({ front, behind }) });
+  const base = await pick(1, true);
+  test.info().annotations.push({ type: 'occlusion', description: JSON.stringify({ front, behind, base }) });
+  // the original absolute limits (unchanged) …
   expect(front).toBeGreaterThan(0.05);
   expect(behind).toBeLessThan(0.005);
+  // … and the differential form (what the butterfly itself adds over the same patch without it)
+  expect(front - base).toBeGreaterThan(0.05);
+  expect(behind - base).toBeLessThan(0.005);
+  // NEGATIVE CONTROL: break occlusion on purpose (the butterfly ignores the depth buffer and draws last, i.e.
+  // it shows through the character). The same differential measurement must then see it — proving the
+  // check above would fail if occlusion regressed, and that the baseline does not mask a leak.
+  await page.evaluate(() => {
+    const b = (window as any).__spatial.app.scenes.proof.garden.bugs[0];
+    b.rig.root.traverse((o: any) => {
+      if (!o.material) return;
+      for (const m of [].concat(o.material) as any[]) { m.userData.dt0 = m.depthTest; m.depthTest = false; m.needsUpdate = true; }
+      o.userData.ro0 = o.renderOrder;
+      o.renderOrder = 999;
+    });
+  });
+  const leak = await pick(1);
+  await page.evaluate(() => {
+    const b = (window as any).__spatial.app.scenes.proof.garden.bugs[0];
+    b.rig.root.traverse((o: any) => {
+      if (!o.material) return;
+      for (const m of [].concat(o.material) as any[]) { m.depthTest = m.userData.dt0; m.needsUpdate = true; }
+      o.renderOrder = o.userData.ro0;
+    });
+  });
+  test.info().annotations.push({ type: 'occlusion-negative-control', description: JSON.stringify({ leak, base }) });
+  expect(leak - base, 'negative control: a butterfly drawn through the character must be detected').toBeGreaterThanOrEqual(0.005);
+  expect(leak - base).toBeGreaterThan(0.05); // and clearly, not marginally
 });
 
 test('tap on a flying butterfly → it flees upward and later lands on a different perch', async ({ page }) => {

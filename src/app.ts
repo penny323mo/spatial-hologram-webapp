@@ -28,6 +28,20 @@ import { TrackingManager, type TrackingMode } from './tracking/tracking-manager'
 
 export type SceneId = SpatialScene['id'];
 export const DEFAULT_CHARACTER = { url: 'characters/seed-san.vrm', label: 'Seed-san' };
+/**
+ * Directive 05: built-in character library (licences, sizes and sources in docs/ASSETS.md).
+ * Seed-san ships with the app; the others download on first use and are then cached for offline use.
+ */
+const CHARACTER_KEY = 'spatial-hologram.character';
+export interface CharacterEntry { id: string; url: string; label: string; kind: string; credit: string; mb: number }
+export const CHARACTERS: readonly CharacterEntry[] = [
+  { id: 'seed-san', ...DEFAULT_CHARACTER, kind: '原裝', credit: '「Seed-san」© VirtualCast, Inc.（VRM Public License 1.0）', mb: 0 },
+  { id: 'mint', url: 'characters/extra/mint.vrm', label: 'Mint', kind: '雙馬尾偶像', credit: '「Mint」改自 VRoid 範例 AvatarSample_B（pixiv VRoid 範例模型使用條件）', mb: 10 },
+  { id: 'shino', url: 'characters/extra/sendagaya-shino.vrm', label: '千駄ヶ谷 篠', kind: '清新少女', credit: '「千駄ヶ谷 篠」VRoid 範例（CC0）', mb: 9.4 },
+  { id: 'vivi', url: 'characters/extra/vivi.vrm', label: 'Vivi', kind: '可愛圍裙', credit: '「Vivi」VRoid 範例（CC0）', mb: 10.1 },
+  { id: 'vita', url: 'characters/extra/vita.vrm', label: 'Vita', kind: '幻想角色', credit: '「Vita」VRoid 範例（CC0）', mb: 9 },
+  { id: 'shibu', url: 'characters/extra/darkness-shibu.vrm', label: '渋（暗夜）', kind: '華麗洋裝', credit: '「Darkness Shibu」VRoid 範例（CC0）', mb: 10.8 },
+];
 
 /** everything that changes how a camera observation maps to world space */
 export function mappingKey(c: Calibration, role: keyof Calibration['cameraProfiles']): string {
@@ -106,6 +120,9 @@ export class App {
       companion: new CompanionScene(this.character),
     };
     this.active = this.scenes.proof;
+    // Directive 05.1: consumers see the presentation (natural decor, living character); developer mode
+    // keeps the engineering stage (posts, dots, frozen reference pose)
+    (this.scenes.proof as ProofScene).setPresentation(!this.calibration.value.developerMode);
     this.scene.background = new THREE.Color(0x02030a);
     // NOTE: no THREE.Fog — three.js fog uses view-space z, which differs between the two
     // off-axis cameras and creates a visible seam at the fold (see DECISIONS.md D-011).
@@ -118,6 +135,7 @@ export class App {
       if (c.cameraAssignments !== prevCal.cameraAssignments) this.tracking.resolveIdentity();
       // Directive 04 WP-02: any change of the camera→world mapping makes earlier samples stale
       if (mappingKey(c, this.tracking.identity.role) !== mappingKey(prevCal, this.tracking.identity.role)) this.tracking.invalidate('camera mapping changed');
+      if (c.developerMode !== prevCal.developerMode) (this.scenes.proof as ProofScene).setPresentation(!c.developerMode);
       prevCal = c;
       this.relayout();
     });
@@ -197,7 +215,10 @@ export class App {
       const ps = this.scenes.proof as ProofScene;
       const hero = q.get('hero');
       const bd = q.get('backdrop');
-      if (hero && (HEROES as readonly string[]).includes(hero)) ps.hero = hero as ProofScene['hero'];
+      if (hero && (HEROES as readonly string[]).includes(hero)) {
+        ps.hero = hero as ProofScene['hero'];
+        ps.refreshDecor(); // ?hero=geometry = the engineering validation stage (no decor)
+      }
       if (bd && (BACKDROPS as readonly string[]).includes(bd)) ps.setBackdrop(bd as ProofScene['backdrop']);
     } catch {
       /* no location (tests) */
@@ -293,28 +314,70 @@ export class App {
     next.relayout(this.ctx());
     // the Reference Stage's default hero is the (licensed) character → load it there too
     const needsChar = id === 'dancer' || id === 'companion' || ((id === 'proof' || id === 'depth') && (next as ProofScene).hero !== 'geometry');
-    if (needsChar && this.characterState === 'idle') void this.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
+    if (needsChar && this.characterState === 'idle') this.loadPreferredCharacter();
     next.activate?.();
     this.emit('scene');
   }
 
+  /** the built-in character on stage ('' for an imported file) */
+  characterUrl = '';
+  /** the built-in character being downloaded / parsed, and its download progress 0..1 */
+  loadingUrl = '';
+  characterProgress = 0;
+  private loadSeq = 0;
+  /** the last chosen built-in character (remembered across launches), else Seed-san */
+  preferredCharacter(): CharacterEntry {
+    let url = '';
+    try {
+      url = localStorage.getItem(CHARACTER_KEY) ?? '';
+    } catch { /* storage blocked */ }
+    return CHARACTERS.find((c) => c.url === url) ?? CHARACTERS[0];
+  }
+  loadPreferredCharacter(): void {
+    const c = this.preferredCharacter();
+    void this.loadCharacter(c.url, c.label);
+  }
   async loadCharacter(url: string, label: string, isUserFile = false): Promise<void> {
     const prev = this.characterState;
+    const seq = ++this.loadSeq; // a newer choice supersedes a download still in flight
     this.characterState = 'loading';
+    this.loadingUrl = isUserFile ? '' : url;
+    this.characterProgress = 0;
     this.emit('character');
+    let lastEmit = 0;
     try {
       const full = isUserFile ? url : `${import.meta.env.BASE_URL}${url}`;
-      await this.character.load(full, label);
+      // compressed responses carry no length: estimate from the library's file size
+      const expected = (CHARACTERS.find((c) => c.url === url)?.mb ?? 10) * 1e6;
+      await this.character.load(full, label, (loaded, total) => {
+        if (seq !== this.loadSeq) return;
+        const f = total > 0 ? loaded / total : Math.min(0.99, loaded / expected);
+        this.characterProgress = f;
+        const now = performance.now();
+        if (now - lastEmit > 150 || f >= 1) {
+          lastEmit = now;
+          this.emit('character-progress');
+        }
+      }, () => seq === this.loadSeq);
+      this.characterProgress = 1;
       this.characterState = 'ready';
       this.importedCharacter = isUserFile;
+      this.characterUrl = isUserFile ? '' : url;
       this.characterError = '';
+      if (!isUserFile) {
+        try {
+          localStorage.setItem(CHARACTER_KEY, url);
+        } catch { /* storage blocked */ }
+      }
       this.relayout();
       this.active.activate?.();
     } catch (e) {
+      if (seq !== this.loadSeq) return; // superseded: the newer request owns the state
       this.characterError = (e as Error)?.message ?? String(e);
       this.characterState = this.character.loaded ? 'ready' : prev === 'ready' ? 'ready' : 'error';
       this.emit('character-error');
     } finally {
+      if (seq === this.loadSeq) this.loadingUrl = '';
       if (isUserFile) URL.revokeObjectURL(url);
       this.emit('character');
     }
@@ -348,6 +411,19 @@ export class App {
       return new THREE.Ray(new THREE.Vector3(...this.eye), dir);
     }
     return null;
+  }
+
+  /** Directive 05 touch rotation: does a press at this point grab the character? */
+  grabsCharacter(cssX: number, cssY: number): boolean {
+    const ray = this.rayAt(cssX, cssY);
+    return !!ray && this.active === this.scenes.proof && (this.scenes.proof as ProofScene).grabsCharacter(ray);
+  }
+  /** turns ONLY the character about its own vertical axis (world, ground, cameras, tracking untouched) */
+  rotateCharacter(dYaw: number): void {
+    const ps = this.scenes.proof as ProofScene;
+    const watching = ps.watchViewer;
+    ps.rotateCharacterBy(dYaw);
+    if (watching !== ps.watchViewer) this.emit('orientation'); // a drag switched 一直望住我 off
   }
 
   tap(cssX: number, cssY: number): boolean {

@@ -100,12 +100,12 @@ test('開始表演 / 暫停 / 繼續 / 重新播放 drive the Signature performa
   await page.waitForFunction(() => (window as any).__spatial.app.character.loaded, null, { timeout: 30_000 });
   await tap(page, 'show-perform');
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.scenes.proof.perf?.t ?? -1), { timeout: 10_000 }).toBeGreaterThan(0.3);
-  await expect(page.getByTestId('show-perform')).toContainText('停止表演');
+  await expect(page.getByTestId('show-perform')).toContainText('停止');
   await tap(page, 'show-pause');
   const t1 = await page.evaluate(() => (window as any).__spatial.app.scenes.proof.perf.t);
   await page.waitForTimeout(700);
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.perf.t)).toBe(t1);
-  await expect(page.getByTestId('show-pause')).toContainText('繼續');
+  await expect(page.getByTestId('show-pause')).toHaveAttribute('aria-label', '繼續');
   await tap(page, 'show-pause');
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.perf.t)).toBeGreaterThan(t1);
