@@ -160,3 +160,15 @@ Product code identity: `git diff f77387b 8804e3e -- src public index.html vite.c
 
 Status: LOCAL_TARGETED_TESTS_PASSED · CI_WEBKIT_TARGETED_PASSED · CI_CHROMIUM_TARGETED_FAILED (D + B — software GL on the runner AND a heavy show stage; not closed as a pure environment issue) · FULL_REGRESSION_FAILED (`22b5568`, history) · FULL_REGRESSION_NOT_RUN (fixed version) · OWNER_APPROVED_PROTOTYPE_DEPLOYMENT (one-time, not a permanent relaxation) · DEVICE_VALIDATION_PENDING
 GATE-R7: DEVICE_VALIDATION_PENDING.
+
+## 10. Post-deployment fixes and T1 Phase A (2026-12-12)
+| Item | Result |
+|---|---|
+| 方向 strip dead (Owner) | Root cause: developer mode keeps the fixed reference angle (AC-09) yet offered the buttons. Fix: locked strip says why, disables, one-tap unlock — PR #14 `0805cb3`, live 37/37 |
+| Drag does not rotate (Owner) | Reproduced with real touch events: same developer-mode cause. Fix: notice with 「關閉開發者模式」 action — PR #15 `96c9373`, live 37/37 |
+| T1 Phase A | PR #16 → `2ca455a`, live 37/37. T1-1 cap 30/60 · T1-1b budget-based quality · T1-6 paused-idle · T1-7 hidden lifecycle · T1-9 diagnostics |
+| Phase A measured (webkit Apple GPU, same stage/view, 10 s each) | active: 60 → 30 renders/s, main-thread CPU 238 → 165 ms/s · paused + still: 60 → 0 renders/s, CPU 229 → 3 ms/s |
+| Tests | unit 290 / 290 · t1-thermal 9 / 9 local, CI webkit all pass · affected specs local 133 + 2 (chromium load, pass alone) · CI webkit targeted 42 + AC-07 |
+| AC-07 on CI webkit | borderline vs its 60 s timeout in every version (59.6 s before T1; 51.5 s pass and one time-out after) — D (runner speed; CI webkit frame 175–384 ms across runs) |
+| Not covered automatically | the consumer 「有新版本 — 重新載入」 notice (the previous-release fixture predates it; its `applyUpdate()` path is tested) |
+Status: TARGETED_TESTS_PASSED (webkit CI + local) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED · device heat DEVICE_VALIDATION_PENDING. Phase B (quality tiers, grass LOD, shadow tiers), C (tracking rate), D (device run) OPEN.
