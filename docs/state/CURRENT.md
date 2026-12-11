@@ -1,6 +1,18 @@
 # CURRENT STATE — evidence ledger
 
-Last updated: 2026-12-11 (Corrective Directive 04 deployed). Owner: penny323mo.
+Last updated: 2026-12-11 (Owner feedback on 9dfdf41 recorded; Directive 04.2 in progress). Owner: penny323mo.
+
+## ⚠️ Owner device validation of `9dfdf41` (Directive 04.2, 2026-12-11)
+| Item | Owner result |
+|---|---|
+| NORMAL CALIBRATION FLOW | **OWNER PASS** |
+| PERSPECTIVE STABILITY | **OWNER PASS** |
+| STATIC SCENE PERCEPTUAL DEPTH | **OWNER FAIL** (off-screen depth, both eyes: 0/100; reads as a flat image) |
+| POST-CALIBRATION UX | **OWNER FAIL** (no visible next step; no performance, character, motion, dance or exit control) |
+| Depth reference posts | **OWNER FAIL** (observation: look like flat graphics) |
+| DYNAMIC SCENE PERCEPTUAL DEPTH | **NOT TESTED** |
+
+The Directive 04.1 acceptance fixes (F1–F5) are LIVE_VERIFIED at `d4ee45a` (run 48726507569, verify-live 29/29). Directive 04.2 work: `docs/DIRECTIVE_04_2_SPEC.md`. GATE-R7 waits for an Owner test of the new build.
 
 ## ⚠️ Owner acceptance — Corrective Directive 04 (2026-12-11)
 | Item | Result |
