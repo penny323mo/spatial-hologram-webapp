@@ -21,7 +21,7 @@ on:
         options: [selected, targeted, release-full]
         default: selected
       tests:
-        description: 'targeted only: Playwright arguments, e.g. tests/e2e/d05-experience.spec.ts --project=duo-webkit --grep "AC-07"'
+        description: 'targeted only (required): spec file(s) and/or --grep, e.g. tests/e2e/d05-experience.spec.ts --project=duo-webkit --grep "AC-07: eye contact". Empty or whole-suite selections are refused.'
         type: string
         default: ''
       ref:
@@ -65,10 +65,14 @@ jobs:
         env:
           CI: '1'
           TESTS: ${{ inputs.tests }}
+        # fail-closed: empty / filter-less / whole-suite selections are refused (scripts/run-targeted.mjs);
+        # the input is parsed without a shell, so a quoted --grep keeps its spaces
+        shell: bash
         run: |
-          echo "### Targeted: npx playwright test $TESTS" >> "$GITHUB_STEP_SUMMARY"
-          echo "FULL_REGRESSION_NOT_RUN" >> "$GITHUB_STEP_SUMMARY"
-          npx playwright test $TESTS
+          set -euo pipefail
+          echo "### Targeted (FULL_REGRESSION_NOT_RUN)" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/run-targeted.mjs "$TESTS" --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/run-targeted.mjs "$TESTS"
       - name: Main push scope
         if: github.event_name == 'push'
         run: echo "### push to main → build · deploy · live verification (tests ran on the PR; FULL_REGRESSION_NOT_RUN)" >> "$GITHUB_STEP_SUMMARY"
