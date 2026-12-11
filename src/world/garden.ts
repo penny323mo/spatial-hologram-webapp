@@ -8,7 +8,7 @@
  * butterflies also land on post caps and on an extended fingertip of the character.
  */
 import * as THREE from 'three';
-import { buildButterfly, poseButterfly, SPECIES, type ButterflyRig } from './butterfly';
+import { buildButterfly, disposeButterflyTextures, poseButterfly, SPECIES, type ButterflyRig } from './butterfly';
 import { createFlight, scare, stepFlight, type Capsule, type FlightState, type FlightWorld, type Perch, type V3 } from './flight';
 
 export interface GardenFrame {
@@ -172,6 +172,9 @@ export class Garden {
       b.shadow.geometry.dispose();
       (b.shadow.material as THREE.Material).dispose();
     }
+    disposeButterflyTextures();
+    shadowTex?.dispose();
+    shadowTex = null;
   }
 
   private disposeScenery(): void {

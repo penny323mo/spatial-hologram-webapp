@@ -580,7 +580,12 @@ export class ProofScene implements SpatialScene {
       this.garden = new Garden(3, 1);
       this.stage.add(this.garden.root);
     }
-    if (this.garden) this.garden.root.visible = on;
+    if (!on && this.garden) {
+      // leaving the garden releases every geometry / material / texture it created
+      this.stage.remove(this.garden.root);
+      this.garden.dispose();
+      this.garden = null;
+    }
     this.applyGardenLayout();
     this.applyBackdrop();
   }

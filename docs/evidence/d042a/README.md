@@ -18,6 +18,10 @@ camera tracking). Not device performance. Status: CODED + TESTED; DEVICE_VALIDAT
   behind the chest 0 % (shared depth buffer).
 - Tap → flee: height +0.19 U within 0.8 s; next landing on a different perch (`ref-rightBack`).
 - Relayout ×4 with the garden on: geometry count growth ≤ 2 (scenery released).
+- Switching the garden off releases everything it created: GPU geometry / texture counts return exactly
+  to the pre-garden values (off → on → off, asserted equal).
+- Render cost (software GL, relative only): draw calls 52 → 92, triangles 85 k → 101 k with the garden on.
+  fps under SwiftShader is not meaningful for the phone; device fps / memory / latency are NOT measured yet.
 
 ## Unit (tests/unit/d042a-flight.test.ts, 8 tests)
 Smooth (step ≤ max speed·dt, Δv ≤ max accel·dt), travels in depth, not periodic (no self-overlap for lags

@@ -170,7 +170,7 @@ test('tap on a flying butterfly → it flees upward and later lands on a differe
   if (r.last) expect(r.next).not.toBe(r.last);
 });
 
-test('garden on/off: controlled tests switch it off; scenery is released on relayout (no geometry growth)', async ({ page }) => {
+test('garden on/off: released when switched off; no growth on relayout; controlled tests switch it off', async ({ page }) => {
   await open(page);
   const count = () => page.evaluate(() => (window as any).__spatial.app.renderer.renderer.info.memory.geometries);
   await page.waitForTimeout(400);
@@ -181,6 +181,21 @@ test('garden on/off: controlled tests switch it off; scenery is released on rela
   }
   const g1 = await count();
   expect(g1 - g0).toBeLessThanOrEqual(2);
+  // off → every garden geometry and texture is released (back to the count before it was switched on)
+  const mem = () => page.evaluate(() => { const m = (window as any).__spatial.app.renderer.renderer.info.memory; return [m.geometries, m.textures]; });
+  await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
+  await page.waitForTimeout(300);
+  const off = await mem();
+  await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(true));
+  await page.waitForTimeout(300);
+  const on = await mem();
+  await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
+  await page.waitForTimeout(300);
+  const off2 = await mem();
+  test.info().annotations.push({ type: 'gpu-memory [geometries, textures]', description: JSON.stringify({ off, on, off2 }) });
+  expect(on[0]).toBeGreaterThan(off[0]);
+  expect(off2).toEqual(off);
+  await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(true));
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.applyPerceptualTest('A'));
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.gardenActive)).toBe(false);
 });

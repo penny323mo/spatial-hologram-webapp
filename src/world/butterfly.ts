@@ -54,6 +54,11 @@ function wingShape(kind: 'fore' | 'hind', sp: Species): THREE.Shape {
 }
 
 const texCache = new Map<string, THREE.CanvasTexture>();
+/** release the shared wing textures (when no butterfly is left) */
+export function disposeButterflyTextures(): void {
+  texCache.forEach((t) => t.dispose());
+  texCache.clear();
+}
 /** painted wing pattern in the shape's own UV space (u = x / 0.55, v = (y + 0.5) / 0.75) */
 function wingTexture(kind: 'fore' | 'hind', sp: Species): THREE.CanvasTexture {
   const key = `${sp}-${kind}`;
