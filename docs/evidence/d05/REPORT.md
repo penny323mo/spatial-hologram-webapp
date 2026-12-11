@@ -153,5 +153,10 @@ Remaining T1 items stay OPEN; the effect on the phone's heat is DEVICE_VALIDATIO
 | 48800566944 | full regression, `22b5568` | FULL_REGRESSION_FAILED (§4b) |
 | 48818626832 | targeted: d05-experience · butterfly-garden · depth-refs:119 · virtual-observer, both engines, `f77387b` (20.7 min) | 27 passed · 10 failed (all chromium, D) · 7 did not run · webkit all PASS |
 | 48823225721 | targeted: perf probe + library, both engines, `4a5b3f5` (4.1 min) | webkit library PASS (original limits); chromium library time-out (D); probe recorded |
-| Merge / deploy / live verification | — | **HELD**: the Option 3 deploy condition "targeted pass" is not met on CI chromium (see §4b) — awaiting Owner decision |
+| 48820565500 | main push `ba6240b` (PR #13, G1 fail-closed) | deploy success · verify-live **37 / 37** (live = `ba6240b`, product still pre-D05) |
+| PR #10 merge → deploy → live verify | Owner one-time exception for prototype deployment (2026-12-12) | see below |
+
+Product code identity: `git diff f77387b 8804e3e -- src public index.html vite.config.ts package*.json tsconfig.json` is empty — the merged head differs from the verified build only in workflow, docs, tests and the G1 script.
+
+Status: LOCAL_TARGETED_TESTS_PASSED · CI_WEBKIT_TARGETED_PASSED · CI_CHROMIUM_TARGETED_FAILED (D + B — software GL on the runner AND a heavy show stage; not closed as a pure environment issue) · FULL_REGRESSION_FAILED (`22b5568`, history) · FULL_REGRESSION_NOT_RUN (fixed version) · OWNER_APPROVED_PROTOTYPE_DEPLOYMENT (one-time, not a permanent relaxation) · DEVICE_VALIDATION_PENDING
 GATE-R7: DEVICE_VALIDATION_PENDING.
