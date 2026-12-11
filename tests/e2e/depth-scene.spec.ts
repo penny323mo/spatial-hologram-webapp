@@ -59,6 +59,21 @@ async function sphereVisibility(page: Page, phase: number) {
   }, phase);
 }
 
+/** evidence screenshot of ONE known sphere phase: animation paused, phase set, two presented frames
+ *  awaited, and the phase re-checked after the capture (no stale / advanced frame) */
+async function shotAt(page: Page, t: number, name: string) {
+  const want = await page.evaluate(async (t) => {
+    const d = (window as any).__spatial.app.scenes.depth;
+    d.paused = true;
+    d.setSpherePhase(t);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return [...d.sphereWorld];
+  }, t);
+  await page.screenshot({ path: evidence(name) });
+  const got = await page.evaluate(() => [...(window as any).__spatial.app.scenes.depth.sphereWorld]);
+  expect(Math.hypot(got[0] - want[0], got[1] - want[1], got[2] - want[2])).toBeLessThan(1e-9);
+}
+
 test('立體感測試: the sphere is a WORLD object — occluded behind the character, visible in front (real depth buffer)', async ({ page }, info) => {
   await toDepth(page);
   // find the path phases: most-behind (z min) and most-towards-the-viewer (z max) in stage coordinates
@@ -85,10 +100,8 @@ test('立體感測試: the sphere is a WORLD object — occluded behind the char
   expect(Math.max(...inFront.diff)).toBeGreaterThan(60); // the sphere is drawn where it projects
   expect(behind.diff.length).toBeGreaterThan(0);
   expect(Math.max(...behind.diff)).toBeLessThan(25); // hidden by the character: depth test, not draw order
-  await page.evaluate((t) => (window as any).__spatial.app.scenes.depth.setSpherePhase(t), ph.back.t);
-  await page.screenshot({ path: evidence(`d04-depth-sphere-behind-${info.project.name}`) });
-  await page.evaluate((t) => (window as any).__spatial.app.scenes.depth.setSpherePhase(t), ph.front.t);
-  await page.screenshot({ path: evidence(`d04-depth-sphere-front-${info.project.name}`) });
+  await shotAt(page, ph.back.t, `d04-depth-sphere-behind-${info.project.name}`);
+  await shotAt(page, ph.front.t, `d04-depth-sphere-front-${info.project.name}`);
   // the contact shadow responds to the sphere height (darker + smaller when close to the display)
   const blob = await page.evaluate((ph) => {
     const d = (window as any).__spatial.app.scenes.depth;
@@ -102,8 +115,7 @@ test('立體感測試: the sphere is a WORLD object — occluded behind the char
   expect(blob.low.vis).toBe(true);
   expect(blob.low.op).toBeGreaterThan(blob.high.op);
   expect(blob.low.s).toBeLessThan(blob.high.s);
-  await page.evaluate((t) => (window as any).__spatial.app.scenes.depth.setSpherePhase(t), ph.low.t);
-  await page.screenshot({ path: evidence(`d04-depth-sphere-low-${info.project.name}`) });
+  await shotAt(page, ph.low.t, `d04-depth-sphere-low-${info.project.name}`);
 });
 
 test('pause freezes only the animation: head tracking / projection keep updating; no auto-rotating camera', async ({ page }) => {

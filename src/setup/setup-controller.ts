@@ -48,8 +48,6 @@ export class SetupController {
   private centreKey = '';
   /** mapping key the direction check was created under (review M-1) */
   private dirKey = '';
-  /** resolved physical scale the centre result belongs to (review H-1) */
-  private centreScale: number | null = null;
 
   /**
    * The lateral correction / centre baseline / direction check belong to ONE camera side and ONE
@@ -57,7 +55,7 @@ export class SetupController {
    */
   invalidateCentre(reason: string): void {
     const cps = this.app.cal.cameraProfiles;
-    const reset = (k: keyof typeof cps) => ({ ...cps[k], xCorrectionMm: 0, centreCalibrated: false, centreResidualMm: null, directionConfirmed: false });
+    const reset = (k: keyof typeof cps) => ({ ...cps[k], xCorrectionMm: 0, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, directionConfirmed: false });
     this.app.calibration.update({ cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
     this.app.tracking.invalidate(reason);
     this.centre = null;
@@ -172,6 +170,7 @@ export class SetupController {
     const role = this.app.tracking.identity.role;
     if (a === 'correct') {
       this.app.calibration.updateCamera(role, { directionConfirmed: true }, false);
+      this.direction = null; // phase finished: later mapping changes (fold ▲▼) never re-measure silently (D04 F2)
       this.emit();
       return;
     }
@@ -205,12 +204,11 @@ export class SetupController {
     const nw = correct ? r.newCorrectionMm : old;
     // a clamped correction leaves a residual: compensation is NOT complete (review L3)
     const clamped = correct && Math.abs(old - r.residualX * 1000 - nw) > 0.5;
-    app.calibration.updateCamera(role, { xCorrectionMm: nw, centreCalibrated: correct && !clamped, centreResidualMm: r.residualX * 1000 }, false);
+    app.calibration.updateCamera(role, { xCorrectionMm: nw, centreCalibrated: correct && !clamped, centreResidualMm: r.residualX * 1000, centreBasisWmm: app.layout.viewportM.w * 1000 }, false);
     app.tracking.invalidate('centre correction applied');
     // documented origin: the centre baseline expressed in the corrected mapping (world X shifts by Δcorrection)
     this.direction = new DirectionCheck(originAfterCorrection(r.eye[0], old, nw), app.tracking.epoch);
     this.dirKey = mappingKey(app.cal, role);
-    this.centreScale = app.scale.mmPerCssPx;
     if (this.centre) this.centre.state = 'DONE';
     this.emit();
   }
@@ -288,16 +286,36 @@ export class SetupController {
     if (force) this.lastInferred = 'unknown';
   }
 
+  /**
+   * Leave setup (global skip / 繼續展示): stop every unfinished measurement, drop late samples and
+   * restore the scene swapped for alignment. Nothing is written as calibrated (D04 F2).
+   */
+  cancelSession(): void {
+    if (this.axisActive) {
+      this.axisActive = false;
+      this.calibrator.reset();
+      this.axisStatus = null;
+    }
+    this.centre = null;
+    this.direction = null;
+    this.side = { ...this.side, collecting: false };
+    if (this.foldPrev) {
+      const ps = this.app.scenes.proof as ProofScene;
+      ps.setMotion(this.foldPrev.variant);
+      ps.setHero(this.foldPrev.hero);
+      this.foldPrev = null;
+    }
+  }
+
   /** start the camera step over (axis + side) — the escape from any camera-position FAIL */
   redoCamera(): void {
     const app = this.app;
     // reset EVERY camera profile: whichever camera is used next must redo the axis test
     const cps = app.cal.cameraProfiles;
-    const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, xCorrectionMm: 0, axisPanel: null });
+    const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, centreBasisWmm: null, xCorrectionMm: 0, axisPanel: null });
     // the camera SIDE is a physical fact chosen up front (Directive 04): kept; changed on the side step
     app.calibration.update({ cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
-    this.centre = null;
-    this.direction = null;
+    this.cancelSession();
     this.lastInferred = 'unknown';
     this.inferredPanel = null;
     this.axisActive = false;
@@ -342,14 +360,19 @@ export class SetupController {
         this.emit();
       }
     }
-    // physical scale changed after the centre was measured → the lens x moved: re-measure (review H-1)
+    // physical model width changed since the centre was measured (same session OR after a restart:
+    // the basis is persisted) → the lens x moved: the correction is stale. A pure CSS change with the
+    // same physical width keeps it (D04 F3, review H-1)
     {
       const cpS = app.cal.cameraProfiles[t.identity.role];
-      const sc = app.scale.mmPerCssPx;
-      if (cpS.centreCalibrated && this.centreScale !== null && Math.abs(sc - this.centreScale) > 1e-9) {
-        this.centreScale = null;
-        this.invalidateCentre('physical scale changed');
-      } else if (cpS.centreCalibrated) this.centreScale ??= sc;
+      const wMm = app.layout.viewportM.w * 1000;
+      if (cpS.centreCalibrated && (cpS.centreBasisWmm === null || Math.abs(wMm - cpS.centreBasisWmm) > 0.5)) this.invalidateCentre('physical model width changed since the centre was measured');
+    }
+    // session measurements belong to the camera step only: after leaving it nothing is measured or
+    // written in the background (D04 F2)
+    if (this.step !== 'camera' && (this.centre || this.direction)) {
+      this.centre = null;
+      this.direction = null;
     }
     // epoch moved without a mapping change (camera restart, identity re-resolve): keep the session
     // phase alive with the SAME origin; a real mapping change restarts the centre (review M-1)
@@ -367,7 +390,8 @@ export class SetupController {
     {
       const cp = app.cal.cameraProfiles[t.identity.role];
       // after a reload the session phases are gone: re-acquire the centre before the direction check
-      if (cp.axisCalibrated && !cp.directionConfirmed && !this.axisActive && !this.centre && this.step === 'camera') this.beginCentre();
+      const centreMissing = app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
+      if (cp.axisCalibrated && (!cp.directionConfirmed || centreMissing) && !this.axisActive && !this.centre && !this.direction && this.step === 'camera') this.beginCentre();
     }
     if (this.centre && rw && (this.centre.state === 'SETTLING' || this.centre.state === 'COLLECTING') && t.stats.status === 'tracking') {
       const st = this.centre.push({ frameTs: rw.frameTs, epoch: rw.epoch, world: rw.world, uprightCx: rw.uprightCx });

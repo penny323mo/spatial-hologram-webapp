@@ -99,7 +99,7 @@ export class ReadinessEngine {
     const checks: Check[] = [];
     checks.push({ id: 'device', status: g.device, priority: 0, instruction: g.device === 'PASS' ? undefined : '請確認裝置及擺放方式' });
     checks.push({ id: 'orientation', status: g.orientation ?? 'PASS', priority: 0.5, instruction: g.orientation === 'FAIL' ? '請將手機轉返直向（摺位要橫向）' : undefined });
-    checks.push({ id: 'geometry', status: g.geometry ?? 'PASS', priority: 0.6, instruction: g.geometry === 'ADJUST' ? '畫面闊度唔係完整內屏：請關閉分割畫面同「顯示縮放」，用全螢幕 Safari 或加到主畫面' : undefined });
+    checks.push({ id: 'geometry', status: g.geometry ?? 'PASS', priority: 0.6, instruction: g.geometry === 'ADJUST' ? '畫面闊度唔係完整內屏：請關閉分割畫面同「顯示縮放」，用全螢幕 Safari 或加到主畫面' : g.geometry === 'UNVERIFIED' ? '螢幕尺寸未核實：請用「尺規」量一次；或者撳「繼續展示」用估算尺寸展示' : undefined });
     checks.push({ id: 'hinge', status: g.hinge.status, priority: 1, instruction: g.hinge.instruction });
     checks.push({ id: 'cameraIdentity', status: g.cameraIdentity, priority: 2, instruction: g.cameraIdentity === 'PASS' ? undefined : '請確認使用緊內屏鏡頭' });
     if (g.axis !== undefined) checks.push({ id: 'axis', status: g.axis, priority: 2.5, instruction: g.axis === 'FAIL' ? '請完成鏡頭方向校正' : undefined });
@@ -145,6 +145,7 @@ export class ReadinessEngine {
     const required: CheckId[] = [
       'device', 'orientation', 'geometry', 'hinge', 'face', 'distance', 'horizontal', 'vertical', 'projection',
       'lighting', 'latency', 'cameraIdentity', // F-02, F-01, F-03
+      'cameraPosition', // D04 acceptance F1: ADJUST (centre compensation incomplete) must block READY
       ...(g.visibility !== undefined ? (['visibility'] as CheckId[]) : []),
       ...(g.position !== undefined ? (['position'] as CheckId[]) : []), // F-05
       ...(g.axis !== undefined ? (['axis'] as CheckId[]) : []),
@@ -167,7 +168,9 @@ export class ReadinessEngine {
     const ready = this.wasReady || stableForMs >= this.stableMs;
     this.wasReady = ready && (allOk || (this.lostSince !== null && now - this.lostSince <= this.reacquireGraceMs));
     const pending = checks.filter((c) => !okStatus(c) && c.instruction).sort((a, b) => a.priority - b.priority);
-    const instruction = pending[0]?.instruction ?? (allOk && !ready ? '位置合適，請保持兩秒' : null);
+    // every blocking check must be actionable: never an empty instruction while not ready (D04 F4)
+    const blockingSilent = !allOk && !g.simulated && checks.some((c) => required.includes(c.id) && !okStatus(c));
+    const instruction = pending[0]?.instruction ?? (allOk && !ready ? '位置合適，請保持兩秒' : blockingSilent ? '仲有項目未合格：撳「查看問題」睇詳情' : null);
     const sensorBacked = checks.every((c) => c.status !== 'UNVERIFIED');
     return { ready, kind: ready ? (sensorBacked ? 'sensor' : 'guided') : null, checks, instruction, stableForMs };
   }

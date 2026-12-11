@@ -101,3 +101,17 @@ Verdict: **ACCEPT WITH CONDITIONS**: 0 CRITICAL, 2 HIGH, 3 MEDIUM, 5 LOW. Each f
 | L3 | A clamped correction was still marked `centreCalibrated`. | A clamped result is no longer marked complete, so READY is blocked through H2. |
 | L4 | The developer panel's card ruler uses the raw scale (not in this diff). | Open (developer-only); recorded. |
 | L5 | Choosing the side inside the camera step routes back through the hinge step. | Open (UX detour, harmless). |
+
+## 8. Independent acceptance of `9dfdf41` (2026-12-11): verdict RETURN FOR CORRECTION
+Deployment passed. Function was returned for correction. GATE-R7 stays **DEVICE_VALIDATION_PENDING**. Each finding was reproduced against the code before it was fixed.
+
+| ID | Root cause (confirmed in code) | Fix | Regression |
+|---|---|---|---|
+| F1 HIGH | `readiness.ts`: `cameraPosition` was missing from `required`; the extra check excluded only FAIL, so ADJUST (centre incomplete) reached READY, wrote `setupComplete` and was reused after a restart | `cameraPosition` is now required (PASS or UNVERIFIED only). `start()` routes a dual-mode profile with an incomplete centre to the camera step, never to the position step | `tests/unit/d04-acceptance.test.ts`: positive, negative (simulation) and loss-of-READY controls. e2e: the restart test in `screen-centred-setup.spec.ts` |
+| F2 HIGH | (a) global 略過 only changed the step, and `tick()` kept feeding the centre/direction phases. (b) The scene was restored only by `confirmFold`. (c) After 方向正確 the direction check stayed alive, so a fold ▲ mapping change restarted the centre during the position step | `SetupController.cancelSession()` (stops the axis run, centre, direction and side sampling; restores the fold scene) runs on every skip. Session measurements are dropped whenever the step is not `camera`. `directionAnswer('correct')` ends the direction phase | 2 new e2e tests + the fold ▲ / 17 mm case in the LEFT flow |
+| F3 HIGH | The scale check (`centreScale`) lived in memory only, so a restart under a new physical width kept the old correction | Persisted `CameraProfile.centreBasisWmm` (the physical model width when the centre was measured). Any difference > 0.5 mm invalidates the centre (rotation and mirror are kept). Same physical width under a different CSS width keeps it. A legacy profile without a basis is treated as stale | unit round-trip + e2e restart with 100.35 mm vs 110.93 mm |
+| F4 | geometry UNVERIFIED (FULL_PANEL_CONFIRMED) blocked READY without an instruction, so the screen showed "…" | Explicit instruction (尺規 or 繼續展示 with the estimate). Any blocking check without text falls back to 「仲有項目未合格：撳「查看問題」睇詳情」. UNVERIFIED geometry still does NOT count as verified | unit |
+| F5 | The toolbar 重新校準 only reopened the camera step and reused the old results | `SetupUI.recalibrate()` = the HUD path (`redoCamera`): the camera profiles are reset and 更改鏡頭位置 is shown | e2e |
+| Sphere | Path control point at 0.06 H with radius 0.07 H, so the sphere bottom went ≈ 0.63 mm below the floor | Path moved to `scenes/depth-paths.ts` (low point at 0.09 H), plus a runtime floor guard | unit: 4 × 4001 samples of the whole closed curve, bottom ≥ 0 |
+
+Consequence for existing installs: a centre correction saved by `7e65829`/`9dfdf41` has no width basis, so the centre (only) is measured once more.
