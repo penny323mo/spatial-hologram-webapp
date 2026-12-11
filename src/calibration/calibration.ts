@@ -103,6 +103,10 @@ export interface Calibration {
   imuScreenOrientation: string | null;
   /** fold line position in CSS px; null = auto (segments API or estimate) */
   foldYCss: number | null;
+  /** viewport height (CSS px) when the user aligned foldYCss with the physical crease (Directive 04.2A WP-00).
+   *  A different viewport height (Safari ↔ PWA, bars) makes the stored line invalid → re-align.
+   *  null = set without a basis (developer panel): always used. */
+  foldBasisHCss: number | null;
   mmPerCssPx: number;
   hingeGapMm: number;
   cameraProfiles: Record<CameraRole, CameraProfile>;
@@ -193,6 +197,7 @@ export function defaultCalibration(profileId: DeviceProfileId): Calibration {
     imuModel: null,
     imuScreenOrientation: null,
     foldYCss: null,
+    foldBasisHCss: null,
     mmPerCssPx: p.mmPerCssPx,
     hingeGapMm: 0,
     cameraProfiles: { inner: { ...cam }, outer: { ...cam }, other: { ...cam } },
@@ -327,6 +332,7 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
     imuModel: sanitizeImu(r.imuModel),
     imuScreenOrientation: typeof r.imuScreenOrientation === 'string' ? r.imuScreenOrientation : null,
     foldYCss: Number.isFinite(foldY as number) ? (foldY as number) : null,
+    foldBasisHCss: Number.isFinite(foldY as number) && typeof r.foldBasisHCss === 'number' ? num(r.foldBasisHCss, 100, 6000, NaN) || null : null,
     mmPerCssPx: num(r.mmPerCssPx, 0.05, 1, d.mmPerCssPx),
     hingeGapMm: num(r.hingeGapMm, 0, 20, 0),
     cameraProfiles: {

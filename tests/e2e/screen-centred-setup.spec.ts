@@ -254,7 +254,9 @@ test('D04 acceptance F1/F3: after a restart an incomplete or stale centre compen
   const relaunch = async (patch: Record<string, unknown>) => {
     await page.evaluate((patch) => {
       const w = (window as any).__spatial;
-      w.app.calibration.update({ setupComplete: true });
+      // a valid crease line for this viewport (Directive 04.2A WP-00), so the restart routing under test is
+      // only about the centre compensation
+      w.app.calibration.update({ setupComplete: true, foldYCss: Math.round(w.app.viewport.h / 2), foldBasisHCss: w.app.viewport.h });
       // the role resolved after a restart can differ before the camera starts: set every profile
       for (const role of ['inner', 'outer', 'other']) w.app.calibration.updateCamera(role, { axisCalibrated: true, axisVersion: 3, directionConfirmed: true, ...patch }, false);
     }, patch);

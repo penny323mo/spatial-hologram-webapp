@@ -21,7 +21,7 @@ import { GOOD_SCORE, scoreEye } from './viewing-volume';
 import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessState } from './readiness';
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 
-export type SetupStep = 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'camera' | 'position' | 'show';
+export type SetupStep = 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'position' | 'show';
 
 export class SetupController {
   step: SetupStep = 'home';
@@ -89,9 +89,49 @@ export class SetupController {
   }
 
   go(step: SetupStep): void {
+    if (step === 'crease' && this.step !== 'crease') this.beginCrease();
     this.step = step;
     if (step === 'position') this.readiness.reset();
     this.emit();
+  }
+
+  // ---- Directive 04.2A WP-00: physical crease line (consumer; no engineering parameter) ----------
+  /** the crease position must come from the user when the browser cannot report it */
+  get creaseNeeded(): boolean {
+    const L = this.app.layout;
+    if (L.mode !== 'dual' || L.foldSource === 'viewport-segments') return false;
+    return !this.creaseValid;
+  }
+  /** a user-aligned crease line exists for the current viewport height */
+  get creaseValid(): boolean {
+    const c = this.app.cal;
+    return c.foldYCss !== null && c.foldBasisHCss !== null && Math.abs(c.foldBasisHCss - this.app.viewport.h) <= 2;
+  }
+  /** where the crease step continues (set by whoever opens it) */
+  creaseNext: SetupStep = 'camera';
+  private creasePrev: { y: number | null; basis: number | null } | null = null;
+  private beginCrease(): void {
+    const c = this.app.cal;
+    this.creasePrev = { y: c.foldYCss, basis: c.foldBasisHCss };
+  }
+  /** live preview while the user drags the line: the scene re-splits at the new crease immediately */
+  setCreaseY(y: number): void {
+    const H = this.app.viewport.h;
+    const v = Math.round(Math.min(H - 40, Math.max(40, y)) * 2) / 2;
+    this.app.calibration.update({ foldYCss: v, foldBasisHCss: H });
+    this.emit();
+  }
+  confirmCrease(): void {
+    if (this.app.cal.foldYCss === null) this.setCreaseY(this.app.layout.foldYCss ?? this.app.viewport.h / 2);
+    this.creasePrev = null;
+    this.go(this.creaseNext);
+  }
+  /** skip: the previous value (or the estimate) is restored; nothing is saved as aligned */
+  skipCrease(): void {
+    const p = this.creasePrev;
+    this.app.calibration.update({ foldYCss: p?.y ?? null, foldBasisHCss: p?.basis ?? null });
+    this.creasePrev = null;
+    this.go(this.creaseNext);
   }
 
   /** device confirmed by the user (or auto with high confidence) */

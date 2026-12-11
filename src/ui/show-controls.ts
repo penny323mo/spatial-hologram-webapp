@@ -213,6 +213,14 @@ export class ShowControls {
             choice('refs-off', '關', !ps.depthRefsOn, () => this.onStage().setDepthRefs(false)),
             ...(['A', 'B', 'C'] as RefPreset[]).map((r) => choice(`refs-${r}`, REF_PRESET_LABEL[r], ps.depthRefsOn && ps.refPreset === r, () => { const s = this.onStage(); s.setDepthRefs(true); s.setRefPreset(r); })),
             ...(['baseline', 'spread'] as RefLayout[]).map((l) => choice(`refs-layout-${l}`, REF_LAYOUT_LABEL[l], ps.refLayout === l, () => this.onStage().setRefLayout(l)))),
+          head('生態（Directive 04.2A）'),
+          h('div', { class: 'show-choices' },
+            choice('garden-off', '關', !ps.gardenActive, () => this.onStage().setGarden(false)),
+            choice('garden-on', '蝴蝶花園', ps.gardenActive, () => {
+              const s = this.onStage();
+              if (s.backdrop === 'black' || s.backdrop === 'surface') s.setBackdrop('world');
+              s.setGarden(true);
+            })),
           h('div', { class: 'show-choices' },
             choice('scene-proof', '參考舞台', a.active.id === 'proof', () => a.setScene('proof')),
             choice('scene-depth', '光球測試', a.active.id === 'depth', () => {
@@ -223,6 +231,13 @@ export class ShowControls {
               }
               a.setScene('depth');
             })),
+          ...(a.layout.mode === 'dual' && a.layout.foldSource !== 'viewport-segments'
+            ? [head('摺位'), h('div', { class: 'show-choices' }, choice('crease-redo', '重新對準摺痕', false, () => {
+                this.close();
+                this.setup.creaseNext = 'show';
+                this.setup.go('crease');
+              }))]
+            : []),
           h('p', { class: 'note' }, '普通屏幕冇辦法分開左右眼影像：立體感嚟自透視、移頭視差、遮擋、陰影同光影，唔係光學裸眼 3D。'),
         );
         break;

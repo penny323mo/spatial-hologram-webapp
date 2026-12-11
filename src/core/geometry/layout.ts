@@ -108,7 +108,9 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
   let foldSource: FoldSource;
   let upperRect: CssRect;
   let lowerRect: CssRect;
-  if (cal.foldYCss !== null) {
+  // a user-aligned crease line is only valid for the viewport height it was measured in
+  const foldValid = cal.foldYCss !== null && (cal.foldBasisHCss == null || Math.abs(cal.foldBasisHCss - H) <= 2);
+  if (foldValid && cal.foldYCss !== null) {
     foldY = Math.min(H - 40, Math.max(40, cal.foldYCss));
     foldSource = 'calibrated';
     upperRect = { x: 0, y: 0, w: W, h: foldY };

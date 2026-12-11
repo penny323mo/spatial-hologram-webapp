@@ -20,13 +20,15 @@ The Directive 04.1 acceptance fixes (F1–F5) are LIVE_VERIFIED at `d4ee45a` (ru
 | Engineering | CODED · TESTED locally (unit 269/269; e2e full suite, see `docs/evidence/d042/e2e-full.txt`). Independent review ACCEPT WITH CONDITIONS: 7 MEDIUM + 6 LOW, all addressed (`docs/evidence/d042/independent-review.md`) |
 | Open engineering items | AC-D42-05 hand clause restated → **pending ratification**; AC-D42-11 tracking rate / latency **not measured** (needs device) |
 | Visual evidence | `docs/evidence/d042/`: refs A/B/C images, A–D same-eye videos, performance F, user flow (all SIMULATED EYE, labelled) |
-| Deployment | pending PR / CI / verify-live |
+| Deployment | **LIVE_VERIFIED** — merged PR #6 (`f769215`), main run 48746225360: test/deploy/verify-live success, 30/30 checks (`docs/evidence/live/live-verification-f769215.txt`) |
 | Owner | **DEVICE_VALIDATION_PENDING** (`docs/DEVICE_ACCEPTANCE_GUIDE_D042.md`) |
 
 ### Owner observations added 2026-12-11 with Directive 04.2A (open)
-- O-1: the image join at the crease looks broken. Root cause: the consumer flow never measures the fold position (`foldY` = H/2 estimate; 「摺位對齊」 stores only a boolean); the bend radius is estimated.
+- O-1: the image join at the crease looks broken. Root cause: the consumer flow never measures the fold position (`foldY` = estimate; 「摺位對齊」 nudges the camera offset, never the crease position); the bend radius is estimated.
 - O-2: the dots on both screens read as one flat plane. Root cause: the densest world layer lies ON the lower glass (0 mm parallax); a regular grid continues across the crease.
 - Design and plan: `docs/DIRECTIVE_04_2A_SPEC.md`.
+- WP-00 / WP-00b (crease-line step; depth-first dots): CODED + TESTED (branch `feat/directive-04-2a`, ba790f9). DEVICE_VALIDATION_PENDING.
+- WP-01 Butterfly Garden: CODED + TESTED (e2e both engines; videos `docs/evidence/d042a/`). NOT deployed yet; DEVICE_VALIDATION_PENDING; Owner checkpoint pending.
 
 ## ⚠️ Owner acceptance — Corrective Directive 04 (2026-12-11)
 | Item | Result |

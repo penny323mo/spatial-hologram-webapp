@@ -24,6 +24,7 @@ import { SPHERE_RADIUS_H, sphereMinCentreY, spherePath } from './depth-paths';
 import { buildPost, REF_PRESETS, refPosts, type RefLayout, type RefOptions, type RefPreset } from './depth-refs';
 import { PERF_SPHERE_RADIUS, PERFORMANCE_DURATION, performanceState, REST_YAW, type PerformanceState } from './performance';
 import type { ProceduralMotion } from '../character/procedural-motion';
+import { Garden, type GardenFrame } from '../world/garden';
 import type { Vec3 } from '../core/math/vec3';
 import type { Character } from '../character/character';
 import type { OffAxisCamera } from '../render/off-axis-camera';
@@ -63,6 +64,13 @@ export const PERCEPTUAL_TEST_LABEL: Record<PerceptualTest, string> = {
 
 /** physical dot pitch on/near the displays (m) */
 const DOT_PITCH = 0.0045;
+/** world floor depth below the lower glass, in character heights (Directive 04.2A WP-00b) */
+const FLOOR_SINK_U = 0.3;
+/** deterministic jitter source (Park–Miller) */
+function seeded(seed: number): () => number {
+  let r = seed;
+  return () => (r = (r * 16807) % 2147483647) / 2147483647;
+}
 
 const dotVert = /* glsl */ `
 attribute float aBright;
@@ -307,6 +315,9 @@ export class ProofScene implements SpatialScene {
   proofPoints: Vec3[] = [];
   private unit = 0.07;
   private pedH = 0.003;
+  /** Directive 04.2A WP-01: butterfly garden living in this stage (shared lights / shadows / depth) */
+  garden: Garden | null = null;
+  private gardenOn = false;
 
   constructor(private readonly character?: Character, id: 'proof' | 'depth' = 'proof') {
     this.id = id;
@@ -460,6 +471,12 @@ export class ProofScene implements SpatialScene {
     pm.opacity = this.reflectOn ? 0.78 : 1;
     pm.depthWrite = !additive;
     pm.needsUpdate = true;
+    this.pool.visible = !m;
+    if (this.gardenOn && !m) {
+      // the garden has its own lit ground that receives the shared shadows: no pool / rings / reflection
+      this.pool.visible = this.ring.visible = this.thinRings.visible = this.catcher.visible = false;
+      this.reflectOn = false;
+    }
   }
   /** true when the character hero is actually displayed (loaded) */
   get showingCharacter(): boolean {
@@ -553,6 +570,99 @@ export class ProofScene implements SpatialScene {
     (this.ring.material as THREE.MeshBasicMaterial).clippingPlanes = [this.floorClip];
     this.buildDots(ctx);
     this.build();
+    this.applyGardenLayout();
+  }
+
+  // ---- Directive 04.2A WP-01: butterfly garden ------------------------------------------------------
+  setGarden(on: boolean): void {
+    this.gardenOn = on;
+    if (on && !this.garden) {
+      this.garden = new Garden(3, 1);
+      this.stage.add(this.garden.root);
+    }
+    if (!on && this.garden) {
+      // leaving the garden releases every geometry / material / texture it created
+      this.stage.remove(this.garden.root);
+      this.garden.dispose();
+      this.garden = null;
+    }
+    this.applyGardenLayout();
+    this.applyBackdrop();
+  }
+  get gardenActive(): boolean {
+    return this.gardenOn;
+  }
+  /** the garden frame in stage-local character heights */
+  private gardenFrame(): GardenFrame | null {
+    const L = this.lastLayout;
+    if (!L?.dual) return null;
+    const U = this.unit;
+    const a = this.stage.position;
+    const up = L.dual.upper;
+    const lo = L.dual.lower;
+    const foldZ = Math.min(lo.pa[2], lo.pc[2]);
+    const nearZ = Math.max(lo.pa[2], lo.pc[2]);
+    const upH = Math.hypot(up.pc[0] - up.pa[0], up.pc[1] - up.pa[1], up.pc[2] - up.pa[2]);
+    const topY = Math.max(up.pa[1], up.pb[1], up.pc[1]);
+    const groundY = -a.y / U;
+    return {
+      x0: (Math.min(up.pa[0], up.pb[0]) - a.x) / U, x1: (Math.max(up.pa[0], up.pb[0]) - a.x) / U,
+      foldZ: (foldZ - a.z) / U, nearZ: (nearZ - a.z) / U, backZ: (foldZ - upH * 0.9 - a.z) / U,
+      topY: (topY - a.y) / U, groundY, floorY: groundY - FLOOR_SINK_U,
+    };
+  }
+  private applyGardenLayout(): void {
+    // the shared key light's shadow frustum covers the whole garden while it is on
+    const cam = this.key.shadow.camera;
+    const k = this.gardenOn ? 2.6 : 1;
+    cam.left = cam.bottom = -this.unit * k;
+    cam.right = cam.top = this.unit * k;
+    cam.far = this.unit * (this.gardenOn ? 8 : 5);
+    cam.updateProjectionMatrix();
+    // a wider frustum over a lit, slightly relief-mapped ground needs a normal-offset bias (no acne)
+    this.key.shadow.normalBias = this.gardenOn ? this.unit * 0.012 : 0;
+    const mapSize = this.gardenOn ? 2048 : 1024;
+    if (this.key.shadow.mapSize.x !== mapSize) {
+      this.key.shadow.mapSize.set(mapSize, mapSize);
+      this.key.shadow.map?.dispose();
+      this.key.shadow.map = null;
+    }
+    const f = this.gardenFrame();
+    if (this.garden && f) this.garden.relayout(f, this.unit);
+  }
+  /** per frame: the character, the posts and an extended fingertip feed the garden's flight world */
+  private feedGarden(): void {
+    const g = this.garden!;
+    g.root.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const local = (o: THREE.Object3D): [number, number, number] => {
+      o.getWorldPosition(v);
+      g.root.worldToLocal(v);
+      return [v.x, v.y, v.z];
+    };
+    const caps: { x: number; z: number; y0: number; y1: number; r: number }[] = [];
+    const ch = this.character;
+    if (this.charShown && ch) {
+      const c = local(this.charHolder);
+      caps.push({ x: c[0], z: c[2], y0: c[1], y1: c[1] + 1.02, r: 0.2 });
+      const tip = ch.vrm?.humanoid.getRawBoneNode('rightIndexDistal' as never) ?? ch.vrm?.humanoid.getRawBoneNode('rightHand' as never);
+      const p = tip ? local(tip) : null;
+      // only a hand held OUT from the body is a perch (not a hand hanging at the hip)
+      g.setPerch('finger', p && Math.hypot(p[0] - c[0], p[2] - c[2]) > 0.26 ? [p[0], p[1] + 0.01, p[2]] : null);
+    } else g.setPerch('finger', null);
+    for (const post of this.refs.children) {
+      const cap = post.getObjectByName('ref-cap');
+      const id = post.name;
+      if (!this.refs.visible || !cap) {
+        g.setPerch(id, null);
+        continue;
+      }
+      const top = local(cap);
+      const base = local(post);
+      caps.push({ x: base[0], z: base[2], y0: base[1], y1: top[1], r: 0.05 });
+      g.setPerch(id, [top[0], top[1] + 0.03, top[2]]);
+    }
+    g.setObstacles(caps);
   }
 
   private disposeGroup(g: THREE.Group): void {
@@ -584,7 +694,8 @@ export class ProofScene implements SpatialScene {
     // Directive 04.2 WP-03: A/B/C post designs and two position layouts (all in world coordinates)
     const v = [up.pc[0] - up.pa[0], up.pc[1] - up.pa[1], up.pc[2] - up.pa[2]];
     const tilt = Math.atan2(-v[2], v[1]); // upper display leaning back from vertical
-    for (const p of refPosts({ x0: xs[0], x1: xs[1], foldZ, nearZ, U, tilt }, this.refLayout)) this.refs.add(buildPost(p, this.refOptions, [this.floorClip]));
+    for (const p of refPosts({ x0: xs[0], x1: xs[1], foldZ, nearZ, U, tilt, floorY: -FLOOR_SINK_U * U }, this.refLayout))
+      this.refs.add(buildPost(p, this.refOptions, (p.baseY ?? 0) < 0 ? [] : [this.floorClip])); // posts on the sunken floor are not on the lower glass
     void W;
     // centre target ON the upper display at X = 0 (the screen centre, not the lens)
     {
@@ -839,25 +950,39 @@ export class ProofScene implements SpatialScene {
       const b: number[] = [];
       const back = foldZ - upH * 0.9; // back wall depth behind the fold
       const p = DOT_PITCH * 1.25;
-      // table plane y = 0 from the viewer edge to the back wall; the pitch grows with distance from the
-      // viewer (Directive 04.2 WP-04: distance-dependent density — far rows sparser, near rows denser)
+      // Directive 04.2A WP-00b (Owner O-2): the floor is SUNK below the lower glass (a valley around the
+      // glass-level stage) instead of lying on it, and every layer is jittered — a regular grid that lines
+      // up with both displays reads as the flat device surface. Pitch still grows with distance.
+      const jit = seeded(23);
       for (let z = nearZ; z >= back; ) {
         const k = 1 + Math.max(0, (foldZ - z) / (foldZ - back)) * 0.8;
         const pz = p * k;
-        for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += pz) { a.push(x, 0, z); b.push(fade(2.4)([x, 0, z])); }
+        for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += pz) {
+          const q: Vec3 = [x + (jit() - 0.5) * pz * 0.8, -FLOOR_SINK_U * U, z + (jit() - 0.5) * pz * 0.8];
+          a.push(...q);
+          b.push(fade(2.4)(q));
+        }
         z -= pz;
       }
       add(this.dots.world, a, b, 'world-floor');
       // back wall (farthest layer): larger, dimmer dots, sparser
       const wa: number[] = [];
       const wb: number[] = [];
-      for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += p * 1.6) for (let y = p; y <= upH * 1.4; y += p * 1.6) { wa.push(x, y, back); wb.push(fade(2.4)([x, y, back]) * 0.7); }
+      for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += p * 1.6) for (let y = p; y <= upH * 1.4; y += p * 1.6) {
+        const q: Vec3 = [x + (jit() - 0.5) * p * 1.2, y + (jit() - 0.5) * p * 1.2, back];
+        wa.push(...q);
+        wb.push(fade(2.4)(q) * 0.7);
+      }
       add(this.dots.world, wa, wb, 'world-wall', size * 1.5);
       // middle layer: a sparse dot curtain between the stage and the wall (its own parallax rate)
       const ma: number[] = [];
       const mb: number[] = [];
       const midZ = foldZ - upH * 0.42;
-      for (let x = xs[0] - W * 0.45; x <= xs[1] + W * 0.45; x += p * 2.4) for (let y = p * 2; y <= upH * 1.15; y += p * 2.4) { ma.push(x, y, midZ); mb.push(fade(2.2)([x, y, midZ]) * 0.6); }
+      for (let x = xs[0] - W * 0.45; x <= xs[1] + W * 0.45; x += p * 2.4) for (let y = p * 2; y <= upH * 1.15; y += p * 2.4) {
+        const q: Vec3 = [x + (jit() - 0.5) * p * 1.8, y + (jit() - 0.5) * p * 1.8, midZ + (jit() - 0.5) * p * 3];
+        ma.push(...q);
+        mb.push(fade(2.2)(q) * 0.6);
+      }
       add(this.dots.world, ma, mb, 'world-mid', size * 1.15);
       // sparse floating dust in the volume (deterministic, static)
       const d: number[] = [];
@@ -877,13 +1002,32 @@ export class ProofScene implements SpatialScene {
     {
       const a: number[] = [];
       const b: number[] = [];
-      quadGrid(lo.pa, lo.pb, lo.pc, DOT_PITCH, 0.0003, a, b, fade(2.0));
+      // a SPARSE, jittered glass reference on the lower display (no dense grid that joins the upper one) …
+      const ga: number[] = [];
+      const gb: number[] = [];
+      quadGrid(lo.pa, lo.pb, lo.pc, DOT_PITCH * 2.2, 0.0003, ga, gb, (q) => fade(2.0)(q) * 0.7);
+      const jg = seeded(31);
+      for (let i = 0; i < ga.length; i += 3) { ga[i] += (jg() - 0.5) * DOT_PITCH * 1.6; ga[i + 2] += (jg() - 0.5) * DOT_PITCH * 1.6; }
+      add(this.dots.hybrid, ga, gb, 'hybrid-glass', size * 0.85);
+      // … a wall at moderate depth and a floor SUNK behind the crease (Owner O-2: the former y = 0 table
+      // plane continued the lower glass across the fold and made both screens read as one flat sheet)
       const wallZ = foldZ - upH * 0.45;
       const p = DOT_PITCH * 1.1;
-      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p) for (let y = p * 0.5; y <= upH * 1.2; y += p) { a.push(x, y, wallZ); b.push(fade(2.2)([x, y, wallZ]) * 0.9); }
-      // table plane between the fold and the wall (continuity of the floor behind the crease)
-      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p) for (let z = wallZ + p; z < foldZ; z += p) { a.push(x, 0, z); b.push(fade(2.2)([x, 0, z])); }
+      const jh = seeded(37);
+      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p) for (let y = p * 0.5; y <= upH * 1.2; y += p) {
+        const q: Vec3 = [x + (jh() - 0.5) * p * 0.9, y + (jh() - 0.5) * p * 0.9, wallZ];
+        a.push(...q);
+        b.push(fade(2.2)(q) * 0.9);
+      }
       add(this.dots.hybrid, a, b, 'hybrid-dots');
+      const fa: number[] = [];
+      const fb: number[] = [];
+      for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p * 1.3) for (let z = wallZ + p; z < foldZ - p; z += p * 1.3) {
+        const q: Vec3 = [x + (jh() - 0.5) * p, -FLOOR_SINK_U * U, z + (jh() - 0.5) * p];
+        fa.push(...q);
+        fb.push(fade(2.2)(q) * 0.8);
+      }
+      add(this.dots.hybrid, fa, fb, 'hybrid-floor');
       const f = this.foregroundDots(L, U, st, xs, W, nearZ);
       add(this.dots.hybrid, f.a, f.b, 'hybrid-foreground', size * 0.7);
     }
@@ -1007,6 +1151,10 @@ export class ProofScene implements SpatialScene {
       this.placeSphere();
     }
     this.updateBlobs();
+    if (this.gardenOn && this.garden && !this.paused) {
+      this.feedGarden();
+      this.garden.update(dt);
+    }
   }
 
   // ---- Directive 04.2: character motion, tap reaction, performance, controlled tests --------------
@@ -1021,6 +1169,7 @@ export class ProofScene implements SpatialScene {
   }
   /** tap: a ray hitting the character makes it react */
   onTap(ray: THREE.Ray): boolean {
+    if (this.gardenOn && this.garden?.onTap(ray)) return true;
     const ch = this.character;
     if (!ch || !this.charShown) return false;
     // the body, not its bounding box (a box around raised arms covers most of the empty stage): the ray
@@ -1099,6 +1248,7 @@ export class ProofScene implements SpatialScene {
    */
   applyPerceptualTest(id: PerceptualTest): void {
     this.stopPerformance();
+    if (this.gardenOn) this.setGarden(false); // controlled tests keep their own fixed conditions
     this.perceptualTest = id;
     const dance = id !== 'A' && id !== 'B';
     this.stageStyle = 'rings';

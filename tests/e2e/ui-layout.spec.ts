@@ -28,6 +28,12 @@ test('consumer first launch: home → device → placement → camera side → h
   await page.getByTestId(`angle-${rec}`).click();
   // shown to the user as USER_CONFIRMED, never as a sensor reading
   await page.waitForFunction(() => (window as any).__spatial.app.angle.source === 'MANUALLY_CALIBRATED');
+  // Directive 04.2A WP-00: a dual display without a measured crease line asks for it next (then camera)
+  if (await page.evaluate(() => (window as any).__spatial.setup.step === 'crease')) {
+    await expect(page.getByTestId('crease-overlay')).toBeVisible();
+    await page.screenshot({ path: evidence(`consumer-3c-crease-${info.project.name}`) });
+    await page.getByTestId('crease-ok').click();
+  }
   await expect(page.getByTestId('enable-camera')).toBeVisible();
   await page.screenshot({ path: evidence(`consumer-4-camera-${info.project.name}`) });
   // no technical slider anywhere in the consumer flow

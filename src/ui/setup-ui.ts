@@ -91,6 +91,10 @@ export class SetupUI {
   private hudCamFix!: HTMLButtonElement;
   private hudProblems = h('div', { class: 'hud-problems', 'data-testid': 'hud-problem-list' });
   private problemsOpen = false;
+  // Directive 04.2A WP-00: crease-line overlay (created ONCE; a rebuilt node would drop the drag)
+  private crease = h('div', { class: 'crease', 'data-testid': 'crease-overlay', role: 'dialog', 'aria-label': '對準摺痕' });
+  private creaseLine = h('div', { class: 'crease-line', 'data-testid': 'crease-line' });
+  private creaseInfo = h('div', { class: 'crease-info mono', 'data-testid': 'crease-value' });
 
   constructor(private app: App, private setup: SetupController, private onShow: () => void, private onExport: () => void = () => {}) {
     this.sheet.append(this.panel, this.foot);
@@ -99,12 +103,13 @@ export class SetupUI {
       h('button', { class: 'btn foot-btn', 'data-testid': 'setup-export', onclick: () => this.onExport() }, '匯出診斷報告'),
     );
     this.buildHud();
+    this.buildCrease();
     this.showHint.addEventListener('click', () => {
       const t = this.showHint.textContent ?? '';
       if (t) this.dismissed.set(t, performance.now());
       this.showHint.classList.remove('on');
     });
-    document.body.append(this.home, this.sheet, this.hud, this.showHint);
+    document.body.append(this.home, this.sheet, this.hud, this.showHint, this.crease);
     setup.onChange(() => this.render());
     app.on((w) => {
       if (w === 'tracking' || w === 'hinge' || w === 'layout') this.render();
@@ -114,6 +119,44 @@ export class SetupUI {
     setInterval(() => {
       if (this.setup.step === 'camera') this.render();
     }, 1000);
+  }
+
+  private buildCrease(): void {
+    const s = this.setup;
+    const card = h('div', { class: 'crease-card' },
+      h('h3', {}, '對準摺痕'),
+      h('p', {}, '用手指上下拖動條黃線，令佢正正壓住屏幕中間嘅摺痕（睇得到、摸得到嘅凹位）。對準咗，上下兩塊屏嘅畫面就會喺摺位接得順。'),
+      h('div', { class: 'choice three' },
+        h('button', { class: 'choice-card', 'data-testid': 'crease-up', 'aria-label': '向上 1 點', onclick: () => s.setCreaseY((this.app.cal.foldYCss ?? this.app.layout.foldYCss ?? 0) - 1) }, '▲'),
+        h('button', { class: 'choice-card', 'data-testid': 'crease-down', 'aria-label': '向下 1 點', onclick: () => s.setCreaseY((this.app.cal.foldYCss ?? this.app.layout.foldYCss ?? 0) + 1) }, '▼'),
+        h('button', { class: 'choice-card suggest', 'data-testid': 'crease-ok', onclick: () => s.confirmCrease() }, '對準咗')),
+      h('button', { class: 'linklike', 'data-testid': 'crease-skip', onclick: () => s.skipCrease() }, '略過（用估算位置，摺位可能見到斷層）'),
+      this.creaseInfo);
+    this.crease.append(this.creaseLine, card);
+    // drag anywhere outside the card: the line follows the finger
+    let dragging = false;
+    const move = (e: PointerEvent) => {
+      if (!dragging) return;
+      e.preventDefault();
+      s.setCreaseY(e.clientY);
+    };
+    this.crease.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement).closest('.crease-card')) return;
+      dragging = true;
+      this.crease.setPointerCapture?.(e.pointerId);
+      move(e);
+    });
+    this.crease.addEventListener('pointermove', move);
+    const end = () => (dragging = false);
+    this.crease.addEventListener('pointerup', end);
+    this.crease.addEventListener('pointercancel', end);
+  }
+  private renderCrease(): void {
+    const y = this.app.cal.foldYCss ?? this.app.layout.foldYCss ?? this.app.viewport.h / 2;
+    this.creaseLine.style.top = `${y}px`;
+    // instructions on the lower display (toasts live at the top); on top only if the line is very low
+    this.crease.classList.toggle('card-low', y < this.app.viewport.h * 0.62);
+    this.creaseInfo.textContent = `摺痕位置：${y.toFixed(1)} px（畫面高 ${this.app.viewport.h} px）`;
   }
 
   open(step: 'home' | 'device' | 'camera' | 'position' = 'home'): void {
@@ -145,7 +188,22 @@ export class SetupUI {
     }
     // returning user without a valid (current-method) calibration → straight to the camera step
     const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
-    this.setup.go(cp.axisCalibrated && cp.directionConfirmed && !centreMissing ? 'position' : 'camera');
+    const next = cp.axisCalibrated && cp.directionConfirmed && !centreMissing ? 'position' : 'camera';
+    // Directive 04.2A WP-00: earlier versions never measured the crease → returning users align it once
+    if (this.setup.creaseNeeded) {
+      this.setup.creaseNext = next;
+      return this.setup.go('crease');
+    }
+    this.setup.go(next);
+  }
+
+  /** after the hinge angle: the crease line first when the browser cannot report the fold position */
+  private afterHinge(): void {
+    if (this.setup.creaseNeeded) {
+      this.setup.creaseNext = 'camera';
+      return this.setup.go('crease');
+    }
+    this.setup.go('camera');
   }
 
   /** after the side is known: the physical-scale step only when the scale is unresolved */
@@ -163,6 +221,8 @@ export class SetupUI {
     this.home.style.display = step === 'home' ? '' : 'none';
     this.sheet.style.display = ['device', 'placement', 'side', 'scale', 'hinge', 'camera'].includes(step) ? '' : 'none';
     this.hud.style.display = step === 'position' ? '' : 'none';
+    this.crease.style.display = step === 'crease' ? '' : 'none';
+    if (step === 'crease') this.renderCrease();
     // fixed centre target on the stage centreline while the viewer is asked to sit at the centre
     (app.scenes.proof as ProofScene).setCentreTarget(step === 'camera' || step === 'position');
     if (step === 'show' && this.lastStep !== 'show') {
@@ -176,6 +236,7 @@ export class SetupUI {
     if (step === 'position') return this.renderHud();
     if (step === 'show') return this.renderShowHint();
     this.showHint.classList.remove('on');
+    if (step === 'crease') return;
     // build OFF-SCREEN and swap only when the content changed (Directive 03 fix); the footer is
     // outside the swapped body and never re-created (Directive 04 WP-04)
     const live = this.panel;
@@ -301,7 +362,7 @@ export class SetupUI {
     const sensor = ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE');
     const choose = (deg: number) => {
       app.calibration.update({ hingeAngleDeg: deg, manualAngleSet: true, hingeMode: sensor ? app.cal.hingeMode : 'manual' });
-      s.go('camera');
+      this.afterHinge();
     };
     const sc = app.scale;
     this.panel.append(
@@ -314,7 +375,7 @@ export class SetupUI {
       this.panel.append(
         h('p', { class: 'big-msg' }, Math.abs(d) <= 6 ? '✓ 角度合適' : d < 0 ? '請再打開少少' : '請稍微合埋少少'),
         h('p', { class: 'note mono' }, `目前約 ${ang!.angleDegrees.toFixed(0)}° · 來源 ${angleSourceLabel(ang!.source)}`),
-        h('button', { class: 'btn primary big', onclick: () => s.go('camera') }, '下一步'),
+        h('button', { class: 'btn primary big', onclick: () => this.afterHinge() }, '下一步'),
       );
     } else {
       this.panel.append(
