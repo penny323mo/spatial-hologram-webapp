@@ -390,6 +390,7 @@ export class AppUI {
     let lastTap = 0;
     // durations from the EVENT timestamps (input time), not handler time: a slow frame must not turn a tap into a long press
     let restoredByFirst = false;
+    let lockNoticeShown = false;
     const RAD_PER_PX = (Math.PI * 2) / 360; // one full turn per 360 CSS px of horizontal drag
     const cancel = () => {
       if (this.gesture !== 'idle') this.gesture = pointers.size ? 'cancelled' : 'idle';
@@ -408,6 +409,12 @@ export class AppUI {
       if (!down || e.pointerId !== down.id) return;
       if (this.gesture === 'pressed' && down.grab && Math.abs(e.clientX - down.x) > 12) {
         this.gesture = 'dragging'; // counted from the press point: the dead zone costs no angle
+      }
+      // a drag that cannot turn the character (developer mode keeps the fixed reference angle, AC-09):
+      // say so once instead of silently ignoring the finger (Owner 2026-12-12)
+      if (this.gesture === 'pressed' && !down.grab && !lockNoticeShown && Math.abs(e.clientX - down.x) > 24 && this.app.cal.developerMode) {
+        lockNoticeShown = true;
+        toast('開發者模式下角色固定喺參考角度，拖動唔會旋轉。', 'info', 8000, { label: '關閉開發者模式', run: () => this.app.calibration.update({ developerMode: false }) });
       }
       if (this.gesture === 'dragging') {
         this.app.rotateCharacter((e.clientX - down.lastX) * RAD_PER_PX);
