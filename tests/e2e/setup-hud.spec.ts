@@ -42,3 +42,71 @@ test('pointerdown → several HUD updates → pointerup still activates 繼續�
   const cal = await page.evaluate(() => (window as any).__spatial.app.cal);
   expect(cal.setupComplete).toBe(false); // skipping never marks calibration as successful
 });
+
+test('real touch taps: 查看問題 toggles the problem list; rapid double tap leaves it in a consistent state', async ({ page }) => {
+  await boot(page);
+  await toPosition(page);
+  const btn = page.getByTestId('hud-problems');
+  const b = (await btn.boundingBox())!;
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByTestId('hud-problem-list')).toBeVisible();
+  await expect(page.getByTestId('hud-problem-list')).toContainText(/檢查/);
+  // two rapid taps (no wait) while guidance updates keep arriving → net state unchanged, buttons alive
+  await page.evaluate(() => (window as any).__spatial.setup.emit());
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByTestId('hud-problem-list')).toBeVisible();
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.getByTestId('hud-problem-list')).toBeHidden();
+});
+
+test('low frame rate (main thread busy) + delayed touch: 繼續展示 still works; 匯出 starts a local report', async ({ page }) => {
+  await boot(page);
+  await toPosition(page);
+  // ~8 fps: block the main thread 110 ms out of every 125 ms
+  await page.evaluate(() => {
+    (window as any).__busy = setInterval(() => { const t = performance.now(); while (performance.now() - t < 110) { /* busy */ } }, 125);
+  });
+  const ex = (await page.getByTestId('hud-export').boundingBox())!;
+  await page.touchscreen.tap(ex.x + ex.width / 2, ex.y + ex.height / 2);
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.recorder.active)).toBe(true);
+  for (const id of ['hud-continue', 'hud-recalibrate', 'hud-problems', 'hud-export']) {
+    const bb = (await page.getByTestId(id).boundingBox())!;
+    expect(Math.min(bb.width, bb.height), id).toBeGreaterThanOrEqual(44);
+  }
+  const c = (await page.getByTestId('hud-continue').boundingBox())!;
+  await page.waitForTimeout(700);
+  await page.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('show');
+  await page.evaluate(() => clearInterval((window as any).__busy));
+  expect(await page.evaluate(() => (window as any).__spatial.app.cal.setupComplete)).toBe(false);
+});
+
+test('every setup step has a persistent exit: footer 略過 from a failed calibration never saves success', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    w.app.calibration.update({ setupComplete: false, deviceConfirmed: true, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', cameraSideWhenUp: 'left' });
+    w.app.tracking.mode = 'LIVE CAMERA';
+    w.app.tracking.camera.state = 'active';
+    w.app.tracking.stats.status = 'tracking';
+    w.setup.axisStatus = { state: 'FAILED', failure: '測試：校正失敗', prompt: '', progress: 0, hint: null };
+    w.setup.go('camera');
+  });
+  await expect(page.getByTestId('axis-failed')).toBeVisible();
+  const skip = page.getByTestId('setup-skip');
+  const before = await skip.elementHandle();
+  for (let i = 0; i < 6; i++) await page.evaluate(() => (window as any).__spatial.setup.emit());
+  await page.waitForTimeout(1100); // includes the 1 s camera-step refresh
+  expect(await before!.evaluate((el) => el.isConnected)).toBe(true);
+  const bb = (await skip.boundingBox())!;
+  expect(bb.height).toBeGreaterThanOrEqual(44);
+  // pinned footer: fully inside the viewport even when the step content scrolls (Owner: skip unusable)
+  const vp = page.viewportSize()!;
+  expect(bb.y + bb.height).toBeLessThanOrEqual(vp.height);
+  expect(bb.y).toBeGreaterThanOrEqual(0);
+  await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('show');
+  const r = await page.evaluate(() => { const w = (window as any).__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { done: w.app.cal.setupComplete, axis: cp.axisCalibrated, dir: cp.directionConfirmed }; });
+  expect(r).toEqual({ done: false, axis: false, dir: false });
+});

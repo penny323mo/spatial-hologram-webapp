@@ -47,12 +47,18 @@ export interface CameraProfile {
   axisVersion: number;
   /** the user confirmed on the direction self-check that left/right move the indicator correctly */
   directionConfirmed: boolean;
+  /** screen-centre baseline acquired after the mapping (Directive 04 WP-01); residual reported */
+  centreCalibrated: boolean;
+  /** last measured centre residual (world X of the centred viewer before correction), mm */
+  centreResidualMm: number | null;
   version: 1;
 }
 
 /** 1 = time-phase average (Directive 02, defective — see tests/unit/axis-regression.test.ts);
- *  2 = motion-driven state machine + independent validation + user direction check (Directive 03) */
-export const AXIS_CAL_VERSION = 2;
+ *  2 = motion-driven state machine + independent validation + user direction check (Directive 03);
+ *  3 = side chosen BEFORE calibration, screen-centre baseline with fresh samples, direction origin =
+ *      centre baseline (Directive 04). v2 results may have been made with the assumed-RIGHT side. */
+export const AXIS_CAL_VERSION = 3;
 
 export interface Calibration {
   version: 5;
@@ -72,6 +78,13 @@ export interface Calibration {
   cameraFoldAligned: boolean;
   /** flexible-panel bend radius at the hinge, mm */
   bendRadiusMm: number;
+  /** physical scale (Directive 04 WP-03): 'auto' = derived from the actual CSS span (resolver) */
+  scaleMode: 'auto' | 'ruler' | 'manual';
+  rulerMmPerCssPx: number | null;
+  /** layout width (CSS px) at the time of the ruler measurement — a different width voids it */
+  rulerRefCssW: number | null;
+  /** user confirmed 「我已經使用完整內屏」 */
+  fullPanelConfirmed: boolean;
   /** stage centre position as a fraction of the lower display depth (from the fold); small = less
    *  binocular conflict (see SPATIAL_ILLUSION_ROOT_CAUSE.md RC-09) */
   stageDepthFraction: number;
@@ -144,7 +157,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, version: 1,
   };
 }
 
@@ -164,6 +177,10 @@ export function defaultCalibration(profileId: DeviceProfileId): Calibration {
     cameraFromFoldMm: duo ? DUO_MODEL.cameraFromFoldMm.value : 0,
     cameraFoldAligned: false,
     bendRadiusMm: duo ? DUO_MODEL.bendRadiusMm.value : 0,
+    scaleMode: 'auto',
+    rulerMmPerCssPx: null,
+    rulerRefCssW: null,
+    fullPanelConfirmed: false,
     stageDepthFraction: 0.28,
     deviceProfile: profileId,
     displayMode: 'auto',
@@ -211,11 +228,14 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     // an axis calibration from an older (defective) method is INVALID → must be redone;
     // every other camera setting is kept (Directive 03 §4)
     axisCalibrated: r.axisCalibrated === true && r.axisVersion === AXIS_CAL_VERSION,
-    xCorrectionMm: num(r.xCorrectionMm, -60, 60, 0),
+    // the centre correction belongs to a current-method calibration only
+    xCorrectionMm: r.axisVersion === AXIS_CAL_VERSION ? num(r.xCorrectionMm, -60, 60, 0) : 0,
     axisPanel: r.axisPanel === 'upper' || r.axisPanel === 'lower' ? r.axisPanel : null,
     distanceCalibrated: r.distanceCalibrated === true,
     axisVersion: r.axisVersion === AXIS_CAL_VERSION ? AXIS_CAL_VERSION : 0,
     directionConfirmed: r.directionConfirmed === true && r.axisVersion === AXIS_CAL_VERSION && r.axisCalibrated === true,
+    centreCalibrated: r.centreCalibrated === true && r.axisVersion === AXIS_CAL_VERSION,
+    centreResidualMm: r.axisVersion === AXIS_CAL_VERSION && typeof r.centreResidualMm === 'number' && Number.isFinite(r.centreResidualMm) ? r.centreResidualMm : null,
     version: 1,
   };
 }
@@ -290,6 +310,10 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
     cameraFromFoldMm: num(r.cameraFromFoldMm, 0, 160, d.cameraFromFoldMm),
     cameraFoldAligned: r.cameraFoldAligned === true,
     bendRadiusMm: num(r.bendRadiusMm, 0, 8, d.bendRadiusMm),
+    scaleMode: pick(r.scaleMode, ['auto', 'ruler', 'manual'] as const, 'auto'),
+    rulerMmPerCssPx: r.rulerMmPerCssPx === null || r.rulerMmPerCssPx === undefined ? null : num(r.rulerMmPerCssPx, 0.05, 1, NaN) || null,
+    rulerRefCssW: r.rulerRefCssW === null || r.rulerRefCssW === undefined ? null : num(r.rulerRefCssW, 100, 4000, NaN) || null,
+    fullPanelConfirmed: r.fullPanelConfirmed === true,
     stageDepthFraction: num(r.stageDepthFraction, 0.05, 0.7, 0.28),
     deviceProfile: profile,
     displayMode: pick(r.displayMode, ['auto', 'dual', 'single'] as const, 'auto'),
@@ -354,7 +378,7 @@ export class CalibrationStore {
     // a manual change of rotation / mirror / camera panel is NOT a validated calibration (review H-2):
     // only the calibrator (which sets axisCalibrated itself) may write a confirmed mapping
     const touchesAxis = (['rotation', 'mirrorX', 'plane'] as const).some((k) => k in patch && patch[k] !== cur[k]);
-    if (touchesAxis && !('axisCalibrated' in patch)) patch = { ...patch, axisCalibrated: false, directionConfirmed: false };
+    if (touchesAxis && !('axisCalibrated' in patch)) patch = { ...patch, axisCalibrated: false, directionConfirmed: false, centreCalibrated: false };
     const next = { ...cur, ...patch, ...(markCalibrated ? { calibrated: true, calibratedAt: new Date().toISOString() } : {}) };
     this.update({ cameraProfiles: { ...this.value.cameraProfiles, [role]: next } });
   }

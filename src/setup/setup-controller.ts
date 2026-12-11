@@ -14,11 +14,13 @@ import { DEVICE_PROFILES } from '../calibration/calibration';
 import { DUO_MODEL } from '../device/duo-model';
 import { AXIS_CAL_VERSION } from '../calibration/calibration';
 import { AxisCalibrator, type CalStatus } from './axis-calibrator';
+import { CentreBaseline } from './centre-baseline';
+import { DirectionCheck } from './direction-check';
 import { GOOD_SCORE, scoreEye } from './viewing-volume';
 import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessState } from './readiness';
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 
-export type SetupStep = 'home' | 'device' | 'placement' | 'hinge' | 'camera' | 'position' | 'show';
+export type SetupStep = 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'camera' | 'position' | 'show';
 
 export class SetupController {
   step: SetupStep = 'home';
@@ -34,10 +36,15 @@ export class SetupController {
   readonly calibrator = new AxisCalibrator();
   axisActive = false;
   axisStatus: CalStatus | null = null;
-  /** direction self-check: lowest / highest calibrated eye X (relative to stage) seen so far */
-  dirSeen = { min: 0, max: 0 };
-  /** eye X when the direction check started (review M-2: an off-centre start must not count as a side) */
-  private dirOrigin: number | null = null;
+  /** screen-centre baseline after the mapping (Directive 04 WP-01) — RETURN_TO_CENTRE phase */
+  centre: CentreBaseline | null = null;
+  /** raw upright x where the viewer sat in the calibrator's CENTRE phase (consistency reference) */
+  private centreRefCx: number | null = null;
+  /** direction self-check with ONE documented origin = centre baseline (Directive 04 WP-02) */
+  direction: DirectionCheck | null = null;
+  /** user chose 「唔肯定」 for the camera side → detect it from the centre baseline */
+  sideUnsure = false;
+  private centreKey = '';
   /** camera role the running calibration belongs to (review M-4) */
   private axisRole: string | null = null;
   /** how many times the user reported the direction as reversed (diagnostics) */
@@ -107,7 +114,7 @@ export class SetupController {
       return { points: [s, [s[0], s[1] + top / 2, s[2]] as [number, number, number], [s[0], s[1] + top, s[2]] as [number, number, number]], topIndex: 2 };
     };
     const hfov = app.cal.cameraProfiles[app.tracking.identity.role].hfovDeg;
-    const r = recommendHingeAngle((a) => computeLayout({ ...app.cal, displayMode: 'dual' }, { ...base, hingeAngleDeg: a, cameraRole: app.tracking.identity.role }), obj, hfov);
+    const r = recommendHingeAngle((a) => computeLayout({ ...app.physCal, displayMode: 'dual' }, { ...base, hingeAngleDeg: a, cameraRole: app.tracking.identity.role }), obj, hfov);
     this.recommendedAngle = r.angle;
     this.angleTable = r.table;
   }
@@ -115,12 +122,12 @@ export class SetupController {
   private updateVolume(): void {
     const app = this.app;
     const L = app.layout;
-    const key = `${L.hingeAngleDeg.toFixed(1)}|${L.camera.position.map((v) => v.toFixed(4)).join(',')}|${L.mode}|${app.cal.cameraProfiles[app.tracking.identity.role].hfovDeg}`;
+    const key = `${L.hingeAngleDeg.toFixed(1)}|${L.camera.position.map((v) => v.toFixed(4)).join(',')}|${L.mode}|${app.cal.cameraProfiles[app.tracking.identity.role].hfovDeg}|${L.viewportM.w.toFixed(5)}|${app.tracking.uprightAspect().toFixed(3)}`;
     if (key === this.volumeKey && this.volume) return;
     this.volumeKey = key;
     const proof = app.scenes.proof as ProofScene;
     const pts = proof.proofPoints.length ? proof.proofPoints : [L.stageAnchor];
-    this.volume = computeViewingVolume(L, { points: pts, topIndex: pts.length - 1 }, app.cal.cameraProfiles[app.tracking.identity.role].hfovDeg);
+    this.volume = computeViewingVolume(L, { points: pts, topIndex: pts.length - 1 }, app.cal.cameraProfiles[app.tracking.identity.role].hfovDeg, app.tracking.uprightAspect());
   }
 
   // ---- automatic axis calibration ---------------------------------------------------------
@@ -128,14 +135,16 @@ export class SetupController {
     // resolve the camera identity FIRST: the run is bound to this role (review M-4), and writing the
     // calibration below triggers a re-resolve — reading a stale default role would abort the run
     const role = this.app.tracking.resolveIdentity().role;
-    // a new run invalidates any previous result until it is validated AND direction-checked
-    this.app.calibration.updateCamera(role, { axisCalibrated: false, directionConfirmed: false }, false);
+    // a new run invalidates any previous result until it is validated AND direction-checked; the
+    // lateral centre correction is re-measured from scratch (never stacked on an old one)
+    this.app.calibration.updateCamera(role, { axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, xCorrectionMm: 0 }, false);
     this.calibrator.reset();
     this.axisStatus = this.calibrator.status();
     this.axisActive = true;
     this.axisRole = role;
-    this.dirSeen = { min: 0, max: 0 };
-    this.dirOrigin = null;
+    this.centre = null;
+    this.direction = null;
+    this.centreRefCx = null;
     this.emit();
   }
 
@@ -154,7 +163,49 @@ export class SetupController {
 
   /** the direction check may be confirmed only after the indicator was seen on BOTH sides */
   get directionExplored(): boolean {
-    return this.dirSeen.min < -0.025 && this.dirSeen.max > 0.025;
+    return this.direction?.explored ?? false;
+  }
+
+  /** RETURN_TO_CENTRE: start a fresh centre baseline in the CURRENT mapping epoch */
+  beginCentre(): void {
+    const app = this.app;
+    const cp = app.cal.cameraProfiles[app.tracking.identity.role];
+    const lensX = app.layout.cameraMount && app.layout.cameraMount.sideConfirmed ? app.layout.cameraMount.xM : 0;
+    this.centre = new CentreBaseline(app.tracking.epoch, this.centreRefCx, lensX, cp.xCorrectionMm);
+    this.direction = null;
+    this.emit();
+  }
+
+  /** apply the centre result (bounded lateral correction) and start the direction check from it */
+  applyCentre(correct: boolean): void {
+    const app = this.app;
+    const r = this.centre?.result;
+    if (!r) return;
+    const role = app.tracking.identity.role;
+    const old = app.cal.cameraProfiles[role].xCorrectionMm;
+    const nw = correct ? r.newCorrectionMm : old;
+    app.calibration.updateCamera(role, { xCorrectionMm: nw, centreCalibrated: correct, centreResidualMm: r.residualX * 1000 }, false);
+    app.tracking.invalidate('centre correction applied');
+    // documented origin: the centre baseline expressed in the corrected mapping (world X shifts by Δcorrection)
+    this.direction = new DirectionCheck(r.eye[0] + (nw - old) / 1000, app.tracking.epoch);
+    if (this.centre) this.centre.state = 'DONE';
+    this.emit();
+  }
+
+  /** side mismatch / unknown side detected by the centre baseline */
+  resolveSideFromCentre(accept: boolean): void {
+    const r = this.centre?.result;
+    if (!r?.suggestedSide) return;
+    if (accept) {
+      this.sideUnsure = false;
+      this.confirmSide(r.suggestedSide, true); // invalidates the mapping → re-acquire the centre
+      this.beginCentre();
+    } else {
+      // keep the user's side: no correction; the contradiction stays visible to readiness
+      this.lastInferred = r.suggestedSide;
+      this.inferredPanel = this.app.layout.cameraMount?.panel ?? null;
+      this.applyCentre(false);
+    }
   }
 
   /** fold-offset alignment (F-07): nudge the lens distance from the fold, within its uncertainty */
@@ -217,8 +268,11 @@ export class SetupController {
     const app = this.app;
     // reset EVERY camera profile: whichever camera is used next must redo the axis test
     const cps = app.cal.cameraProfiles;
-    const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, axisPanel: null });
-    app.calibration.update({ cameraSideWhenUp: 'unknown', cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
+    const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, xCorrectionMm: 0, axisPanel: null });
+    // the camera SIDE is a physical fact chosen up front (Directive 04): kept; changed on the side step
+    app.calibration.update({ cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
+    this.centre = null;
+    this.direction = null;
     this.lastInferred = 'unknown';
     this.inferredPanel = null;
     this.axisActive = false;
@@ -250,8 +304,10 @@ export class SetupController {
         this.axisActive = false;
         // provisional until the user passes the direction self-check
         app.calibration.updateCamera(t.identity.role, { rotation: res.rotation, mirrorX: res.mirrorX, axisCalibrated: true, axisVersion: AXIS_CAL_VERSION, directionConfirmed: false, axisPanel: app.layout.cameraMount?.panel ?? 'upper' }, false);
-        this.dirSeen = { min: 0, max: 0 };
-        this.dirOrigin = null;
+        // samples computed with the previous mapping are stale from here on
+        t.invalidate('axis calibration result');
+        this.centreRefCx = res.centreCx;
+        this.beginCentre(); // RETURN_TO_CENTRE
       } else if (this.axisStatus.state === 'FAILED') this.axisActive = false; // nothing saved
       // re-render only when something the user sees changes (a full re-render per camera frame
       // could swallow taps)
@@ -261,17 +317,29 @@ export class SetupController {
         this.emit();
       }
     }
-    // direction self-check: track how far the CALIBRATED eye moved each way
+    // RETURN_TO_CENTRE → centre baseline (fresh samples of the CURRENT epoch only)
+    const rw = t.rawWorld;
     {
       const cp = app.cal.cameraProfiles[t.identity.role];
-      if (cp.axisCalibrated && !cp.directionConfirmed && t.stats.status === 'tracking') {
-        this.dirOrigin ??= app.eye[0];
-        const x = app.eye[0] - this.dirOrigin;
-        const lo = Math.min(this.dirSeen.min, x);
-        const hi = Math.max(this.dirSeen.max, x);
-        const was = this.directionExplored;
-        this.dirSeen = { min: lo, max: hi };
-        if (this.directionExplored !== was) this.emit();
+      // after a reload the session phases are gone: re-acquire the centre before the direction check
+      if (cp.axisCalibrated && !cp.directionConfirmed && !this.axisActive && !this.centre && this.step === 'camera') this.beginCentre();
+    }
+    if (this.centre && rw && (this.centre.state === 'SETTLING' || this.centre.state === 'COLLECTING') && t.stats.status === 'tracking') {
+      const st = this.centre.push({ frameTs: rw.frameTs, epoch: rw.epoch, world: rw.world, uprightCx: rw.uprightCx });
+      if (st === 'DONE') this.applyCentre(true);
+    }
+    // direction self-check: same origin + same per-frame source as the indicator
+    if (this.direction && rw && t.stats.status === 'tracking') {
+      const was = this.direction.explored;
+      this.direction.push({ frameTs: rw.frameTs, epoch: rw.epoch, worldX: rw.world[0] });
+      if (this.direction.explored !== was) this.emit();
+    }
+    {
+      const c = this.centre;
+      const k = c ? `${c.state}|${c.hint}` : '';
+      if (k !== this.centreKey) {
+        this.centreKey = k;
+        this.emit();
       }
     }
     // side inference (viewer sits centred)
@@ -304,7 +372,8 @@ export class SetupController {
     const app = this.app;
     const t = app.tracking;
     const st = t.stats;
-    const live = t.mode === 'LIVE CAMERA';
+    // synthetic landmark input (tests) is NEVER live tracking (spec: no simulated data as real tracking)
+    const live = t.mode === 'LIVE CAMERA' && !t.synthetic;
     const L = app.layout;
     const v = this.volume;
     const ang = app.angle;
@@ -331,7 +400,7 @@ export class SetupController {
     const eyeRel = live && st.status === 'tracking' ? ([app.eye[0] - L.stageAnchor[0], app.eye[1] - L.stageAnchor[1], app.eye[2] - L.stageAnchor[2]] as [number, number, number]) : null;
     // F-05: ONE 3D score for the actual eye (not three independent ranges)
     const pts = (app.scenes.proof as ProofScene).proofPoints;
-    const sc = eyeRel && pts.length ? scoreEye(L, app.eye, { points: pts, topIndex: pts.length - 1 }, cp.hfovDeg, 4 / 3, L.stageAnchor) : null;
+    const sc = eyeRel && pts.length ? scoreEye(L, app.eye, { points: pts, topIndex: pts.length - 1 }, cp.hfovDeg, t.uprightAspect(), L.stageAnchor) : null;
     this.positionScore = sc ? sc.score : null;
     const best = v?.best.eye;
     const projectionValid = L.planes.every((p) => generalizedPerspective(p.plane, app.eye, 0.003, 30).eyeDistance > 0.05);
@@ -344,7 +413,8 @@ export class SetupController {
       lateral: v && Number.isFinite(v.lateral[0]) ? [Math.min(-0.03, v.lateral[0]), Math.max(0.03, v.lateral[1])] : [-0.05, 0.05],
       scaleTrusted: cp.distanceCalibrated,
       orientation: dual && innerWidth > innerHeight ? 'FAIL' : 'PASS',
-      geometry: dual && this.app.cal.deviceProfile === 'iphone-duo-inner' && Math.abs(innerWidth - 669) > 8 && innerWidth < innerHeight ? 'ADJUST' : 'PASS',
+      // Directive 04 WP-03: the resolver's verdict on the PHYSICAL scale (never a fixed 669 rule)
+      geometry: dual && this.app.cal.deviceProfile === 'iphone-duo-inner' ? (app.scale.status === 'ADJUST' ? 'ADJUST' : app.scale.status === 'UNVERIFIED' ? 'UNVERIFIED' : 'PASS') : 'PASS',
       visibility: sc ? (sc.crosses ? 'PASS' : 'ADJUST') : 'UNAVAILABLE',
       position: sc ? { score: sc.score, good: GOOD_SCORE, towardBest: best ? [best[0] - app.eye[0], best[1] - app.eye[1], best[2] - app.eye[2]] : null } : null,
       axis,

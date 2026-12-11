@@ -2,7 +2,7 @@
  * User Interface — minimal, hideable chrome. Every control is wired to a real function.
  */
 import { DEFAULT_CHARACTER, type App, type SceneId } from '../app';
-import { BACKDROPS, BACKDROP_LABEL, HEROES, HERO_LABEL, type ProofScene } from '../scenes/proof-scene';
+import { BACKDROPS, BACKDROP_LABEL, DEPTH_TESTS, DEPTH_TEST_LABEL, HEROES, HERO_LABEL, STAGE_LABEL, STAGE_STYLES, type ProofScene } from '../scenes/proof-scene';
 import type { QualityPreference } from '../perf/adaptive-performance';
 import { RESOLUTION_PROFILES } from '../camera/camera-engine';
 import type { CameraRole, FaceLightMode, KeepOutMode, PreprocessMode, ResolutionProfileId } from '../calibration/calibration';
@@ -16,6 +16,7 @@ type SheetId = 'scenes' | 'motion' | 'tracking' | 'calibrate' | 'settings';
 
 const SCENES: { id: SceneId; title: string; sub: string; dev?: boolean }[] = [
   { id: 'proof', title: '00 · 參考舞台', sub: '點陣舞台 · 靜止／跳舞角色 · 幾何驗證物件' },
+  { id: 'depth', title: '00b · 立體感測試', sub: '光球繞角色 · 跨摺位長柱 · 彩色立方體 · 三個深度' },
   { id: 'lab', title: '01 · Geometry Lab', sub: 'Projection validation (developer)', dev: true },
   // v1 character scenes use the rejected composition (grid floor, particles) → developer-only until GATE-R7
   { id: 'dancer', title: '02 · Holographic Dancer', sub: 'v1 composition (developer)', dev: true },
@@ -133,7 +134,7 @@ export class AppUI {
       case 'scenes':
         s.append(title('場景'), h('div', { class: 'cards' }, ...SCENES.filter((x) => !x.dev || a.cal.developerMode).map((x) =>
           card(x.title, x.sub, a.active.id === x.id, () => { a.setScene(x.id); this.renderSheet(); }, `scene-${x.id}`))));
-        if (a.active.id === 'proof') {
+        if (a.active.id === 'proof' || a.active.id === 'depth') {
           // Reference Stage switches (Directive 03 §5/§6): same object, position, eye, calibration,
           // hinge and scale — only the backdrop / hero changes
           const ps = a.active as ProofScene;
@@ -148,7 +149,22 @@ export class AppUI {
                 if (x !== 'geometry' && a.characterState === 'idle') void a.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
                 this.renderSheet();
               } }, HERO_LABEL[x]))));
-          if (ps.hero !== 'geometry' && !ps.showingCharacter) s.append(h('p', { class: 'note' }, a.characterState === 'error' ? '角色載入失敗，暫時顯示幾何人形。' : '角色載入中…（暫時顯示幾何人形）'));
+          // Directive 04 WP-08: A/B switches — geometry, eye, calibration and scale stay identical
+          const seg2 = <T extends string | boolean>(id: string, opts: readonly T[], cur: T, label: (o: T) => string, set: (o: T) => void) =>
+            h('div', { class: 'seg', 'data-testid': id }, ...opts.map((o) =>
+              h('button', { 'aria-pressed': String(cur === o), 'data-testid': `${id}-${String(o)}`, onclick: () => { set(o); this.renderSheet(); } }, label(o))));
+          s.append(
+            h('h3', {}, '舞台'), seg2('stage', STAGE_STYLES, ps.stageStyle, (o) => STAGE_LABEL[o], (o) => ps.setStageStyle(o)),
+            h('h3', {}, '接觸陰影'), seg2('shadows', [true, false] as const, ps.shadowsOn, (o) => (o ? '開' : '關'), (o) => ps.setShadows(o)),
+            h('h3', {}, '深度參考柱'), seg2('depthrefs', [true, false] as const, ps.depthRefsOn, (o) => (o ? '開' : '關'), (o) => ps.setDepthRefs(o)),
+            h('h3', {}, '視點（診斷）'), seg2('viewpoint', ['centre', 'left', 'right'] as const, a.viewpoint, (o) => (o === 'centre' ? '雙眼中心' : o === 'left' ? '左眼' : '右眼'), (o) => (a.viewpoint = o)),
+          );
+          if (a.viewpoint !== 'centre') s.append(h('p', { class: 'note', 'data-testid': 'mono-note' }, '單眼模式只供比較：用單一視點渲染時，用一隻眼睇或者拍片會覺得立體感更強，因為冇兩隻眼之間嘅衝突。正常使用請保持『雙眼中心』。'));
+          if (a.active.id === 'depth')
+            s.append(
+              h('h3', {}, '測試'), seg2('depthtests', DEPTH_TESTS, ps.depthTest, (o) => DEPTH_TEST_LABEL[o], (o) => ps.setDepthTest(o)),
+              h('button', { class: 'btn', 'data-testid': 'depth-pause', 'aria-pressed': String(ps.paused), onclick: () => { ps.paused = !ps.paused; this.renderSheet(); } }, ps.paused ? '繼續動畫' : '暫停動畫（追蹤照常）'));
+          if (ps.hero !== 'geometry' && !ps.showingCharacter && (a.active.id === 'proof' || ps.depthTest === 'sphere')) s.append(h('p', { class: 'note' }, a.characterState === 'error' ? '角色載入失敗，暫時顯示幾何人形。' : '角色載入中…（暫時顯示幾何人形）'));
           if (ps.hero === 'geometry')
             s.append(h('h3', {}, '驗證物件'), h('div', { class: 'seg', 'data-testid': 'proof-variants' }, ...a.active.motions().map((m) =>
               h('button', { 'aria-pressed': String(a.active.currentMotion() === m), onclick: () => { a.active.setMotion(m); this.renderSheet(); } }, m))));

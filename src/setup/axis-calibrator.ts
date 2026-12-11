@@ -40,6 +40,8 @@ export interface CalResult {
   /** 0..1 — symmetry of L/R, centre consistency, validation margin */
   confidence: number;
   centreDrift: number;
+  /** upright normalised x where the viewer sat in the CENTRE phase (screen centre, Directive 04) */
+  centreCx: number;
 }
 
 export interface CalStatus {
@@ -76,7 +78,7 @@ export const CAL_PARAMS = {
 };
 
 const PROMPTS: Record<CalState, string> = {
-  CENTRE: '請坐正喺手機前面，望住舞台，保持唔郁',
+  CENTRE: '請坐喺螢幕正中央，望住中央標記，保持唔郁（唔使移近鏡頭）',
   LEFT: '請將頭部平移到你自己嘅左邊（成個頭移，唔好只係轉頭），然後停定',
   RETURN_1: '好！請返返中間，停定',
   RIGHT: '而家請將頭部平移到你自己嘅右邊，然後停定',
@@ -281,6 +283,7 @@ export class AxisCalibrator {
         travel: Math.abs(L - R),
         confidence: Math.max(0, Math.min(1, sym * (1 - drift / this.p.centreTol / 2) * Math.min(1, Math.abs(disp) / this.p.minTravel + 0.5))),
         centreDrift: drift,
+        centreCx: b.cx,
       };
       this.state = 'DONE';
     }

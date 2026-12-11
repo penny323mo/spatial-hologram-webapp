@@ -155,7 +155,7 @@ export class TrackingManager {
     else this.identity = { role: 'other', identified: false, deviceId: id };
     if (prev.role !== this.identity.role || prev.deviceId !== this.identity.deviceId) {
       // never carry a filter state / framing result across a different physical camera
-      this.filter.reset();
+      this.invalidate('camera identity changed');
       this.filtered = null;
       this.framing = { verdict: 'NOT_RUN', detail: '', progress: 0 };
       this.framingRun = null;
@@ -201,6 +201,8 @@ export class TrackingManager {
     this.resetAb();
     this.filter.reset();
     this.filtered = null;
+    this.synthetic = false; // a real stream ends any synthetic test input
+    this.invalidate('camera (re)started');
     this.setStatus('starting', 'Requesting camera…');
     let deviceId: string | null = null;
     const sel = cal.cameraSelection;
@@ -300,21 +302,65 @@ export class TrackingManager {
       return;
     }
     if (!res) return;
+    this.sampleLuminance(now);
+    this.handleResult(res, v.videoWidth, v.videoHeight, captureAt, now, preMode);
+  }
+
+  /**
+   * Mapping epoch (Directive 04 WP-02): incremented whenever rotation / mirror / camera side / lens
+   * correction / physical scale / camera changes. Samples carry the epoch they were computed in;
+   * consumers (centre baseline, direction check) use only samples of the CURRENT epoch.
+   */
+  epoch = 0;
+  /** reasons of the last invalidations (diagnostics) */
+  invalidations: string[] = [];
+  invalidate(reason: string): void {
+    this.epoch++;
+    this.filter.reset();
+    this.filtered = null;
+    this.rawWorld = null;
+    this.invalidations.push(reason);
+    if (this.invalidations.length > 8) this.invalidations.shift();
+  }
+  /** per-camera-frame UNFILTERED world eye with the mapping epoch it was computed in */
+  rawWorld: { world: [number, number, number]; camera: [number, number, number]; uprightCx: number; frameTs: number; epoch: number } | null = null;
+  /**
+   * Aspect (w/h) of the UPRIGHT camera frame actually delivered (Directive 04 WP-05) — the viewing
+   * volume used to assume 4:3. Falls back to 4:3 only when no frame size is known yet.
+   */
+  uprightAspect(): number {
+    const w = this.stats.frame.w || this.camera.settings?.width || 0;
+    const h = this.stats.frame.h || this.camera.settings?.height || 0;
+    if (!w || !h) return 4 / 3;
+    const rot = this.getCal().cameraProfiles[this.identity.role].rotation;
+    return rot === 90 || rot === 270 ? h / w : w / h;
+  }
+  /** true once synthetic landmarks were injected (tests): never READY, reported as simulated */
+  synthetic = false;
+  /**
+   * TEST ENTRY (end-to-end validation, Directive 04 WP-09): feed landmarks through the SAME pipeline
+   * as a real detection (estimator → camera-to-world → filter). Marks the session as synthetic.
+   */
+  injectDetection(faces: { x: number; y: number }[][], videoW: number, videoH: number, captureAt: number, now = captureAt): void {
+    this.synthetic = true;
+    this.handleResult({ faces, matrices: faces.map(() => null), inferenceMs: 0 } as never, videoW, videoH, captureAt, now, 'off');
+  }
+
+  private handleResult(res: { faces: { x: number; y: number }[][]; matrices: unknown[]; inferenceMs: number }, vw: number, vh: number, captureAt: number, now: number, preMode: PreprocessMode): void {
     this.hzWindow.push(now);
     while (this.hzWindow.length && now - this.hzWindow[0] > 1000) this.hzWindow.shift();
     this.stats.hz = this.hzWindow.length;
     this.stats.inferenceMs = this.stats.inferenceMs * 0.8 + res.inferenceMs * 0.2;
     this.stats.faces = res.faces.length;
-    this.stats.frame = { w: v.videoWidth, h: v.videoHeight };
+    this.stats.frame = { w: vw, h: vh };
     this.stats.processedFrames++;
-    this.sampleLuminance(now);
 
     const idx = selectFace(res.faces, this.prevCentre);
     const cal = this.getCal();
     const cp = cal.cameraProfiles[this.identity.role];
     const est =
       idx >= 0
-        ? estimateEye(res.faces[idx], v.videoWidth, v.videoHeight, { hfovDeg: cp.hfovDeg, ipdM: cal.ipdMm / 1000, depthScale: cp.depthScale, mirrorX: cp.mirrorX, rotationDeg: cp.rotation, k1: cp.k1 }, yawFromMatrix(res.matrices[idx]))
+        ? estimateEye(res.faces[idx], vw, vh, { hfovDeg: cp.hfovDeg, ipdM: cal.ipdMm / 1000, depthScale: cp.depthScale, mirrorX: cp.mirrorX, rotationDeg: cp.rotation, k1: cp.k1 }, yawFromMatrix(res.matrices[idx] as never))
         : null;
     const found = !!est;
     this.detWindow.push(found);
@@ -341,7 +387,7 @@ export class TrackingManager {
       const e2 = f[LM.irisLeft] ?? mid(f[LM.eyeLeftInner], f[LM.eyeLeftOuter]);
       const m1 = f[13] ?? f[0];
       const m2 = f[14] ?? f[0];
-      const aspect = v.videoWidth / Math.max(1, v.videoHeight);
+      const aspect = vw / Math.max(1, vh);
       // frameTs = CAPTURE time of this camera frame: unique per frame, so consumers that read rawFace
       // every render tick can drop repeats (Directive 03 §2)
       this.rawFace = { eyeMid: { x: (e1.x + e2.x) / 2, y: (e1.y + e2.y) / 2 }, mouth: { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 }, aspect, ipd: Math.hypot((e1.x - e2.x) * aspect, e1.y - e2.y), uprightCx: est.centre[0], t: now, frameTs: captureAt };
@@ -365,6 +411,7 @@ export class TrackingManager {
       this.filter.reset();
     }
     this.filtered = this.filter.filter(fused.world, captureAt / 1000);
+    this.rawWorld = { world: fused.world as [number, number, number], camera: est.position, uprightCx: est.centre[0], frameTs: captureAt, epoch: this.epoch };
     this.lastCaptureAt = captureAt;
     // Heuristic confidence (never a physical accuracy claim)
     const sizeTerm = Math.min(1, est.ipdPx / 40);

@@ -58,6 +58,10 @@ check('default scene is SCENE 00 (Reference Stage)', (await page.evaluate(() => 
 await page.getByTestId('start-show').click();
 await page.getByTestId('choose-duo').click();
 await page.getByTestId('placement-done').click();
+// Directive 04: the camera side is chosen up front (Owner device: inner camera on the viewer's LEFT)
+await page.getByTestId('side-left').click();
+check('camera side chosen before any calibration (side step)', (await page.evaluate(() => window.__spatial.app.layout.cameraMount?.side)) === 'left');
+if (await page.getByTestId('scale-full').isVisible().catch(() => false)) await page.getByTestId('scale-full').click();
 const suggested = page.locator('.setup .choice-card.suggest');
 if (await suggested.count()) await suggested.first().click(); else await page.locator('.setup .btn.primary').first().click();
 const atCamera = await page.waitForFunction(() => window.__spatial.setup.step === 'camera', null, { timeout: 10000 }).then(() => true).catch(() => false);

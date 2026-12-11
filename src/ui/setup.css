@@ -1,15 +1,15 @@
 /* ---------- consumer layer: home, setup assistant, guidance HUD ---------- */
 body:not(.dev) [data-dev] { display: none !important; }
 body[data-setup="home"] .dock, body[data-setup="home"] .hud-top,
-body[data-setup="device"] .dock, body[data-setup="placement"] .dock, body[data-setup="hinge"] .dock, body[data-setup="camera"] .dock,
+body[data-setup="device"] .dock, body[data-setup="placement"] .dock, body[data-setup="side"] .dock, body[data-setup="scale"] .dock, body[data-setup="hinge"] .dock, body[data-setup="camera"] .dock,
 body[data-setup="position"] .dock { display: none; }
 body:not(.dev) .chip.offline { display: none; }
-body:not(.dev)[data-setup="device"] .hud-top, body:not(.dev)[data-setup="placement"] .hud-top,
+body:not(.dev)[data-setup="device"] .hud-top, body:not(.dev)[data-setup="placement"] .hud-top, body:not(.dev)[data-setup="side"] .hud-top, body:not(.dev)[data-setup="scale"] .hud-top,
 body:not(.dev)[data-setup="hinge"] .hud-top, body:not(.dev)[data-setup="camera"] .hud-top, body:not(.dev)[data-setup="position"] .hud-top { display: none; }
 body:not(.dev) .guide-hud .pills { display: none; }
 .show-hint { position: fixed; left: 50%; bottom: calc(var(--sab) + 18px); transform: translateX(-50%); z-index: 54; padding: 10px 16px;
   border-radius: 16px; background: rgba(0,0,0,.7); border: 1px solid var(--stroke); font-size: 16px; font-weight: 650; opacity: 0; transition: opacity .6s; pointer-events: none; }
-.show-hint.on { opacity: 1; }
+.show-hint.on { opacity: 1; pointer-events: auto; cursor: pointer; }
 
 .home { position: fixed; inset: 0; z-index: 65; display: grid; place-items: center; padding: calc(var(--sat) + 20px) 20px calc(var(--sab) + 20px);
   background: radial-gradient(90% 60% at 50% 60%, rgba(30, 50, 90, .35), #000 70%); }
@@ -70,3 +70,25 @@ html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y
 .dir-track .dir-l { left: 12px; } .dir-track .dir-r { right: 12px; }
 .dir-dot { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
 .choice-card[disabled] { opacity: .45; }
+
+/* Directive 04: persistent setup footer + HUD controls (≥ 44×44 CSS px touch targets), diagram, ruler */
+.setup { display: flex; flex-direction: column; overflow: hidden; }
+.setup-body { flex: 1 1 auto; min-height: 0; overflow: auto; touch-action: pan-y; }
+.setup-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--stroke); }
+.foot-btn { min-height: 48px; font-size: 13.5px; }
+.hud-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.hud-btn { min-height: 52px; min-width: 44px; font-size: 15px; touch-action: manipulation; }
+.hud-camfix { min-height: 48px; width: 100%; margin: 6px 0; }
+.hud-problems { text-align: left; font-size: 12.5px; margin: 8px 0 0; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.05); max-height: 30vh; overflow: auto; }
+.hud-problems-title { font-weight: 650; margin-bottom: 4px; }
+.hud-problem { padding: 2px 0; }
+.hud-problem.red { color: var(--danger); } .hud-problem.amber { color: var(--amber); } .hud-problem.grey { color: var(--ink-faint); }
+.setup .illus.diagram svg, .stage-diagram { width: 100%; max-width: 210px; height: auto; display: block; margin: 4px auto; }
+.centre-msg { font-size: 17px; line-height: 1.45; }
+.dir-track .dir-c { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); font-size: 10px; opacity: .55; }
+.dir-track::after { content: ''; position: absolute; left: 50%; top: 14px; bottom: 6px; width: 1px; background: var(--stroke); }
+.ruler-overlay { position: fixed; inset: 0; z-index: 90; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 16px; text-align: center; }
+.ruler-bar { height: 54px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px #ffffff55; max-width: none; flex: none; }
+.ruler-label { font-size: 16px; max-width: 520px; }
+.ruler-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(420px, 100%); }
+.ruler-overlay .btn.big { width: min(420px, 100%); }

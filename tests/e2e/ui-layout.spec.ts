@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { boot, evidence, noOverflow } from './helpers';
 
-test('consumer first launch: home → device → placement → hinge (derived recommendation, USER_CONFIRMED) → camera step', async ({ page }, info) => {
+test('consumer first launch: home → device → placement → camera side → hinge (derived recommendation, USER_CONFIRMED) → camera step', async ({ page }, info) => {
   await boot(page, { fresh: true });
   await expect(page.getByTestId('start-show')).toBeVisible();
   await page.screenshot({ path: evidence(`consumer-1-home-${info.project.name}`) });
@@ -11,6 +11,11 @@ test('consumer first launch: home → device → placement → hinge (derived re
   // user confirmed Duo → dual plane is forced even if the viewport looks like a normal phone (RC-01)
   expect(await page.evaluate(() => (window as any).__spatial.app.layout.mode)).toBe('dual');
   await page.getByTestId('placement-done').click();
+  // Directive 04: camera side chosen BEFORE any calibration, as seen by the viewer
+  await expect(page.getByTestId('side-left')).toBeVisible();
+  await page.screenshot({ path: evidence(`consumer-3a-side-${info.project.name}`) });
+  await page.getByTestId('side-left').click();
+  expect(await page.evaluate(() => (window as any).__spatial.app.layout.cameraMount?.side)).toBe('left');
   const rec = await page.evaluate(() => (window as any).__spatial.setup.recommendedAngle);
   expect([90, 100, 105, 110, 115, 120, 135]).toContain(rec);
   await page.screenshot({ path: evidence(`consumer-3-hinge-${info.project.name}`) });
@@ -75,7 +80,9 @@ test('Round-2 N1 regression: camera setup always has an exit (redo + opposite-si
     w.setup.redoCamera();
     return { pending, storedBefore, storedAfter, side: w.app.cal.cameraSideWhenUp, axis: w.app.cal.cameraProfiles.inner.axisCalibrated, step: w.setup.step };
   });
-  expect(r).toEqual({ pending: 'right', storedBefore: 'unknown', storedAfter: 'right', side: 'unknown', axis: false, step: 'camera' });
+  // Directive 04: the camera SIDE is a physical fact chosen up front → kept by 「重新校準」 (changed on
+  // the side step); the axis calibration is still invalidated
+  expect(r).toEqual({ pending: 'right', storedBefore: 'unknown', storedAfter: 'right', side: 'right', axis: false, step: 'camera' });
 });
 
 test('Directive 03: motion-driven calibration → direction check → persisted; old calibration invalidated on reload', async ({ page, browserName }) => {
@@ -85,6 +92,7 @@ test('Directive 03: motion-driven calibration → direction check → persisted;
     const w = (window as any).__spatial;
     const s = w.setup;
     const t = w.app.tracking;
+    w.app.calibration.update({ cameraSideWhenUp: 'left' });
     s.startAxisTest();
     const out: string[] = [];
     // simulated viewer: un-mirrored stream, rotation 0; viewer LEFT appears on the image RIGHT
@@ -103,11 +111,30 @@ test('Directive 03: motion-driven calibration → direction check → persisted;
       s.tick(base + ms + 5); // a second render tick on the SAME camera frame must be ignored
     }
     const cp = w.app.cal.cameraProfiles[t.identity.role];
-    return { failure: s.axisStatus.failure, states: out, final: s.axisStatus.state, mirrorX: cp.mirrorX, axis: cp.axisCalibrated, version: cp.axisVersion, dir: cp.directionConfirmed, dups: s.calibrator.duplicates };
+    // Directive 04 WP-01/02: DONE → mapping invalidated → RETURN_TO_CENTRE with fresh samples only
+    const epochAfterCal = t.epoch;
+    const centreState = s.centre?.state;
+    const stale = { world: [0.04, 0.3, 0.4], camera: [0, 0, 0.4], uprightCx: 0.62, frameTs: base + 90000, epoch: epochAfterCal - 1 };
+    t.rawWorld = stale;
+    s.tick(base + 90000);
+    const staleRejected = s.centre?.stale ?? 0;
+    for (let k = 0; k < 40 && s.centre?.state !== 'DONE'; k++) {
+      t.rawWorld = { world: [0.001 * (k % 3), 0.3, 0.4], camera: [0, 0, 0.4], uprightCx: 0.62, frameTs: base + 91000 + k * 33, epoch: t.epoch };
+      s.tick(base + 91000 + k * 33);
+    }
+    const cp2 = w.app.cal.cameraProfiles[t.identity.role];
+    return { failure: s.axisStatus.failure, states: out, final: s.axisStatus.state, mirrorX: cp.mirrorX, axis: cp.axisCalibrated, version: cp.axisVersion, dir: cp.directionConfirmed, dups: s.calibrator.duplicates,
+      centreState, staleRejected, centreDone: s.centre?.state, centreCal: cp2.centreCalibrated, origin: s.direction?.origin, dirEpoch: s.direction?.epoch, epochNow: t.epoch };
   });
   expect(r.final, String(r.failure)).toBe('DONE');
   expect(r.states).toEqual(['CENTRE', 'LEFT', 'RETURN_1', 'RIGHT', 'RETURN_2', 'VALIDATE']); // loop ends when DONE
-  expect(r).toMatchObject({ mirrorX: true, axis: true, version: 2, dir: false });
+  expect(r).toMatchObject({ mirrorX: true, axis: true, version: 3, dir: false });
+  expect(r.centreState).toBe('SETTLING');
+  expect(r.staleRejected).toBe(1);
+  expect(r).toMatchObject({ centreDone: 'DONE', centreCal: true });
+  // the direction check uses the centre baseline as its origin, in the post-correction epoch
+  expect(Math.abs(r.origin)).toBeLessThan(0.003);
+  expect(r.dirEpoch).toBe(r.epochNow);
   expect(r.dups).toBeGreaterThan(100);
   // camera step now shows the direction check; "correct" stays disabled until both sides were seen
   await page.evaluate(async () => {
@@ -129,14 +156,14 @@ test('Directive 03: motion-driven calibration → direction check → persisted;
   await page.evaluate(() => {
     const w = (window as any).__spatial;
     w.setup.axisActive = false;
-    w.app.calibration.updateCamera('inner', { axisCalibrated: true, axisVersion: 2, directionConfirmed: true, mirrorX: false }, false);
+    w.app.calibration.updateCamera('inner', { axisCalibrated: true, axisVersion: 3, directionConfirmed: true, mirrorX: false }, false);
   });
   await page.reload();
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
-  expect(await page.evaluate(() => (window as any).__spatial.app.cal.cameraProfiles.inner)).toMatchObject({ axisCalibrated: true, axisVersion: 2, directionConfirmed: true, mirrorX: false });
+  expect(await page.evaluate(() => (window as any).__spatial.app.cal.cameraProfiles.inner)).toMatchObject({ axisCalibrated: true, axisVersion: 3, directionConfirmed: true, mirrorX: false });
   await page.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('spatial-hologram.calibration')!);
-    raw.cameraProfiles.inner.axisVersion = 1;
+    raw.cameraProfiles.inner.axisVersion = 2; // Directive 03 method (no screen-centre baseline) → invalidated
     localStorage.setItem('spatial-hologram.calibration', JSON.stringify(raw));
   });
   await page.reload();

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { CalibrationStore, type Calibration, type DeviceProfileId } from './calibration/calibration';
 import { readSignals, recognizeDevice } from './device/device-recognition';
-import { DUO_INNER_CSS } from './device/duo-model';
+import { readViewportSnapshot, resolveScale, type ResolvedScale } from './device/physical-viewport';
 import { BACKDROPS, HEROES, ProofScene } from './scenes/proof-scene';
 import { Character } from './character/character';
 import { estimateFoldY, type SpatialLayout } from './core/geometry/layout';
@@ -29,6 +29,12 @@ import { TrackingManager, type TrackingMode } from './tracking/tracking-manager'
 export type SceneId = SpatialScene['id'];
 export const DEFAULT_CHARACTER = { url: 'characters/seed-san.vrm', label: 'Seed-san' };
 
+/** everything that changes how a camera observation maps to world space */
+function mappingKey(c: Calibration, role: keyof Calibration['cameraProfiles']): string {
+  const p = c.cameraProfiles[role];
+  return [p.rotation, p.mirrorX, p.xCorrectionMm, p.hfovDeg, p.depthScale, p.k1, p.mount, p.xMm, p.yMm, p.plane, p.pitchDeg, c.cameraSideWhenUp, c.cameraRefOrientation, c.cameraPanelMode, c.cameraEdgeInsetMm, c.cameraFromFoldMm, c.ipdMm, c.mmPerCssPx, c.scaleMode, c.rulerMmPerCssPx, c.fullPanelConfirmed].join('|');
+}
+
 export class App {
   readonly scene = new THREE.Scene();
   readonly renderer: DualPlaneRenderer;
@@ -40,6 +46,8 @@ export class App {
   readonly character = new Character();
   readonly capabilities = detectCapabilities();
   readonly scenes: Record<SceneId, SpatialScene>;
+  /** diagnostic only: render from one eye instead of the two-eye centre */
+  viewpoint: 'centre' | 'left' | 'right' = 'centre';
   readonly hinge: HingeManager;
   readonly geometryViz = new GeometryViz();
   readonly faceLight = new FaceLightOverlay();
@@ -81,7 +89,7 @@ export class App {
     this.tracking = new TrackingManager(() => this.calibration.value, (eyeCam, captureAt) => {
       const now = this.snapshot?.hingeAngleDeg ?? this.cal.hingeAngleDeg;
       const atCapture = this.hinge.history.at(captureAt) ?? now;
-      const f = fuseEye(this.cal, this.base, this.tracking.identity.role, eyeCam, atCapture, now);
+      const f = fuseEye(this.physCal, this.base, this.tracking.identity.role, eyeCam, atCapture, now);
       return { world: f.world, angleUsed: f.angleUsedDeg, skew: f.angleSkewDeg };
     });
     this.hinge.onEvent((e) => {
@@ -90,6 +98,7 @@ export class App {
     });
     this.scenes = {
       proof: new ProofScene(this.character),
+      depth: new ProofScene(this.character, 'depth'),
       lab: new GeometryLab(),
       dancer: new DancerScene(this.character),
       companion: new CompanionScene(this.character),
@@ -105,6 +114,8 @@ export class App {
       if (c.hingeMode !== prevCal.hingeMode || c.manualAngleSet !== prevCal.manualAngleSet || c.imuModel !== prevCal.imuModel) void this.hinge.select('calibration changed');
       else this.hinge.notifyCalibrationChanged();
       if (c.cameraAssignments !== prevCal.cameraAssignments) this.tracking.resolveIdentity();
+      // Directive 04 WP-02: any change of the camera→world mapping makes earlier samples stale
+      if (mappingKey(c, this.tracking.identity.role) !== mappingKey(prevCal, this.tracking.identity.role)) this.tracking.invalidate('camera mapping changed');
       prevCal = c;
       this.relayout();
     });
@@ -154,6 +165,25 @@ export class App {
   get cal(): Calibration {
     return this.calibration.value;
   }
+  /** resolved physical scale of the current viewport (Directive 04 WP-03) */
+  scale: ResolvedScale = resolveScale(
+    { innerW: 669, innerH: 951, clientW: 0, clientH: 0, vvW: null, vvH: null, vvScale: null, vvOffsetLeft: null, vvOffsetTop: null, standalone: false, dpr: 1, orientation: null, segments: 0 },
+    { deviceProfile: 'generic-phone', mmPerCssPx: 0.1658, scaleMode: 'auto', rulerMmPerCssPx: null, rulerRefCssW: null, fullPanelConfirmed: false },
+  );
+  private physCalMemo: { src: Calibration; mm: number; v: Calibration } | null = null;
+  /** the calibration with the RESOLVED physical scale — every geometry computation uses this */
+  get physCal(): Calibration {
+    const c = this.calibration.value;
+    const mm = this.scale.mmPerCssPx;
+    if (!this.physCalMemo || this.physCalMemo.src !== c || this.physCalMemo.mm !== mm) this.physCalMemo = { src: c, mm, v: { ...c, mmPerCssPx: mm } };
+    return this.physCalMemo.v;
+  }
+  private resolveScaleNow(): void {
+    const c = this.calibration.value;
+    this.scale = resolveScale(readViewportSnapshot(isStandalone(), readSegments().length), {
+      deviceProfile: c.deviceProfile, mmPerCssPx: c.mmPerCssPx, scaleMode: c.scaleMode, rulerMmPerCssPx: c.rulerMmPerCssPx, rulerRefCssW: c.rulerRefCssW, fullPanelConfirmed: c.fullPanelConfirmed,
+    });
+  }
 
   start(): void {
     Object.values(this.scenes).forEach((s) => s.setQuality(this.perf.current));
@@ -170,7 +200,13 @@ export class App {
     } catch {
       /* no location (tests) */
     }
-    this.setScene('proof');
+    let first: SceneId = 'proof';
+    try {
+      if (new URLSearchParams(location.search).get('scene') === 'depth') first = 'depth';
+    } catch {
+      /* no location */
+    }
+    this.setScene(first);
     void this.hinge.select('startup');
     void this.offline.init();
     this.lastT = performance.now();
@@ -191,9 +227,13 @@ export class App {
   }
 
   relayout(): void {
+    const prevScale = this.scale.mmPerCssPx;
+    this.resolveScaleNow();
+    // scale changed → every physical quantity changes: tracking samples from the old geometry are stale
+    if (this.scale.mmPerCssPx !== prevScale) this.tracking?.invalidate('physical scale changed');
     this.base = this.baseInput();
     const angle = this.angle?.angleDegrees ?? this.cal.hingeAngleDeg;
-    this.layout = this.layoutCache.get(this.cal, this.base, angle, this.tracking.identity.role, this.calVersion);
+    this.layout = this.layoutCache.get(this.physCal, this.base, angle, this.tracking.identity.role, this.calVersion);
     const ctx = this.ctx();
     for (const s of Object.values(this.scenes)) s.relayout(ctx);
     document.documentElement.style.setProperty('--fold-y', this.layout.foldYCss !== null ? `${this.layout.foldYCss}px` : '0px');
@@ -210,8 +250,8 @@ export class App {
     } catch {
       orientationType = null;
     }
-    // Duo: known panel length (951 CSS); other devices: half the viewport
-    const panelLong = this.cal.deviceProfile === 'iphone-duo-inner' ? DUO_INNER_CSS.long : h;
+    // Duo: panel length in CSS px under the RESOLVED scale (was the constant 951); others: the viewport
+    const panelLong = this.cal.deviceProfile === 'iphone-duo-inner' ? this.scale.panelCssH : h;
     return { viewportW: w, viewportH: h, segments: readSegments(), estimatedFoldY: estimateFoldY(h, panelLong, isStandalone()), orientationType };
   }
 
@@ -226,11 +266,11 @@ export class App {
     this.active = next;
     this.scene.add(next.root);
     // the proof scene must be PURE black: no visible screen surface, no "window" cue (RC-07)
-    (this.scene.background as THREE.Color).set(id === 'proof' ? 0x000000 : 0x02030a);
+    (this.scene.background as THREE.Color).set(id === 'proof' || id === 'depth' ? 0x000000 : 0x02030a);
     next.activate?.();
     next.relayout(this.ctx());
     // the Reference Stage's default hero is the (licensed) character → load it there too
-    const needsChar = id === 'dancer' || id === 'companion' || (id === 'proof' && (next as ProofScene).hero !== 'geometry');
+    const needsChar = id === 'dancer' || id === 'companion' || ((id === 'proof' || id === 'depth') && (next as ProofScene).hero !== 'geometry');
     if (needsChar && this.characterState === 'idle') void this.loadCharacter(DEFAULT_CHARACTER.url, DEFAULT_CHARACTER.label);
     next.activate?.();
     this.emit('scene');
@@ -307,8 +347,12 @@ export class App {
     }
     // 2) ONE eye snapshot for this frame
     const s = this.tracking.sample(now, this.layout);
-    const eyeChanged = s.world !== this.eye;
-    this.eye = s.world;
+    // diagnostic monocular viewpoint (Directive 04 WP-08): ∓IPD/2 along world X — an approximation
+    // assuming the face is parallel to the display; normal viewing is the two-eye centre
+    const off = this.viewpoint === 'centre' ? 0 : ((this.viewpoint === 'left' ? -1 : 1) * this.cal.ipdMm) / 2000;
+    const w = off ? ([s.world[0] + off, s.world[1], s.world[2]] as typeof s.world) : s.world;
+    const eyeChanged = off ? !this.eye || this.eye[0] !== w[0] || this.eye[1] !== w[1] || this.eye[2] !== w[2] : s.world !== this.eye;
+    this.eye = w;
     const snap: FrameSnapshot = { frameId: ++this.frameId, t: now, hingeAngleDeg: this.angle.angleDegrees, eye: this.eye, layout: this.layout };
     this.snapshot = snap;
     if (geometryChanged || eyeChanged) {
@@ -353,7 +397,7 @@ export class App {
     this.faceLight.setLevel(level, region);
     // keep-out patch over the under-display camera position (upper plane)
     const cp = this.cal.cameraProfiles[this.tracking.identity.role];
-    const mm = this.cal.mmPerCssPx;
+    const mm = this.scale.mmPerCssPx;
     const up = this.layout.planes.find((p) => p.id === 'upper' || p.id === 'single');
     if (up) {
       const yFromBottom = cp.yMm >= 0 ? cp.yMm / mm : up.rect.h - 6 / mm;

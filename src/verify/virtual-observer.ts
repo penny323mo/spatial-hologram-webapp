@@ -111,7 +111,7 @@ export class VirtualObserver {
     const proof = app.scenes.proof as ProofScene;
     if (app.active.id !== 'proof') app.setScene('proof');
     const fault = c.fault ?? 'none';
-    const cal: import('../calibration/calibration').Calibration = { ...app.cal, displayMode: 'dual' };
+    const cal: import('../calibration/calibration').Calibration = { ...app.physCal, displayMode: 'dual' };
     const W = app.viewport.w;
     const H = app.viewport.h;
     const base = { ...app.baseInput(), estimatedFoldY: H / 2 };

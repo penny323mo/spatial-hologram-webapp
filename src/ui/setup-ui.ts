@@ -1,10 +1,17 @@
 /**
  * Consumer UI (Traditional Chinese): home screen + Spatial Setup Assistant + guidance HUD.
  * No technical sliders here — those live in Developer Mode only.
+ *
+ * Directive 04:
+ *  - order: device → placement → camera SIDE (before any calibration) → physical scale (only if
+ *    unresolved) → hinge → camera (centre target → axis calibration → RETURN_TO_CENTRE → direction)
+ *  - persistent controls: the guidance HUD and the setup sheet footer are created ONCE; only text /
+ *    progress / status update, so a tap can never be swallowed by a re-render (WP-04)
  */
 import type { App } from '../app';
 import type { SetupController } from '../setup/setup-controller';
 import type { CheckStatus } from '../setup/readiness';
+import type { ProofScene } from '../scenes/proof-scene';
 import { h, toast } from './dom';
 
 const ICON = {
@@ -14,7 +21,8 @@ const ICON = {
 };
 
 const STATUS_COLOR: Record<CheckStatus, string> = { PASS: 'ok', ADJUST: 'amber', UNVERIFIED: 'amber', UNAVAILABLE: 'grey', FAIL: 'red' };
-const CHECK_LABEL: Record<string, string> = { axis: '方向', position: '位置', latency: '延遲', device: '裝置', hinge: '角度', cameraPosition: '鏡頭位置', cameraIdentity: '鏡頭', face: '人面', distance: '距離', horizontal: '水平', vertical: '高度', lighting: '光線', projection: '投影' };
+const CHECK_LABEL: Record<string, string> = { axis: '方向', position: '位置', latency: '延遲', device: '裝置', geometry: '屏幕大小', hinge: '角度', cameraPosition: '鏡頭位置', cameraIdentity: '鏡頭', face: '人面', distance: '距離', horizontal: '水平', vertical: '高度', lighting: '光線', projection: '投影', orientation: '方向（直放）' };
+const SIDE_ZH = (s: string) => (s === 'left' ? '左' : s === 'right' ? '右' : '？');
 
 /** directive §7 step 2 vocabulary for the angle source */
 export function angleSourceLabel(src: string | undefined): string {
@@ -39,20 +47,67 @@ function angleDiagram(deg: number): string {
   return `<svg viewBox="0 0 120 80" class="angle-svg" fill="none" stroke-linecap="round"><path d="M60 66h50" stroke="#35e0ff" stroke-width="4"/><path d="M60 66 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#8dff6a" stroke-width="4"/><text x="70" y="40" fill="#ffc14d" font-size="12" font-family="system-ui">${deg}°</text></svg>`;
 }
 
+/**
+ * Physical diagram as the viewer sees the half-folded phone: display centreline, camera location,
+ * viewer centre, hinge and stage centre (Directive 04 §2).
+ */
+export function stageDiagram(side: 'left' | 'right' | 'unknown'): string {
+  const camX = side === 'left' ? 36 : side === 'right' ? 124 : null;
+  const t = (x: number, y: number, s: string, c = '#9fb3c8', a = 'middle') => `<text x="${x}" y="${y}" fill="${c}" font-size="8" font-family="system-ui" text-anchor="${a}">${s}</text>`;
+  return `<svg viewBox="0 0 160 132" class="stage-diagram" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<rect x="28" y="6" width="104" height="54" rx="4" stroke="#e8f4ff" stroke-width="2"/>
+<path d="M28 60 L12 98 L148 98 L132 60" stroke="#e8f4ff" stroke-width="2"/>
+<path d="M26 60 H134" stroke="#ffc14d" stroke-width="2.5"/>${t(140, 63, '摺位', '#ffc14d', 'start')}
+<path d="M80 6 V98" stroke="#35e0ff" stroke-width="1.2" stroke-dasharray="3 3"/>${t(80, 4.5, '螢幕中線', '#35e0ff')}
+<ellipse cx="80" cy="80" rx="18" ry="4.5" stroke="#8dff6a" stroke-width="1.6"/>${t(80, 92, '舞台中心', '#8dff6a')}
+<path d="M75 34 H85 M80 29 V39" stroke="#ffffff" stroke-width="1.6"/><circle cx="80" cy="34" r="6" stroke="#ffffff" stroke-width="1"/>${t(80, 50, '中央標記', '#ffffff')}
+${camX !== null ? `<circle cx="${camX}" cy="${44}" r="4.5" fill="#ff4fd8"/>${t(camX, 30, '鏡頭', '#ff4fd8')}` : t(80, 22, '鏡頭位置未確定', '#ff4fd8')}
+<circle cx="80" cy="118" r="7" stroke="#e8f4ff" stroke-width="1.6"/>${t(96, 121, '你（坐正中央）', '#e8f4ff', 'start')}
+<path d="M80 110 V100" stroke="#e8f4ff" stroke-width="1" stroke-dasharray="2 2"/>
+</svg>`;
+}
+
 export class SetupUI {
   private home = h('div', { class: 'home', role: 'dialog', 'aria-label': '開始' });
-  private panel = h('div', { class: 'setup', role: 'dialog', 'aria-label': '空間設定助手' });
+  /** setup sheet = swapped body + PERSISTENT footer */
+  private sheet = h('div', { class: 'setup', role: 'dialog', 'aria-label': '空間設定助手' });
+  private panel = h('div', { class: 'setup-body' });
+  private foot = h('div', { class: 'setup-foot' });
   private hud = h('div', { class: 'guide-hud', 'aria-live': 'polite' });
   private lastStep = '';
   private noFaceSince: number | null = null;
-  private showHint = h('div', { class: 'show-hint', 'aria-live': 'polite' });
+  private showHint = h('div', { class: 'show-hint', 'aria-live': 'polite', role: 'status' });
   private offSince: number | null = null;
+  /** instruction text → time it was dismissed (no re-display of the same warning for 5 min) */
+  private dismissed = new Map<string, number>();
+  private ruler: HTMLElement | null = null;
+  // persistent HUD parts (created once)
+  private hudMsg = h('div', { class: 'guide-msg', 'data-testid': 'guide-instruction' }, '…');
+  private hudSub = h('div', { class: 'guide-sub' });
+  private hudPills = h('div', { class: 'pills' });
+  private hudBar = h('i', {});
+  private hudProgress = h('div', { class: 'guide-progress' });
+  private hudReady = h('div', { class: 'guide-ready' });
+  private hudCamFix!: HTMLButtonElement;
+  private hudProblems = h('div', { class: 'hud-problems', 'data-testid': 'hud-problem-list' });
+  private problemsOpen = false;
 
-  constructor(private app: App, private setup: SetupController, private onShow: () => void) {
-    document.body.append(this.home, this.panel, this.hud, this.showHint);
+  constructor(private app: App, private setup: SetupController, private onShow: () => void, private onExport: () => void = () => {}) {
+    this.sheet.append(this.panel, this.foot);
+    this.foot.append(
+      h('button', { class: 'btn foot-btn', 'data-testid': 'setup-skip', onclick: () => this.skip() }, '略過設定，直接展示'),
+      h('button', { class: 'btn foot-btn', 'data-testid': 'setup-export', onclick: () => this.onExport() }, '匯出診斷報告'),
+    );
+    this.buildHud();
+    this.showHint.addEventListener('click', () => {
+      const t = this.showHint.textContent ?? '';
+      if (t) this.dismissed.set(t, performance.now());
+      this.showHint.classList.remove('on');
+    });
+    document.body.append(this.home, this.sheet, this.hud, this.showHint);
     setup.onChange(() => this.render());
     app.on((w) => {
-      if (w === 'tracking' || w === 'hinge') this.render();
+      if (w === 'tracking' || w === 'hinge' || w === 'layout') this.render();
     });
     this.render();
     // the camera step depends on time (no-face hint after 8 s) → refresh once per second
@@ -65,6 +120,11 @@ export class SetupUI {
     this.setup.go(step);
   }
 
+  /** leave setup safely from ANY state; never marks calibration as successful */
+  private skip(): void {
+    this.setup.go('show');
+  }
+
   private start(): void {
     const c = this.app.cal;
     // returning users: skip what is already known; never repeat the full setup every launch
@@ -74,17 +134,24 @@ export class SetupUI {
     this.setup.go('position');
   }
 
+  /** after the side is known: the physical-scale step only when the scale is unresolved */
+  private afterSide(): void {
+    this.setup.go(this.app.layout.mode === 'dual' && this.app.scale.status === 'ADJUST' ? 'scale' : 'hinge');
+  }
+
   render(): void {
     const s = this.setup;
     const app = this.app;
     const step = s.step;
     document.body.dataset.setup = step;
     this.home.style.display = step === 'home' ? '' : 'none';
-    this.panel.style.display = ['device', 'placement', 'hinge', 'camera'].includes(step) ? '' : 'none';
+    this.sheet.style.display = ['device', 'placement', 'side', 'scale', 'hinge', 'camera'].includes(step) ? '' : 'none';
     this.hud.style.display = step === 'position' ? '' : 'none';
+    // fixed centre target on the stage centreline while the viewer is asked to sit at the centre
+    (app.scenes.proof as ProofScene).setCentreTarget(step === 'camera' || step === 'position');
     if (step === 'show' && this.lastStep !== 'show') {
       // F-04: "ready" only when the readiness engine says so — never after skip / simulation
-      if (s.state?.ready && app.tracking.mode === 'LIVE CAMERA') toast('準備好！而家可以自然咁望住手機上嘅立體物件。', 'info', 4000);
+      if (s.state?.ready && app.tracking.mode === 'LIVE CAMERA' && !app.tracking.synthetic) toast('準備好！而家可以自然咁望住手機上嘅立體物件。', 'info', 4000);
       else toast(app.tracking.mode === 'LIVE CAMERA' ? '⚠ 未完成校準：立體效果未必正確。撳「重新校準」完成設定。' : '⚠ 模擬模式：冇真實頭部追蹤，冇真正視差。', 'info', 6000);
       this.onShow();
     }
@@ -93,65 +160,21 @@ export class SetupUI {
     if (step === 'position') return this.renderHud();
     if (step === 'show') return this.renderShowHint();
     this.showHint.classList.remove('on');
-    // build OFF-SCREEN and swap only when the content changed: the camera step re-renders every second
-    // and on tracking events; replacing identical buttons each time can swallow a tap on a slow device
-    // (found by verify-live on the CI runner: 開啟鏡頭 detached before the click landed)
+    // build OFF-SCREEN and swap only when the content changed (Directive 03 fix); the footer is
+    // outside the swapped body and never re-created (Directive 04 WP-04)
     const live = this.panel;
-    const scratch = h('div', {});
+    const scratch = h('div', { class: 'setup-body' });
     this.panel = scratch;
     try {
-    const steps = ['device', 'placement', 'hinge', 'camera'];
-    const dots = h('div', { class: 'steps' }, ...steps.map((_x, i) => h('i', { class: i <= steps.indexOf(step) ? 'on' : '' })));
-    this.panel.append(dots);
-    if (step === 'device') {
-      const r = s.recognition;
-      const isDuo = r.device === 'iphone-duo-inner';
-      this.panel.append(
-        h('h2', {}, '你用緊咩裝置？'),
-        h('p', { class: 'note' }, isDuo ? `偵測到：iPhone Duo 內屏（可信度 ${Math.round(r.confidence * 100)}%）。網頁無法直接讀取裝置型號，請確認一次。` : '未能確定裝置型號（網頁無法直接讀取），請揀一次，之後會記住。'),
-        h('div', { class: 'choice' },
-          h('button', { class: `choice-card ${isDuo ? 'suggest' : ''}`, 'data-testid': 'choose-duo', onclick: () => { s.confirmDevice(true); s.go('placement'); }, html: `${ICON.tabletop}<b>iPhone Duo 半摺</b><span>下半部平放、上半部打開</span>` }),
-          h('button', { class: 'choice-card', 'data-testid': 'choose-phone', onclick: () => { s.confirmDevice(false); s.go('camera'); }, html: `${ICON.phone}<b>普通手機 / 平板 / 電腦</b><span>單一屏幕「窗口」模式</span>` })),
-      );
-    } else if (step === 'placement') {
-      this.panel.append(
-        h('h2', {}, '擺好手機'),
-        h('div', { class: 'illus', html: ICON.tabletop }),
-        h('ol', { class: 'steps-list' },
-          h('li', {}, '打開手機，內屏向住你'),
-          h('li', {}, '將其中一半平放喺枱面，另一半向上打開（鏡頭喺向上嗰一半）'),
-          h('li', {}, '畫面要直向顯示，摺位係橫向'),
-          h('li', {}, '手機保持穩定，唔好拎喺手')),
-        h('p', { class: 'note' }, '如果之後一直搵唔到你個樣，試下將手機掉轉 180°（換另一半向上）。'),
-        h('button', { class: 'btn primary big', 'data-testid': 'placement-done', onclick: () => { s.confirmPlacement(); s.computeRecommendations(); s.go('hinge'); } }, '已經擺好'),
-      );
-    } else if (step === 'hinge') {
-      const rec = s.recommendedAngle;
-      const ang = app.angle;
-      const sensor = ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE');
-      const choose = (deg: number) => {
-        app.calibration.update({ hingeAngleDeg: deg, manualAngleSet: true, hingeMode: sensor ? app.cal.hingeMode : 'manual' });
-        s.go('camera');
-      };
-      this.panel.append(h('h2', {}, `建議將手機打開至約 ${rec}°`), h('div', { class: 'illus', html: angleDiagram(rec) }));
-      if (sensor) {
-        const d = ang!.angleDegrees - rec;
-        this.panel.append(
-          h('p', { class: 'big-msg' }, Math.abs(d) <= 6 ? '✓ 角度合適' : d < 0 ? '請再打開少少' : '請稍微合埋少少'),
-          h('p', { class: 'note mono' }, `目前約 ${ang!.angleDegrees.toFixed(0)}° · 來源 ${angleSourceLabel(ang!.source)}`),
-          h('button', { class: 'btn primary big', onclick: () => s.go('camera') }, '下一步'),
-        );
-      } else {
-        this.panel.append(
-          h('p', { class: 'note' }, '網頁無法直接讀取摺疊角度。請按照上圖打開手機，然後揀最接近嘅角度（你確認嘅角度唔會標示為感應器讀數）。'),
-          h('div', { class: 'choice three' },
-            ...[90, rec, 135].filter((v, i, a) => a.indexOf(v) === i).map((deg) =>
-              h('button', { class: `choice-card ${deg === rec ? 'suggest' : ''}`, 'data-testid': `angle-${deg}`, onclick: () => choose(deg), html: `${angleDiagram(deg)}<b>約 ${deg}°${deg === rec ? '（建議）' : ''}</b>` }))),
-        );
-      }
-    } else if (step === 'camera') {
-      this.renderCamera();
-    }
+      const steps = ['device', 'placement', 'side', 'hinge', 'camera'];
+      const idx = steps.indexOf(step === 'scale' ? 'hinge' : step);
+      this.panel.append(h('div', { class: 'steps' }, ...steps.map((_x, i) => h('i', { class: i <= idx ? 'on' : '' }))));
+      if (step === 'device') this.renderDevice();
+      else if (step === 'placement') this.renderPlacement();
+      else if (step === 'side') this.renderSide();
+      else if (step === 'scale') this.renderScale();
+      else if (step === 'hinge') this.renderHinge();
+      else if (step === 'camera') this.renderCamera();
     } finally {
       this.panel = live;
     }
@@ -163,6 +186,129 @@ export class SetupUI {
   }
   private lastPanelHtml = '';
 
+  private renderDevice(): void {
+    const s = this.setup;
+    const r = s.recognition;
+    const isDuo = r.device === 'iphone-duo-inner';
+    this.panel.append(
+      h('h2', {}, '你用緊咩裝置？'),
+      h('p', { class: 'note' }, isDuo ? `偵測到：iPhone Duo 內屏（可信度 ${Math.round(r.confidence * 100)}%）。網頁無法直接讀取裝置型號，請確認一次。` : '未能確定裝置型號（網頁無法直接讀取），請揀一次，之後會記住。'),
+      h('div', { class: 'choice' },
+        h('button', { class: `choice-card ${isDuo ? 'suggest' : ''}`, 'data-testid': 'choose-duo', onclick: () => { s.confirmDevice(true); s.go('placement'); }, html: `${ICON.tabletop}<b>iPhone Duo 半摺</b><span>下半部平放、上半部打開</span>` }),
+        h('button', { class: 'choice-card', 'data-testid': 'choose-phone', onclick: () => { s.confirmDevice(false); s.go('camera'); }, html: `${ICON.phone}<b>普通手機 / 平板 / 電腦</b><span>單一屏幕「窗口」模式</span>` })),
+    );
+  }
+
+  private renderPlacement(): void {
+    const s = this.setup;
+    this.panel.append(
+      h('h2', {}, '擺好手機'),
+      h('div', { class: 'illus', html: ICON.tabletop }),
+      h('ol', { class: 'steps-list' },
+        h('li', {}, '打開手機，內屏向住你'),
+        h('li', {}, '將其中一半平放喺枱面，另一半向上打開（鏡頭喺向上嗰一半）'),
+        h('li', {}, '畫面要直向顯示，摺位係橫向'),
+        h('li', {}, '手機保持穩定，唔好拎喺手')),
+      h('p', { class: 'note' }, '如果之後一直搵唔到你個樣，試下將手機掉轉 180°（換另一半向上）。'),
+      h('button', { class: 'btn primary big', 'data-testid': 'placement-done', onclick: () => { s.confirmPlacement(); s.computeRecommendations(); s.go('side'); } }, '已經擺好'),
+    );
+  }
+
+  /** camera side as seen by the viewer — BEFORE any calibration (Directive 04 WP-01) */
+  private renderSide(): void {
+    const s = this.setup;
+    const cur = this.app.layout.cameraMount?.side ?? 'unknown';
+    const pick = (side: 'left' | 'right') => {
+      s.sideUnsure = false;
+      s.confirmSide(side, true);
+      this.afterSide();
+    };
+    this.panel.append(
+      h('h2', {}, '鏡頭喺邊一邊？'),
+      h('div', { class: 'illus diagram', html: stageDiagram(cur) }),
+      h('p', {}, '由你坐嘅位置望過去，向上嗰一半螢幕嘅前置鏡頭（螢幕邊一粒細點，用緊時旁邊會有綠燈）喺左邊定右邊？'),
+      h('div', { class: 'choice' },
+        h('button', { class: `choice-card ${cur === 'left' ? 'suggest' : ''}`, 'data-testid': 'side-left', onclick: () => pick('left') }, '◀︎ 左邊'),
+        h('button', { class: `choice-card ${cur === 'right' ? 'suggest' : ''}`, 'data-testid': 'side-right', onclick: () => pick('right') }, '右邊 ▶︎')),
+      h('button', { class: 'linklike', 'data-testid': 'side-unsure', onclick: () => { s.sideUnsure = true; this.afterSide(); } }, '唔肯定 — 校準後自動偵測'),
+    );
+  }
+
+  /** physical scale only when the resolver could not establish it (Directive 04 WP-03) */
+  private renderScale(): void {
+    const app = this.app;
+    const sc = app.scale;
+    this.panel.append(
+      h('h2', {}, '確認屏幕大小'),
+      h('p', {}, `呢個畫面（${sc.layoutW}×${sc.layoutH} 點）似乎冇用晒成塊內屏，例如分割畫面或者細視窗。實際大小影響立體效果嘅準確度。`),
+      h('button', { class: 'btn primary big', 'data-testid': 'scale-full', onclick: () => { app.calibration.update({ fullPanelConfirmed: true }); this.setup.go('hinge'); } }, '我已經使用完整內屏'),
+      h('button', { class: 'btn big', 'data-testid': 'scale-ruler', onclick: () => this.openRuler() }, '用卡片量度（約 30 秒）'),
+      h('button', { class: 'linklike', 'data-testid': 'scale-skip', onclick: () => this.setup.go('hinge') }, '略過（用估算值，效果可能較差）'),
+    );
+  }
+
+  /** full-viewport ruler: the reference bar must fit on screen (never clipped inside a narrow sheet) */
+  openRuler(): void {
+    if (this.ruler) return;
+    const app = this.app;
+    const layoutW = app.scale.layoutW;
+    let k = app.scale.mmPerCssPx;
+    const margin = 32;
+    const refMm = 85.6 / k <= window.innerWidth - margin ? 85.6 : 50;
+    const bar = h('div', { class: 'ruler-bar', 'data-testid': 'ruler-bar' });
+    const label = h('div', { class: 'ruler-label' });
+    const upd = () => {
+      bar.style.width = `${refMm / k}px`;
+      label.textContent = refMm === 85.6 ? '將一張銀行卡（85.6 毫米闊）貼住螢幕，調較到白色長條同張卡一樣闊' : '用尺貼住螢幕，調較到白色長條啱啱 50 毫米長';
+    };
+    const close = () => {
+      this.ruler?.remove();
+      this.ruler = null;
+    };
+    this.ruler = h('div', { class: 'ruler-overlay', role: 'dialog', 'aria-label': '尺規校準', 'data-testid': 'ruler' },
+      label, bar,
+      h('div', { class: 'ruler-row' },
+        h('button', { class: 'btn big', 'data-testid': 'ruler-minus', onclick: () => { k *= 1.004; upd(); } }, '－ 短啲'),
+        h('button', { class: 'btn big', 'data-testid': 'ruler-plus', onclick: () => { k /= 1.004; upd(); } }, '＋ 長啲')),
+      h('button', { class: 'btn primary big', 'data-testid': 'ruler-ok', onclick: () => { app.calibration.update({ scaleMode: 'ruler', rulerMmPerCssPx: k, rulerRefCssW: layoutW }); close(); if (this.setup.step === 'scale') this.setup.go('hinge'); } }, '一樣闊，完成'),
+      h('button', { class: 'linklike', onclick: close }, '取消'));
+    upd();
+    document.body.append(this.ruler);
+  }
+
+  private renderHinge(): void {
+    const s = this.setup;
+    const app = this.app;
+    const rec = s.recommendedAngle;
+    const ang = app.angle;
+    const sensor = ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE');
+    const choose = (deg: number) => {
+      app.calibration.update({ hingeAngleDeg: deg, manualAngleSet: true, hingeMode: sensor ? app.cal.hingeMode : 'manual' });
+      s.go('camera');
+    };
+    const sc = app.scale;
+    this.panel.append(
+      h('h2', {}, `建議將手機打開至約 ${rec}°`),
+      h('div', { class: 'illus', html: angleDiagram(rec) }),
+      h('p', { class: 'note mono', 'data-testid': 'scale-status' }, `屏幕大小：${(sc.viewportMm.w).toFixed(1)} × ${(sc.viewportMm.h).toFixed(1)} 毫米（${sc.status === 'PASS' ? '已確認' : '估算'}）`),
+    );
+    if (sensor) {
+      const d = ang!.angleDegrees - rec;
+      this.panel.append(
+        h('p', { class: 'big-msg' }, Math.abs(d) <= 6 ? '✓ 角度合適' : d < 0 ? '請再打開少少' : '請稍微合埋少少'),
+        h('p', { class: 'note mono' }, `目前約 ${ang!.angleDegrees.toFixed(0)}° · 來源 ${angleSourceLabel(ang!.source)}`),
+        h('button', { class: 'btn primary big', onclick: () => s.go('camera') }, '下一步'),
+      );
+    } else {
+      this.panel.append(
+        h('p', { class: 'note' }, '網頁無法直接讀取摺疊角度。請按照上圖打開手機，然後揀最接近嘅角度（你確認嘅角度唔會標示為感應器讀數）。'),
+        h('div', { class: 'choice three' },
+          ...[90, rec, 135].filter((v, i, a) => a.indexOf(v) === i).map((deg) =>
+            h('button', { class: `choice-card ${deg === rec ? 'suggest' : ''}`, 'data-testid': `angle-${deg}`, onclick: () => choose(deg), html: `${angleDiagram(deg)}<b>約 ${deg}°${deg === rec ? '（建議）' : ''}</b>` }))),
+      );
+    }
+  }
+
   private renderHome(): void {
     this.home.innerHTML = '';
     this.home.append(h('div', { class: 'home-inner' },
@@ -173,6 +319,13 @@ export class SetupUI {
       h('button', { class: 'linklike', 'data-testid': 'open-dev', onclick: () => { this.app.calibration.update({ developerMode: true }); this.setup.go(this.app.cal.deviceConfirmed ? 'show' : 'device'); } }, '開發者模式')));
   }
 
+  private centreText(): string {
+    const side = this.app.layout.cameraMount?.side ?? 'unknown';
+    return side === 'unknown'
+      ? '請坐喺螢幕正中央，望住中央標記。鏡頭位置未確定，系統會喺校準後自動偵測，毋須移近鏡頭。'
+      : `請坐喺螢幕正中央，望住中央標記。鏡頭位於${SIDE_ZH(side)}側，系統會自動補償，毋須移近鏡頭。`;
+  }
+
   private renderCamera(): void {
     const app = this.app;
     const s = this.setup;
@@ -180,7 +333,14 @@ export class SetupUI {
     const st = t.stats;
     const live = t.mode === 'LIVE CAMERA';
     const cs = t.camera.settings;
+    const dual = app.layout.mode === 'dual';
+    const side = app.layout.cameraMount?.side ?? 'unknown';
     this.panel.append(h('h2', {}, '鏡頭設定'));
+    // the side comes first — it is never inferred silently and never requires a calibration
+    if (dual && side === 'unknown' && !s.sideUnsure) {
+      this.renderSide();
+      return;
+    }
     if (!live || t.camera.state !== 'active') {
       const err = t.camera.state === 'denied' || st.status === 'error';
       const parts: HTMLElement[] = [h('p', { class: 'note' }, '需要用前置鏡頭追蹤你嘅視點。影像只喺本機記憶體處理。')];
@@ -195,8 +355,8 @@ export class SetupUI {
     this.panel.append(h('ul', { class: 'checklist' },
       ok(true, '鏡頭影像', cs ? `${cs.width}×${cs.height} @ ${cs.frameRate?.toFixed(0) ?? '?'}fps` : ''),
       ok(tracking ? true : st.status === 'searching' ? false : null, '人面'),
-      ok(tracking && st.faces >= 1 ? true : null, '雙眼'),
       ok(!st.lowLight, '光線', st.lowLight ? '太暗' : ''),
+      ok(dual ? side !== 'unknown' : null, '鏡頭位置', side === 'unknown' ? '校準後偵測' : `${SIDE_ZH(side)}側`),
       ok(t.framing.verdict === 'DYNAMIC_CROP_DETECTED' ? false : null, '自動構圖（Center Stage）', t.framing.verdict === 'NOT_RUN' ? '未測試' : t.framing.verdict)));
     const cp = app.cal.cameraProfiles[t.identity.role];
     if (!tracking) {
@@ -207,20 +367,25 @@ export class SetupUI {
       return;
     }
     this.noFaceSince = null;
-    // escape hatch: camera-position FAIL (contradiction / stale axis) → redo axis + side
-    const camFail = this.setup.guidanceInput().cameraPosition === 'FAIL' && app.cal.cameraSideWhenUp !== 'unknown';
+    // escape hatch: camera-position FAIL (contradiction / stale axis) → redo calibration
+    const camFail = s.guidanceInput().cameraPosition === 'FAIL' && side !== 'unknown' && cp.directionConfirmed;
     if (camFail) {
-      this.panel.append(h('p', { class: 'note warn' }, '鏡頭方向或位置同偵測結果唔一致。'), h('button', { class: 'btn primary big', 'data-testid': 'redo-camera', onclick: () => s.redoCamera() }, '重新設定鏡頭'));
+      this.panel.append(h('p', { class: 'note warn' }, '鏡頭方向或位置同偵測結果唔一致。'),
+        h('button', { class: 'btn primary big', 'data-testid': 'redo-camera', onclick: () => s.redoCamera() }, '重新校準'),
+        h('button', { class: 'btn big', 'data-testid': 'change-side', onclick: () => s.go('side') }, '更改鏡頭位置'));
       return;
     }
-    // (a) motion-driven axis calibration (Directive 03 §2), then the direction self-check (§4)
+    // (1) centre target + motion-driven axis calibration (Directive 03 §2) from the screen centre
     if (!cp.axisCalibrated || s.axisActive) {
       const st2 = s.axisStatus;
       if (!s.axisActive) {
         if (st2?.state === 'FAILED') this.panel.append(h('p', { class: 'note warn', 'data-testid': 'axis-failed' }, st2.failure ?? '校正失敗'));
         this.panel.append(
-          h('p', {}, '自動校正鏡頭方向：跟住提示將成個頭向左、返中間、向右、返中間，最後再向左少少作驗證。每一步移好之後停定就得，唔使趕。'),
-          h('button', { class: 'btn primary big', 'data-testid': 'axis-test', onclick: () => s.startAxisTest() }, st2?.state === 'FAILED' ? '重新開始' : '開始'));
+          h('div', { class: 'illus diagram', html: stageDiagram(side) }),
+          h('p', { class: 'big-msg centre-msg', 'data-testid': 'centre-instruction' }, this.centreText()),
+          h('p', { class: 'note' }, '之後跟住提示將成個頭向左、返中間、向右、返中間，再向左少少作驗證，最後返返中央。每一步移好之後停定就得，唔使趕。'),
+          h('button', { class: 'btn primary big', 'data-testid': 'axis-test', onclick: () => s.startAxisTest() }, st2?.state === 'FAILED' ? '重新開始' : '開始'),
+          h('button', { class: 'linklike', 'data-testid': 'change-side', onclick: () => s.go('side') }, `鏡頭位置：${side === 'unknown' ? '自動偵測' : `${SIDE_ZH(side)}側`}（更改）`));
         return;
       }
       const arrow = st2?.state === 'LEFT' || st2?.state === 'VALIDATE' ? 'left' : st2?.state === 'RIGHT' ? 'right' : 'centre';
@@ -232,19 +397,48 @@ export class SetupUI {
         h('button', { class: 'btn small', onclick: () => s.startAxisTest() }, '重新開始'));
       return;
     }
+    // (2) RETURN_TO_CENTRE → screen-centre baseline with the NEW mapping (Directive 04 WP-01/02)
+    const c = s.centre;
+    if (!cp.directionConfirmed && c && c.state !== 'DONE') {
+      if (c.state === 'SIDE_MISMATCH' && c.result?.suggestedSide) {
+        const sug = c.result.suggestedSide;
+        this.panel.append(
+          h('p', { class: 'big-msg', 'data-testid': 'side-mismatch' }, side === 'unknown' ? `偵測到鏡頭喺${SIDE_ZH(sug)}側，啱唔啱？` : `偵測到鏡頭似乎喺${SIDE_ZH(sug)}側（你揀咗${SIDE_ZH(side)}側）。要改？`),
+          h('div', { class: 'illus diagram', html: stageDiagram(sug) }),
+          h('div', { class: 'choice' },
+            h('button', { class: 'choice-card suggest', 'data-testid': 'side-accept', onclick: () => s.resolveSideFromCentre(true) }, `係，鏡頭喺${SIDE_ZH(sug)}側`),
+            h('button', { class: 'choice-card', 'data-testid': 'side-keep', onclick: () => (side === 'unknown' ? s.beginCentre() : s.resolveSideFromCentre(false)) }, side === 'unknown' ? '唔係，重新量度' : `唔改，保持${SIDE_ZH(side)}側`)));
+        return;
+      }
+      if (c.state === 'REJECTED') {
+        this.panel.append(
+          h('p', { class: 'note warn', 'data-testid': 'centre-rejected' }, '中央位置估算唔穩定（可能未坐正中央，或者鏡頭位置估算有偏差）。'),
+          h('button', { class: 'btn primary big', 'data-testid': 'centre-retry', onclick: () => s.beginCentre() }, '再量一次'),
+          h('button', { class: 'btn big', 'data-testid': 'centre-skip', onclick: () => s.applyCentre(false) }, '略過補償（用估算值）'));
+        return;
+      }
+      this.panel.append(
+        h('div', { class: 'illus diagram', html: stageDiagram(side) }),
+        h('p', { class: 'big-msg', 'data-testid': 'centre-prompt', 'data-state': 'RETURN_TO_CENTRE' }, '請返返螢幕正中央，望住中央標記，停定'),
+        ...(c.hint ? [h('p', { class: 'note warn' }, c.hint)] : []),
+        h('button', { class: 'btn small', onclick: () => s.beginCentre() }, '重新量度'));
+      return;
+    }
+    // (3) direction self-check: indicator and acceptance share the centre-baseline origin
     if (!cp.directionConfirmed) {
       const dot = h('i', { class: 'dir-dot' });
-      const track = h('div', { class: 'dir-track', 'data-testid': 'dir-track' }, h('span', { class: 'dir-l' }, '你嘅左'), dot, h('span', { class: 'dir-r' }, '你嘅右'));
+      const track = h('div', { class: 'dir-track', 'data-testid': 'dir-track' }, h('span', { class: 'dir-l' }, '你嘅左'), h('span', { class: 'dir-c' }, '中央'), dot, h('span', { class: 'dir-r' }, '你嘅右'));
       const upd = () => {
         if (!dot.isConnected) return;
-        const x = app.eye[0] - app.layout.stageAnchor[0];
-        dot.style.left = `${50 + Math.max(-1, Math.min(1, x / 0.12)) * 45}%`;
+        const rw = app.tracking.rawWorld;
+        const d = s.direction;
+        if (rw && d && rw.epoch === d.epoch) dot.style.left = `${d.indicator(rw.world[0]) * 100}%`;
         requestAnimationFrame(upd);
       };
       requestAnimationFrame(upd);
       this.panel.append(
         h('h3', {}, '方向檢查'),
-        h('p', {}, '慢慢將成個頭向你自己嘅左邊、再向右邊平移。個點代表你嘅位置：你向左，個點應該向左；你向右，個點應該向右。'),
+        h('p', {}, '由螢幕正中央開始，慢慢將成個頭向你自己嘅左邊、再向右邊平移。個點代表你嘅位置：你向左，個點向左；你向右，個點向右。'),
         track,
         h('div', { class: 'choice three' },
           h('button', { class: 'choice-card suggest', 'data-testid': 'dir-correct', disabled: !s.directionExplored, onclick: () => s.directionAnswer('correct') }, s.directionExplored ? '方向正確' : '請先左右移動'),
@@ -252,37 +446,8 @@ export class SetupUI {
           h('button', { class: 'choice-card', 'data-testid': 'dir-redo', onclick: () => s.directionAnswer('redo') }, '重新校準')));
       return;
     }
-    // (b) camera side: infer, then ONE confirmation
-    if (app.cal.cameraSideWhenUp === 'unknown' && app.layout.mode === 'dual') {
-      if (s.side.collecting) {
-        this.panel.append(h('p', { class: 'big-msg' }, '請坐喺手機正前方中間，望住舞台…'));
-        return;
-      }
-      const inferred = s.side.inferred;
-      if (s.pendingOpposite) {
-        const zh = (x: string) => (x === 'left' ? '左邊' : '右邊');
-        this.panel.append(
-          h('p', { class: 'big-msg' }, `偵測結果係${zh(inferred)}，你揀咗${zh(s.pendingOpposite)}。確定？`),
-          h('div', { class: 'choice' },
-            h('button', { class: 'choice-card', 'data-testid': 'side-force', onclick: () => s.confirmSide(s.pendingOpposite!, true) }, `確定係${zh(s.pendingOpposite)}`),
-            h('button', { class: 'choice-card suggest', onclick: () => s.confirmSide(inferred as 'left' | 'right') }, `用偵測結果（${zh(inferred)}）`)));
-        return;
-      }
-      const sideZh = (x: string) => (x === 'left' ? '左邊' : '右邊');
-      if (!s.side.xs.length) {
-        this.panel.append(h('p', {}, '而家判斷鏡頭喺屏幕邊一邊：請坐正喺手機正前方。'), h('button', { class: 'btn primary big', 'data-testid': 'side-infer', onclick: () => s.startSideInference() }, '開始'));
-        return;
-      }
-      this.panel.append(
-        h('p', { class: 'big-msg' }, inferred === 'unknown' ? '鏡頭喺屏幕邊一邊？' : `鏡頭似乎喺屏幕${sideZh(inferred)}，啱唔啱？`),
-        h('div', { class: 'choice' },
-          h('button', { class: `choice-card ${inferred === 'left' ? 'suggest' : ''}`, 'data-testid': 'side-left', onclick: () => s.confirmSide('left') }, '◀︎ 左邊'),
-          h('button', { class: `choice-card ${inferred === 'right' ? 'suggest' : ''}`, 'data-testid': 'side-right', onclick: () => s.confirmSide('right') }, '右邊 ▶︎')),
-      );
-      return;
-    }
-    // (c) fold-offset alignment (F-07): the lens distance from the fold is only ESTIMATED (±25 mm)
-    if (app.layout.mode === 'dual' && app.cal.deviceProfile === 'iphone-duo-inner' && !app.cal.cameraFoldAligned && !s.foldStepDone) {
+    // (4) fold-offset alignment (F-07): the lens distance from the fold is only ESTIMATED (±25 mm)
+    if (dual && app.cal.deviceProfile === 'iphone-duo-inner' && !app.cal.cameraFoldAligned && !s.foldStepDone) {
       s.beginFoldAlign();
       this.panel.append(
         h('h3', {}, '直線對齊'),
@@ -297,7 +462,7 @@ export class SetupUI {
     this.panel.append(h('p', { class: 'big-msg' }, '✓ 鏡頭設定完成'), h('button', { class: 'btn primary big', 'data-testid': 'to-position', onclick: () => s.go('position') }, '下一步：觀看位置'));
   }
 
-  /** show mode: if the viewer leaves the good region for > 2 s, fade in ONE instruction */
+  /** show mode: if the viewer leaves the good region for > 2 s, fade in ONE instruction (tap to dismiss) */
   private renderShowHint(): void {
     const st = this.setup.state;
     const now = performance.now();
@@ -305,37 +470,85 @@ export class SetupUI {
     const off = live && st && !st.ready && st.instruction;
     if (off) this.offSince ??= now;
     else this.offSince = null;
-    const on = off && this.offSince !== null && now - this.offSince > 2000;
-    this.showHint.textContent = on ? st!.instruction! : '';
+    const d = off ? this.dismissed.get(st!.instruction!) : undefined;
+    const suppressed = d !== undefined && now - d < 5 * 60_000;
+    const on = off && !suppressed && this.offSince !== null && now - this.offSince > 2000;
+    const text = on ? st!.instruction! : '';
+    if (this.showHint.textContent !== text) this.showHint.textContent = text;
     this.showHint.classList.toggle('on', !!on);
   }
 
+  /** guidance HUD: built ONCE (persistent controls keep their DOM identity — Directive 04 WP-04) */
+  private buildHud(): void {
+    const s = this.setup;
+    this.hudProgress.append(this.hudBar);
+    this.hudCamFix = h('button', { class: 'btn primary hud-camfix', 'data-testid': 'hud-camfix', onclick: () => s.redoCamera() }, '重新設定鏡頭位置') as HTMLButtonElement;
+    const btn = (id: string, label: string, fn: () => void, primary = false) => h('button', { class: `btn hud-btn${primary ? ' primary' : ''}`, 'data-testid': id, type: 'button', onclick: fn }, label);
+    this.hudProblems.hidden = true;
+    this.hud.append(
+      this.hudMsg,
+      this.hudCamFix,
+      this.hudSub,
+      this.hudPills,
+      this.hudProgress,
+      this.hudReady,
+      this.hudProblems,
+      h('div', { class: 'hud-actions' },
+        btn('hud-continue', '繼續展示', () => this.skip(), true),
+        btn('hud-recalibrate', '重新校準', () => s.redoCamera()),
+        btn('hud-problems', '查看問題', () => {
+          this.problemsOpen = !this.problemsOpen;
+          this.renderHud();
+        }),
+        btn('hud-export', '匯出診斷報告', () => this.onExport())),
+    );
+  }
+
+  private setText(el: HTMLElement, t: string): void {
+    if (el.textContent !== t) el.textContent = t;
+  }
+
+  /** update-only: text, status and progress — never re-creates the controls */
   private renderHud(): void {
     const s = this.setup;
     const st = s.state;
     const v = s.volume;
-    this.hud.innerHTML = '';
-    const pills = h('div', { class: 'pills' });
-    for (const c of st?.checks ?? []) {
-      if (!CHECK_LABEL[c.id]) continue;
-      pills.append(h('span', { class: `pill ${STATUS_COLOR[c.status]}`, title: c.status }, CHECK_LABEL[c.id]));
-    }
-    const eye = this.app.eye;
-    const a = this.app.layout.stageAnchor;
+    const app = this.app;
+    this.setText(this.hudMsg, st?.instruction ?? '…');
+    const camFail = !!st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
+    this.hudCamFix.hidden = !camFail;
+    const eye = app.eye;
+    const a = app.layout.stageAnchor;
     const dist = Math.hypot(eye[0] - a[0], eye[1] - a[1], eye[2] - a[2]);
-    const tracking = this.app.tracking.stats.status === 'tracking';
+    const tracking = app.tracking.stats.status === 'tracking';
     const round5 = (m: number) => Math.round((m * 100) / 5) * 5;
-    const camFail = st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
-    this.hud.append(
-      h('div', { class: 'guide-msg', 'data-testid': 'guide-instruction' }, st?.instruction ?? '…'),
-      ...(camFail ? [h('button', { class: 'btn primary', onclick: () => this.setup.redoCamera() }, '重新設定鏡頭位置')] : []),
-      h('div', { class: 'guide-sub' },
-        tracking ? `估算距離（由舞台中心計）：約 ${round5(dist)} 厘米` : '未追蹤到人面',
-        v && Number.isFinite(v.distance[0]) ? ` · 建議 ${round5(v.distance[0])}–${round5(v.distance[1])} 厘米` : '',
-        this.app.cal.cameraProfiles[this.app.tracking.identity.role].calibrated ? '' : '（單鏡頭估算，非精確量度）'),
-      pills,
-      st?.ready && this.app.tracking.mode === 'LIVE CAMERA' ? h('div', { class: 'guide-ready' }, st.kind === 'sensor' ? '準備好' : '準備好（引導校準）') : h('div', { class: 'guide-progress' }, h('i', { style: `width:${Math.min(100, ((st?.stableForMs ?? 0) / 1800) * 100)}%` })),
-      h('button', { class: 'btn small', onclick: () => s.go('show') }, '略過'),
-    );
+    this.setText(this.hudSub,
+      (tracking ? `估算距離（由舞台中心計）：約 ${round5(dist)} 厘米` : '未追蹤到人面') +
+      (v && Number.isFinite(v.distance[0]) ? ` · 建議 ${round5(v.distance[0])}–${round5(v.distance[1])} 厘米` : '') +
+      (app.cal.cameraProfiles[app.tracking.identity.role].distanceCalibrated ? '' : '（單鏡頭估算，非精確量度）'));
+    // pills and the problem list are not interactive → rebuilt only when their content changes
+    const pillKey = (st?.checks ?? []).map((c) => `${c.id}:${c.status}`).join(',');
+    if (this.hudPills.dataset.key !== pillKey) {
+      this.hudPills.dataset.key = pillKey;
+      this.hudPills.replaceChildren(...(st?.checks ?? []).filter((c) => CHECK_LABEL[c.id]).map((c) => h('span', { class: `pill ${STATUS_COLOR[c.status]}`, title: c.status }, CHECK_LABEL[c.id])));
+    }
+    const ready = !!st?.ready && app.tracking.mode === 'LIVE CAMERA' && !app.tracking.synthetic;
+    this.hudReady.hidden = !ready;
+    this.setText(this.hudReady, ready ? (st!.kind === 'sensor' ? '準備好' : '準備好（引導校準）') : '');
+    this.hudProgress.hidden = ready;
+    const w = `${Math.min(100, ((st?.stableForMs ?? 0) / 1800) * 100)}%`;
+    if (this.hudBar.style.width !== w) this.hudBar.style.width = w;
+    this.hudProblems.hidden = !this.problemsOpen;
+    if (this.problemsOpen) {
+      const bad = (st?.checks ?? []).filter((c) => c.status !== 'PASS');
+      const key = bad.map((c) => `${c.id}:${c.status}:${c.instruction ?? ''}`).join('|') + `|${app.scale.status}`;
+      if (this.hudProblems.dataset.key !== key) {
+        this.hudProblems.dataset.key = key;
+        this.hudProblems.replaceChildren(
+          h('div', { class: 'hud-problems-title' }, bad.length ? '未通過嘅檢查：' : '所有檢查已通過'),
+          ...bad.map((c) => h('div', { class: `hud-problem ${STATUS_COLOR[c.status]}` }, `${CHECK_LABEL[c.id] ?? c.id}：${c.status}${c.instruction ? ` — ${c.instruction}` : ''}`)),
+        );
+      }
+    }
   }
 }

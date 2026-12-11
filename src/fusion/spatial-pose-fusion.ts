@@ -29,7 +29,7 @@ export class LayoutCache {
   private value: SpatialLayout | null = null;
   computations = 0;
   get(cal: Calibration, base: BaseLayoutInput, angle: number, role: CameraRole, calVersion: number): SpatialLayout {
-    const k = `${calVersion}|${JSON.stringify(base)}|${angle.toFixed(3)}|${role}`;
+    const k = `${calVersion}|${cal.mmPerCssPx.toFixed(7)}|${JSON.stringify(base)}|${angle.toFixed(3)}|${role}`;
     if (k !== this.key || !this.value) {
       this.value = computeLayout(cal, { ...base, hingeAngleDeg: angle, cameraRole: role });
       this.key = k;
