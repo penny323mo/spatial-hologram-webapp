@@ -87,7 +87,13 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
   return {
     report: 'spatial-hologram diagnostic report',
     privacy: 'numbers only — no images, no face landmarks, no persistent device identifiers',
-    build: { sha: BUILD_SHA, time: BUILD_TIME, appVersion: '2.0.0-recovery' },
+    build: {
+      sha: BUILD_SHA,
+      time: BUILD_TIME,
+      appVersion: '2.1.0-directive-04',
+      serviceWorker: { state: app.offline.state.kind, precacheVersion: 'version' in app.offline.state ? app.offline.state.version : null, controlled: typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller },
+    },
+    setup: { step: setup.step, setupComplete: cal.setupComplete, activeScene: app.active.id },
     generatedAt: new Date().toISOString(),
     device: {
       profile: cal.deviceProfile,
@@ -110,7 +116,10 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
     },
     display: {
       mode: L.mode,
-      mmPerCssPx: cal.mmPerCssPx,
+      mmPerCssPx: app.scale.mmPerCssPx,
+      // Directive 04 WP-03: resolved physical scale with provenance (never screen.width)
+      scale: { source: app.scale.source, status: app.scale.status, reason: app.scale.reason, warnings: app.scale.warnings, layoutCss: { w: app.scale.layoutW, h: app.scale.layoutH }, panelCss: { w: r4(app.scale.panelCssW), h: r4(app.scale.panelCssH) }, viewportMm: { w: r4(app.scale.viewportMm.w), h: r4(app.scale.viewportMm.h) }, mode: cal.scaleMode, fullPanelConfirmed: cal.fullPanelConfirmed, rulerMmPerCssPx: cal.rulerMmPerCssPx },
+      clientViewport: { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight },
       viewportPhysicalM: L.viewportM,
       foldSource: L.foldSource,
       foldYCss: L.foldYCss,
@@ -124,6 +133,17 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
       role: t.identity.role,
       identified: t.identity.identified,
       mount: L.cameraMount,
+      side: { chosen: cal.cameraSideWhenUp, effective: L.cameraMount?.side ?? null, confirmed: L.cameraMount?.sideConfirmed ?? false, panel: L.cameraMount?.panel ?? null, lensXmm: L.cameraMount ? r4(L.cameraMount.xM * 1000) : null, uncertaintyMm: L.cameraMount ? r4(L.cameraMount.xUncertaintyM * 1000) : null },
+      edgeInsetMm: cal.cameraEdgeInsetMm,
+      // Directive 04 WP-01: screen-centre baseline (bounded lateral correction; never forces raw → centre)
+      centre: {
+        calibrated: cp.centreCalibrated,
+        residualMm: cp.centreResidualMm,
+        xCorrectionMm: cp.xCorrectionMm,
+        phase: setup.centre ? { state: setup.centre.state, reason: setup.centre.reason, frames: setup.centre.result?.frames ?? null, spreadXmm: setup.centre.result?.spreadXmm ?? null, suggestedSide: setup.centre.result?.suggestedSide ?? null, staleSamplesRejected: setup.centre.stale } : null,
+      },
+      directionCheck: setup.direction ? { originWorldX: r4(setup.direction.origin), epoch: setup.direction.epoch, explored: setup.direction.explored } : null,
+      video: { frame: st.frame, uprightAspect: r4(t.uprightAspect()) },
       mountMode: cp.mount,
       positionWorld: v3(L.camera.position),
       axes: { right: v3(L.camera.right), up: v3(L.camera.up), out: v3(L.camera.out) },
@@ -147,6 +167,12 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
       mode: t.mode,
       status: st.status,
       eyeWorld: v3(app.eye),
+      // raw (unfiltered, this frame) vs filtered/corrected eye — no landmarks, no images
+      rawEye: t.rawWorld ? { world: v3(t.rawWorld.world), camera: v3(t.rawWorld.camera), epoch: t.rawWorld.epoch } : null,
+      mappingEpoch: t.epoch,
+      invalidations: t.invalidations.slice(-10),
+      synthetic: t.synthetic,
+      viewpoint: app.viewpoint,
       eyeFromStageM: r4(Math.hypot(app.eye[0] - L.stageAnchor[0], app.eye[1] - L.stageAnchor[1], app.eye[2] - L.stageAnchor[2])),
       confidence: st.confidence,
       hz: st.hz,
@@ -159,7 +185,7 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
     },
     projection: { matrices, anchors, clipping: anchors.map((a) => ({ name: a.name, visibleOn: a.projected.filter((p) => p.insideDisplay).map((p) => p.plane) })) },
     readiness: setup.state ? { ready: setup.state.ready, kind: setup.state.kind, instruction: setup.state.instruction, checks: setup.state.checks.map((c) => ({ id: c.id, status: c.status })), failed: setup.state.checks.filter((c) => c.status === 'FAIL' || c.status === 'ADJUST').map((c) => c.id) } : null,
-    stage: { hero: proof.hero, backdrop: proof.backdrop, characterShown: proof.showingCharacter },
+    stage: { hero: proof.hero, backdrop: proof.backdrop, characterShown: proof.showingCharacter, stageStyle: proof.stageStyle, shadows: proof.shadowsOn, depthRefs: proof.depthRefsOn, depthTest: app.active.id === 'depth' ? (app.active as ProofScene).depthTest : null },
     positionScore: setup.positionScore,
     viewingVolume: setup.volume ? { distance: setup.volume.distance, height: setup.volume.height, lateral: setup.volume.lateral, bestEye: v3(setup.volume.best.eye), bestScore: setup.volume.best.score } : null,
     performance: { fps: app.perf.fps, frameMs: app.perf.frameMs, quality: app.perf.current.level, contextLosses: app.renderer.contextLossCount, webglError: glError },

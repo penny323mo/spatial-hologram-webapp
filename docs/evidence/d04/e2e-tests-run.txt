@@ -1,0 +1,126 @@
+[desktop-chromium] › tests/e2e/boot.spec.ts:16:1 › manifest and service worker are served
+[desktop-chromium] › tests/e2e/boot.spec.ts:4:1 › boots, renders real WebGL frames, labels the tracking mode
+[desktop-chromium] › tests/e2e/ui-layout.spec.ts:180:1 › Directive 03 review M-4: a camera switch mid-calibration aborts the run and saves nothing
+[desktop-chromium] › tests/e2e/ui-layout.spec.ts:204:1 › setup panel keeps the same buttons while nothing visible changes (taps are never swallowed)
+[desktop-chromium] › tests/e2e/ui-layout.spec.ts:37:1 › spatial diagnostics report: numbers only — no images, landmarks or device ids
+[desktop-chromium] › tests/e2e/ui-layout.spec.ts:4:1 › consumer first launch: home → device → placement → camera side → hinge (derived recommendation, USER_CONFIRMED) → camera step
+[desktop-chromium] › tests/e2e/ui-layout.spec.ts:47:1 › every sheet fits the viewport, dock stays on screen, UI can hide and restore
+[desktop-chromium] › tests/e2e/ui-layout.spec.ts:72:1 › Round-2 N1 regression: camera setup always has an exit (redo + opposite-side confirmation)
+[desktop-chromium] › tests/e2e/ui-layout.spec.ts:94:1 › Directive 03: motion-driven calibration → direction check → persisted; old calibration invalidated on reload
+[duo-chromium] › tests/e2e/boot.spec.ts:16:1 › manifest and service worker are served
+[duo-chromium] › tests/e2e/boot.spec.ts:4:1 › boots, renders real WebGL frames, labels the tracking mode
+[duo-chromium] › tests/e2e/depth-scene.spec.ts:109:1 › pause freezes only the animation: head tracking / projection keep updating; no auto-rotating camera
+[duo-chromium] › tests/e2e/depth-scene.spec.ts:138:1 › A/B switches change visibility only: eye, layout, stage anchor and calibration are identical
+[duo-chromium] › tests/e2e/depth-scene.spec.ts:158:1 › thin glow rings actually render (lower-display pixels), pedestal stage is the A/B alternative
+[duo-chromium] › tests/e2e/depth-scene.spec.ts:62:1 › 立體感測試: the sphere is a WORLD object — occluded behind the character, visible in front (real depth buffer)
+[duo-chromium] › tests/e2e/hinge-camera.spec.ts:109:3 › WP-UDC in the browser (synthetic camera — not the iPhone Duo camera) › device list, actual settings per resolution profile A–D, role assignment switches profiles, framing test, face light
+[duo-chromium] › tests/e2e/hinge-camera.spec.ts:153:3 › WP-UDC in the browser (synthetic camera — not the iPhone Duo camera) › diagnostics HINGE / CAMERA / FUSION sections + geometry visualization
+[duo-chromium] › tests/e2e/hinge-camera.spec.ts:37:3 › WP-HINGE in the browser › Safari/web path: P0 and P1 report UNAVAILABLE; auto falls back to FIXED, then MANUAL once set — always labelled
+[duo-chromium] › tests/e2e/hinge-camera.spec.ts:56:3 › WP-HINGE in the browser › P1 bridge contract (MOCK): live angle drives planes AND camera pose; NaN/Infinity rejected; stale sensor → visible fallback
+[duo-chromium] › tests/e2e/projection.spec.ts:54:3 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › moving the eye changes the rendered image (motion parallax), the world stays fixed
+[duo-chromium] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 105°
+[duo-chromium] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 120°
+[duo-chromium] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 135°
+[duo-chromium] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 180°
+[duo-chromium] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 90°
+[duo-chromium] › tests/e2e/projection.spec.ts:78:3 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › tap ray is cast from the eye through the physical display point
+[duo-chromium] › tests/e2e/pwa-upgrade.spec.ts:40:1 › installed PWA: previous release → this build via the service worker; prefs kept, old calibration explicitly invalidated
+[duo-chromium] › tests/e2e/reference-stage.spec.ts:71:1 › leaving the Reference Stage un-freezes the shared character (review H-1)
+[duo-chromium] › tests/e2e/reference-stage.spec.ts:9:1 › backdrops A–D and heroes switch instantly without moving the object, eye or calibration
+[duo-chromium] › tests/e2e/robustness.spec.ts:107:1 › offline: OFFLINE READY only after full precache, then cold restart offline works (incl. character)
+[duo-chromium] › tests/e2e/robustness.spec.ts:16:1 › LIVE CAMERA pipeline with a synthetic camera: WASM + face model load on-device; no face → "no face" (never fake data)
+[duo-chromium] › tests/e2e/robustness.spec.ts:4:1 › camera permission denied → explicit error, offers simulation fallback, app keeps running
+[duo-chromium] › tests/e2e/robustness.spec.ts:50:1 › WebGL context loss is recovered
+[duo-chromium] › tests/e2e/robustness.spec.ts:62:1 › background → foreground resumes without errors
+[duo-chromium] › tests/e2e/robustness.spec.ts:75:1 › resize / rotation recomputes the physical layout
+[duo-chromium] › tests/e2e/robustness.spec.ts:94:1 › calibration persists across reloads and can be reset
+[duo-chromium] › tests/e2e/scenes.spec.ts:39:1 › model import: corrupt file fails gracefully, valid VRM loads
+[duo-chromium] › tests/e2e/scenes.spec.ts:4:1 › scene switching through the UI, character loads, dance motions switch
+[duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:149:1 › wrong side chosen (RIGHT, lens really LEFT) → centre baseline detects it → switch → re-acquired
+[duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:170:1 › 「唔肯定」: side detected automatically from the centre baseline (no calibration needed to choose)
+[duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:96:1 › LEFT camera chosen up front → centre target → calibration → RETURN_TO_CENTRE → direction → done
+[duo-chromium] › tests/e2e/setup-hud.spec.ts:114:1 › show-mode hint is dismissible by tap and never covers the dock controls
+[duo-chromium] › tests/e2e/setup-hud.spec.ts:18:1 › HUD controls survive guidance updates (DOM identity)
+[duo-chromium] › tests/e2e/setup-hud.spec.ts:28:1 › pointerdown → several HUD updates → pointerup still activates 繼續展示 (no calibration success)
+[duo-chromium] › tests/e2e/setup-hud.spec.ts:46:1 › real touch taps: 查看問題 toggles the problem list; rapid double tap leaves it in a consistent state
+[duo-chromium] › tests/e2e/setup-hud.spec.ts:63:1 › low frame rate (main thread busy) + delayed touch: 繼續展示 still works; 匯出 starts a local report
+[duo-chromium] › tests/e2e/setup-hud.spec.ts:85:1 › every setup step has a persistent exit: footer 略過 from a failed calibration never saves success
+[duo-chromium] › tests/e2e/ui-layout.spec.ts:180:1 › Directive 03 review M-4: a camera switch mid-calibration aborts the run and saves nothing
+[duo-chromium] › tests/e2e/ui-layout.spec.ts:204:1 › setup panel keeps the same buttons while nothing visible changes (taps are never swallowed)
+[duo-chromium] › tests/e2e/ui-layout.spec.ts:37:1 › spatial diagnostics report: numbers only — no images, landmarks or device ids
+[duo-chromium] › tests/e2e/ui-layout.spec.ts:4:1 › consumer first launch: home → device → placement → camera side → hinge (derived recommendation, USER_CONFIRMED) → camera step
+[duo-chromium] › tests/e2e/ui-layout.spec.ts:47:1 › every sheet fits the viewport, dock stays on screen, UI can hide and restore
+[duo-chromium] › tests/e2e/ui-layout.spec.ts:72:1 › Round-2 N1 regression: camera setup always has an exit (redo + opposite-side confirmation)
+[duo-chromium] › tests/e2e/ui-layout.spec.ts:94:1 › Directive 03: motion-driven calibration → direction check → persisted; old calibration invalidated on reload
+[duo-chromium] › tests/e2e/viewport-scale.spec.ts:26:1 › fullscreen 669 and 787 CSS wide (same physical panel): PASS, no warning, identical physical geometry
+[duo-chromium] › tests/e2e/viewport-scale.spec.ts:40:1 › split view (partial width) → ADJUST + scale step offers 「我已經使用完整內屏」 and a ruler that fits on screen
+[duo-chromium] › tests/e2e/viewport-scale.spec.ts:59:1 › 「我已經使用完整內屏」 on an unusual aspect → user-confirmed full panel (UNVERIFIED, not a warning loop)
+[duo-chromium] › tests/e2e/virtual-observer.spec.ts:116:1 › observer movement sequence (video frames): eye sweeps left → right at 110°
+[duo-chromium] › tests/e2e/virtual-observer.spec.ts:153:1 › viewing path C→L→C→R→C: validator detects reversed / missing / offset tracking; comparison frames
+[duo-chromium] › tests/e2e/virtual-observer.spec.ts:28:1 › reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU ≥ 0.95)
+[duo-chromium] › tests/e2e/virtual-observer.spec.ts:58:1 › fault injection: every injected geometry error is detected (IoU < 0.90)
+[duo-chromium] › tests/e2e/virtual-observer.spec.ts:78:1 › sensitivity sweep (recorded, not asserted): hinge-angle error 2/5/10°, eye error 1/2/3 cm
+[duo-chromium] › tests/e2e/virtual-observer.spec.ts:92:1 › binocular reality check: one display image vs. each eye (IPD 55–70 mm)
+[duo-webkit] › tests/e2e/boot.spec.ts:16:1 › manifest and service worker are served
+[duo-webkit] › tests/e2e/boot.spec.ts:4:1 › boots, renders real WebGL frames, labels the tracking mode
+[duo-webkit] › tests/e2e/depth-scene.spec.ts:109:1 › pause freezes only the animation: head tracking / projection keep updating; no auto-rotating camera
+[duo-webkit] › tests/e2e/depth-scene.spec.ts:138:1 › A/B switches change visibility only: eye, layout, stage anchor and calibration are identical
+[duo-webkit] › tests/e2e/depth-scene.spec.ts:158:1 › thin glow rings actually render (lower-display pixels), pedestal stage is the A/B alternative
+[duo-webkit] › tests/e2e/depth-scene.spec.ts:62:1 › 立體感測試: the sphere is a WORLD object — occluded behind the character, visible in front (real depth buffer)
+[duo-webkit] › tests/e2e/hinge-camera.spec.ts:109:3 › WP-UDC in the browser (synthetic camera — not the iPhone Duo camera) › device list, actual settings per resolution profile A–D, role assignment switches profiles, framing test, face light
+[duo-webkit] › tests/e2e/hinge-camera.spec.ts:153:3 › WP-UDC in the browser (synthetic camera — not the iPhone Duo camera) › diagnostics HINGE / CAMERA / FUSION sections + geometry visualization
+[duo-webkit] › tests/e2e/hinge-camera.spec.ts:37:3 › WP-HINGE in the browser › Safari/web path: P0 and P1 report UNAVAILABLE; auto falls back to FIXED, then MANUAL once set — always labelled
+[duo-webkit] › tests/e2e/hinge-camera.spec.ts:56:3 › WP-HINGE in the browser › P1 bridge contract (MOCK): live angle drives planes AND camera pose; NaN/Infinity rejected; stale sensor → visible fallback
+[duo-webkit] › tests/e2e/projection.spec.ts:54:3 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › moving the eye changes the rendered image (motion parallax), the world stays fixed
+[duo-webkit] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 105°
+[duo-webkit] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 120°
+[duo-webkit] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 135°
+[duo-webkit] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 180°
+[duo-webkit] › tests/e2e/projection.spec.ts:6:5 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › hinge continuity + in-plane invariance at 90°
+[duo-webkit] › tests/e2e/projection.spec.ts:78:3 › dual-plane off-axis projection (in-browser, through the real three.js cameras) › tap ray is cast from the eye through the physical display point
+[duo-webkit] › tests/e2e/pwa-upgrade.spec.ts:40:1 › installed PWA: previous release → this build via the service worker; prefs kept, old calibration explicitly invalidated
+[duo-webkit] › tests/e2e/reference-stage.spec.ts:71:1 › leaving the Reference Stage un-freezes the shared character (review H-1)
+[duo-webkit] › tests/e2e/reference-stage.spec.ts:9:1 › backdrops A–D and heroes switch instantly without moving the object, eye or calibration
+[duo-webkit] › tests/e2e/robustness.spec.ts:107:1 › offline: OFFLINE READY only after full precache, then cold restart offline works (incl. character)
+[duo-webkit] › tests/e2e/robustness.spec.ts:16:1 › LIVE CAMERA pipeline with a synthetic camera: WASM + face model load on-device; no face → "no face" (never fake data)
+[duo-webkit] › tests/e2e/robustness.spec.ts:4:1 › camera permission denied → explicit error, offers simulation fallback, app keeps running
+[duo-webkit] › tests/e2e/robustness.spec.ts:50:1 › WebGL context loss is recovered
+[duo-webkit] › tests/e2e/robustness.spec.ts:62:1 › background → foreground resumes without errors
+[duo-webkit] › tests/e2e/robustness.spec.ts:75:1 › resize / rotation recomputes the physical layout
+[duo-webkit] › tests/e2e/robustness.spec.ts:94:1 › calibration persists across reloads and can be reset
+[duo-webkit] › tests/e2e/scenes.spec.ts:39:1 › model import: corrupt file fails gracefully, valid VRM loads
+[duo-webkit] › tests/e2e/scenes.spec.ts:4:1 › scene switching through the UI, character loads, dance motions switch
+[duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:149:1 › wrong side chosen (RIGHT, lens really LEFT) → centre baseline detects it → switch → re-acquired
+[duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:170:1 › 「唔肯定」: side detected automatically from the centre baseline (no calibration needed to choose)
+[duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:96:1 › LEFT camera chosen up front → centre target → calibration → RETURN_TO_CENTRE → direction → done
+[duo-webkit] › tests/e2e/setup-hud.spec.ts:114:1 › show-mode hint is dismissible by tap and never covers the dock controls
+[duo-webkit] › tests/e2e/setup-hud.spec.ts:18:1 › HUD controls survive guidance updates (DOM identity)
+[duo-webkit] › tests/e2e/setup-hud.spec.ts:28:1 › pointerdown → several HUD updates → pointerup still activates 繼續展示 (no calibration success)
+[duo-webkit] › tests/e2e/setup-hud.spec.ts:46:1 › real touch taps: 查看問題 toggles the problem list; rapid double tap leaves it in a consistent state
+[duo-webkit] › tests/e2e/setup-hud.spec.ts:63:1 › low frame rate (main thread busy) + delayed touch: 繼續展示 still works; 匯出 starts a local report
+[duo-webkit] › tests/e2e/setup-hud.spec.ts:85:1 › every setup step has a persistent exit: footer 略過 from a failed calibration never saves success
+[duo-webkit] › tests/e2e/ui-layout.spec.ts:180:1 › Directive 03 review M-4: a camera switch mid-calibration aborts the run and saves nothing
+[duo-webkit] › tests/e2e/ui-layout.spec.ts:204:1 › setup panel keeps the same buttons while nothing visible changes (taps are never swallowed)
+[duo-webkit] › tests/e2e/ui-layout.spec.ts:37:1 › spatial diagnostics report: numbers only — no images, landmarks or device ids
+[duo-webkit] › tests/e2e/ui-layout.spec.ts:4:1 › consumer first launch: home → device → placement → camera side → hinge (derived recommendation, USER_CONFIRMED) → camera step
+[duo-webkit] › tests/e2e/ui-layout.spec.ts:47:1 › every sheet fits the viewport, dock stays on screen, UI can hide and restore
+[duo-webkit] › tests/e2e/ui-layout.spec.ts:72:1 › Round-2 N1 regression: camera setup always has an exit (redo + opposite-side confirmation)
+[duo-webkit] › tests/e2e/ui-layout.spec.ts:94:1 › Directive 03: motion-driven calibration → direction check → persisted; old calibration invalidated on reload
+[duo-webkit] › tests/e2e/viewport-scale.spec.ts:26:1 › fullscreen 669 and 787 CSS wide (same physical panel): PASS, no warning, identical physical geometry
+[duo-webkit] › tests/e2e/viewport-scale.spec.ts:40:1 › split view (partial width) → ADJUST + scale step offers 「我已經使用完整內屏」 and a ruler that fits on screen
+[duo-webkit] › tests/e2e/viewport-scale.spec.ts:59:1 › 「我已經使用完整內屏」 on an unusual aspect → user-confirmed full panel (UNVERIFIED, not a warning loop)
+[duo-webkit] › tests/e2e/virtual-observer.spec.ts:116:1 › observer movement sequence (video frames): eye sweeps left → right at 110°
+[duo-webkit] › tests/e2e/virtual-observer.spec.ts:153:1 › viewing path C→L→C→R→C: validator detects reversed / missing / offset tracking; comparison frames
+[duo-webkit] › tests/e2e/virtual-observer.spec.ts:28:1 › reconstruction matches ground truth: 10 viewpoints × 8 hinge angles (IoU ≥ 0.95)
+[duo-webkit] › tests/e2e/virtual-observer.spec.ts:58:1 › fault injection: every injected geometry error is detected (IoU < 0.90)
+[duo-webkit] › tests/e2e/virtual-observer.spec.ts:78:1 › sensitivity sweep (recorded, not asserted): hinge-angle error 2/5/10°, eye error 1/2/3 cm
+[duo-webkit] › tests/e2e/virtual-observer.spec.ts:92:1 › binocular reality check: one display image vs. each eye (IPD 55–70 mm)
+[iphone-webkit] › tests/e2e/boot.spec.ts:16:1 › manifest and service worker are served
+[iphone-webkit] › tests/e2e/boot.spec.ts:4:1 › boots, renders real WebGL frames, labels the tracking mode
+[iphone-webkit] › tests/e2e/ui-layout.spec.ts:180:1 › Directive 03 review M-4: a camera switch mid-calibration aborts the run and saves nothing
+[iphone-webkit] › tests/e2e/ui-layout.spec.ts:204:1 › setup panel keeps the same buttons while nothing visible changes (taps are never swallowed)
+[iphone-webkit] › tests/e2e/ui-layout.spec.ts:37:1 › spatial diagnostics report: numbers only — no images, landmarks or device ids
+[iphone-webkit] › tests/e2e/ui-layout.spec.ts:4:1 › consumer first launch: home → device → placement → camera side → hinge (derived recommendation, USER_CONFIRMED) → camera step
+[iphone-webkit] › tests/e2e/ui-layout.spec.ts:47:1 › every sheet fits the viewport, dock stays on screen, UI can hide and restore
+[iphone-webkit] › tests/e2e/ui-layout.spec.ts:72:1 › Round-2 N1 regression: camera setup always has an exit (redo + opposite-side confirmation)
+[iphone-webkit] › tests/e2e/ui-layout.spec.ts:94:1 › Directive 03: motion-driven calibration → direction check → persisted; old calibration invalidated on reload

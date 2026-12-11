@@ -12,7 +12,7 @@ const VIEWPOINTS: Record<string, [number, number, number]> = {
   higher5: [0, 0.05, 0], left5higher5: [-0.05, 0.05, 0], lower5: [0, -0.05, 0], near30: [0, -0.04, -0.05], mid40: [0, 0.03, 0.04], far50: [0, 0.08, 0.1],
 };
 const ANGLES = [90, 100, 105, 110, 115, 120, 135, 180];
-const FAULTS = ['mirror', 'camera-offset', 'wrong-angle', 'wrong-scale', 'swap-planes', 'single-plane', 'viewport-offset', 'clipping', 'estimated-fold', 'pipeline-centred-lens'];
+const FAULTS = ['mirror', 'camera-offset', 'wrong-angle', 'wrong-scale', 'swap-planes', 'single-plane', 'viewport-offset', 'clipping', 'estimated-fold', 'pipeline-centred-lens', 'wrong-side', 'double-offset'];
 
 async function open(page: Page, stage = 'hero=geometry&backdrop=black') {
   await page.setViewportSize({ width: 669, height: 951 });

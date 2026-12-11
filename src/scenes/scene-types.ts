@@ -13,7 +13,7 @@ export interface SceneContext {
 }
 
 export interface SpatialScene {
-  readonly id: 'proof' | 'lab' | 'dancer' | 'companion';
+  readonly id: 'proof' | 'depth' | 'lab' | 'dancer' | 'companion';
   readonly title: string;
   readonly root: THREE.Group;
   /** names of selectable motions (may be empty) */

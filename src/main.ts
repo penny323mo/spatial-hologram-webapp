@@ -13,7 +13,7 @@ try {
   const ui = new AppUI(app);
   const setup = new SetupController(app);
   const recorder = new SpatialRecorder();
-  const setupUi = new SetupUI(app, setup, () => ui.setHidden(true));
+  const setupUi = new SetupUI(app, setup, () => ui.setHidden(true), () => ui.onExportReport?.());
   ui.onRecalibrate = () => setupUi.open(app.cal.deviceConfirmed ? 'camera' : 'device');
   ui.onExportReport = () => {
     recorder.start(10);
