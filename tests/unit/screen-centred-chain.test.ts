@@ -239,9 +239,16 @@ describe('screen-centred chain — fault injections are DETECTED by the independ
     expect(Math.abs(upperH({ ...base, foldYCss: VIEW.H / 2 - 60 }) - trueHalf)).toBeGreaterThan(5);
   });
   it('static eye (estimator output frozen) → zero parallax magnitude', () => {
-    const frozen = measure(CENTRE, truth, base);
-    const parallax = (frozen[0] - frozen[0]) * MM; // what a frozen pipeline reports for ±60 mm head motion
-    expect(Math.abs(parallax)).toBeLessThan(1);
-    expect(metrics(truth, base).parallaxMm).toBeGreaterThan(110); // the real pipeline: ≈ 120 mm
+    // a frozen estimator returns the SAME camera-space eye for every frame: inject that into the chain
+    const c = cal(base);
+    const L = computeLayout(c, { viewportW: VIEW.W, viewportH: VIEW.H, segments: [], estimatedFoldY: VIEW.H / 2, hingeAngleDeg: 115, cameraRole: 'inner' });
+    const frozenEst = estimateEye(observe(CENTRE, 'left', 115, 0), RAW.w, RAW.h, { hfovDeg: TRUE.hfovDeg, ipdM: TRUE.ipdM, depthScale: 1, mirrorX: true, rotationDeg: 0 })!;
+    const atL = cameraToWorld(L, frozenEst.position); // viewer actually at −60 mm
+    const atR = cameraToWorld(L, frozenEst.position); // viewer actually at +60 mm
+    const frozenParallax = (atR[0] - atL[0]) * MM;
+    const realParallax = metrics(truth, base).parallaxMm;
+    expect(Math.abs(frozenParallax)).toBeLessThan(1); // detector: no parallax for 120 mm of head motion
+    expect(realParallax).toBeGreaterThan(110); // the live pipeline: ≈ 120 mm
+    expect(realParallax - frozenParallax).toBeGreaterThan(100);
   });
 });

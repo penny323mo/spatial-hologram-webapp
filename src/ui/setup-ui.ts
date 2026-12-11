@@ -437,7 +437,7 @@ export class SetupUI {
       const dot = h('i', { class: 'dir-dot' });
       const track = h('div', { class: 'dir-track', 'data-testid': 'dir-track' }, h('span', { class: 'dir-l' }, '你嘅左'), h('span', { class: 'dir-c' }, '中央'), dot, h('span', { class: 'dir-r' }, '你嘅右'));
       const upd = () => {
-        if (!dot.isConnected) return;
+        if (!dot.isConnected || this.setup.step !== 'camera') return;
         const rw = app.tracking.rawWorld;
         const d = s.direction;
         if (rw && d && rw.epoch === d.epoch) dot.style.left = `${d.indicator(rw.world[0]) * 100}%`;

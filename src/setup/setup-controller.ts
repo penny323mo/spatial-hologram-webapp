@@ -15,7 +15,8 @@ import { DUO_MODEL } from '../device/duo-model';
 import { AXIS_CAL_VERSION } from '../calibration/calibration';
 import { AxisCalibrator, type CalStatus } from './axis-calibrator';
 import { CentreBaseline } from './centre-baseline';
-import { DirectionCheck } from './direction-check';
+import { DirectionCheck, originAfterCorrection } from './direction-check';
+import { mappingKey } from '../app';
 import { GOOD_SCORE, scoreEye } from './viewing-volume';
 import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessState } from './readiness';
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
@@ -45,6 +46,24 @@ export class SetupController {
   /** user chose 「唔肯定」 for the camera side → detect it from the centre baseline */
   sideUnsure = false;
   private centreKey = '';
+  /** mapping key the direction check was created under (review M-1) */
+  private dirKey = '';
+  /** resolved physical scale the centre result belongs to (review H-1) */
+  private centreScale: number | null = null;
+
+  /**
+   * The lateral correction / centre baseline / direction check belong to ONE camera side and ONE
+   * physical scale. A side or scale change invalidates them (rotation / mirror are kept) — review H-1.
+   */
+  invalidateCentre(reason: string): void {
+    const cps = this.app.cal.cameraProfiles;
+    const reset = (k: keyof typeof cps) => ({ ...cps[k], xCorrectionMm: 0, centreCalibrated: false, centreResidualMm: null, directionConfirmed: false });
+    this.app.calibration.update({ cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
+    this.app.tracking.invalidate(reason);
+    this.centre = null;
+    this.direction = null;
+    this.emit();
+  }
   /** camera role the running calibration belongs to (review M-4) */
   private axisRole: string | null = null;
   /** how many times the user reported the direction as reversed (diagnostics) */
@@ -184,10 +203,14 @@ export class SetupController {
     const role = app.tracking.identity.role;
     const old = app.cal.cameraProfiles[role].xCorrectionMm;
     const nw = correct ? r.newCorrectionMm : old;
-    app.calibration.updateCamera(role, { xCorrectionMm: nw, centreCalibrated: correct, centreResidualMm: r.residualX * 1000 }, false);
+    // a clamped correction leaves a residual: compensation is NOT complete (review L3)
+    const clamped = correct && Math.abs(old - r.residualX * 1000 - nw) > 0.5;
+    app.calibration.updateCamera(role, { xCorrectionMm: nw, centreCalibrated: correct && !clamped, centreResidualMm: r.residualX * 1000 }, false);
     app.tracking.invalidate('centre correction applied');
     // documented origin: the centre baseline expressed in the corrected mapping (world X shifts by Δcorrection)
-    this.direction = new DirectionCheck(r.eye[0] + (nw - old) / 1000, app.tracking.epoch);
+    this.direction = new DirectionCheck(originAfterCorrection(r.eye[0], old, nw), app.tracking.epoch);
+    this.dirKey = mappingKey(app.cal, role);
+    this.centreScale = app.scale.mmPerCssPx;
     if (this.centre) this.centre.state = 'DONE';
     this.emit();
   }
@@ -257,7 +280,9 @@ export class SetupController {
     // convert to "side when the camera half is UP"
     const panel = app.layout.cameraMount?.panel ?? 'upper';
     const up = panel === 'lower' ? (sideAsSeenNow === 'left' ? 'right' : 'left') : sideAsSeenNow;
+    const changed = app.cal.cameraSideWhenUp !== up;
     app.calibration.update({ cameraSideWhenUp: up });
+    if (changed) this.invalidateCentre('camera side changed');
     // a forced (explicitly re-confirmed) override wins; otherwise the detection is kept so a later
     // contradiction on the same panel is still caught (redoCamera() is the exit)
     if (force) this.lastInferred = 'unknown';
@@ -317,6 +342,26 @@ export class SetupController {
         this.emit();
       }
     }
+    // physical scale changed after the centre was measured → the lens x moved: re-measure (review H-1)
+    {
+      const cpS = app.cal.cameraProfiles[t.identity.role];
+      const sc = app.scale.mmPerCssPx;
+      if (cpS.centreCalibrated && this.centreScale !== null && Math.abs(sc - this.centreScale) > 1e-9) {
+        this.centreScale = null;
+        this.invalidateCentre('physical scale changed');
+      } else if (cpS.centreCalibrated) this.centreScale ??= sc;
+    }
+    // epoch moved without a mapping change (camera restart, identity re-resolve): keep the session
+    // phase alive with the SAME origin; a real mapping change restarts the centre (review M-1)
+    if (this.direction && this.direction.epoch !== t.epoch) {
+      if (mappingKey(app.cal, t.identity.role) === this.dirKey) {
+        const d = new DirectionCheck(this.direction.origin, t.epoch);
+        d.min = this.direction.min;
+        d.max = this.direction.max;
+        this.direction = d;
+      } else this.beginCentre();
+    }
+    if (this.centre && (this.centre.state === 'SETTLING' || this.centre.state === 'COLLECTING') && this.centre.epoch !== t.epoch) this.beginCentre();
     // RETURN_TO_CENTRE → centre baseline (fresh samples of the CURRENT epoch only)
     const rw = t.rawWorld;
     {
@@ -392,7 +437,10 @@ export class SetupController {
     // confirmed side contradicted by the automatic inference (as seen now) → FAIL (Reviewer B M-3)
     const contradicted = dual && mount?.sideConfirmed && this.lastInferred !== 'unknown' && this.inferredPanel === mount.panel && mount.side !== this.lastInferred;
     const axisStale = live && cp.axisCalibrated && cp.axisPanel !== null && mount && cp.axisPanel !== mount.panel; // B M-2
-    const cameraPosition: CheckStatus = !dual ? 'UNVERIFIED' : contradicted || axisStale ? 'FAIL' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
+    // the screen-centre compensation must be complete for THIS side and scale (review H-2): skipped /
+    // rejected / kept-against-the-measurement compensation can never reach READY (persisted flag)
+    const centreMissing = dual && cp.mount !== 'custom' && cp.axisCalibrated && cp.directionConfirmed && !cp.centreCalibrated;
+    const cameraPosition: CheckStatus = !dual ? 'UNVERIFIED' : contradicted || axisStale ? 'FAIL' : centreMissing ? 'ADJUST' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
     // axis: only a current-method calibration that passed validation AND the direction self-check
     const axis: CheckStatus = !live ? 'UNAVAILABLE' : cp.axisCalibrated && cp.axisVersion === AXIS_CAL_VERSION && cp.directionConfirmed ? 'UNVERIFIED' : 'FAIL';
     const cameraIdentity: CheckStatus = !live ? 'UNAVAILABLE' : t.identity.identified ? (t.identity.role === 'inner' ? 'PASS' : 'UNVERIFIED') : 'UNVERIFIED';

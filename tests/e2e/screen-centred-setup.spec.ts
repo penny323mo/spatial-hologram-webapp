@@ -127,6 +127,23 @@ test('LEFT camera chosen up front → centre target → calibration → RETURN_T
   expect(r.rep.camera.centre.calibrated).toBe(true);
   expect(r.rep.camera.side).toMatchObject({ chosen: 'left', effective: 'left', confirmed: true });
   expect(r.rep.tracking.invalidations.length).toBeGreaterThan(0);
+  // review H-2: compensation skipped / not complete → never READY (persisted flag, survives reload)
+  const h2 = await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    const role = w.app.tracking.identity.role;
+    w.app.calibration.updateCamera(role, { centreCalibrated: false }, false);
+    const g = w.setup.guidanceInput();
+    return g.cameraPosition;
+  });
+  expect(h2).toBe('ADJUST');
+  // review H-1: changing the side after calibration drops the old lateral correction + direction
+  await page.evaluate(() => {
+    const w = (window as any).__spatial;
+    w.app.calibration.updateCamera(w.app.tracking.identity.role, { centreCalibrated: true, xCorrectionMm: -12 }, false);
+    w.setup.confirmSide('right', true);
+  });
+  const h1 = await page.evaluate(() => { const w = (window as any).__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { side: w.app.cal.cameraSideWhenUp, corr: cp.xCorrectionMm, centre: cp.centreCalibrated, dir: cp.directionConfirmed, axis: cp.axisCalibrated }; });
+  expect(h1).toEqual({ side: 'right', corr: 0, centre: false, dir: false, axis: true });
 });
 
 test('wrong side chosen (RIGHT, lens really LEFT) → centre baseline detects it → switch → re-acquired', async ({ page }, info) => {

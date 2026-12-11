@@ -468,6 +468,7 @@ export class ProofScene implements SpatialScene {
       m.position.y = 0.0002;
     }
     this.buildRefs(ctx);
+    this.refsAngle = ctx.layout.hingeAngleDeg;
     // key light from BEHIND and above → the contact shadow falls forward onto the lower display
     this.key.position.set(this.unit * 0.25, this.unit * 2.4, -this.unit * 1.1);
     this.fill.position.set(-this.unit * 0.6, this.unit * 1.2, this.unit * 2);
@@ -497,7 +498,8 @@ export class ProofScene implements SpatialScene {
   }
 
   /** foreground / background reference posts, centre target and surface markers (world space) */
-  private buildRefs(ctx: SceneContext): void {
+  private buildRefs(ctx: Pick<SceneContext, 'layout'>): void {
+    const targetOn = this.centreTarget.visible;
     this.disposeGroup(this.refs);
     this.disposeGroup(this.markers);
     this.disposeGroup(this.centreTarget);
@@ -580,7 +582,15 @@ export class ProofScene implements SpatialScene {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       this.markers.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x8dff6a, side: THREE.DoubleSide })));
     }
-    this.centreTarget.visible = false;
+    this.centreTarget.visible = targetOn;
+  }
+
+  /** hinge angle changed (cheap path, no relayout): surface-fixed markers must stay ON the glass (review M-2) */
+  private refsAngle = NaN;
+  updateGeometry(layout: SceneContext['layout']): void {
+    if (Math.abs(layout.hingeAngleDeg - this.refsAngle) < 0.5) return;
+    this.refsAngle = layout.hingeAngleDeg;
+    this.buildRefs({ layout });
   }
 
   /** world points of the depth-test objects relative to the stage (U = character height) */

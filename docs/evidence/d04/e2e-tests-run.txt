@@ -36,8 +36,8 @@
 [duo-chromium] › tests/e2e/robustness.spec.ts:94:1 › calibration persists across reloads and can be reset
 [duo-chromium] › tests/e2e/scenes.spec.ts:39:1 › model import: corrupt file fails gracefully, valid VRM loads
 [duo-chromium] › tests/e2e/scenes.spec.ts:4:1 › scene switching through the UI, character loads, dance motions switch
-[duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:132:1 › wrong side chosen (RIGHT, lens really LEFT) → centre baseline detects it → switch → re-acquired
-[duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:153:1 › 「唔肯定」: side detected automatically from the centre baseline (no calibration needed to choose)
+[duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:149:1 › wrong side chosen (RIGHT, lens really LEFT) → centre baseline detects it → switch → re-acquired
+[duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:170:1 › 「唔肯定」: side detected automatically from the centre baseline (no calibration needed to choose)
 [duo-chromium] › tests/e2e/screen-centred-setup.spec.ts:96:1 › LEFT camera chosen up front → centre target → calibration → RETURN_TO_CENTRE → direction → done
 [duo-chromium] › tests/e2e/setup-hud.spec.ts:114:1 › show-mode hint is dismissible by tap and never covers the dock controls
 [duo-chromium] › tests/e2e/setup-hud.spec.ts:18:1 › HUD controls survive guidance updates (DOM identity)
@@ -90,8 +90,8 @@
 [duo-webkit] › tests/e2e/robustness.spec.ts:94:1 › calibration persists across reloads and can be reset
 [duo-webkit] › tests/e2e/scenes.spec.ts:39:1 › model import: corrupt file fails gracefully, valid VRM loads
 [duo-webkit] › tests/e2e/scenes.spec.ts:4:1 › scene switching through the UI, character loads, dance motions switch
-[duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:132:1 › wrong side chosen (RIGHT, lens really LEFT) → centre baseline detects it → switch → re-acquired
-[duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:153:1 › 「唔肯定」: side detected automatically from the centre baseline (no calibration needed to choose)
+[duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:149:1 › wrong side chosen (RIGHT, lens really LEFT) → centre baseline detects it → switch → re-acquired
+[duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:170:1 › 「唔肯定」: side detected automatically from the centre baseline (no calibration needed to choose)
 [duo-webkit] › tests/e2e/screen-centred-setup.spec.ts:96:1 › LEFT camera chosen up front → centre target → calibration → RETURN_TO_CENTRE → direction → done
 [duo-webkit] › tests/e2e/setup-hud.spec.ts:114:1 › show-mode hint is dismissible by tap and never covers the dock controls
 [duo-webkit] › tests/e2e/setup-hud.spec.ts:18:1 › HUD controls survive guidance updates (DOM identity)

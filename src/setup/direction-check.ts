@@ -4,6 +4,14 @@
  * taken from the first sample after calibration (which is the displaced VALIDATE endpoint: R2).
  * Samples must come from the current mapping epoch. Pure: unit-tested.
  */
+/**
+ * Direction origin after the centre correction is applied: the baseline eye was measured with the OLD
+ * lateral correction; world X of the same physical position shifts by (new − old) correction.
+ */
+export function originAfterCorrection(baselineEyeX: number, oldCorrectionMm: number, newCorrectionMm: number): number {
+  return baselineEyeX + (newCorrectionMm - oldCorrectionMm) / 1000;
+}
+
 export const DIR_PARAMS = { needM: 0.025, indicatorRangeM: 0.12 };
 
 export class DirectionCheck {

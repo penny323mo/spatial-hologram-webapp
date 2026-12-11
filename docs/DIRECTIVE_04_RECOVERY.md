@@ -85,3 +85,19 @@ Status vocabulary: CODED → TESTED (local / synthetic) → DEPLOYED → LIVE_VE
 - **R5:** `App.frame()` rebuilt the per-frame layout from the raw stored calibration, not the resolved physical scale. The resolver was right, but the rendered geometry was still 17.6 % too large at 787 CSS. Unit tests could not see it; `viewport-scale.spec.ts` caught it (upper plane 17 mm off). Fixed, and the e2e test now asserts < 0.6 mm between 669 and 787.
 - **R6:** in dual mode the setup sheet is limited to the lower display and scrolls, so the footer skip and the 開始 button could sit outside the visible area. Fixed with a pinned footer and primary actions placed above the diagram. Asserted: the footer lies inside the viewport.
 - **R7 (introduced and fixed in this branch):** making the show-mode hint tappable, so it could be dismissed, placed it over the dock. It then intercepted taps on the dock buttons. `hinge-camera.spec.ts` caught it: it passed on `de08704` and failed deterministically here. The hint now sits above the dock; a new test asserts the hint is above the dock and stays dismissed.
+
+## 7. Independent review (fresh-context reviewer, 2026-12-11)
+Verdict: **ACCEPT WITH CONDITIONS**: 0 CRITICAL, 2 HIGH, 3 MEDIUM, 5 LOW. Each finding was checked against the code before being fixed.
+
+| ID | Finding | Resolution |
+|---|---|---|
+| H1 | Changing the camera side (or the physical scale) after calibration kept the old lateral correction and direction confirmation. On the new side that is a double offset. | `SetupController.invalidateCentre()` resets the correction, centre and direction flags (rotation and mirror are kept). It runs on every effective side change and on every change of resolved scale after the centre was measured. Asserted in `screen-centred-setup.spec.ts`. |
+| H2 | `centreCalibrated` was never read: skipped, rejected or contradicted compensation could still reach READY (also after a reload). | Readiness `cameraPosition` = ADJUST with the instruction 「中央補償未完成…」 whenever the axis and direction are done but the centre is not. The flag is persisted. Asserted in e2e. |
+| M1 | An epoch change without a mapping change (camera restart) froze the direction check. | `tick()` rebinds the direction check with the same origin and seen range when the mapping key is unchanged; otherwise it restarts the centre. A stale-epoch centre phase restarts itself. |
+| M2 | The centre target and surface markers did not follow live hinge-angle changes. | `ProofScene.updateGeometry` rebuilds the surface-fixed references (0.5° threshold). The visibility of the centre target is preserved. |
+| M3 | Origin maths under a non-zero residual or a clamp was untested. | Pure `originAfterCorrection()` with unit tests for ±20 mm and for the clamp case (+25 mm remainder visible). |
+| L1 | Tautological static-eye assertion. | Replaced: a frozen estimator output is injected into the chain and compared with the live pipeline. |
+| L2 | The direction-indicator rAF loop kept running after a skip. | The loop stops when the step is no longer `camera`. |
+| L3 | A clamped correction was still marked `centreCalibrated`. | A clamped result is no longer marked complete, so READY is blocked through H2. |
+| L4 | The developer panel's card ruler uses the raw scale (not in this diff). | Open (developer-only); recorded. |
+| L5 | Choosing the side inside the camera step routes back through the hinge step. | Open (UX detour, harmless). |

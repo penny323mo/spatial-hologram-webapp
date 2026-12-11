@@ -1,6 +1,6 @@
 /** Directive 04 WP-02 — direction origin defect (R2) and the shared origin. */
 import { describe, expect, it } from 'vitest';
-import { DirectionCheck } from '../../src/setup/direction-check';
+import { DirectionCheck, originAfterCorrection } from '../../src/setup/direction-check';
 
 const run = (origin: number, xs: number[], epoch = 1) => {
   const d = new DirectionCheck(origin, 1);
@@ -42,5 +42,17 @@ describe('direction check', () => {
     d.push({ frameTs: 2, epoch: 2, worldX: -0.1 });
     expect(d.min).toBe(0);
     expect(d.max).toBeCloseTo(0.05, 9);
+  });
+});
+
+describe('direction origin after the centre correction (review M-3)', () => {
+  it('baseline measured with the old correction is shifted by Δcorrection', () => {
+    // baseline +20 mm (residual), old 0 → new −20: origin = 0.020 + (−20 − 0)/1000 = 0
+    expect(originAfterCorrection(0.02, 0, -20)).toBeCloseTo(0, 9);
+    expect(originAfterCorrection(-0.02, 0, 20)).toBeCloseTo(0, 9);
+  });
+  it('clamped correction leaves the uncorrected remainder in the origin (not hidden)', () => {
+    // old −30, residual +30 → wanted −60, clamped to −35: origin = 0.030 + (−35 + 30)/1000 = +25 mm
+    expect(originAfterCorrection(0.03, -30, -35)).toBeCloseTo(0.025, 9);
   });
 });

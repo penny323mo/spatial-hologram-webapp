@@ -30,7 +30,7 @@ export type SceneId = SpatialScene['id'];
 export const DEFAULT_CHARACTER = { url: 'characters/seed-san.vrm', label: 'Seed-san' };
 
 /** everything that changes how a camera observation maps to world space */
-function mappingKey(c: Calibration, role: keyof Calibration['cameraProfiles']): string {
+export function mappingKey(c: Calibration, role: keyof Calibration['cameraProfiles']): string {
   const p = c.cameraProfiles[role];
   return [p.rotation, p.mirrorX, p.xCorrectionMm, p.hfovDeg, p.depthScale, p.k1, p.mount, p.xMm, p.yMm, p.plane, p.pitchDeg, c.cameraSideWhenUp, c.cameraRefOrientation, c.cameraPanelMode, c.cameraEdgeInsetMm, c.cameraFromFoldMm, c.ipdMm, c.mmPerCssPx, c.scaleMode, c.rulerMmPerCssPx, c.fullPanelConfirmed].join('|');
 }
