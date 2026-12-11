@@ -17,7 +17,7 @@ Extends Directive 04.2. All earlier fixes, the projection architecture, the cali
 
 ### O-1 design — WP-00 「摺位接縫校準」 (no engineering parameters asked of the user)
 - **Step 1 — physical crease line:** a bright horizontal line that the user drags with a finger until it sits in the crease they can see and feel. Stored: `foldYCss` (consumer, persisted, versioned). The step is a physical alignment, not a number.
-- **Step 2 — straightness choice:** a tall virtual rod and a vertical line pattern crossing the fold, rendered with three candidate bend radii (for example 1 / 2 / 3.5 mm), each shown in turn. The user taps 「最直」 on the one that looks straight, or 「分唔到」. Stored: `bendRadiusMm` only if a choice was made; otherwise the model value stays.
+- **Step 2 — straightness choice:** a tall virtual rod and a vertical line pattern crossing the fold, rendered with three candidate bend radii (for example 1 / 2 / 3.5 mm), each shown in turn. The user taps 「最直」 on the one that looks straight, or 「分唔到」. Stored: `bendRadiusMm` only if a choice was made; otherwise the model value stays. **Status: DEFERRED (not in the consumer flow yet; flagged by the PR #7 review). The bend radius stays the ESTIMATED model value 2 ± 1.5 mm until this step ships.**
 - **Validation:** unit tests prove that a wrong `foldYCss` / radius produces a measurable discontinuity in a Virtual Observer image at the crease, and that the calibrated values remove it. An Observer fault case "fold-y offset 3 mm" is added.
 - **Diagnostics:** the report shows `foldSource` (estimated / user-aligned / segments).
 

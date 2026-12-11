@@ -114,6 +114,11 @@ export class SetupController {
     const c = this.app.cal;
     this.creasePrev = { y: c.foldYCss, basis: c.foldBasisHCss };
   }
+  /** the split the projection uses RIGHT NOW (a stale stored line for another viewport height is ignored
+   *  by the layout) — the line is drawn, nudged and confirmed from this one value */
+  get creaseY(): number {
+    return this.app.layout.foldYCss ?? this.app.viewport.h / 2;
+  }
   /** live preview while the user drags the line: the scene re-splits at the new crease immediately */
   setCreaseY(y: number): void {
     const H = this.app.viewport.h;
@@ -122,7 +127,9 @@ export class SetupController {
     this.emit();
   }
   confirmCrease(): void {
-    if (this.app.cal.foldYCss === null) this.setCreaseY(this.app.layout.foldYCss ?? this.app.viewport.h / 2);
+    // always store the shown line WITH the current viewport height (also when an old line for another
+    // height exists: that one is not what is shown)
+    this.setCreaseY(this.creaseY);
     this.creasePrev = null;
     this.go(this.creaseNext);
   }

@@ -178,7 +178,9 @@ export class Character {
   setMotion(name: string): void {
     if (this.vrm && name !== this.motion && (PROCEDURAL_MOTIONS as readonly string[]).includes(this.motion) && (PROCEDURAL_MOTIONS as readonly string[]).includes(name))
       this.fade = this.playing
-        ? { from: this.motion as ProceduralMotion, fromPose: this.fade && this.lastPose ? this.lastPose : null, t: 0, d: 0.45, shift: null }
+        ? // fade from the pose ON SCREEN (PR #7 review: playMotion resets the clock first, so the old motion
+          // re-evaluated at t = 0 was a different pose → a one-frame jump of up to 2.3 rad)
+          { from: this.motion as ProceduralMotion, fromPose: this.lastPose, t: 0, d: 0.45, shift: null }
         : null; // paused: show the chosen motion's pose at once (a fade could never advance)
     this.motion = name;
     if (this.mixer && name.startsWith('Clip: ')) {
@@ -227,7 +229,8 @@ export class Character {
       pose = blendPose(from, pose, e, this.fade.shift);
       if (w >= 1) this.fade = null;
     }
-    this.lastPose = pose;
+    // the pose actually shown (a reaction is scaled by its weight below)
+    this.lastPose = weight < 1 ? { ...pose, rot: Object.fromEntries(Object.entries(pose.rot).map(([k, r]) => [k, [r![0] * weight, r![1] * weight, r![2] * weight]])) } : pose;
     // reset then apply
     for (const bone of Object.keys(pose.rot) as VRMHumanBoneName[]) {
       const node = h.getNormalizedBoneNode(bone);

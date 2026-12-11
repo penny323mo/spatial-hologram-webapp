@@ -199,3 +199,68 @@ test('garden on/off: released when switched off; no growth on relayout; controll
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.applyPerceptualTest('A'));
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.gardenActive)).toBe(false);
 });
+
+/** PR #7 review item 3: entering the garden from any controlled test A–F ends the test; replay keeps the
+ *  garden; the 蝴蝶花園 / 關 buttons show the live state (also from the default hybrid backdrop). */
+test('A–F → 蝴蝶花園 → 重新播放: the test is left, the garden stays, buttons show the state', async ({ page }) => {
+  test.setTimeout(150_000);
+  // consumer show (the show bar exists only outside developer mode)
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('spatial-hologram.calibration'))
+      localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: false }));
+  });
+  await page.goto('./');
+  await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
+  await page.evaluate(() => { const w = (window as any).__spatial; w.setup.go('show'); w.app.scenes.proof.setBackdrop('hybrid'); });
+  await expect(page.getByTestId('show-bar')).toBeVisible();
+  for (const t of ['A', 'B', 'C', 'D', 'E', 'F']) {
+    await page.evaluate((t) => (window as any).__spatial.app.scenes.proof.applyPerceptualTest(t), t);
+    if (!(await page.getByTestId('garden-on').isVisible().catch(() => false))) await page.getByTestId('show-scene').click();
+    await page.getByTestId('garden-on').click();
+    await expect(page.getByTestId('garden-on')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('garden-off')).toHaveAttribute('aria-pressed', 'false');
+    const s = await page.evaluate(() => { const p = (window as any).__spatial.app.scenes.proof; return { test: p.perceptualTest, dotsHidden: p.dotsHidden, garden: p.gardenActive }; });
+    expect(s, t).toEqual({ test: null, dotsHidden: false, garden: true });
+    await page.getByTestId('show-replay').click();
+    expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.gardenActive), `replay after ${t}`).toBe(true);
+    if (!(await page.getByTestId('garden-off').isVisible().catch(() => false))) await page.getByTestId('show-scene').click();
+    await page.getByTestId('garden-off').click();
+    await expect(page.getByTestId('garden-off')).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+/** PR #7 review item 4: a butterfly hidden behind the character cannot take a tap; nearest visible first */
+test('tap through the chest: hidden butterfly ignored, the front one (or the character) takes it — any array order', async ({ page }) => {
+  await open(page);
+  const run = async (layout: ('front' | 'behind' | 'away')[]) =>
+    page.evaluate(([layout, PROJECT]) => {
+      const a = (window as any).__spatial.app;
+      const ps = a.scenes.proof;
+      const g = ps.garden;
+      ps.paused = true;
+      a.character.reaction = null;
+      g.root.updateMatrixWorld(true);
+      const E = g.root.worldToLocal(g.root.position.clone().set(...a.eye));
+      const C = [0, 0.62, 0];
+      const d = [C[0] - E.x, C[1] - E.y, C[2] - E.z];
+      const l = Math.hypot(d[0], d[1], d[2]);
+      const at = (k: number) => [C[0] + (d[0] / l) * k, C[1] + (d[1] / l) * k, C[2] + (d[2] / l) * k];
+      (layout as string[]).forEach((w, i) => {
+        const b = g.bugs[i].f;
+        b.mode = 'landed'; b.perch = null; b.modeT = 0;
+        b.pos = w === 'front' ? at(-0.32) : w === 'behind' ? at(0.32) : [g.frame.x1 - 0.1, 1.1, g.frame.backZ + 0.1];
+      });
+      const w = g.root.localToWorld(g.root.position.clone().set(...C));
+      const xy = (new Function('return ' + PROJECT)())([w.x, w.y, w.z]);
+      const consumed = a.tap(xy[0], xy[1]);
+      return { consumed, fled: g.bugs.map((b: any) => b.f.mode === 'flee'), reacted: !!a.character.reacting };
+    }, [layout, PROJECT] as const);
+  const onlyBehind = await run(['behind', 'away', 'away']);
+  expect(onlyBehind).toEqual({ consumed: true, fled: [false, false, false], reacted: true });
+  const behindFirst = await run(['behind', 'front', 'away']);
+  expect(behindFirst.fled).toEqual([false, true, false]);
+  const frontFirst = await run(['front', 'behind', 'away']);
+  expect(frontFirst.fled).toEqual([true, false, false]);
+  const onlyFront = await run(['away', 'front', 'away']);
+  expect(onlyFront).toMatchObject({ consumed: true, fled: [false, true, false], reacted: false });
+});
