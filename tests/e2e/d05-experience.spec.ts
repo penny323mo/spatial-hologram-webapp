@@ -161,6 +161,8 @@ async function toShowSim(page: Page) {
     a.tracking.simAuto = false;
     a.tracking.simEye = [0, 0.25, 0.42];
   });
+  // wait until a frame has actually USED the new eye (a fixed wait read the previous eye on a slow runner)
+  await page.waitForFunction(() => (window as any).__spatial.app.eye.join() === '0,0.25,0.42', null, { timeout: 30_000 });
   await page.waitForTimeout(300);
 }
 /** screen point of a character bone (where a finger would press) */
