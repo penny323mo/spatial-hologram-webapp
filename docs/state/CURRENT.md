@@ -20,7 +20,7 @@ The Directive 04.1 acceptance fixes (F1–F5) are LIVE_VERIFIED at `d4ee45a` (ru
 | Engineering | CODED · TESTED locally (unit 269/269; e2e full suite, see `docs/evidence/d042/e2e-full.txt`). Independent review ACCEPT WITH CONDITIONS: 7 MEDIUM + 6 LOW, all addressed (`docs/evidence/d042/independent-review.md`) |
 | Open engineering items | AC-D42-05 hand clause restated → **pending ratification**; AC-D42-11 tracking rate / latency **not measured** (needs device) |
 | Visual evidence | `docs/evidence/d042/`: refs A/B/C images, A–D same-eye videos, performance F, user flow (all SIMULATED EYE, labelled) |
-| Deployment | pending PR / CI / verify-live |
+| Deployment | **LIVE_VERIFIED** — merged PR #6 (`f769215`), main run 48746225360: test/deploy/verify-live success, 30/30 checks (`docs/evidence/live/live-verification-f769215.txt`) |
 | Owner | **DEVICE_VALIDATION_PENDING** (`docs/DEVICE_ACCEPTANCE_GUIDE_D042.md`) |
 
 ### Owner observations added 2026-12-11 with Directive 04.2A (open)

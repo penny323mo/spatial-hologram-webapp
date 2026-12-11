@@ -1,0 +1,7 @@
+Directive 04.2 — live verification receipt
+Main deploy run: 48746225360 (merge commit f7692158ceca3546a614cf688e76ee622bb7cf47, PR #6)
+Jobs: test success · deploy success · verify-live success
+PASS deployed version is the expected commit — page f7692158ceca3546a614cf688e76ee622bb7cf47
+PASS exactly one versioned cache = current build (old versions cleaned) — spatial-hologram-9d26ab6a203a
+30/30 checks passed
+Status: LIVE_VERIFIED (automated). GATE-R7: DEVICE_VALIDATION_PENDING (Owner on-device acceptance).
