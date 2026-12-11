@@ -306,7 +306,7 @@ test('AC-09 imported VRM turns too; engineering mode keeps the fixed reference a
 });
 
 // ---------------------------------------------------------------- Directive 05: built-in character library
-test('library: real-render thumbnails, one tap → download progress → on stage; remembered; GPU memory released on switch', async ({ page, browserName }) => {
+test('library: real-render thumbnails, one tap → download progress → on stage; remembered; GPU memory released on switch', async ({ page }) => {
   test.setTimeout(120_000);
   await consumer(page);
   await page.getByTestId('start-show').click();
@@ -315,23 +315,36 @@ test('library: real-render thumbnails, one tap → download progress → on stag
   await expect(cards).toHaveCount(6);
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.char-card img')].every((i) => (i as HTMLImageElement).naturalWidth > 100))).toBe(true);
   await page.evaluate(() => { (window as any).__progress = []; (window as any).__spatial.app.on((w: string) => { if (w === 'character-progress') (window as any).__progress.push((window as any).__spatial.app.characterProgress); }); });
-  // intermediate progress needs a download that takes longer than one progress interval: a localhost
-  // transfer can arrive in a single event. Chromium: a deterministic 4 MB/s link (CDP). WebKit has no
-  // network emulation in Playwright, so there the intermediate-progress check is skipped (stated, not hidden).
-  const throttled = browserName === 'chromium';
-  if (throttled) {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: 4 * 1024 * 1024, uploadThroughput: 1024 * 1024 });
-  }
+  // controlled segmented download (same on every engine): a localhost transfer can arrive in one event, so the
+  // REAL file bytes are fetched and handed to the app as a stream of 16 chunks, 60 ms apart, with Content-Length —
+  // the app's own progress path (three.js FileLoader reader → app.characterProgress) is what is measured
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__origFetch = window.fetch;
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const r = await w.__origFetch(input, init);
+      if (!url.includes('characters/extra/mint.vrm')) return r;
+      const buf = new Uint8Array(await r.arrayBuffer());
+      const N = 16;
+      let i = 0;
+      const body = new ReadableStream({
+        async pull(c) {
+          if (i >= N) return c.close();
+          await new Promise((res) => setTimeout(res, 60));
+          c.enqueue(buf.slice(Math.floor((i * buf.length) / N), Math.floor(((i + 1) * buf.length) / N)));
+          i++;
+        },
+      });
+      return new Response(body, { status: 200, headers: { 'Content-Length': String(buf.length), 'Content-Type': 'application/octet-stream' } });
+    };
+  });
   await page.getByTestId('pick-character-mint').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.characterUrl), { timeout: 60_000 }).toBe('characters/extra/mint.vrm');
   const prog: number[] = await page.evaluate(() => (window as any).__progress);
-  expect(prog.length).toBeGreaterThanOrEqual(1);
-  if (throttled) {
-    expect(prog.length).toBeGreaterThan(1); // intermediate progress shown during the download
-    expect(Math.min(...prog)).toBeLessThan(1);
-  }
+  await page.evaluate(() => { window.fetch = (window as any).__origFetch; });
+  expect(prog.length).toBeGreaterThan(1); // intermediate progress shown during the download
+  expect(Math.min(...prog)).toBeLessThan(1);
   await expect(page.getByTestId('pick-character-mint')).toHaveAttribute('aria-pressed', 'true');
   // GPU resources: switching away and back returns to the same counts (one model in memory)
   const mem = () => page.evaluate(() => { const m = (window as any).__spatial.app.renderer.renderer.info.memory; return [m.geometries, m.textures]; });
