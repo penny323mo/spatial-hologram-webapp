@@ -49,7 +49,7 @@ export class AppUI {
     document.body.append(
       h('div', { class: 'hud-top' }, this.modeChip, this.warnChip, h('div', { class: 'spacer' }), this.offlineChip),
       this.buildDock(),
-      h('button', { class: 'restore', 'aria-label': 'Show controls', onclick: () => this.setHidden(false) }, icon('show')),
+      h('button', { class: 'restore', 'aria-label': '顯示操作介面 Show controls', 'data-testid': 'restore-ui', onclick: () => this.setHidden(false) }, icon('show')),
       this.sheet,
       this.simpad,
       this.diag.el,
@@ -88,6 +88,15 @@ export class AppUI {
     );
   }
 
+  /** consumer show controls (Directive 04.2): settings sheet + model import */
+  /** consumer show bar 設定: opens the settings sheet, a second tap closes it (same as the dock) */
+  toggleSettings(): void {
+    this.toggleSheet('settings');
+  }
+  openImport(): void {
+    this.fileInput.click();
+  }
+
   setHidden(hidden: boolean): void {
     if (hidden) this.closeSheet();
     document.body.classList.toggle('ui-hidden', hidden);
@@ -111,7 +120,7 @@ export class AppUI {
     document.querySelector(`.dock [data-testid="${id}"]`)?.setAttribute('aria-pressed', 'true');
   }
 
-  private closeSheet(): void {
+  closeSheet(): void {
     if (this.openSheet === 'calibrate') {
       document.body.classList.remove('calibrating');
       this.calibSync = null;
@@ -326,7 +335,7 @@ export class AppUI {
     if (!f) return;
     if (f.size > 120 * 1024 * 1024) return toast('Model is larger than 120 MB — too big for mobile Safari memory.', 'error');
     await this.app.loadCharacter(URL.createObjectURL(f), f.name.replace(/\.(vrm|glb|gltf)$/i, ''), true);
-    if (this.app.active.id === 'lab') this.app.setScene('dancer');
+    if (this.app.active.id === 'lab') this.app.setScene('proof');
     this.renderSheet();
   }
 
@@ -368,22 +377,31 @@ export class AppUI {
     const c = this.app.renderer.canvas;
     let down: { x: number; y: number; t: number } | null = null;
     let lastTap = 0;
-    c.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY, t: performance.now() }));
+    // durations from the EVENT timestamps (input time), not handler time: a slow frame must not turn a tap into a long press
+    let restoredByFirst = false;
+    c.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY, t: e.timeStamp }));
     c.addEventListener('pointerup', (e) => {
       if (!down) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-      const dur = performance.now() - down.t;
+      const dur = e.timeStamp - down.t;
       down = null;
       if (moved > 12 || dur > 600) return;
       if (this.openSheet) return this.closeSheet();
-      const now = performance.now();
+      const now = e.timeStamp;
       if (now - lastTap < 320) {
-        this.setHidden(!document.body.classList.contains('ui-hidden'));
+        // a double tap whose first tap already restored the controls keeps them (no restore → re-hide)
+        if (!restoredByFirst) this.setHidden(!document.body.classList.contains('ui-hidden'));
         lastTap = 0;
         return;
       }
       lastTap = now;
-      this.app.tap(e.clientX, e.clientY);
+      restoredByFirst = false;
+      const hit = this.app.tap(e.clientX, e.clientY);
+      // immersive mode: one tap on empty space brings the controls back (Directive 04.2 WP-01)
+      if (!hit && document.body.classList.contains('ui-hidden')) {
+        this.setHidden(false);
+        restoredByFirst = true;
+      }
     });
   }
 

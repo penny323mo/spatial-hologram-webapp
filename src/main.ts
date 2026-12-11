@@ -6,6 +6,7 @@ import { SetupController } from './setup/setup-controller';
 import { AppUI } from './ui/app-ui';
 import { toast } from './ui/dom';
 import { SetupUI } from './ui/setup-ui';
+import { ShowControls } from './ui/show-controls';
 
 const stage = document.getElementById('stage')!;
 try {
@@ -13,8 +14,10 @@ try {
   const ui = new AppUI(app);
   const setup = new SetupController(app);
   const recorder = new SpatialRecorder();
-  const setupUi = new SetupUI(app, setup, () => ui.setHidden(true), () => ui.onExportReport?.());
+  // Directive 04.2 WP-01: after calibration the controls stay visible (never only a static picture)
+  const setupUi = new SetupUI(app, setup, () => ui.setHidden(false), () => ui.onExportReport?.());
   ui.onRecalibrate = () => setupUi.recalibrate();
+  const show = new ShowControls(app, setup, { setHidden: (x) => ui.setHidden(x), toggleSettings: () => ui.toggleSettings(), closeSheets: () => ui.closeSheet(), openImport: () => ui.openImport(), recalibrate: () => setupUi.recalibrate() });
   ui.onExportReport = () => {
     recorder.start(10);
     toast('正在記錄 10 秒空間數據（只存喺本機）…', 'info', 10500);
@@ -31,7 +34,7 @@ try {
   document.documentElement.dataset.build = BUILD_SHA;
   // test & debugging handle (no secrets, local only)
   (window as unknown as { __spatial: unknown }).__spatial = {
-    app, ui, setup, setupUi, recorder,
+    app, ui, setup, setupUi, recorder, show,
     report: () => buildSpatialReport(app, setup, recorder),
     // Virtual Observer is code-split and only loaded on demand (developer / test tooling)
     observer: async () => new (await import('./verify/virtual-observer')).VirtualObserver(app),

@@ -21,6 +21,9 @@
  */
 import * as THREE from 'three';
 import { SPHERE_RADIUS_H, sphereMinCentreY, spherePath } from './depth-paths';
+import { buildPost, REF_PRESETS, refPosts, type RefLayout, type RefOptions, type RefPreset } from './depth-refs';
+import { PERF_SPHERE_RADIUS, PERFORMANCE_DURATION, performanceState, REST_YAW, type PerformanceState } from './performance';
+import type { ProceduralMotion } from '../character/procedural-motion';
 import type { Vec3 } from '../core/math/vec3';
 import type { Character } from '../character/character';
 import type { OffAxisCamera } from '../render/off-axis-camera';
@@ -50,6 +53,13 @@ export const STAGE_LABEL: Record<StageStyle, string> = { rings: '光環舞台', 
 export const DEPTH_TESTS = ['sphere', 'rod', 'cube', 'three'] as const;
 export type DepthTest = (typeof DEPTH_TESTS)[number];
 export const DEPTH_TEST_LABEL: Record<DepthTest, string> = { sphere: '光球路徑', rod: '跨摺位長柱', cube: '彩色立方體', three: '三個深度' };
+/** Directive 04.2 WP-06: controlled perceptual tests (only the declared variable changes) */
+export const PERCEPTUAL_TESTS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+export type PerceptualTest = (typeof PERCEPTUAL_TESTS)[number];
+export const PERCEPTUAL_TEST_LABEL: Record<PerceptualTest, string> = {
+  A: 'A 靜止角色 · 無點陣', B: 'B 靜止角色 · 空間點陣', C: 'C 跳舞角色 · 無點陣', D: 'D 跳舞角色 · 空間點陣',
+  E: 'E 動態角色 · 混合點陣 · 立體參考柱', F: 'F 完整立體演出',
+};
 
 /** physical dot pitch on/near the displays (m) */
 const DOT_PITCH = 0.0045;
@@ -238,9 +248,27 @@ export class ProofScene implements SpatialScene {
   stageStyle: StageStyle = 'rings';
   shadowsOn = true;
   depthRefsOn = true;
+  /** WP-03 post design (default: the volumetric prototype C) and layout */
+  refOptions: RefOptions = { ...REF_PRESETS.C };
+  refLayout: RefLayout = 'spread';
+  private lastLayout: SceneContext['layout'] | null = null;
   depthTest: DepthTest = 'sphere';
   /** freezes the depth-test animation only; head tracking / projection keep running */
   paused = false;
+  /** motion used when the character is animated (hero 'dance') */
+  charMotion: ProceduralMotion = 'Dance: Groove';
+  /** Signature 3D Performance clock (null = not running) */
+  perf: { t: number; done: boolean } | null = null;
+  perfState: PerformanceState | null = null;
+  private perfSphere: THREE.Mesh;
+  /** the sphere's light lives on the stage permanently (a light appearing/disappearing changes the light
+   *  count → every lit shader recompiles mid-performance); only its intensity and position change */
+  private perfLight = new THREE.PointLight(0xffb85a, 0, 0, 2);
+  /** hide every dot layer without touching anything else (controlled tests A/C) */
+  dotsHidden = false;
+  /** fixed reflection for controlled tests (null = the backdrop's default) */
+  reflectionOverride: boolean | null = null;
+  perceptualTest: PerceptualTest | null = null;
   private thinRings = new THREE.Group();
   private blobs: THREE.Mesh[] = [];
   private blobGroup = new THREE.Group();
@@ -329,7 +357,12 @@ export class ProofScene implements SpatialScene {
     this.centreTarget.name = 'centre-target';
     this.centreTarget.visible = false;
     this.tests.name = 'depth-tests';
-    this.stage.add(this.pool, this.catcher, this.ring, this.thinRings, this.pedestal, this.object, this.charHolder, this.blobGroup, this.tests, this.key, this.key.target, this.fill, this.fill.target, this.rim);
+    this.perfSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffa630, emissiveIntensity: 0.9, roughness: 0.3 }));
+    this.perfSphere.name = 'performance-sphere';
+    this.perfSphere.visible = false;
+    this.perfSphere.castShadow = true;
+    this.perfLight.name = 'performance-light';
+    this.stage.add(this.pool, this.catcher, this.ring, this.thinRings, this.pedestal, this.object, this.charHolder, this.blobGroup, this.tests, this.perfSphere, this.perfLight, this.key, this.key.target, this.fill, this.fill.target, this.rim);
     this.lowerFill.renderOrder = -1;
     this.root.add(this.lowerFill, this.stage, this.refs, this.markers, this.centreTarget, this.dots.surface, this.dots.world, this.dots.hybrid, new THREE.HemisphereLight(0xcfd8ff, 0x0a0a10, 0.18));
     this.applyBackdrop();
@@ -341,6 +374,10 @@ export class ProofScene implements SpatialScene {
   }
   setBackdrop(b: Backdrop): void {
     this.backdrop = b;
+    // a manual backdrop choice leaves the controlled test (dots and reflection back to normal)
+    this.dotsHidden = false;
+    this.reflectionOverride = null;
+    this.perceptualTest = null;
     this.applyBackdrop();
   }
   setStageStyle(st: StageStyle): void {
@@ -352,8 +389,36 @@ export class ProofScene implements SpatialScene {
     this.shadowsOn = on;
     this.applyBackdrop();
   }
+  /** any manual choice leaves a controlled test: its overrides (dots hidden, reflection off) end */
+  private leaveTest(): void {
+    if (this.perceptualTest === null) return;
+    this.perceptualTest = null;
+    this.dotsHidden = false;
+    this.reflectionOverride = null;
+    this.applyBackdrop();
+  }
   setDepthRefs(on: boolean): void {
+    this.leaveTest();
     this.depthRefsOn = on;
+    this.applyBackdrop();
+  }
+  setRefOptions(o: Partial<RefOptions>): void {
+    this.leaveTest();
+    this.refOptions = { ...this.refOptions, ...o };
+    if (this.lastLayout) this.buildRefs({ layout: this.lastLayout });
+    this.applyBackdrop();
+  }
+  setRefPreset(p: RefPreset): void {
+    this.setRefOptions(REF_PRESETS[p]);
+  }
+  get refPreset(): RefPreset | null {
+    const o = this.refOptions;
+    return (Object.keys(REF_PRESETS) as RefPreset[]).find((k) => { const r = REF_PRESETS[k]; return r.lit === o.lit && r.size === o.size && r.base === o.base && r.shadow === o.shadow; }) ?? null;
+  }
+  setRefLayout(l: RefLayout): void {
+    this.leaveTest();
+    this.refLayout = l;
+    if (this.lastLayout) this.buildRefs({ layout: this.lastLayout });
     this.applyBackdrop();
   }
   setDepthTest(t: DepthTest): void {
@@ -373,10 +438,11 @@ export class ProofScene implements SpatialScene {
   }
   private applyBackdrop(): void {
     const m = this.maskMode;
-    this.dots.surface.visible = !m && this.backdrop === 'surface';
+    const dh = this.dotsHidden;
+    this.dots.surface.visible = !m && !dh && this.backdrop === 'surface';
     this.lowerFill.visible = !m && this.backdrop === 'surface';
-    this.dots.world.visible = !m && this.backdrop === 'world';
-    this.dots.hybrid.visible = !m && this.backdrop === 'hybrid';
+    this.dots.world.visible = !m && !dh && this.backdrop === 'world';
+    this.dots.hybrid.visible = !m && !dh && this.backdrop === 'hybrid';
     // glowing stage + reflection belong to the dot stages; the black control keeps the plain pool
     this.ring.visible = !m && this.backdrop !== 'black';
     this.thinRings.visible = !m && this.stageStyle === 'rings';
@@ -384,7 +450,7 @@ export class ProofScene implements SpatialScene {
     this.catcher.visible = !m && this.shadowsOn;
     this.refs.visible = !m && this.depthRefsOn && this.backdrop !== 'black';
     this.markers.visible = !m && this.id === 'depth';
-    this.reflectOn = !m && (this.backdrop === 'hybrid' || this.backdrop === 'world');
+    this.reflectOn = !m && (this.reflectionOverride ?? (this.backdrop === 'hybrid' || this.backdrop === 'world'));
     // the pool lets the mirrored pass show through only where a reflection is drawn
     const pm = this.pool.material as THREE.MeshBasicMaterial;
     // on the grey reference floor the pool is LIGHT added to the floor (its black edge must not cover it)
@@ -506,6 +572,7 @@ export class ProofScene implements SpatialScene {
     this.disposeGroup(this.markers);
     this.disposeGroup(this.centreTarget);
     const L = ctx.layout;
+    this.lastLayout = L;
     if (!L.dual) return;
     const U = this.unit;
     const up = L.dual.upper;
@@ -514,20 +581,11 @@ export class ProofScene implements SpatialScene {
     const W = xs[1] - xs[0];
     const foldZ = Math.min(lo.pa[2], lo.pc[2]);
     const nearZ = Math.max(lo.pa[2], lo.pc[2]);
-    const post = (x: number, z: number, hgt: number, color: number) => {
-      const g = new THREE.Group();
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, hgt, 12), new THREE.MeshStandardMaterial({ color: 0x8c96a8, roughness: 0.4, metalness: 0.2 }));
-      rod.position.y = hgt / 2;
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0018, 16, 12), new THREE.MeshBasicMaterial({ color }));
-      cap.position.y = hgt;
-      g.add(rod, cap);
-      g.position.set(x, 0, z);
-      return g;
-    };
-    // foreground: near the viewer edge, front-left; background: two posts behind the fold
-    this.refs.add(post(xs[0] + W * 0.16, nearZ - (nearZ - foldZ) * 0.12, U * 0.22, 0x7fd8ff));
-    this.refs.add(post(xs[0] + W * 0.2, foldZ - U * 0.55, U * 0.75, 0xffc14d));
-    this.refs.add(post(xs[1] - W * 0.14, foldZ - U * 0.3, U * 0.5, 0xff8ad8));
+    // Directive 04.2 WP-03: A/B/C post designs and two position layouts (all in world coordinates)
+    const v = [up.pc[0] - up.pa[0], up.pc[1] - up.pa[1], up.pc[2] - up.pa[2]];
+    const tilt = Math.atan2(-v[2], v[1]); // upper display leaning back from vertical
+    for (const p of refPosts({ x0: xs[0], x1: xs[1], foldZ, nearZ, U, tilt }, this.refLayout)) this.refs.add(buildPost(p, this.refOptions, [this.floorClip]));
+    void W;
     // centre target ON the upper display at X = 0 (the screen centre, not the lens)
     {
       const u = [up.pb[0] - up.pa[0], up.pb[1] - up.pa[1], up.pb[2] - up.pa[2]];
@@ -590,9 +648,41 @@ export class ProofScene implements SpatialScene {
   /** hinge angle changed (cheap path, no relayout): surface-fixed markers must stay ON the glass (review M-2) */
   private refsAngle = NaN;
   updateGeometry(layout: SceneContext['layout']): void {
+    // surface dots sit 0.3 mm in front of the glass; ≤ 0.1° of lag adds ≤ 0.1°·(plane height ≈ 0.12 m) ≈ 0.2 mm
+    // → ≤ 0.5 mm off the glass in total (AC-D42-08)
+    // Directive 04.2 WP-04: surface dots are fixed ON the glass → follow a live hinge change. Updated IN
+    // PLACE (same count, same material): no dispose → no shader recompile while the hinge moves.
+    if (Math.abs(layout.hingeAngleDeg - this.surfaceAngle) >= 0.1) {
+      this.surfaceAngle = layout.hingeAngleDeg;
+      this.updateSurfaceDots(layout);
+    }
     if (Math.abs(layout.hingeAngleDeg - this.refsAngle) < 0.5) return;
     this.refsAngle = layout.hingeAngleDeg;
     this.buildRefs({ layout });
+  }
+  private surfaceAngle = NaN;
+  private surfacePoints(L: SceneContext['layout']): { a: number[]; b: number[] } | null {
+    if (!L.dual) return null;
+    const st = L.stageAnchor;
+    const U = this.unit;
+    const fade = (p: Vec3) => Math.max(0.3, Math.exp(-Math.hypot(p[0] - st[0], p[1] - st[1], p[2] - st[2]) / (U * 2.6)));
+    const a: number[] = [];
+    const b: number[] = [];
+    quadGrid(L.dual.lower.pa, L.dual.lower.pb, L.dual.lower.pc, DOT_PITCH, 0.0003, a, b, fade);
+    quadGrid(L.dual.upper.pa, L.dual.upper.pb, L.dual.upper.pc, DOT_PITCH, 0.0003, a, b, fade);
+    return { a, b };
+  }
+  private updateSurfaceDots(L: SceneContext['layout']): void {
+    const pts = this.dots.surface.children.find((c) => c.name === 'surface-dots') as THREE.Points | undefined;
+    const s = this.surfacePoints(L);
+    if (!pts || !s) return;
+    const pos = pts.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const br = pts.geometry.getAttribute('aBright') as THREE.BufferAttribute;
+    if (pos.array.length !== s.a.length) return void this.buildDots({ layout: L }); // plane size changed: full rebuild
+    (pos.array as Float32Array).set(s.a);
+    (br.array as Float32Array).set(s.b);
+    pos.needsUpdate = true;
+    br.needsUpdate = true;
   }
 
   /** world points of the depth-test objects relative to the stage (U = character height) */
@@ -682,8 +772,9 @@ export class ProofScene implements SpatialScene {
       const o = this.tests.children[0];
       if (o) set(body, o.position.x, o.position.z, 0, U * (this.depthTest === 'cube' ? 0.6 : 0.12), 0.55);
     }
-    if (this.sphere) {
-      const p = this.sphere.position;
+    const sph = this.sphere ?? (this.perfSphere.visible ? this.perfSphere : null);
+    if (sph) {
+      const p = sph.position;
       const k = Math.exp(-p.y / (U * 0.4));
       obj.visible = true;
       obj.position.set(p.x, 0.0005, p.z);
@@ -692,7 +783,7 @@ export class ProofScene implements SpatialScene {
     }
   }
 
-  private buildDots(ctx: SceneContext): void {
+  private buildDots(ctx: Pick<SceneContext, 'layout'>): void {
     for (const g of Object.values(this.dots)) {
       g.children.forEach((c) => {
         (c as THREE.Points).geometry.dispose();
@@ -732,11 +823,9 @@ export class ProofScene implements SpatialScene {
     }
     // ---- A: fixed on the PHYSICAL surfaces (0.3 mm toward the viewer) --------------------------
     {
-      const a: number[] = [];
-      const b: number[] = [];
-      quadGrid(lo.pa, lo.pb, lo.pc, DOT_PITCH, 0.0003, a, b, fade(2.6));
-      quadGrid(up.pa, up.pb, up.pc, DOT_PITCH, 0.0003, a, b, fade(2.6));
-      add(this.dots.surface, a, b, 'surface-dots');
+      const s = this.surfacePoints(L)!;
+      add(this.dots.surface, s.a, s.b, 'surface-dots');
+      this.surfaceAngle = L.hingeAngleDeg;
     }
     // geometry of the space behind the upper display
     const xs = [Math.min(up.pa[0], up.pb[0]), Math.max(up.pa[0], up.pb[0])];
@@ -750,11 +839,26 @@ export class ProofScene implements SpatialScene {
       const b: number[] = [];
       const back = foldZ - upH * 0.9; // back wall depth behind the fold
       const p = DOT_PITCH * 1.25;
-      // table plane y = 0: from the viewer edge of the lower display to the back wall (behind the upper display)
-      for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += p) for (let z = back; z <= nearZ; z += p) { a.push(x, 0, z); b.push(fade(2.4)([x, 0, z])); }
-      // back wall
-      for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += p) for (let y = p; y <= upH * 1.4; y += p) { a.push(x, y, back); b.push(fade(2.4)([x, y, back]) * 0.8); }
-      add(this.dots.world, a, b, 'world-dots');
+      // table plane y = 0 from the viewer edge to the back wall; the pitch grows with distance from the
+      // viewer (Directive 04.2 WP-04: distance-dependent density — far rows sparser, near rows denser)
+      for (let z = nearZ; z >= back; ) {
+        const k = 1 + Math.max(0, (foldZ - z) / (foldZ - back)) * 0.8;
+        const pz = p * k;
+        for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += pz) { a.push(x, 0, z); b.push(fade(2.4)([x, 0, z])); }
+        z -= pz;
+      }
+      add(this.dots.world, a, b, 'world-floor');
+      // back wall (farthest layer): larger, dimmer dots, sparser
+      const wa: number[] = [];
+      const wb: number[] = [];
+      for (let x = xs[0] - W * 0.6; x <= xs[1] + W * 0.6; x += p * 1.6) for (let y = p; y <= upH * 1.4; y += p * 1.6) { wa.push(x, y, back); wb.push(fade(2.4)([x, y, back]) * 0.7); }
+      add(this.dots.world, wa, wb, 'world-wall', size * 1.5);
+      // middle layer: a sparse dot curtain between the stage and the wall (its own parallax rate)
+      const ma: number[] = [];
+      const mb: number[] = [];
+      const midZ = foldZ - upH * 0.42;
+      for (let x = xs[0] - W * 0.45; x <= xs[1] + W * 0.45; x += p * 2.4) for (let y = p * 2; y <= upH * 1.15; y += p * 2.4) { ma.push(x, y, midZ); mb.push(fade(2.2)([x, y, midZ]) * 0.6); }
+      add(this.dots.world, ma, mb, 'world-mid', size * 1.15);
       // sparse floating dust in the volume (deterministic, static)
       const d: number[] = [];
       const db: number[] = [];
@@ -766,6 +870,8 @@ export class ProofScene implements SpatialScene {
         db.push(0.55 * fade(2)(q));
       }
       add(this.dots.world, d, db, 'world-dust', size * 0.8);
+      const f = this.foregroundDots(L, U, st, xs, W, nearZ);
+      add(this.dots.world, f.a, f.b, 'world-foreground', size * 0.7);
     }
     // ---- C: hybrid — fixed stage dots on the lower display + world wall at moderate depth -------
     {
@@ -778,8 +884,29 @@ export class ProofScene implements SpatialScene {
       // table plane between the fold and the wall (continuity of the floor behind the crease)
       for (let x = xs[0] - W * 0.3; x <= xs[1] + W * 0.3; x += p) for (let z = wallZ + p; z < foldZ; z += p) { a.push(x, 0, z); b.push(fade(2.2)([x, 0, z])); }
       add(this.dots.hybrid, a, b, 'hybrid-dots');
+      const f = this.foregroundDots(L, U, st, xs, W, nearZ);
+      add(this.dots.hybrid, f.a, f.b, 'hybrid-foreground', size * 0.7);
     }
     this.applyBackdrop();
+  }
+
+  /** sparse, dim foreground reference points between the stage and the viewer (nearest parallax layer),
+   *  kept out of the character's column so they never cover its face */
+  private foregroundDots(L: SceneContext['layout'], U: number, st: Vec3, xs: number[], W: number, nearZ: number): { a: number[]; b: number[] } {
+    const a: number[] = [];
+    const b: number[] = [];
+    let r = 11;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; a.length < 3 * 18 && i < 400; i++) {
+      const x = xs[0] + rnd() * W;
+      if (Math.abs(x - st[0]) < U * 0.3) continue;
+      const z = st[2] + U * 0.25 + rnd() * Math.max(0.001, nearZ - st[2] - U * 0.25);
+      const y = U * 0.25 + rnd() * U * 0.8;
+      a.push(x, y, z);
+      b.push(0.35);
+    }
+    void L;
+    return { a, b };
   }
 
   private build(): void {
@@ -799,15 +926,15 @@ export class ProofScene implements SpatialScene {
       // inactive (e.g. relayout of all scenes while Dancer is shown): keep the slot, leave the character alone
       if (this.isActive) {
         ch.setStatic(this.hero === 'static');
-        ch.setMotion(this.hero === 'static' ? 'Static' : 'Dance: Groove');
+        ch.setMotion(this.hero === 'static' ? 'Static' : this.perfState?.motion ?? this.charMotion);
         ch.headFollow = 0; // never follows the viewer on this stage
         ch.root.position.set(0, 0, 0);
         ch.setHeight(H);
         if (ch.root.parent !== this.charHolder) this.charHolder.add(ch.root);
       }
       // a 3/4 turn gives clear front/back occlusion and an unambiguous facing direction
-      this.charHolder.rotation.y = -0.35;
-      this.charHolder.position.y = this.pedH;
+      this.charHolder.rotation.y = this.perfState?.yaw ?? REST_YAW;
+      this.charHolder.position.set((this.perfState?.root[0] ?? 0) * H, this.pedH, (this.perfState?.root[2] ?? 0) * H);
       if (this.isActive) ch.update(0);
     } else if (this.id === 'depth' && this.depthTest !== 'sphere') {
       top = testTop;
@@ -871,13 +998,145 @@ export class ProofScene implements SpatialScene {
     if (ch) {
       const want = this.hero !== 'geometry' && ch.loaded && (this.id !== 'depth' || this.depthTest === 'sphere');
       if (want !== this.charShown && this.isActive) this.build(); // character finished loading (or was unloaded)
-      if (this.charShown) ch.update(this.hero === 'dance' ? dt : 0);
+      if (this.perf && this.charShown) this.stepPerformance(dt);
+      // a tap reaction plays even on the static hero (then it freezes again)
+      if (this.charShown) ch.update(this.hero === 'dance' || ch.reacting || ch.transitioning ? dt : 0);
     }
     if (this.sphere && !this.paused) {
       this.sphereT = (this.sphereT + dt / 12) % 1;
       this.placeSphere();
     }
     this.updateBlobs();
+  }
+
+  // ---- Directive 04.2: character motion, tap reaction, performance, controlled tests --------------
+  /** animate the character with a motion (switches the hero to the animated character) */
+  playMotion(m: ProceduralMotion): void {
+    this.leaveTest();
+    this.stopPerformance();
+    this.charMotion = m;
+    this.hero = m === 'Static' ? 'static' : 'dance';
+    this.character?.resetTime();
+    this.build();
+  }
+  /** tap: a ray hitting the character makes it react */
+  onTap(ray: THREE.Ray): boolean {
+    const ch = this.character;
+    if (!ch || !this.charShown) return false;
+    // the body, not its bounding box (a box around raised arms covers most of the empty stage): the ray
+    // must pass within 0.12 U of a body bone
+    const U = this.unit;
+    const v = new THREE.Vector3();
+    const near = ['head', 'neck', 'chest', 'spine', 'hips', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot'].some((b) => {
+      const n = ch.vrm?.humanoid.getRawBoneNode(b as never);
+      return !!n && ray.distanceSqToPoint(n.getWorldPosition(v)) < (U * 0.12) ** 2;
+    });
+    if (!near) return false;
+    ch.react('Greeting');
+    return true;
+  }
+  startPerformance(): void {
+    if (this.perceptualTest !== 'F') this.leaveTest();
+    this.hero = 'dance';
+    this.perf = { t: 0, done: false };
+    this.perfState = performanceState(0);
+    this.build();
+    // identical start state whatever played before (build() may have begun a cross-fade): replay = same
+    this.character?.seek(0);
+  }
+  stopPerformance(): void {
+    if (!this.perf) return;
+    this.perf = null;
+    this.perfState = null;
+    this.perfSphere.visible = false;
+    this.perfLight.intensity = 0;
+    this.charHolder.rotation.y = REST_YAW;
+    this.charHolder.position.set(0, this.pedH, 0);
+  }
+  /** jump the performance clock (tests / evidence); applies the state immediately */
+  setPerformanceTime(t: number): void {
+    if (!this.perf) this.startPerformance();
+    this.perf!.t = Math.min(PERFORMANCE_DURATION, Math.max(0, t));
+    this.stepPerformance(0);
+    // the performance and the motion clock start together → after a jump they agree again, and the
+    // pose is the scripted one at t (not the start of a cross-fade from the previous motion)
+    this.character?.seek(this.perf!.t);
+    this.character?.update(0);
+    this.updateBlobs();
+  }
+  private stepPerformance(dt: number): void {
+    const p = this.perf!;
+    p.t = Math.min(PERFORMANCE_DURATION, p.t + dt);
+    const st = performanceState(p.t);
+    this.perfState = st;
+    const ch = this.character!;
+    if (ch.motion !== st.motion) ch.setMotion(st.motion);
+    const U = this.unit;
+    this.charHolder.rotation.y = st.yaw;
+    this.charHolder.position.set(st.root[0] * U, this.pedH, st.root[2] * U);
+    if (st.sphere) {
+      this.perfSphere.visible = true;
+      this.perfSphere.scale.setScalar(U * PERF_SPHERE_RADIUS);
+      this.perfSphere.position.set(st.sphere[0] * U, st.sphere[1] * U + this.pedH, st.sphere[2] * U);
+      this.perfLight.position.copy(this.perfSphere.position);
+      this.perfLight.intensity = U * U * 25;
+    } else {
+      this.perfSphere.visible = false;
+      this.perfLight.intensity = 0;
+    }
+    if (p.t >= PERFORMANCE_DURATION) p.done = true;
+  }
+  get performanceSphereWorld(): Vec3 | null {
+    if (!this.perfSphere.visible) return null;
+    const v = this.perfSphere.getWorldPosition(new THREE.Vector3());
+    return [v.x, v.y, v.z];
+  }
+
+  /**
+   * Controlled perceptual tests (WP-06). Fixed for every preset: character, start position and pose
+   * clock, stage (rings), lighting, reflection (off), contact shadows (on), backdrop geometry, eye,
+   * world scale and hinge (untouched here). Only the declared variable changes.
+   */
+  applyPerceptualTest(id: PerceptualTest): void {
+    this.stopPerformance();
+    this.perceptualTest = id;
+    const dance = id !== 'A' && id !== 'B';
+    this.stageStyle = 'rings';
+    this.applyStageStyle();
+    this.shadowsOn = true;
+    this.reflectionOverride = false;
+    this.charMotion = 'Dance: Groove';
+    this.hero = dance ? 'dance' : 'static';
+    if (id === 'E' || id === 'F') {
+      this.backdrop = 'hybrid';
+      this.dotsHidden = false;
+      this.depthRefsOn = true;
+      this.refOptions = { ...REF_PRESETS.C };
+      this.refLayout = 'spread';
+      if (this.lastLayout) this.buildRefs({ layout: this.lastLayout });
+    } else {
+      this.backdrop = 'world';
+      this.dotsHidden = id === 'A' || id === 'C';
+      this.depthRefsOn = false;
+    }
+    this.applyBackdrop();
+    if (id === 'F') this.startPerformance();
+    else {
+      this.build();
+      this.character?.seek(0); // same pose clock and no cross-fade, whatever test ran before
+    }
+  }
+  /** every condition the controlled tests must hold equal (tests / report) */
+  perceptualSnapshot(): Record<string, unknown> {
+    const r = (v: THREE.Vector3) => [+v.x.toFixed(6), +v.y.toFixed(6), +v.z.toFixed(6)];
+    return {
+      character: this.character?.info?.name ?? null,
+      charRoot: r(this.charHolder.position), charYaw: +this.charHolder.rotation.y.toFixed(6), charScale: +(this.character?.root.scale.x ?? 0).toFixed(6),
+      stage: r(this.stage.position), stageStyle: this.stageStyle, shadows: this.shadowsOn, reflection: this.reflectOn,
+      lights: [this.key, this.fill, this.rim].map((l) => [l.intensity, ...r(l.position)]),
+      refsVisible: this.refs.visible, refPreset: this.refPreset, refLayout: this.refLayout,
+      unit: +this.unit.toFixed(6),
+    };
   }
 
   /** current sphere position in WORLD coordinates (tests / evidence) */

@@ -121,9 +121,11 @@ const toastTxt = await page.locator('.toast').allTextContents();
 check('F-04: show mode after an incomplete setup warns instead of "準備好"', toastTxt.some((t) => t.includes('未完成校準') || t.includes('模擬模式')) && !toastTxt.some((t) => t.startsWith('準備好')), toastTxt.join(' | '));
 // UI interaction actually works
 await page.evaluate(() => { window.__spatial.ui.setHidden(false); });
-await page.getByTestId('settings').click();
+// consumers (developer mode off) get the labelled show bar after setup (Directive 04.2 WP-01)
+check('UI: post-setup show controls are visible (not auto-hidden)', await page.getByTestId('show-bar').isVisible() && await page.getByTestId('show-perform').isVisible());
+await page.getByTestId('show-settings').click();
 check('UI: settings sheet opens on tap', await page.locator('.sheet.open').isVisible());
-await page.getByTestId('settings').click();
+await page.getByTestId('show-settings').click();
 
 // face model really runs inference on camera frames (synthetic camera has no face)
 await page.evaluate(() => window.__spatial.app.setTrackingMode('LIVE CAMERA'));

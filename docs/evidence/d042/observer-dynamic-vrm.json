@@ -1,0 +1,146 @@
+[
+  {
+    "t": 1,
+    "viewpoint": "centre",
+    "iou": 0.9877,
+    "gtPixels": 11592
+  },
+  {
+    "t": 1,
+    "viewpoint": "left8",
+    "iou": 0.9883,
+    "gtPixels": 11252
+  },
+  {
+    "t": 1,
+    "viewpoint": "right8",
+    "iou": 0.988,
+    "gtPixels": 11977
+  },
+  {
+    "t": 4.5,
+    "viewpoint": "centre",
+    "iou": 0.9893,
+    "gtPixels": 10763
+  },
+  {
+    "t": 4.5,
+    "viewpoint": "left8",
+    "iou": 0.9898,
+    "gtPixels": 10974
+  },
+  {
+    "t": 4.5,
+    "viewpoint": "right8",
+    "iou": 0.9891,
+    "gtPixels": 11480
+  },
+  {
+    "t": 7.5,
+    "viewpoint": "centre",
+    "iou": 0.9899,
+    "gtPixels": 11663
+  },
+  {
+    "t": 7.5,
+    "viewpoint": "left8",
+    "iou": 0.9904,
+    "gtPixels": 12012
+  },
+  {
+    "t": 7.5,
+    "viewpoint": "right8",
+    "iou": 0.99,
+    "gtPixels": 10968
+  },
+  {
+    "t": 11,
+    "viewpoint": "centre",
+    "iou": 0.9693,
+    "gtPixels": 11666
+  },
+  {
+    "t": 11,
+    "viewpoint": "left8",
+    "iou": 0.9723,
+    "gtPixels": 11013
+  },
+  {
+    "t": 11,
+    "viewpoint": "right8",
+    "iou": 0.975,
+    "gtPixels": 11931
+  },
+  {
+    "t": 12.5,
+    "viewpoint": "centre",
+    "iou": 0.9641,
+    "gtPixels": 11468
+  },
+  {
+    "t": 12.5,
+    "viewpoint": "left8",
+    "iou": 0.9685,
+    "gtPixels": 10526
+  },
+  {
+    "t": 12.5,
+    "viewpoint": "right8",
+    "iou": 0.9633,
+    "gtPixels": 12120
+  },
+  {
+    "t": 16.5,
+    "viewpoint": "centre",
+    "iou": 0.9637,
+    "gtPixels": 11351
+  },
+  {
+    "t": 16.5,
+    "viewpoint": "left8",
+    "iou": 0.9683,
+    "gtPixels": 11619
+  },
+  {
+    "t": 16.5,
+    "viewpoint": "right8",
+    "iou": 0.9644,
+    "gtPixels": 11663
+  },
+  {
+    "t": 19,
+    "viewpoint": "centre",
+    "iou": 0.964,
+    "gtPixels": 11924
+  },
+  {
+    "t": 19,
+    "viewpoint": "left8",
+    "iou": 0.9646,
+    "gtPixels": 10832
+  },
+  {
+    "t": 19,
+    "viewpoint": "right8",
+    "iou": 0.9655,
+    "gtPixels": 12560
+  },
+  {
+    "t": 23.5,
+    "viewpoint": "centre",
+    "iou": 0.9668,
+    "gtPixels": 12220
+  },
+  {
+    "t": 23.5,
+    "viewpoint": "left8",
+    "iou": 0.9683,
+    "gtPixels": 11960
+  },
+  {
+    "t": 23.5,
+    "viewpoint": "right8",
+    "iou": 0.9672,
+    "gtPixels": 12648
+  }
+]

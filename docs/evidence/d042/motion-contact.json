@@ -1,0 +1,115 @@
+{
+ "U": 0.058833488372093005,
+ "rows": [
+  {
+   "motion": "Static",
+   "planted": true,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 0,
+   "slideU": 0,
+   "minHandU": 0.194,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Idle",
+   "planted": true,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 0.24,
+   "slideU": 0.004,
+   "minHandU": 0.169,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Wave",
+   "planted": true,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 0,
+   "slideU": 0,
+   "minHandU": 0.094,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Greeting",
+   "planted": true,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 0,
+   "slideU": 0,
+   "minHandU": 0.081,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Turn",
+   "planted": true,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 0.79,
+   "slideU": 0.013,
+   "minHandU": 0.201,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Step",
+   "planted": false,
+   "minFootMm": -0.04,
+   "maxFootMm": 1.29,
+   "slideMm": 18.48,
+   "slideU": 0.314,
+   "minHandU": 0.194,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Reach",
+   "planted": true,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 0,
+   "slideU": 0,
+   "minHandU": 0.197,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Dance: Groove",
+   "planted": false,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 2.62,
+   "slideU": 0.045,
+   "minHandU": 0.175,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Dance: Wave Arms",
+   "planted": false,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 5.3,
+   "slideU": 0.09,
+   "minHandU": 0.091,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Dance: Step Spin",
+   "planted": false,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 12.3,
+   "slideU": 0.209,
+   "minHandU": 0.268,
+   "shadowErrMm": 0
+  },
+  {
+   "motion": "Dance: Full Turn",
+   "planted": false,
+   "minFootMm": 0,
+   "maxFootMm": 0,
+   "slideMm": 6.97,
+   "slideU": 0.118,
+   "minHandU": 0.321,
+   "shadowErrMm": 0
+  }
+ ]
+}

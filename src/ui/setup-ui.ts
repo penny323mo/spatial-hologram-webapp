@@ -158,6 +158,8 @@ export class SetupUI {
     const app = this.app;
     const step = s.step;
     document.body.dataset.setup = step;
+    // re-entry after 退出展示: restart the ONE render loop (no-op when it is running)
+    if (step !== 'home' && !app.running) app.resume();
     this.home.style.display = step === 'home' ? '' : 'none';
     this.sheet.style.display = ['device', 'placement', 'side', 'scale', 'hinge', 'camera'].includes(step) ? '' : 'none';
     this.hud.style.display = step === 'position' ? '' : 'none';

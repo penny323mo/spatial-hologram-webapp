@@ -1,0 +1,210 @@
+[
+ {
+  "test": "A is a flat unlit disc; B and C show sha",
+  "project": "duo-chromium",
+  "type": "cap-stats",
+  "data": {
+   "A": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 206.7,
+    "p95": 206.7,
+    "spread": 0,
+    "max": 206.7,
+    "blownFrac": 0
+   },
+   "B": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 75.8,
+    "p95": 226.4,
+    "spread": 150.6,
+    "max": 242.7,
+    "blownFrac": 0
+   },
+   "C": {
+    "plane": "lower",
+    "rPx": 36.3,
+    "samples": 2289,
+    "p05": 75.8,
+    "p95": 225.2,
+    "spread": 149.4,
+    "max": 241.6,
+    "blownFrac": 0
+   }
+  }
+ },
+ {
+  "test": "A is a flat unlit disc; B and C show sha",
+  "project": "duo-chromium",
+  "type": "cap-stats",
+  "data": {
+   "A": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 206.7,
+    "p95": 206.7,
+    "spread": 0,
+    "max": 206.7,
+    "blownFrac": 0
+   },
+   "B": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 75.8,
+    "p95": 226.4,
+    "spread": 150.6,
+    "max": 242.7,
+    "blownFrac": 0
+   },
+   "C": {
+    "plane": "lower",
+    "rPx": 36.3,
+    "samples": 2289,
+    "p05": 75.8,
+    "p95": 225.2,
+    "spread": 149.4,
+    "max": 241.6,
+    "blownFrac": 0
+   }
+  }
+ },
+ {
+  "test": "A is a flat unlit disc; B and C show sha",
+  "project": "duo-webkit",
+  "type": "cap-stats",
+  "data": {
+   "A": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 206.7,
+    "p95": 206.7,
+    "spread": 0,
+    "max": 206.7,
+    "blownFrac": 0
+   },
+   "B": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 75.8,
+    "p95": 226.6,
+    "spread": 150.8,
+    "max": 242.7,
+    "blownFrac": 0
+   },
+   "C": {
+    "plane": "lower",
+    "rPx": 36.3,
+    "samples": 2289,
+    "p05": 75.8,
+    "p95": 225.2,
+    "spread": 149.4,
+    "max": 241.6,
+    "blownFrac": 0
+   }
+  }
+ },
+ {
+  "test": "A is a flat unlit disc; B and C show sha",
+  "project": "duo-webkit",
+  "type": "cap-stats",
+  "data": {
+   "A": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 206.7,
+    "p95": 206.7,
+    "spread": 0,
+    "max": 206.7,
+    "blownFrac": 0
+   },
+   "B": {
+    "plane": "lower",
+    "rPx": 21.8,
+    "samples": 797,
+    "p05": 75.8,
+    "p95": 226.6,
+    "spread": 150.8,
+    "max": 242.7,
+    "blownFrac": 0
+   },
+   "C": {
+    "plane": "lower",
+    "rPx": 36.3,
+    "samples": 2289,
+    "p05": 75.8,
+    "p95": 225.2,
+    "spread": 149.4,
+    "max": 241.6,
+    "blownFrac": 0
+   }
+  }
+ },
+ {
+  "test": "C contact shadow darkens the floor under",
+  "project": "duo-chromium",
+  "type": "floor",
+  "data": {
+   "on": {
+    "mean": 14.168025,
+    "depth": true
+   },
+   "off": {
+    "mean": 20.233349999999994,
+    "depth": true
+   }
+  }
+ },
+ {
+  "test": "C contact shadow darkens the floor under",
+  "project": "duo-chromium",
+  "type": "floor",
+  "data": {
+   "on": {
+    "mean": 14.168025,
+    "depth": true
+   },
+   "off": {
+    "mean": 20.233349999999994,
+    "depth": true
+   }
+  }
+ },
+ {
+  "test": "C contact shadow darkens the floor under",
+  "project": "duo-webkit",
+  "type": "floor",
+  "data": {
+   "on": {
+    "mean": 14.168025,
+    "depth": true
+   },
+   "off": {
+    "mean": 20.233349999999994,
+    "depth": true
+   }
+  }
+ },
+ {
+  "test": "C contact shadow darkens the floor under",
+  "project": "duo-webkit",
+  "type": "floor",
+  "data": {
+   "on": {
+    "mean": 14.168025,
+    "depth": true
+   },
+   "off": {
+    "mean": 20.233349999999994,
+    "depth": true
+   }
+  }
+ }
+]

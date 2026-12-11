@@ -212,3 +212,39 @@ test('viewing path C→L→C→R→C: validator detects reversed / missing / off
   expect(Math.sign(dxL)).toBe(-Math.sign(dxR));
   expect(Math.min(Math.abs(dxL), Math.abs(dxR))).toBeGreaterThan(5);
 });
+
+/**
+ * Directive 04.2 — dynamic VRM: the licensed character during the Signature performance (posed,
+ * translated and turned; the performance sphere included) reconstructs from three viewpoints.
+ */
+test('dynamic VRM: performance poses × 3 viewpoints reconstruct from the physical screens (IoU ≥ 0.95)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one engine is enough for the synthetic geometry report');
+  test.setTimeout(240_000);
+  mkdirSync(OUT, { recursive: true });
+  await open(page, 'hero=static&backdrop=black');
+  await page.evaluate(() => { const w = (window as any).__spatial; if (w.app.characterState === 'idle') void w.app.loadCharacter('characters/seed-san.vrm', 'Seed-san'); });
+  await page.waitForFunction(() => (window as any).__spatial.app.scenes.proof.showingCharacter, null, { timeout: 30_000 });
+  const rows: any[] = [];
+  for (const t of [1, 4.5, 7.5, 11, 12.5, 16.5, 19, 23.5]) {
+    for (const [name, d] of [['centre', 0], ['left8', -0.08], ['right8', 0.08]] as const) {
+      const r = await page.evaluate(async ({ t, d, save }) => {
+        const w = (window as any).__spatial;
+        const ps = w.app.scenes.proof;
+        w.app.playing = false;
+        ps.startPerformance();
+        ps.setPerformanceTime(t);
+        const res = (await w.observer()).run({ eye: [d, 0.25, 0.33], angleDeg: 110, size: 320 }, save);
+        ps.stopPerformance();
+        return res;
+      }, { t, d, save: name === 'centre' && (t === 12.5 || t === 19) });
+      if (r.images) save(`vrm-perf-${t}-${name}`, r.images.sideBySide);
+      delete r.images;
+      rows.push({ t, viewpoint: name, iou: r.iou, gtPixels: r.gtPixels });
+    }
+  }
+  writeFileSync(`${OUT}/report-dynamic-vrm.json`, JSON.stringify(rows, null, 2));
+  for (const r of rows) {
+    expect(r.gtPixels, `t=${r.t} ${r.viewpoint}`).toBeGreaterThan(500); // the character is really in view
+    expect(r.iou, `t=${r.t} ${r.viewpoint}`).toBeGreaterThanOrEqual(0.95);
+  }
+});
