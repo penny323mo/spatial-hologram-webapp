@@ -143,7 +143,9 @@ export class App {
       this.tracking.targetHz = q.trackingHz;
       Object.values(this.scenes).forEach((s) => s.setQuality(q));
       this.renderer.renderer.shadowMap.enabled = q.shadows === 'map';
-      this.resize();
+      // a quality step changes only the drawing-buffer resolution: the CSS viewport and the physical layout are
+      // unchanged, so no scene relayout (it rebuilt the whole meadow and recompiled its shaders on every step)
+      this.renderer.resize(this.viewport.w, this.viewport.h, Math.min(window.devicePixelRatio || 1, q.pixelRatioCap));
       this.emit('quality');
     });
     this.tracking.onChange(() => this.emit('tracking'));

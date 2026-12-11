@@ -78,8 +78,14 @@ export class Garden {
     }
   }
 
+  private frameKey = '';
   /** rebuild the scenery for a new stage frame; the butterflies keep flying */
   relayout(f: GardenFrame, unit: number): void {
+    // same frame and scale → nothing to rebuild (a rebuild disposes every decor geometry / material and
+    // recompiles their shaders: a visible stall, and wasted GPU work)
+    const key = JSON.stringify(f) + '|' + unit;
+    if (key === this.frameKey) return;
+    this.frameKey = key;
     this.root.scale.setScalar(unit);
     const first = !this.frame;
     this.frame = f;
@@ -180,6 +186,8 @@ export class Garden {
 
   dispose(): void {
     this.disposeScenery();
+    this.matCache.forEach((m) => m.dispose());
+    this.matCache.clear();
     for (const b of this.bugs) {
       b.rig.dispose();
       b.shadow.geometry.dispose();
@@ -190,14 +198,21 @@ export class Garden {
     shadowTex = null;
   }
 
+  /**
+   * decor materials live as long as the garden: a relayout (e.g. a new hinge angle) rebuilds geometry only.
+   * Disposing them released their shader programs, so every rebuild recompiled every decor shader (a stall).
+   */
+  private matCache = new Map<string, THREE.Material>();
+  private mat<T extends THREE.Material>(key: string, make: () => T): T {
+    let m = this.matCache.get(key) as T | undefined;
+    if (!m) {
+      m = make();
+      this.matCache.set(key, m);
+    }
+    return m;
+  }
   private disposeScenery(): void {
-    this.scenery.traverse((o) => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose?.();
-      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-      else mat?.dispose?.();
-    });
+    this.scenery.traverse((o) => (o as THREE.Mesh).geometry?.dispose?.());
     this.scenery.clear();
   }
 
@@ -235,7 +250,7 @@ export class Garden {
       // specular (Standard) material the upper display, which sees the back meadow at a grazing angle against
       // the back key light, got a pale yellow sheen the lower display (looking down) never shows — a colour
       // step exactly at the fold.
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }));
+      const m = new THREE.Mesh(g, this.mat('ground', () => new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true })));
       m.rotation.x = -Math.PI / 2;
       m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
       m.receiveShadow = true;
@@ -254,7 +269,7 @@ export class Garden {
     // and bright yellow along the view (upper display), so one meadow looked like two different sheets.
     blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 0, 2, 1, 1, 2, 3, 2, 4, 3]);
     blade.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    const gm = new THREE.MeshLambertMaterial({ color: MEADOW.blade, vertexColors: true }); // view-independent, as the floor
+    const gm = this.mat('grass', () => new THREE.MeshLambertMaterial({ color: MEADOW.blade, vertexColors: true })); // view-independent, as the floor
     const time = this.grassTime;
     gm.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = time;
@@ -292,7 +307,7 @@ export class Garden {
       const p = g.attributes.position as THREE.BufferAttribute;
       for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (0.85 + rnd() * 0.3), p.getY(k) * (0.55 + rnd() * 0.2), p.getZ(k) * (0.85 + rnd() * 0.3));
       g.computeVertexNormals();
-      const st = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x6d6a64, roughness: 0.85, flatShading: true }));
+      const st = new THREE.Mesh(g, this.mat('stone', () => new THREE.MeshStandardMaterial({ color: 0x6d6a64, roughness: 0.85, flatShading: true })));
       const back = i >= 3;
       const s = 0.03 + rnd() * 0.04;
       let x = f.x0 + rnd() * W;
@@ -343,7 +358,7 @@ export class Garden {
     const g = new THREE.Group();
     g.name = 'garden-lantern';
     // weathered granite with moss toward the bottom (vertex colours)
-    const stone = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92, metalness: 0 });
+    const stone = this.mat('lantern-stone', () => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92, metalness: 0 }));
     const paint = (geo: THREE.BufferGeometry, y0: number) => {
       const p = geo.attributes.position as THREE.BufferAttribute;
       const col = new Float32Array(p.count * 3);
@@ -380,7 +395,7 @@ export class Garden {
       post.position.x = Math.cos(a) * 0.1 * h;
       post.position.z = Math.sin(a) * 0.1 * h;
     }
-    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.15 * h, bh * 0.92, 0.15 * h), new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa84a, emissiveIntensity: 1.6, roughness: 0.9 }));
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.15 * h, bh * 0.92, 0.15 * h), this.mat('lantern-glow', () => new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa84a, emissiveIntensity: 1.6, roughness: 0.9 })));
     glow.position.y = boxY + bh / 2;
     g.add(glow);
     // no PointLight: its orange pool fell mostly on the back meadow (upper display) and tinted it differently
@@ -404,7 +419,7 @@ export class Garden {
       new THREE.Vector3(f.x0 + 0.48, 0.9, zNear - 0.2),
     ];
     const curve = new THREE.CatmullRomCurve3(pts);
-    const bark = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.95 });
+    const bark = this.mat('bark', () => new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.95 }));
     const main = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.014, 8), bark);
     main.castShadow = true;
     g.add(main);
@@ -414,7 +429,7 @@ export class Garden {
     leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.018, 0.004, 0.025, 0, 0.006, 0.07, -0.018, 0.004, 0.025], 3));
     leafGeo.setIndex([0, 1, 2, 0, 2, 3]);
     leafGeo.computeVertexNormals();
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f7a35, roughness: 0.7, side: THREE.DoubleSide });
+    const leafMat = this.mat('leaf', () => new THREE.MeshStandardMaterial({ color: 0x3f7a35, roughness: 0.7, side: THREE.DoubleSide }));
     const N = 90;
     const leaves = new THREE.InstancedMesh(leafGeo, leafMat, N);
     const m4 = new THREE.Matrix4();
@@ -440,7 +455,7 @@ export class Garden {
     g.name = 'garden-flower';
     const lean = (rnd() - 0.5) * 0.05;
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(lean, h * 0.5, -lean), new THREE.Vector3(0, h, 0));
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f7a2e, roughness: 0.7 });
+    const stemMat = this.mat('stem', () => new THREE.MeshStandardMaterial({ color: 0x3f7a2e, roughness: 0.7 }));
     const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.006, 6), stemMat);
     stem.castShadow = true;
     g.add(stem);
@@ -454,7 +469,7 @@ export class Garden {
       leaf.castShadow = true;
       g.add(leaf);
     }
-    const petalMat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.12 });
+    const petalMat = this.mat(`petal-${color}`, () => new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.12 }));
     const pg = new THREE.SphereGeometry(1, 12, 8);
     pg.scale(0.035, 0.006, 0.015);
     pg.translate(0.034, 0, 0);
@@ -468,7 +483,7 @@ export class Garden {
       p.castShadow = true;
       head.add(p);
     }
-    const c = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), new THREE.MeshStandardMaterial({ color: 0x5a3a12, roughness: 0.9 }));
+    const c = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), this.mat('flower-centre', () => new THREE.MeshStandardMaterial({ color: 0x5a3a12, roughness: 0.9 })));
     c.scale.y = 0.6;
     head.add(c);
     g.add(head);
