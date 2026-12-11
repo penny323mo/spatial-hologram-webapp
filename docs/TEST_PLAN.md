@@ -161,6 +161,7 @@ SDD stays: every change states requirement, scope, AC, targeted verification, ac
 | 1 daily | UI, character, scene, meadow, butterflies, PWA, perf, tooling | build (type-check) · unit tests related to the changed sources · smoke (boot + U1, duo-chromium) · affected specs / cases (duo-chromium) | full suite |
 | 2 core | `src/core`, `src/render`, `src/hinge`, `src/fusion`, `src/tracking`, `src/camera`, `src/calibration`, `src/setup`, `src/device`, `src/verify` | Level 1 + affected core specs on duo-chromium **and** duo-webkit + the named Virtual Observer cases | full suite (core files do not trigger it) |
 | 3 release | Owner asks for release acceptance | `workflow_dispatch` suite = `release-full` (+ `ref`): build, all unit, whole Playwright suite, both engines → FULL_REGRESSION_PASSED / FAILED | deploy (release job has no deploy) |
+| targeted (manual) | `workflow_dispatch` suite = `targeted` + `tests` | `scripts/run-targeted.mjs`: fail-closed — refuses empty input, no spec / `--grep` filter, unknown options, 0 listed tests, or a selection as large as the whole suite (checked with `--list`); quoted `--grep` keeps spaces (no shell) | whole suite |
 | main push | merge | build → deploy → live verification | any test re-run |
 
 Selection table (first match per file; changed spec files always run themselves):
