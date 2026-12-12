@@ -170,3 +170,5 @@ body.calib-hidden .plane-ui, body.calib-hidden .setup, body.calib-hidden .setup-
 body.calib-hidden .calib-restore { display: block; }
 body[data-setup="plane"] .dock { display: none; }
 body:not(.dev)[data-setup="plane"] .hud-top { display: none; }
+.sw-tabs { flex-wrap: nowrap; }
+.sw-tabs button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .1); }

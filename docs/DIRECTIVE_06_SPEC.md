@@ -151,7 +151,7 @@ skeleton at most every 250 ms and projects through the eye onto the display plan
 same ray/plane mapping as the U2 test):
 
 * Points: head top (`head` joint + 0.13 × character height up), `neck`, `hips`, both hands, both lower legs,
-  both feet and toes, soles (`foot` joint − 0.035 × height).
+  both feet and toes, soles (`foot` joint − 0.06 × height) and a horizontal ring of 0.06 × height around each foot / toe joint (the shoe outline; on the flat lower display the toe cap toward the viewer is what reaches lowest on screen). Was 0.035 and no ring — the visual review on 2026-12-12 found platform soles touching the panel; this is a stricter protection, not a relaxation.
 * Eyes: the current eye AND the viewpoint set `E = {(0,.25,.42), (±.08,.25,.42), (0,.18,.35), (0,.32,.50)} m`
   (centre, left/right, low/high) so a viewpoint change never pushes the character under a control.
 * Rect = bounding box of all projected points, padded by 12 CSS px. The rect only GROWS while

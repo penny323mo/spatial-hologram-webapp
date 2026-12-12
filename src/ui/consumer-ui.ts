@@ -173,11 +173,14 @@ export class ConsumerUI {
     const U = this.ps.unit;
     const pts: Vec3[] = [];
     const v = this.ps.charHolder.position.clone();
-    const add = (name: string, dy = 0) => {
+    const add = (name: string, dy = 0, ring = 0) => {
       const n = vrm.humanoid.getRawBoneNode(name as never);
       if (!n) return;
       n.getWorldPosition(v);
       pts.push([v.x, v.y + dy, v.z]);
+      // shoes reach past the joints: on the (flat) lower display the toe cap TOWARD the viewer is what reaches
+      // lowest on screen — a horizontal ring around the foot covers any facing direction
+      if (ring) for (const [dx, dz] of [[ring, 0], [-ring, 0], [0, ring], [0, -ring], [ring * 0.7, ring * 0.7], [-ring * 0.7, ring * 0.7]]) pts.push([v.x + dx, v.y + dy, v.z + dz]);
     };
     add('head', U * 0.13);
     add('neck');
@@ -187,8 +190,8 @@ export class ConsumerUI {
       add(`${s}LowerArm`);
       add(`${s}LowerLeg`);
       add(`${s}Foot`);
-      add(`${s}Foot`, -U * 0.035);
-      add(`${s}Toes`);
+      add(`${s}Foot`, -U * 0.06, U * 0.06); // sole + shoe outline incl. platform shoes (visual review 2026-12-12)
+      add(`${s}Toes`, -U * 0.03, U * 0.06);
     }
     const key = `${this.app.characterUrl}|${this.ps.consumerScene}|${this.layoutVersion}`;
     if (this.cpa.update(key, pts, this.app.eye as Vec3, this.app.layout.planes)) this.applyLayout();
@@ -219,8 +222,9 @@ export class ConsumerUI {
   }
 
   /** Home / Welcome 開始體驗 (and every skip / camera-denied path): the builder, never the show */
-  openBuilder(sim = false): void {
+  openBuilder(sim = false, keepStep = false): void {
     this.markWelcomed();
+    if (!keepStep) this.bStep = 0; // a new experience starts at 1/3; 返回內容設定 keeps where the user was
     this.simOnly = sim || !this.setupUi.calibrated;
     const a = this.app;
     if (a.active.id !== 'proof') a.setScene('proof');
@@ -249,7 +253,7 @@ export class ConsumerUI {
     } else this.setupUi.startShowEntry();
   }
   private resume(): void {
-    this.openBuilder(false);
+    this.openBuilder(false, true);
     void this.startShow();
   }
 
@@ -507,12 +511,13 @@ export class ConsumerUI {
     return true;
   }
   private sheetKey = '';
+  private swTab: 'char' | 'motion' | 'facing' = 'motion';
   private renderSheet(): void {
     const k = this.sheetKind;
     if (!k) return;
     const a = this.app;
     const ps = this.ps;
-    const key = [k, this.setup.step, a.cal.developerMode, this.clearArmed, this.setupUi.calibrated].join('|');
+    const key = [k, this.swTab, this.setup.step, a.cal.developerMode, this.clearArmed, this.setupUi.calibrated].join('|');
     if (key === this.sheetKey && this.sheet.childNodes.length) return;
     this.sheetKey = key;
     const close = h('button', { class: 'x', 'data-testid': 'sheet-close', type: 'button', 'aria-label': '關閉', onclick: () => this.closeSheet() }, '×');
@@ -525,14 +530,18 @@ export class ConsumerUI {
       const facing = h('div', { class: 'chip-row' },
         h('button', { class: 'chip', 'data-testid': 'sw-watch', type: 'button', 'aria-pressed': 'false', onclick: () => { ps.setWatchViewer(!ps.watchViewer); this.sync(); } }, '一直望住我'),
         ...(['me', 'front', 'left', 'right', 'back'] as const).map((f) => h('button', { class: 'chip', 'data-testid': `sw-facing-${f}`, type: 'button', onclick: () => { ps.setFacing(f); a.markDirty(); } }, { me: '面向我', front: '正面', left: '左側', right: '右側', back: '背面' }[f])));
-      this.sheet.replaceChildren(h('h2', {}, '切換內容', close), h('h3', {}, '角色'), chars, h('h3', {}, '動作'), motions, h('h3', {}, '方向'), facing);
+      // one row at a time (tabs): the sheet stays short enough for the space under the character's feet
+      const rows = { char: chars, motion: motions, facing } as const;
+      const tabs = h('div', { class: 'seg sw-tabs', role: 'tablist' }, ...(['char', 'motion', 'facing'] as const).map((t) =>
+        h('button', { type: 'button', role: 'tab', 'data-testid': `sw-tab-${t}`, 'aria-selected': String(this.swTab === t), onclick: () => { this.swTab = t; this.sheetKey = ''; this.renderSheet(); } }, { char: '角色', motion: '動作', facing: '方向' }[t])));
+      this.sheet.replaceChildren(h('h2', {}, tabs, close), rows[this.swTab]);
     } else {
       const inShow = this.setup.step === 'show';
       const seg = (id: string, opts: [string, string][], cur: string, run: (v: string) => void) => h('div', { class: 'seg', 'data-testid': id }, ...opts.map(([v, label]) => h('button', { type: 'button', 'data-testid': `${id}-${v}`, 'aria-pressed': String(cur === v), onclick: () => { run(v); this.sheetKey = ''; this.renderSheet(); } }, label)));
       this.sheet.replaceChildren(
         h('h2', {}, '設定', close),
         ...(inShow ? [h('div', { class: 'cs-row' },
-          h('button', { class: 'btn', 'data-testid': 'set-builder', type: 'button', onclick: () => { this.closeSheet(); this.openBuilder(this.simOnly); } }, '返回內容設定'),
+          h('button', { class: 'btn', 'data-testid': 'set-builder', type: 'button', onclick: () => { this.closeSheet(); this.openBuilder(this.simOnly, true); } }, '返回內容設定'),
           h('button', { class: 'btn', 'data-testid': 'set-home', type: 'button', onclick: () => { this.closeSheet(); void this.show.exit(); } }, '返回主畫面'))] : []),
         h('h3', {}, '畫質'), seg('set-quality', [['auto', '自動'], ['high', '高'], ['medium', '中'], ['low', '低']], a.perf.preference, (v) => a.setQualityPreference(v as QualityPreference)),
         h('h3', {}, '幀率'), seg('set-fps', [['30', '省電 30 FPS'], ['60', '流暢 60 FPS']], String(a.targetFps), (v) => a.setTargetFps(v === '60' ? 60 : 30)),
