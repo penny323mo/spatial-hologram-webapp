@@ -16,11 +16,27 @@ describe('adaptive performance', () => {
     p.tick(5000, 5000);
     expect(p.current.level).toBe(start);
   });
-  it('degrades one knob per step in the mandated order: particles → shadows → reflection → resolution → tracking rate', () => {
+  it('degrades in the mandated order: detail (particles + grass) → shadow quality → reflections → resolution → tracking rate (T1 Phase B ladder)', () => {
     const L = [...QUALITY_LADDER].reverse();
-    const changed = (a: (typeof L)[0], b: (typeof L)[0]) => (Object.keys(a) as (keyof typeof a)[]).filter((k) => k !== 'level' && a[k] !== b[k]);
+    const changed = (a: (typeof L)[0], b: (typeof L)[0]) => (Object.keys(a) as (keyof typeof a)[]).filter((k) => k !== 'level' && a[k] !== b[k]).sort();
     const steps = L.slice(1).map((q, i) => changed(L[i], q));
-    expect(steps).toEqual([['particles'], ['particles'], ['shadows'], ['reflection'], ['pixelRatioCap'], ['pixelRatioCap'], ['trackingHz']]);
+    expect(steps).toEqual([
+      ['grassBlades', 'particles'],
+      ['grassBlades', 'particles'],
+      ['shadowMapSize'],
+      ['shadowMapSize'],
+      ['reflection', 'shadowMapSize', 'shadows'],
+      ['pixelRatioCap'],
+      ['trackingHz'],
+    ]);
+    // every knob only ever goes down
+    for (let i = 1; i < L.length; i++) {
+      expect(L[i].grassBlades).toBeLessThanOrEqual(L[i - 1].grassBlades);
+      expect(L[i].shadowMapSize).toBeLessThanOrEqual(L[i - 1].shadowMapSize);
+      expect(L[i].pixelRatioCap).toBeLessThanOrEqual(L[i - 1].pixelRatioCap);
+    }
+    expect(L.map((q) => q.shadowMapSize)).toEqual([2048, 2048, 2048, 1024, 512, 0, 0, 0]);
+    expect(L.map((q) => q.grassBlades)).toEqual([2800, 1400, 700, 700, 700, 700, 700, 700]);
   });
   it('fixed preference never auto-changes', () => {
     const p = new AdaptivePerformance();

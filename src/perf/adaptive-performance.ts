@@ -4,27 +4,33 @@
  * Geometric correctness of the projection is never touched: only content/quality knobs change.
  */
 export interface QualitySettings {
-  level: number; // 0 (lowest) … 4 (highest)
+  level: number; // 0 (lowest) … 7 (highest)
   particles: number;
+  /** T1-4: meadow grass blades drawn (instances ordered so far / off-screen blades go first) */
+  grassBlades: number;
   shadows: 'map' | 'blob';
+  /** T1-5: key-light shadow-map size when `shadows === 'map'` (0 with blob) */
+  shadowMapSize: number;
   reflection: boolean;
   pixelRatioCap: number;
   trackingHz: number;
 }
 
+/**
+ * T1 Phase B ladder (docs/DIRECTIVE_05_SPEC.md § T1 Phase B). The mandated order is kept:
+ *   non-essential detail (grass + particles) → shadow quality (2048 → 1024 → 512 → blob) → reflections →
+ *   render resolution → tracking rate. Each step changes exactly the knobs of its stage (unit-tested).
+ */
 export const QUALITY_LADDER: QualitySettings[] = [
-  { level: 0, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 1.0, trackingHz: 20 }, // 6. tracking rate
-  { level: 1, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 1.0, trackingHz: 30 }, // 4b. resolution
-  { level: 2, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 1.5, trackingHz: 30 }, // 4a. resolution
-  { level: 3, particles: 0, shadows: 'blob', reflection: false, pixelRatioCap: 2.0, trackingHz: 30 }, // 3. reflections
-  { level: 4, particles: 0, shadows: 'blob', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 2. shadow quality
-  { level: 5, particles: 0, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 1b. particles off
-  { level: 6, particles: 160, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // 1a. particles reduced
-  { level: 7, particles: 600, shadows: 'map', reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // full
+  { level: 0, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 1.0, trackingHz: 20 }, // tracking rate
+  { level: 1, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 1.0, trackingHz: 30 }, // resolution
+  { level: 2, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 2.0, trackingHz: 30 }, // shadow → blob, reflections off
+  { level: 3, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 512, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // shadow 512
+  { level: 4, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 1024, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // shadow 1024
+  { level: 5, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // detail: grass 700, particles off
+  { level: 6, particles: 160, grassBlades: 1400, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // detail: grass 1400, particles reduced
+  { level: 7, particles: 600, grassBlades: 2800, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // full
 ];
-// Degradation walks DOWN one level at a time; each step changes exactly ONE knob, in the
-// mandated order: particles → shadow quality → reflections → render resolution → tracking rate.
-// (No post-processing pass exists, so "non-essential post FX" is an empty step.)
 
 export type QualityPreference = 'auto' | 'high' | 'medium' | 'low';
 

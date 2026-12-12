@@ -79,6 +79,18 @@ export class Garden {
   }
 
   private frameKey = '';
+  /** T1-4 grass LOD: blades drawn (a prefix of the priority-ordered instances; no rebuild, no recompile) */
+  private grassBlades = 2800;
+  private grass: THREE.InstancedMesh | null = null;
+  private grassBuilt = 0;
+  setGrassBlades(n: number): void {
+    this.grassBlades = n;
+    if (this.grass) this.grass.count = Math.min(this.grassBuilt, n);
+  }
+  /** blades drawn right now (tests / diagnostics) */
+  get grassDrawn(): number {
+    return this.grass?.count ?? 0;
+  }
   /** rebuild the scenery for a new stage frame; the butterflies keep flying */
   relayout(f: GardenFrame, unit: number): void {
     // same frame and scale → nothing to rebuild (a rebuild disposes every decor geometry / material and
@@ -284,10 +296,13 @@ export class Garden {
     const N = 2800; // the lower display looks down: enough blades that it also reads as grass, not floor
     const grass = new THREE.InstancedMesh(blade, gm, N);
     grass.name = 'garden-grass';
-    const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
-    let n = 0;
-    for (let i = 0; i < N * 3 && n < N; i++) {
+    // T1-4 LOD order: every prefix is a spatially even thinning, far (sunken) meadow thinned before the near
+    // one, off-screen blades (beyond the stage width) first of all. The priority uses its own hash — the
+    // meadow's random sequence (and so every blade / stone / flower position) is unchanged.
+    const blades: { m: THREE.Matrix4; key: number }[] = [];
+    const hash = (i: number) => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < N * 3 && blades.length < N; i++) {
       const back = rnd() < 0.45;
       const x = f.x0 - (back ? W * 0.15 : 0) + rnd() * (W + (back ? W * 0.3 : 0));
       const z = back ? f.backZ + rnd() * (f.foldZ - f.backZ - 0.02) : f.foldZ + 0.02 + rnd() * (f.nearZ - f.foldZ - 0.04);
@@ -295,10 +310,15 @@ export class Garden {
       const y = back ? f.floorY : f.groundY;
       q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.4, rnd() * Math.PI, (rnd() - 0.5) * 0.4));
       const s = 0.045 + rnd() * 0.08;
-      m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s, s));
-      grass.setMatrixAt(n++, m4);
+      const offScreen = x < f.x0 || x > f.x1;
+      const u = hash(blades.length);
+      blades.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.clone(), new THREE.Vector3(s, s, s)), key: offScreen ? 2 + u : back ? u * 1.6 : u });
     }
-    grass.count = n;
+    blades.sort((a, b) => a.key - b.key);
+    blades.forEach((b, i) => grass.setMatrixAt(i, b.m));
+    this.grass = grass;
+    this.grassBuilt = blades.length;
+    grass.count = Math.min(blades.length, this.grassBlades);
     grass.receiveShadow = true;
     this.scenery.add(grass);
     // stones

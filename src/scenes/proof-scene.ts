@@ -540,7 +540,23 @@ export class ProofScene implements SpatialScene {
       this.build();
     }
   }
-  setQuality(_q: QualitySettings): void {}
+  /** T1-3 / T1-4 / T1-5: the quality level also sets the show stage's load (grass LOD, shadow-map tier) */
+  private quality: QualitySettings | null = null;
+  setQuality(q: QualitySettings): void {
+    this.quality = q;
+    this.garden?.setGrassBlades(q.grassBlades);
+    this.applyShadowTier();
+  }
+  /** key-light shadow-map size for the current tier (blob = the map pass is off; size kept); no recompile */
+  private applyShadowTier(): void {
+    const tier = this.quality?.shadowMapSize || (this.quality ? 512 : 2048);
+    const mapSize = this.garden ? tier : Math.min(1024, tier);
+    if (this.key.shadow.mapSize.x !== mapSize) {
+      this.key.shadow.mapSize.set(mapSize, mapSize);
+      this.key.shadow.map?.dispose();
+      this.key.shadow.map = null;
+    }
+  }
 
   relayout(ctx: SceneContext): void {
     const a = ctx.layout.stageAnchor;
@@ -610,6 +626,7 @@ export class ProofScene implements SpatialScene {
       }
       if (want >= 0) {
         this.garden = new Garden(want, 1);
+        if (this.quality) this.garden.setGrassBlades(this.quality.grassBlades);
         this.stage.add(this.garden.root);
       }
     }
@@ -776,12 +793,7 @@ export class ProofScene implements SpatialScene {
     cam.updateProjectionMatrix();
     // a wider frustum over a lit, slightly relief-mapped ground needs a normal-offset bias (no acne)
     this.key.shadow.normalBias = this.garden ? this.unit * 0.012 : 0;
-    const mapSize = this.garden ? 2048 : 1024;
-    if (this.key.shadow.mapSize.x !== mapSize) {
-      this.key.shadow.mapSize.set(mapSize, mapSize);
-      this.key.shadow.map?.dispose();
-      this.key.shadow.map = null;
-    }
+    this.applyShadowTier();
     const f = this.gardenFrame();
     if (this.garden && f) this.garden.relayout(f, this.unit);
   }
