@@ -156,3 +156,101 @@ test('T1-5: the character foot contact shadow on the REAL meadow stage survives 
   console.log(`T1-CONTACT ${info.project.name} ${JSON.stringify(out)}`);
   for (const [, name] of tiers) expect(out[name].on, `tier ${name}`).toBeLessThan(out[name].off - 4);
 });
+
+test('T1-R12: blob tier really turns the shadow map off (512 → blob → 512, no stale texture, no residue after the light moves)', async ({ page }, info) => {
+  test.setTimeout(600_000);
+  await toShow(page);
+  const grab = () => page.evaluate(() => {
+    const a = (window as any).__spatial.app;
+    const r = a.renderer.renderer;
+    const gl = r.getContext() as WebGL2RenderingContext;
+    const ratio = gl.drawingBufferWidth / a.viewport.w;
+    const pl = a.layout.planes.find((p: any) => p.id === 'lower');
+    a.frame(performance.now());
+    a.frame(performance.now());
+    // lower display only (the hint text at the top is not part of the stage)
+    const x = Math.round(pl.rect.x * ratio), w = Math.round(pl.rect.w * ratio), h = Math.round(pl.rect.h * ratio);
+    const y = gl.drawingBufferHeight - Math.round((pl.rect.y + pl.rect.h) * ratio);
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    // material state: shadowed directional lights the lit materials reference + shadow pass + caster state
+    let maps = 0, lit = 0;
+    a.scenes.proof.stage.traverse((o: any) => {
+      if (!o.isMesh || !o.visible) return;
+      for (const m of [].concat(o.material)) {
+        const u = r.properties.get(m).uniforms;
+        if (u?.directionalLightShadows) { lit++; maps = Math.max(maps, u.directionalLightShadows.value.length); }
+      }
+    });
+    (window as any).__grab = px;
+    return { maps, lit, pass: r.shadowMap.enabled, cast: a.scenes.proof.key.castShadow, n: w * h };
+  });
+  // pixels differing (any channel > 3) between the stored grab and a new one
+  const diffWith = (name: string) => page.evaluate((name) => {
+    const w = window as any;
+    const a = w[name] as Uint8Array, b = w.__grab as Uint8Array;
+    let d = 0;
+    for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 3 || Math.abs(a[i + 1] - b[i + 1]) > 3 || Math.abs(a[i + 2] - b[i + 2]) > 3) d++;
+    return d;
+  }, name);
+  const keep = (name: string) => page.evaluate((name) => { (window as any)[name] = (window as any).__grab; }, name);
+  // reference "no cast shadow at all": every mesh stops receiving (independent of the tier code)
+  const noReceive = (on: boolean) => page.evaluate((on) => {
+    const w = window as any;
+    w.__recv ??= new Map();
+    w.__spatial.app.scenes.proof.stage.traverse((o: any) => {
+      if (!o.isMesh) return;
+      if (on) { w.__recv.set(o, o.receiveShadow); o.receiveShadow = false; } else if (w.__recv.has(o)) o.receiveShadow = w.__recv.get(o);
+    });
+  }, on);
+
+  await setLevel(page, 3);
+  const s512 = await grab();
+  await keep('__s512');
+  await noReceive(true);
+  await grab();
+  await keep('__ref');
+  await noReceive(false);
+  const castPixels = await diffWith('__s512'); // vs ref: what the 512 cast shadows darken
+
+  await setLevel(page, 2);
+  const blob = await grab();
+  const blobVsRef = await diffWith('__ref');
+  await info.attach('r12-blob', { body: await page.screenshot(), contentType: 'image/png' });
+
+  await setLevel(page, 3);
+  const back = await grab();
+  const backVs512 = await diffWith('__s512');
+  await info.attach('r12-512-again', { body: await page.screenshot(), contentType: 'image/png' });
+
+  // move the key light (and so every cast shadow) at 512; the result must equal a freshly allocated map
+  await page.evaluate(() => { const k = (window as any).__spatial.app.scenes.proof.key; k.position.x += k.position.length() * 0.15; });
+  await grab();
+  await keep('__moved');
+  await page.evaluate(() => { const k = (window as any).__spatial.app.scenes.proof.key; k.shadow.map?.dispose(); k.shadow.map = null; });
+  await grab();
+  const movedVsFresh = await diffWith('__moved');
+  const movedVs512 = await page.evaluate(() => { const w = window as any; const a = w.__moved, b = w.__s512; let d = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 3) d++; return d; });
+  // blob after the light moved: still nothing cast
+  await setLevel(page, 2);
+  await noReceive(true);
+  await grab();
+  await keep('__ref2');
+  await noReceive(false);
+  await grab();
+  const blobMovedVsRef = await diffWith('__ref2');
+
+  const out = { s512: { maps: s512.maps, pass: s512.pass, cast: s512.cast }, blob: { maps: blob.maps, pass: blob.pass, cast: blob.cast }, back: { maps: back.maps, pass: back.pass }, pixels: s512.n, castPixels, blobVsRef, backVs512, movedVs512, movedVsFresh, blobMovedVsRef };
+  console.log(`T1-R12 ${info.project.name} ${JSON.stringify(out)}`);
+  info.annotations.push({ type: 'r12', description: JSON.stringify(out) });
+  expect(s512.maps).toBe(1);
+  expect(castPixels, '512 casts visible shadows').toBeGreaterThan(s512.n * 0.005);
+  expect(blob.maps, 'blob: no shadow map bound to any material').toBe(0);
+  expect(blob.pass).toBe(false);
+  expect(blobVsRef, 'blob = no cast shadow anywhere on the lower display').toBeLessThanOrEqual(s512.n * 0.0005);
+  expect(back.maps).toBe(1);
+  expect(backVs512, '512 again = the first 512').toBeLessThanOrEqual(s512.n * 0.0005);
+  expect(movedVs512, 'the light move changed the shadows').toBeGreaterThan(s512.n * 0.001);
+  expect(movedVsFresh, 'no residue of the old shadow').toBeLessThanOrEqual(s512.n * 0.0005);
+  expect(blobMovedVsRef).toBeLessThanOrEqual(s512.n * 0.0005);
+});

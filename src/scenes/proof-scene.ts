@@ -549,13 +549,18 @@ export class ProofScene implements SpatialScene {
   }
   /** key-light shadow-map size for the current tier (blob = the map pass is off; size kept); no recompile */
   private applyShadowTier(): void {
-    const tier = this.quality?.shadowMapSize || (this.quality ? 512 : 2048);
+    // T1-R12: blob tier = the key light stops casting. Turning only the renderer's shadow pass off left every
+    // material compiled WITH shadows, still sampling the last rendered map (512 → blob kept the 512 shadows).
+    // castShadow changes the lights' hash → three recompiles the materials once per switch.
+    const blob = this.quality !== null && this.quality.shadowMapSize === 0;
+    this.key.castShadow = !blob;
+    const tier = this.quality?.shadowMapSize || 2048;
     const mapSize = this.garden ? tier : Math.min(1024, tier);
-    if (this.key.shadow.mapSize.x !== mapSize) {
-      this.key.shadow.mapSize.set(mapSize, mapSize);
+    if (blob || this.key.shadow.mapSize.x !== mapSize) {
       this.key.shadow.map?.dispose();
       this.key.shadow.map = null;
     }
+    if (!blob) this.key.shadow.mapSize.set(mapSize, mapSize);
   }
 
   relayout(ctx: SceneContext): void {
