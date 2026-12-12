@@ -594,3 +594,73 @@ Consequences for the flow:
    through the upper display) drawn for a fixed N. It looks straight only from N's lateral line of sight: 0.134 mm of
    bend per mm, AC-VC-5 recovers offset ±10 mm and gain 0.8–1.2 exactly (after: 0.000° at centre and ±100 mm; with a
    ±2 mm aim error 0.03°), AC-VC-6 rejects a centre-only fix that worsens a side, AC-VC-8 flags a mirror (gain −1).
+
+## C11. Independent review R18 – R24 (registered before any fix; rules fixed here, before re-measurement)
+
+Reviewed head: `5a0ff6b` (PR #25). The reviewer's findings are taken as defects to reproduce with the unmodified
+production code first. Rules below are fixed before the fixes are written and before any after-measurement.
+
+### C11.1 Findings
+
+| ID | Finding (reviewer) | Suspected cause (to be confirmed by a failing test) |
+|---|---|---|
+| R18 | First use: STEP 2 candidates [−6, 0, 6] / [−3, 0, 3] / [−1.5, 0, 1.5] and ◀ ▶ all render the same picture (`xCorrectionMm` stays 0) | `sanitizeCamera` (calibration.ts:241) keeps `xCorrectionMm` only for `axisVersion === AXIS_CAL_VERSION`; a fresh profile has `axisVersion = 0`, and every `update()` re-sanitizes. The e2e tapped A / C / B but never checked that they differ |
+| R19 | Correct calibration, human aim ±1 / ±2 mm short at targets ±80 mm (669 × 951, hinge 120°, left camera, IPD 63 / 63, eye y 250 z 420) → IPD 67.13 / 71.83 mm, centre 3-D eye error 32.03 / 68.54 mm, confidence HIGH | two alignments solve two unknowns (s, b) exactly — the residual on the same samples is always 0, so `rms ≤ rmsBefore` always passes; the scale lever (separation of the two sight planes at the camera's height) is small, so 1 – 2 mm of aim error becomes a large scale error |
+| R20 | `vcalFinish` "kept" branch still writes `axisCalibrated / directionConfirmed / centreCalibrated / setupComplete = true` — also on first use with no valid previous setting | branch copies the applied branch's flags |
+| R21 | `redoCamera()` clears the stored setting at the START of a recalibration (valid 4 mm → 0); cancel / failure / reload lose it | profiles reset and persisted before anything is measured |
+| R22 | `scaleOffsetUpdate` offset: `xCorrection − b` | model `tracked = C + s·(true − C) + b` with the app's camera `C = C_true + δ` gives `b = s·δ` ⇒ the mount correction is `δ = b / s`; tests applied the fit in memory (`trueFrom`) and never wrote / reloaded the profile |
+| R22b | AC-VC-6 / 7 tested `acceptFit`, production `vcalFinish` used other logic | — |
+| R23 | Normal mode forces all three A / B / C rounds (24 taps on the whole journey) | — |
+| R24 | No back / retry / cancel / continue-with-estimate during the visual calibration (the dock is hidden) | — |
+
+### C11.2 Fixes (design)
+
+* **R18**: the visual calibration writes its corrections in the current method's coordinates: entering STEP 1 marks
+  the (draft) profile `axisVersion = AXIS_CAL_VERSION` with `axisCalibrated / directionConfirmed / centreCalibrated`
+  unchanged (false on first use) — no calibrated state is claimed. The load-time rule (an older-method correction is
+  dropped) is unchanged.
+* **R21 — draft calibration**: `CalibrationStore.beginDraft / commitDraft / rollbackDraft`. While a draft is open every
+  change is live in memory and NOT written to storage, so a reload restores the committed setting. A recalibration
+  (normal or advanced) opens a draft and does not reset anything persistent; success commits; cancel / skip / leaving
+  setup without success / a rejected result roll back.
+* **R19 — STEP 4 solve with human tolerance and an independent check** (`solveVisual`, the ONE function production
+  calls and the tests call):
+  * human aim tolerance σh = **2 mm** lateral per alignment (assumption; device value 未確認);
+  * order: centre → left → right. Left / right are the fit; the **centre alignment is held out** (never used in the fit);
+  * significance: from the design matrix, SD(s) and SD(b) at σh; a parameter changes only if |change| > **2 SD** and it
+    is plausible (s 0.75 – 1.3, |b| ≤ 25 mm). If s is not significant it stays 1 (IPD unchanged, recorded as an
+    estimate) and b is refitted with s = 1; if b is not significant it stays 0;
+  * independent validation: the held-out centre residual under the chosen model must be ≤ **5 mm** (2.5 σh) and not
+    worse than under the current setting by more than σh. Fail → nothing is applied, the previous valid setting is
+    kept (R20 / R21), the user gets 重試 / 進階校準 / keep-or-estimate;
+  * confidence HIGH only if the validation passed and STEP 2 and STEP 3 were confirmed; MEDIUM if only the validation
+    passed; otherwise ESTIMATED. IPD is reported separately as measured (significant) or estimate.
+* **R20**: kept / rejected with a valid previous setting → roll back to it; on first use (no valid previous setting) →
+  never mark axis / direction / centre calibrated and never `setupComplete`; the user may continue with the estimate
+  (recorded `estimated`, Home shows not calibrated).
+* **R22**: `xCorrection ← xCorrection − (b / s)·1000`, `ipd ← ipd / s`.
+* **R23**: STEP 2 first shows the automatic value and asks once: 「直嘅」 → STEP 3 (one tap); 「唔直，幫我揀」 → the A / B / C
+  rounds, which can be confirmed after any round.
+* **R24**: every visual-calibration screen has 返回 (previous step; STEP 1 → 取消) and 取消 (roll back, Home); STEP 2 – 4
+  have 重試 (restart that step); on first use STEP 3 – 4 and the failure screen offer 用估算值繼續.
+
+### C11.3 Acceptance (fixed)
+
+| ID | Rule |
+|---|---|
+| AC-R18 | fresh user (new browser context, no stored state, nothing pre-set), real taps: for every round the three candidates give `xCorrectionMm` = the shown candidate (±0.01), `layout.camera.position[0]` moves by the candidate difference (±0.01 mm), and the projected reference points of A and C differ (max ≥ 0.5 CSS px); ◀ / ▶ change `xCorrectionMm` by ∓1 / ±1 |
+| AC-R19a | correct calibration, aim errors eL, eR ∈ {−2, −1, 0, 1, 2} mm (25 cases), centre aim error 0: after write + reload, the 3-D eye error at x = −80 / 0 / +80 mm (y 250, z 420) ≤ 5 mm in every case |
+| AC-R19b | the reviewer's ±79 / ±78 cases are reported before (old code) and after; after must satisfy AC-R19a |
+| AC-R19c | faults (inset +5 mm; IPD 69 mm; both) with eL, eR ∈ {−2, 0, 2} mm: after write + reload, no viewpoint's 3-D error exceeds its before-value by > 1 mm; inset-only: centre 3-D error after ≤ 3 mm |
+| AC-R19d | the held-out centre alignment 6 mm off (beyond 5 mm) → nothing applied, the stored setting is unchanged byte-for-byte |
+| AC-R19e | n = 2, two unknowns: the old residual test (`rms ≤ rmsBefore`) passes for every aim error (documented as the defect) |
+| AC-R20 | first use + rejected / kept → `axisCalibrated`, `directionConfirmed`, `centreCalibrated`, `setupComplete` all false, confidence 估算 |
+| AC-R21 | stored valid setting (4 mm, calibrated) → recalibrate → (a) reload mid-flow, (b) 取消, (c) rejected result + keep → 4 mm and the flags unchanged; (d) success → the new value is stored and survives a reload |
+| AC-R22 | exact alignments (no aim error) under IPD +6 mm and inset −5 mm, ungated update: after write + reload ≤ 1 mm at the three viewpoints with `−b/s`; the old `−b` result is reported |
+| AC-R22b | AC-VC-6 / 7 / R19 / R20 tests call `solveVisual` — the function `vcalFinish` calls |
+| AC-R23 | normal mode, automatic value correct: taps from entering the visual calibration to Home ≤ 12 |
+| AC-R24 | each stage shows 返回 and 取消; 取消 restores the stored setting and opens Home; 返回 goes one step back; 重試 restarts the step; 用估算值繼續 only without a valid previous setting |
+
+Tests: `tests/unit/vcal-review.test.ts` (R19 – R22, production `solveVisual` + `CalibrationStore` write / reload),
+`tests/e2e/d06c-calibration.spec.ts` (R18, R20, R21, R23, R24 through the real UI, local GPU). Linux CI keeps unit,
+typecheck, build and light UI smoke; heavy GPU journeys stay local (Owner decision, C11 period).
