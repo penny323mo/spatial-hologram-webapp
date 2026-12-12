@@ -687,3 +687,102 @@ typecheck, build and light UI smoke; heavy GPU journeys stay local (Owner decisi
    5a0ff6b: STEP 1 had no 「鏡頭權限被拒絕」 notice (AC-UX-09) — restored with the camera step's wording.
 5. AC-VC-6 / 7 on the production path: covered by AC-R19c (no viewpoint worse, 3 faults × 9 aim cases) and AC-R19d
    (a failed check leaves the stored setting byte-identical); the `acceptFit` helper tests stay as helper tests only.
+
+## C12. Independent review R25 – R27 (registered before any fix; rules fixed here, before re-measurement)
+
+Review target: PR #25 HEAD `88fad57`. Verdict REQUEST CHANGES. R18 – R24 results are kept; this round fixes only
+R25 – R27 and the necessary regressions. Unchanged constraints: STEP 4 never changes the IPD (§C11.4-1), the viewing
+distance stays an estimate, no extra calibration step for the normal user, PR stays Draft.
+
+### C12.1 Findings (reproduced on `88fad57` before any fix)
+
+| ID | Sev | Finding | Reproduction (production code, before) |
+|---|---|---|---|
+| R25 | HIGH | a wrong left / right alignment gets HIGH and can overwrite a valid setting: `solveVisual` only checks the order of left / right, then averages the two per-alignment offsets, so opposite errors cancel; the centre hold-out cannot see a wrong span | 669 × 951, hinge 120°, left camera, tracked eye (y 250, z 420), x mm centre / left / right: [0, −1, 1], [0, −5, 5], [0, −40, 40], [0, −150, 150], [0, −5, 7] → `unchanged` (HIGH); stored valid 4 mm + [2, −10, 20] → `applied`, 4 → −1 mm, −1 mm after reload |
+| R26 | HIGH | STEP 4 samples of different cameras / tracking sessions are mixed: the role is read at finish time, nothing binds the samples to the camera, the stream or the projection geometry they were taken with | centre + left on `inner`, right on `outer`, [0, −80, 80] → done, HIGH, `outer.axisCalibrated = true` |
+| R27 | MED | the advanced recalibration (`redoCamera('camera')`) resets ALL camera profiles; `commitDraft()` then stores that | inner 4 mm valid + outer 9 mm valid → inner advanced recalibration succeeds → outer 0 mm, invalid |
+| UX-5 | — | R23 tap count: the angle fallback in `d06c-calibration.spec.ts` used `.click()` (not counted) | — |
+| UX-6 | — | the report said "localStorage unchanged" for a rejected run: true for the calibration profile (`spatial-hologram.calibration`); the diagnostic record `spatial-hologram.visual-calibration` IS written (`result: 'rejected'`) | — |
+
+### C12.2 Fix design
+
+**R25 — every alignment must agree with the geometry on its own (no cancelling).** With s = 1 (§C11.4-1), alignment
+i says b_i = tracked_i.x − (a_i + k_i · tracked_i.y): its expected position comes from the target's own sight plane at
+the tracked eye height (true geometry from the app layout — no ±80 mm constant). Model: b_i = δ + e_i + (1 − s)·c_i,
+δ = the common mount offset, e_i = aim error (σ = `AIM_SIGMA_M` = 2 mm), (1 − s)·c_i = the bias of an unknown IPD
+(c_i = cam.x − a_i − k_i · cam.y, |1 − s| ≤ `IPD_REL_TOL` = 0.15, the ±15 % IPD span already stated in `ScaleFit`).
+
+- **Left / right consistency** (the cancelling defect): b_L − b_R = e_L − e_R + (1 − s)(c_L − c_R) ⇒
+  T_LR = `SIGNIFICANCE_K` · σ · √2 + `IPD_REL_TOL` · |c_L − c_R| (K = 2, the existing significance constant). Reject
+  when |b_L − b_R| > T_LR. Reported per side as the residual r_L = −r_R = (b_L − b_R)/2 against ±T_LR/2. Reviewer
+  geometry: |c_L − c_R| = 32.5 mm → T_LR = 5.66 + 4.87 = 10.5 mm. Computed per run (other heights, distances, hinge
+  angles, camera sides give other c_i).
+- **Span**: the tracked left → right span vs the span the geometry expects at the tracked heights; under s = 1 their
+  difference is b_R − b_L (the same test), reported in mm. A span ≤ −½ · expected is a mirror (→ advanced); any other
+  span that fails T_LR is rejected (not called a mirror: a person who did not move is not a mirrored camera).
+- **Target plausibility**: every alignment's tracked eye is finite and in front of the display (z > 0); |b̂| ≤
+  `B_MAX_M` (existing) with every |b_i| then within B_MAX + T_LR / 2 of its own expected position.
+- **Centre** (held out, unchanged rule): |r_C| ≤ `VALIDATE_TOL_M` and |r_C| ≤ |r_C(current)| + σ.
+- Each rejection carries a **reason code** → its own message: `span` 「左右觀看位置未能確認，請重新對準。」,
+  `centre` 「中間位置同左右唔一致，請重新對準。」, `offset` 「鏡頭位置偏差太大…建議用進階校準。」, `mirrored`
+  (existing), `session` (R26). Retry / cancel always; a valid previous setting is kept; first use may continue with
+  the estimate, labelled 未校準 (R20 rules unchanged).
+
+**R25-D — fresh, valid, stable samples (no frozen / repeated / reused sample).** An alignment is not a single
+read of `trackedEye` at the tap: the controller collects one sample per NEW camera frame (unique `frameTs`, current
+epoch, status `tracking`) while a STEP 4 target is shown. A tap is accepted only when
+- the newest sample is ≤ `FRESH_MS` = 300 ms old (the existing "fresh" rule of the per-frame tick) — a frozen tracker
+  delivers no new frames;
+- the hold window = the samples of the last `HOLD_MS` = 400 ms, all captured AFTER the target appeared and after the
+  last tracking loss (no held / re-acquisition-blended eye), holds ≥ `HOLD_MIN_FRAMES` = 4 frames (≥ 10 Hz) — this
+  also refuses rapid repeated taps (a tap < 400 ms after the target appeared cannot be accepted);
+- the window's lateral peak-to-peak ≤ `SIGNIFICANCE_K` · σ = 4 mm (a head moving more than the aim tolerance during
+  the hold is not one alignment);
+- no frame is used by two alignments (the window starts after the previous target's accepted frames).
+The alignment's value is the window mean. A refused tap changes nothing and says why (「請對準之後停一停再撳」 /
+「追蹤中斷咗，請望住手機再試」).
+
+**R26 — the run is bound to one camera session.** At STEP 1 → 2 (camera live) the run binds {camera role, deviceId,
+stream generation}. Entering the STEP 4 centre target binds {tracking epoch, projection geometry: the three targets'
+straight positions at 250 mm height and the camera position}. Checked every frame and again at each tap and before
+the commit:
+- role or deviceId changed → the previous camera's profile is restored to its committed value inside the draft,
+  every sample is dropped and the run restarts at STEP 2 for the new camera (「轉咗鏡頭…」);
+- stream generation (a camera restart, same camera) or epoch (a mapping change) changed during STEP 4 → the STEP 4
+  samples are dropped, back to the centre target (「鏡頭重新啟動咗…」);
+- geometry: a change that moves any target's straight position or the camera by > σ / 2 = 1 mm → samples dropped,
+  back to the centre target; smaller changes (sensor jitter) do not reset (no endless resets);
+- the flow's own draft writes (STEP 2 lateral, STEP 3 hinge, R18 axisVersion) happen before the STEP 4 binding, so
+  they never reset it; going back to STEP 2 / 3 drops STEP 4 samples anyway (§C11);
+- a face loss alone (same camera, stream, epoch, geometry) does not change the mapping: earlier alignments stay; the
+  next tap needs a complete hold window after the re-acquisition.
+- the write uses the BOUND role; writeVisual refuses when the live role differs.
+
+**R27 — a single-camera recalibration changes only that camera's profile.** `redoCamera('camera')` resets only the
+profile of the camera in use (inside the draft); every commit of a calibration run (`commitRun(role)`: quick visual
+success, 用估算值繼續, advanced READY) restores every OTHER camera profile to its committed value. The one documented
+shared dependency: a change of the physical camera side (`cameraSideWhenUp`) or the physical scale (`mmPerCssPx`,
+`scaleMode`, `rulerMmPerCssPx`, `fullPanelConfirmed`, `deviceProfile`) moves every camera's lens model, and
+`invalidateCentre` (Directive 04 H-1) already invalidates every profile's lateral correction for it — in that case the
+other profiles keep the invalidated draft state. Nothing else clears another profile.
+
+**UX.** STEP 1 adds one short line 「用雙眼自然觀看就得。」; the done screen adds 「提示：閉上一隻眼睇，有時更容易感受到
+空間效果。」 (a hint only: no monocular mode, nothing written — never half the IPD into the camera offset). Rejection
+reasons get their own messages (above). Every tap in the e2e journeys goes through the counted `tap()`.
+
+### C12.3 Acceptance (fixed)
+
+| ID | Rule |
+|---|---|
+| AC-R25a | reviewer geometry, production `solveVisual` + `writeVisual` + reload: [0, −1, 1], [0, −5, 5], [0, −40, 40], [0, −150, 150], [0, −5, 7] → not `applied` / `unchanged` (no HIGH), profile + flags unchanged; [0, −80, 80] → `unchanged` |
+| AC-R25b | stored valid 4 mm + [2, −10, 20] → rejected; after reload xCorrection 4 mm and flags unchanged (profile key byte-identical) |
+| AC-R25c | AC-R19a (25 cases), AC-R19c (inset +5 → centre ≤ 3 mm, no view worse) still pass unchanged |
+| AC-R25d | eye height 200 / 250 / 300 mm × distance 350 / 420 / 550 mm × hinge 100 / 120 / 140° × camera left / right: the correct alignment (aim ∈ {−2, 0, 2} mm) completes (`applied` / `unchanged`, 3-D error ≤ 5 mm at −80 / 0 / +80 after reload); the reviewer's wrong patterns scaled to each geometry's own expected positions are all rejected |
+| AC-R25e | sample gate (unit, production `SightSampler`): rapid repeated tap (< 400 ms), frozen tracker (no new frame), tracking loss inside the window, a moving head (> 4 mm), reuse of the previous alignment's frames → refused; a still head ≥ 400 ms → accepted with the window mean |
+| AC-R25f | in-app (real UI, simulated viewer): a wrong left / right alignment → review screen with the left / right message, nothing calibrated, a valid setting kept after reload; rapid taps do not complete STEP 4 |
+| AC-R26 | real UI: inner → outer, outer → inner during STEP 4, same role + stream restart, tracking loss between left and right, geometry change before the finish → no sample mixed (records all from one binding), no profile of another camera written, valid profiles unchanged after reload; normal STEP 2 tweaks + STEP 4 still complete |
+| AC-R27 | real UI: inner 4 mm valid + outer 9 mm valid (labelled set-up), inner advanced recalibration: cancel, failure (abort), reload, success → outer stays 9 mm valid in every case (live and after reload); unit: `commitRun` keeps other profiles, the shared-side dependency invalidates them |
+| AC-UX-C12 | STEP 1 shows the both-eyes line; done screen the one-eye hint; different rejection reasons → different messages; R23 taps (all counted) ≤ 12 |
+
+Tests: `tests/unit/vcal-r25-r27.test.ts` (new), `tests/unit/vcal-review.test.ts` (unchanged rules),
+`tests/e2e/d06c-calibration.spec.ts` (R25f, R26, R27, R23 re-count; local GPU). Typecheck + build. No full regression.
