@@ -20,11 +20,15 @@ import { mappingKey } from '../app';
 import { GOOD_SCORE, scoreEye } from './viewing-volume';
 import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessState } from './readiness';
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
+import { afterReady, type Purpose } from './flow';
 
-export type SetupStep = 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'position' | 'show';
+/** Directive 06: welcome (first launch), done (校準完成) and builder (content builder) join the steps */
+export type SetupStep = 'welcome' | 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'position' | 'done' | 'builder' | 'show';
 
 export class SetupController {
   step: SetupStep = 'home';
+  /** Directive 06 §3: why the viewing-position check runs — a calibration run ends on 校準完成, a show entry in the show */
+  purpose: Purpose = 'calibrate';
   recognition: Recognition;
   recommendedAngle = 110;
   angleTable: { angle: number; goodCount: number; best: number }[] = [];
@@ -479,7 +483,8 @@ export class SetupController {
     this.state = this.readiness.evaluate(now, this.guidanceInput());
     if (this.step === 'position' && this.state.ready) {
       app.calibration.update({ setupComplete: true });
-      this.go('show');
+      // Directive 06 AC-UX-06 / 07: calibration success → 校準完成 → Home (never straight into the show)
+      this.go(afterReady(this.purpose));
     }
     this.emit();
   }
