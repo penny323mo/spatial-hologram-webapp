@@ -3,7 +3,7 @@
  * The old rule (`now − last ≥ 1000 / targetHz − 2`) is reproduced to show the systematic drop it caused.
  */
 import { describe, expect, it } from 'vitest';
-import { TrackGate } from '../../src/tracking/track-gate';
+import { TrackGate, videoFrameId } from '../../src/tracking/track-gate';
 
 /** frame times (ms) of a camera at `fps` over `sec`, callback jitter alternating ±jitterMs */
 const frames = (fps: number, sec: number, jitterMs = 0) => Array.from({ length: Math.floor(fps * sec) }, (_, i) => (i * 1000) / fps + (jitterMs ? (i % 2 ? jitterMs : -jitterMs) : 0) + 50);
@@ -69,5 +69,86 @@ describe('R11 scheduler — 60 s, camera fps vs target rate', () => {
     expect(rate(1000, 3000)).toBeCloseTo(30, 0);
     expect(rate(4000, 6000)).toBeCloseTo(20, 0);
     expect(rate(7000, 9000)).toBeCloseTo(30, 0);
+  });
+});
+
+describe('R14 rate transitions: an upshift processes the next available camera frame', () => {
+  const cam = frames(30, 3); // 30 fps, frames at 50 + k·33.3 ms
+  function firstAfterSwitch(lowHz: number) {
+    const g = new TrackGate();
+    let last = -1;
+    let switched = false;
+    for (const t of cam) {
+      const hz = switched ? 30 : lowHz;
+      if (g.accept(t, hz, 1000 / 30)) {
+        if (switched) return t - last;
+        last = t;
+        if (t > 1000) switched = true; // a low-rate frame was just processed, then 30 Hz is requested
+      }
+    }
+    return NaN;
+  }
+  it('15 → 30 Hz: next processed frame one camera period later (was 66.7 ms)', () => expect(firstAfterSwitch(15)).toBeLessThanOrEqual(33.4));
+  it('5 → 30 Hz: next processed frame one camera period later (was 200 ms)', () => expect(firstAfterSwitch(5)).toBeLessThanOrEqual(33.4));
+  it('request mid-gap (5 Hz, 30 Hz asked 120 ms after the last frame): the very next camera frame', () => {
+    const g = new TrackGate();
+    const hits: number[] = [];
+    for (const t of cam) if (g.accept(t, t < 1170 ? 5 : 30, 1000 / 30)) hits.push(t);
+    const i = hits.findIndex((t) => t >= 1170);
+    expect(hits[i]).toBeLessThanOrEqual(1170 + 33.4);
+    // no burst: never two processed frames closer than half a camera period
+    for (let k = 1; k < hits.length; k++) expect(hits[k] - hits[k - 1]).toBeGreaterThan(16.6);
+  });
+  it('downshift 30 → 15 Hz waits for the new budget; duplicates still refused', () => {
+    const g = new TrackGate();
+    expect(g.accept(50, 30, 33.3)).toBe(true);
+    expect(g.accept(83.3, 15, 33.3)).toBe(true); // already due under the old budget
+    expect(g.accept(116.7, 15, 33.3)).toBe(false);
+    expect(g.accept(150, 15, 33.3)).toBe(true);
+    expect(g.accept(150, 30, 33.3)).toBe(false);
+  });
+});
+
+describe('R15 duplicate frames without requestVideoFrameCallback (timer fallback)', () => {
+  /** 4 s: a 30 Hz timer (±2 ms) polls a camera that delivers `fps` frames; optional freeze after `freezeS` */
+  function fallback(fps: number, freezeS = Infinity, useIdentity = true) {
+    const g = new TrackGate();
+    let inferences = 0;
+    const seen = new Set<number>();
+    for (let i = 0; i < 120; i++) {
+      const now = 50 + i * (1000 / 30) + (i % 2 ? 2 : -2);
+      const frame = Math.floor(Math.min(now / 1000, freezeS) * fps); // decoded frame counter of the video element
+      const id = videoFrameId({ getVideoPlaybackQuality: () => ({ totalVideoFrames: frame }), currentTime: frame / fps });
+      if (g.accept(now, 30, 1000 / 30, useIdentity ? id.id : undefined)) {
+        inferences++;
+        seen.add(frame);
+      }
+    }
+    return { inferences, distinct: seen.size };
+  }
+  it('old behaviour reproduced: wall-clock stamps → 120 inferences for 60 frames', () => {
+    expect(fallback(15, Infinity, false).inferences).toBe(120);
+  });
+  it('15 fps camera + 30 Hz timer, 4 s: 60 frames → 60 inferences', () => {
+    const r = fallback(15);
+    expect(r.inferences).toBe(r.distinct);
+    expect(r.inferences).toBeGreaterThanOrEqual(59);
+  });
+  it('camera stops after 2 s: 61 → 61 (no inference on the frozen frame)', () => {
+    const r = fallback(15, 2);
+    expect(r.inferences).toBe(r.distinct);
+    expect(r.distinct).toBeLessThanOrEqual(31);
+  });
+  it('camera restart (counter back to 0) is a new timeline: accepted at once', () => {
+    const g = new TrackGate();
+    expect(g.accept(1000, 30, 33.3, 500)).toBe(true);
+    expect(g.accept(1040, 30, 33.3, 500)).toBe(false);
+    expect(g.accept(1080, 30, 33.3, 0)).toBe(true);
+    expect(g.accept(1120, 30, 33.3, 1)).toBe(true);
+  });
+  it('identity source: playback quality counter, else currentTime, else none (wall clock; reported)', () => {
+    expect(videoFrameId({ getVideoPlaybackQuality: () => ({ totalVideoFrames: 7 }), currentTime: 1 })).toEqual({ id: 7, source: 'frames' });
+    expect(videoFrameId({ currentTime: 1.25 })).toEqual({ id: 1.25, source: 'mediaTime' });
+    expect(videoFrameId({})).toEqual({ id: undefined, source: 'none' });
   });
 });

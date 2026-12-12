@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { r09Lag } from '../unit/helpers/r09-lag';
 
 /**
  * T1-R09 rendered check (DIRECTIVE_05_SPEC § T1 "R09 – R12"): the real renderer draws both displays for the
- * RENDER eye while the virtual observer looks from the TRUE eye. Render-eye errors = the lateral lags the unit
- * model measured for the old and the new filter (camera 30 fps, render 60 Hz). Few viewpoints only.
+ * RENDER eye while the virtual observer looks from the TRUE eye. Render-eye errors = the lateral lags of the
+ * old and the CURRENT filter, computed from the filters at test time (tests/unit/helpers/r09-lag; camera 30 fps,
+ * render 60 Hz) — Phase C: no hand-copied numbers. Few viewpoints only.
  */
-// worst lateral render-eye lag (mm) from tests/unit/viewpoint-dynamics (old → new)
-const LAG = { '100 mm/s': { old: 14.7, now: 7.1 }, '200 mm/s': { old: 28.2, now: 10.9 }, 'reversal 150 mm/s': { old: 20.5, now: 11.6 } };
+const LAG = r09Lag();
 
 test('T1-R09: moving viewer, rendered — old vs new filter lag at centre and ±100 mm (both directions)', async ({ page }, info) => {
   test.setTimeout(600_000);
@@ -36,6 +37,6 @@ test('T1-R09: moving viewer, rendered — old vs new filter lag at centre and ±
         expect(n.top + n.bottom).toBeLessThanOrEqual(o.top + o.bottom);
       }
   }
-  console.log(`T1-R09-RENDER ${info.project.name} ${JSON.stringify(rows)}`);
+  console.log(`T1-R09-RENDER ${info.project.name} lag ${JSON.stringify(LAG)} ${JSON.stringify(rows)}`);
   info.annotations.push({ type: 'r09-render', description: JSON.stringify(rows) });
 });

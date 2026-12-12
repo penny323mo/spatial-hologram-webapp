@@ -11,7 +11,8 @@ import { heldEye, REACQUIRE_MS, reacquireEye } from './eye-hold';
 import { FaceTracker } from './face-tracker';
 import { estimateEye, fitDepthScale, LM, selectFace, yawFromMatrix } from './head-estimator';
 import { OneEuro3 } from './one-euro';
-import { TrackGate } from './track-gate';
+import { TrackGate, videoFrameId } from './track-gate';
+import { TrackRatePolicy, type RateState } from './track-rate';
 
 export type TrackingMode = 'LIVE CAMERA' | 'MANUAL SIMULATION' | 'STATIC VIEW';
 export type LiveStatus = 'off' | 'starting' | 'loading-model' | 'tracking' | 'searching' | 'lost' | 'interrupted' | 'error';
@@ -51,6 +52,12 @@ export interface TrackingStats {
   fusionSkewDeg: number | null;
   /** which clock defines the frame time used for fusion */
   captureTimeSource: 'captureTime' | 'presentationTime' | 'callback' | null;
+  /** R15: how a NEW frame is recognised — rVFC callback, the timer fallback's decoded-frame counter or media
+   *  time, or 'none' (wall clock only: a repeated frame cannot be excluded — limitation, reported) */
+  frameIdSource: 'rvfc' | 'frames' | 'mediaTime' | 'none' | null;
+  /** T1 Phase C: tracking-rate state and the rate in force (Hz) */
+  rateState: RateState | 'fixed';
+  rateHz: number;
 }
 
 export interface FramingTestState {
@@ -93,7 +100,23 @@ export class TrackingManager {
   /** per-preprocess-mode detection counts (A/B evidence) */
   readonly abStats: Record<PreprocessMode, { frames: number; faces: number }> = { off: { frames: 0, faces: 0 }, normalize: { frames: 0, faces: 0 } };
   readonly canvasFilterSupported = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+  /** tracking rate outside the show stage (setup / calibration) and the motion-aware rate's ceiling */
   targetHz = 30;
+  /** T1 Phase C: motion-aware rate — on only on the show stage with a live camera (set by the app) */
+  private rate = new TrackRatePolicy();
+  private adaptive = false;
+  get adaptiveRate(): boolean {
+    return this.adaptive;
+  }
+  set adaptiveRate(on: boolean) {
+    if (on === this.adaptive) return;
+    this.adaptive = on;
+    this.rate.reset();
+  }
+  /** the rate the scheduler uses now (Hz) */
+  get effectiveHz(): number {
+    return this.adaptive ? Math.min(this.targetHz, this.rate.hz) : this.targetHz;
+  }
   simEye: Vec3 = [0, 0.26, 0.3];
   simAuto = true;
   identity: CameraIdentity = { role: 'inner', identified: false, deviceId: null };
@@ -104,6 +127,7 @@ export class TrackingManager {
     status: 'off', statusDetail: '', hz: 0, inferenceMs: 0, latencyMs: 0, confidence: 0, faces: 0, lowLight: false, meanLuma: null,
     rawCameraSpace: null, frame: { w: 0, h: 0 }, processedFrames: 0, faceFrames: 0, detectionRate: 0, lossCount: 0, meanRecoveryMs: null,
     landmarkJitterMm: null, captureFps: null, droppedFrames: 0, fusionAngleDeg: null, fusionSkewDeg: null, captureTimeSource: null,
+    frameIdSource: null, rateState: 'fixed', rateHz: 30,
   };
   private lastDetectTs = 0;
   private reacquire: { from: Vec3; at: number } | null = null;
@@ -306,8 +330,11 @@ export class TrackingManager {
           captureAt = pt;
           source = 'presentationTime';
         }
-        // T1-R11: due-time schedule that keeps the remainder; a frame is never processed twice
-        if (!this.gate.accept(captureAt, this.targetHz, this.cameraPeriodMs())) {
+        // R15: without rVFC the callback time is no evidence of a new frame — identify it from the video element
+        const id = meta ? null : videoFrameId(v);
+        this.stats.frameIdSource = id ? id.source : 'rvfc';
+        // T1-R11 / R14: due-time schedule that keeps the remainder; a frame is never processed twice
+        if (!this.gate.accept(captureAt, this.effectiveHz, this.cameraPeriodMs(), id?.id)) {
           schedule();
           return;
         }
@@ -319,7 +346,7 @@ export class TrackingManager {
     const schedule = () => {
       if (!this.running || gen !== this.loopGen) return;
       if (useRvfc && document.visibilityState === 'visible') v.requestVideoFrameCallback((_n, meta) => step(meta));
-      else this.timer = window.setTimeout(() => step(), 1000 / this.targetHz);
+      else this.timer = window.setTimeout(() => step(), 1000 / this.effectiveHz);
     };
     schedule();
   }
@@ -445,6 +472,7 @@ export class TrackingManager {
       } else if (this.stats.status !== 'lost') this.setStatus('searching', 'Looking for a face…');
       this.stats.confidence = 0;
       this.prevCentre = null;
+      this.noteRate(captureAt, null);
       return;
     }
     this.stats.faceFrames++;
@@ -481,6 +509,7 @@ export class TrackingManager {
     this.filtered = this.filter.filter(fused.world, captureAt / 1000);
     this.rawWorld = { world: fused.world as [number, number, number], camera: est.position, uprightCx: est.centre[0], frameTs: captureAt, epoch: this.epoch };
     this.lastCaptureAt = captureAt;
+    this.noteRate(captureAt, fused.world as Vec3);
     // Heuristic confidence (never a physical accuracy claim)
     const sizeTerm = Math.min(1, est.ipdPx / 40);
     const multiTerm = res.faces.length > 1 ? 0.8 : 1;
@@ -490,6 +519,13 @@ export class TrackingManager {
     const calibTerm = cp.calibrated ? 1 : 0.85;
     this.stats.confidence = sizeTerm * multiTerm * lightTerm * framingTerm * identityTerm * calibTerm;
     if (this.stats.status !== 'tracking') this.setStatus('tracking', res.faces.length > 1 ? `${res.faces.length} faces — following one viewer` : '');
+  }
+
+  /** T1 Phase C: feed the processed frame to the motion-aware rate (raw world eye, or null = no face) */
+  private noteRate(captureAt: number, eye: Vec3 | null): void {
+    if (this.adaptive) this.rate.update(captureAt, eye, eye ? this.filter.noiseMm : null);
+    this.stats.rateState = this.adaptive ? this.rate.state : 'fixed';
+    this.stats.rateHz = this.effectiveHz;
   }
 
   private noteJitter(t: number, p: [number, number, number]): void {

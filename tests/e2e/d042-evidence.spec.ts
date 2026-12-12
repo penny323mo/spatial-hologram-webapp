@@ -167,7 +167,7 @@ test('performance numbers: A / C / E / F presets, each from a fresh page (softwa
       const sorted = [...ms].sort((x, y) => x - y);
       const sec = (performance.now() - t0) / 1000;
       // frameMs is the monitor's moving average sampled every 0.5 s (16 samples → max, not a percentile)
-      return { fpsAvg: +((a.frameId - f0) / sec).toFixed(1), frameMsMedian: +sorted[8].toFixed(1), frameMsMax: +sorted[15].toFixed(1), qualityLevel: a.perf.current.level, qualityTargetTrackingHz: a.perf.current.trackingHz, trackingHzMeasured: null, latencyMeasured: null };
+      return { fpsAvg: +((a.frameId - f0) / sec).toFixed(1), frameMsMedian: +sorted[8].toFixed(1), frameMsMax: +sorted[15].toFixed(1), qualityLevel: a.perf.current.level, qualityTargetTrackingHz: a.tracking.stats.rateHz, trackingHzMeasured: null, latencyMeasured: null };
     }, id);
     await ctx.close();
   }

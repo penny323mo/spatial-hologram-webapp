@@ -1,10 +1,11 @@
 /**
  * Adaptive Performance Engine. Degrades in the order mandated by the spec:
- *   particles → shadow quality → reflections → render resolution → (post FX n/a) → tracking rate
+ *   particles → shadow quality → reflections → render resolution → (post FX n/a). The tracking rate is not a
+ *   quality knob (T1 Phase C): TrackRatePolicy sets it from motion / face presence.
  * Geometric correctness of the projection is never touched: only content/quality knobs change.
  */
 export interface QualitySettings {
-  level: number; // 0 (lowest) … 7 (highest)
+  level: number; // 1 (lowest) … 7 (highest)
   particles: number;
   /** T1-4: meadow grass blades drawn (instances ordered so far / off-screen blades go first) */
   grassBlades: number;
@@ -13,23 +14,22 @@ export interface QualitySettings {
   shadowMapSize: number;
   reflection: boolean;
   pixelRatioCap: number;
-  trackingHz: number;
 }
 
 /**
  * T1 Phase B ladder (docs/DIRECTIVE_05_SPEC.md § T1 Phase B). The mandated order is kept:
  *   non-essential detail (grass + particles) → shadow quality (2048 → 1024 → 512 → blob) → reflections →
- *   render resolution → tracking rate. Each step changes exactly the knobs of its stage (unit-tested).
+ *   render resolution. Each step changes exactly the knobs of its stage (unit-tested). Phase C removed level 0
+ *   (tracking 20 Hz): it conflicted with the motion-aware tracking rate.
  */
 export const QUALITY_LADDER: QualitySettings[] = [
-  { level: 0, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 1.0, trackingHz: 20 }, // tracking rate
-  { level: 1, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 1.0, trackingHz: 30 }, // resolution
-  { level: 2, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 2.0, trackingHz: 30 }, // shadow → blob, reflections off
-  { level: 3, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 512, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // shadow 512
-  { level: 4, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 1024, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // shadow 1024
-  { level: 5, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // detail: grass 700, particles off
-  { level: 6, particles: 160, grassBlades: 1400, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // detail: grass 1400, particles reduced
-  { level: 7, particles: 600, grassBlades: 2800, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0, trackingHz: 30 }, // full
+  { level: 1, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 1.0 }, // resolution
+  { level: 2, particles: 0, grassBlades: 700, shadows: 'blob', shadowMapSize: 0, reflection: false, pixelRatioCap: 2.0 }, // shadow → blob, reflections off
+  { level: 3, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 512, reflection: true, pixelRatioCap: 2.0 }, // shadow 512
+  { level: 4, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 1024, reflection: true, pixelRatioCap: 2.0 }, // shadow 1024
+  { level: 5, particles: 0, grassBlades: 700, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0 }, // detail: grass 700, particles off
+  { level: 6, particles: 160, grassBlades: 1400, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0 }, // detail: grass 1400, particles reduced
+  { level: 7, particles: 600, grassBlades: 2800, shadows: 'map', shadowMapSize: 2048, reflection: true, pixelRatioCap: 2.0 }, // full
 ];
 
 export type QualityPreference = 'auto' | 'high' | 'medium' | 'low';
@@ -41,7 +41,7 @@ export type QualityPreference = 'auto' | 'high' | 'medium' | 'low';
  */
 export class AdaptivePerformance {
   preference: QualityPreference = 'auto';
-  current: QualitySettings = QUALITY_LADDER[6];
+  current: QualitySettings = AdaptivePerformance.byLevel(6);
   /** rendered frames in the last second (actual render FPS) */
   fps = 0;
   /** smoothed interval between counted renders (ms) */
@@ -83,8 +83,15 @@ export class AdaptivePerformance {
     if (p !== 'auto') this.setLevel(fixed[p], performance.now(), `manual ${p}`);
   }
 
+  static readonly MIN_LEVEL = QUALITY_LADDER[0].level;
+  static readonly MAX_LEVEL = QUALITY_LADDER[QUALITY_LADDER.length - 1].level;
+  static byLevel(l: number): QualitySettings {
+    const c = Math.max(AdaptivePerformance.MIN_LEVEL, Math.min(AdaptivePerformance.MAX_LEVEL, l));
+    return QUALITY_LADDER.find((q) => q.level === c)!;
+  }
+
   private setLevel(l: number, now: number, why: string): void {
-    const q = QUALITY_LADDER[Math.max(0, Math.min(QUALITY_LADDER.length - 1, l))];
+    const q = AdaptivePerformance.byLevel(l);
     if (q === this.current) return;
     this.current = q;
     this.slowFor = 0;
@@ -138,7 +145,7 @@ export class AdaptivePerformance {
       this.slowFor += Math.min(dtMs, 1000);
       this.fastFor = 0;
       // overload: step down every 2 s of sustained overload (a slow device must shed load fast — heat)
-      if (this.slowFor > 2000 && lvl > 0) {
+      if (this.slowFor > 2000 && lvl > AdaptivePerformance.MIN_LEVEL) {
         this.failedAt.set(lvl, nowMs);
         this.setLevel(lvl - 1, nowMs, `slow: ${this.emaMs.toFixed(1)} ms > ${(budget * AdaptivePerformance.SLOW_FACTOR).toFixed(1)} ms budget`);
       }
@@ -147,7 +154,7 @@ export class AdaptivePerformance {
       this.slowFor = 0;
       const failed = this.failedAt.get(lvl + 1);
       const mayRetry = failed === undefined || nowMs - failed >= AdaptivePerformance.RETRY_MS;
-      if (this.fastFor > 8000 && mayRetry && nowMs - this.lastChangeAt >= AdaptivePerformance.MIN_GAP_MS && lvl < QUALITY_LADDER.length - 1) {
+      if (this.fastFor > 8000 && mayRetry && nowMs - this.lastChangeAt >= AdaptivePerformance.MIN_GAP_MS && lvl < AdaptivePerformance.MAX_LEVEL) {
         this.setLevel(lvl + 1, nowMs, `within budget ${this.emaMs.toFixed(1)} ms ≤ ${budget.toFixed(1)} ms for 8 s`);
       }
     } else {

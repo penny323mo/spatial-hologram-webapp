@@ -234,7 +234,7 @@ export class AppUI {
         s.append(
           h('h2', { style: 'margin-top:18px' }, 'Developer'),
           h('h3', {}, 'Render quality'), q,
-          h('p', { class: 'note mono' }, `Current L${a.perf.current.level}: particles ${a.perf.current.particles}, shadows ${a.perf.current.shadows}, reflection ${a.perf.current.reflection ? 'on' : 'off'}, pixel ratio ≤ ${a.perf.current.pixelRatioCap}, tracking ${a.perf.current.trackingHz} Hz`),
+          h('p', { class: 'note mono' }, `Current L${a.perf.current.level}: particles ${a.perf.current.particles}, shadows ${a.perf.current.shadows}, reflection ${a.perf.current.reflection ? 'on' : 'off'}, pixel ratio ≤ ${a.perf.current.pixelRatioCap}, tracking ${a.tracking.stats.rateHz} Hz (${a.tracking.stats.rateState})`),
           h('h3', {}, 'Character'),
           h('p', { class: 'note' }, info ? `${info.name} — ${info.author} · ${info.license}` : a.characterState === 'loading' ? 'Loading…' : 'Not loaded (opens with Dancer / Companion).'),
           h('div', { class: 'row' },
