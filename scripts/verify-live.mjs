@@ -72,11 +72,11 @@ build = await page.evaluate(() => document.documentElement.dataset.build);
 const info = await page.evaluate(async (u) => (await fetch(new URL('build-info.json', u))).json(), url).catch(() => null);
 check('build SHA embedded in page = build-info.json', !!build && info?.sha === build, `${build}`);
 check('deployed version is the expected commit', build === expectSha, `page ${build} vs expected ${expectSha}`);
-check('first launch shows the consumer home screen', await page.getByTestId('start-show').isVisible());
+check('first launch shows the consumer Welcome screen (Directive 06)', await page.getByTestId('welcome-start').isVisible());
 check('default scene is SCENE 00 (Reference Stage)', (await page.evaluate(() => window.__spatial.app.active.id)) === 'proof');
 
 // F-06: reach the dual-plane state through the NORMAL consumer flow (taps), never by injecting calibration
-await page.getByTestId('start-show').click();
+await page.getByTestId('welcome-start').click();
 await page.getByTestId('choose-duo').click();
 await page.getByTestId('placement-done').click();
 // Directive 04: the camera side is chosen up front (Owner device: inner camera on the viewer's LEFT)
@@ -156,14 +156,16 @@ check('different eye positions produce different images (parallax)', s1.upper.si
 await page.evaluate(() => window.__spatial.setup.go('show'));
 await page.waitForTimeout(400);
 const toastTxt = await page.locator('.toast').allTextContents();
-check('F-04: show mode after an incomplete setup warns instead of "準備好"', toastTxt.some((t) => t.includes('未完成校準') || t.includes('模擬模式')) && !toastTxt.some((t) => t.startsWith('準備好')), toastTxt.join(' | '));
+const f04 = await page.evaluate(() => ({ ready: !!window.__spatial.setup.state?.ready, complete: window.__spatial.app.cal.setupComplete, chip: document.querySelector('[data-testid=mode-chip]')?.textContent ?? '' }));
+// Directive 06: consumers see the state on the status chip (no toast over the character); never "準備好"
+check('F-04: show mode after an incomplete setup never claims READY', !f04.ready && !f04.complete && !toastTxt.some((t) => t.startsWith('準備好')) && !f04.chip.includes('準備好'), JSON.stringify({ ...f04, toastTxt }));
 // UI interaction actually works
 await page.evaluate(() => { window.__spatial.ui.setHidden(false); });
 // consumers (developer mode off) get the labelled show bar after setup (Directive 04.2 WP-01)
-check('UI: post-setup show controls are visible (not auto-hidden)', await page.getByTestId('show-bar').isVisible() && await page.getByTestId('show-perform').isVisible());
-await page.getByTestId('show-settings').click();
-check('UI: settings sheet opens on tap', await page.locator('.sheet.open').isVisible());
-await page.getByTestId('show-settings').click();
+check('UI: post-setup show controls are visible (not auto-hidden; Directive 06 5-control bar)', await page.getByTestId('consumer-bar').isVisible() && await page.getByTestId('bar-play').isVisible());
+await page.getByTestId('bar-more').click();
+check('UI: settings sheet opens on tap', await page.locator('.csheet.open').isVisible());
+await page.getByTestId('bar-more').click();
 
 // crease line is tied to the viewport height it was measured in (a real resize, no state injection)
 {
