@@ -46,7 +46,7 @@ export class Character {
       this.reaction = null;
     }
     if (this.vrm?.lookAt) {
-      this.vrm.lookAt.target = on ? null : this.lookTarget;
+      this.vrm.lookAt.target = on || !this.gaze ? null : this.lookTarget;
       if (on) this.vrm.lookAt.reset(); // eyes straight ahead (no gaze following)
     }
   }
@@ -258,6 +258,15 @@ export class Character {
     if (this.vrm) this.reaction = { name, t: 0 };
   }
 
+  /** Directive 06 眼神跟隨 off: the eyes look straight ahead (no gaze following); on: they follow the target */
+  private gaze = true;
+  setGazeFollow(on: boolean): void {
+    if (on === this.gaze) return;
+    this.gaze = on;
+    if (!this.vrm?.lookAt) return;
+    this.vrm.lookAt.target = on && !this.staticMode ? this.lookTarget : null;
+    if (!on) this.vrm.lookAt.reset();
+  }
   setLookTarget(world: THREE.Vector3): void {
     this.lookTarget.position.copy(world);
     this.lookTarget.updateMatrixWorld();
@@ -433,7 +442,7 @@ export class Character {
     this.hfW += (inRange - this.hfW) * al;
     // eyes: follow only inside the range (otherwise straight ahead)
     if (vrm.lookAt) {
-      const want = inRange > 0.35 ? this.lookTarget : null;
+      const want = inRange > 0.35 && this.gaze ? this.lookTarget : null;
       if (vrm.lookAt.target !== want) {
         vrm.lookAt.target = want;
         if (!want) vrm.lookAt.reset();

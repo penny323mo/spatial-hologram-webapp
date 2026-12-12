@@ -30,7 +30,7 @@ export class ShowControls {
   constructor(private app: App, private setup: SetupController, private host: ShowHost) {
     document.body.append(this.panel, this.el);
     app.on((w) => {
-      if (w === 'character' || w === 'character-progress' || w === 'scene' || w === 'play' || w === 'orientation') this.render();
+      if (w === 'character' || w === 'character-progress' || w === 'scene' || w === 'play' || w === 'orientation' || w === 'layout') this.render();
     });
     setup.onChange(() => this.render());
     // performance progress label (cheap: 4 Hz)
@@ -144,7 +144,8 @@ export class ShowControls {
   render(): void {
     const a = this.app;
     const ps = this.ps;
-    const visible = this.setup.step === 'show';
+    // Directive 06: this 12-control engineering bar is DEVELOPER mode only (consumers get the 5-control bar)
+    const visible = this.setup.step === 'show' && this.app.cal.developerMode;
     this.el.style.display = visible ? '' : 'none';
     if (!visible) this.open = null;
     const b = (this.btns ??= this.buildBar());

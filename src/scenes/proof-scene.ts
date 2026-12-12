@@ -33,6 +33,7 @@ import type { QualitySettings } from '../perf/adaptive-performance';
 import type { SceneContext, SpatialScene } from './scene-types';
 
 const WATCH_KEY = 'spatial-hologram.watch-viewer';
+const EYE_KEY = 'spatial-hologram.eye-follow';
 export const PROOF_VARIANTS = ['P01 站立柱體', 'P02 立方體', 'P03 浮空球體', 'P04 站立人形'] as const;
 export type ProofVariant = (typeof PROOF_VARIANTS)[number];
 
@@ -295,7 +296,7 @@ export class ProofScene implements SpatialScene {
   private sphereT = 0;
   private foldRelZ = -0.03;
   backdrop: Backdrop = 'hybrid';
-  private charHolder = new THREE.Group();
+  readonly charHolder = new THREE.Group();
   private charShown = false;
   private dots: Record<'surface' | 'world' | 'hybrid' | 'lattice', THREE.Group> = { surface: new THREE.Group(), world: new THREE.Group(), hybrid: new THREE.Group(), lattice: new THREE.Group() };
   private ring: THREE.Mesh;
@@ -318,7 +319,8 @@ export class ProofScene implements SpatialScene {
   variant: ProofVariant = 'P04 站立人形';
   /** world-space points used by the viewing-volume engine (feet … top) */
   proofPoints: Vec3[] = [];
-  private unit = 0.07;
+  /** character height on stage (m) — read by the consumer shell (D06 protected area) */
+  unit = 0.07;
   private pedH = 0.003;
   /** Directive 04.2A WP-01: butterfly garden living in this stage (shared lights / shadows / depth) */
   garden: Garden | null = null;
@@ -682,7 +684,7 @@ export class ProofScene implements SpatialScene {
     this.presentation = on;
     if (on) {
       this.depthRefsOn = false; // S1: no thin posts / coloured spheres
-      this.backdrop = 'black'; //  S1: no artificial dots (the decor gives the depth cues)
+      this.backdrop = this.decorOff ? 'lattice' : 'black'; //  S1 (D06-S: the chosen consumer scene is kept)
     } else {
       this.depthRefsOn = true;
       this.backdrop = 'hybrid';
@@ -722,6 +724,21 @@ export class ProofScene implements SpatialScene {
       return false;
     }
   })();
+  /** Directive 06: 眼神跟隨 — eyes and head follow the viewer (consumer option, remembered) */
+  eyeFollow = (() => {
+    try {
+      return localStorage.getItem(EYE_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  })();
+  setEyeFollow(on: boolean): void {
+    this.eyeFollow = on;
+    if (this.character && this.charShown) this.character.headFollow = on && this.live ? 0.8 : 0;
+    try {
+      localStorage.setItem(EYE_KEY, on ? '1' : '0');
+    } catch { /* storage blocked */ }
+  }
   setWatchViewer(on: boolean): void {
     this.watchViewer = on;
     this.yawGoal = null;
@@ -1319,7 +1336,7 @@ export class ProofScene implements SpatialScene {
         const live = this.live;
         ch.setStatic(this.hero === 'static' && !live);
         ch.setMotion(this.hero === 'static' ? (live ? 'Idle' : 'Static') : this.perfState?.motion ?? this.charMotion);
-        ch.headFollow = live ? 0.8 : 0;
+        ch.headFollow = live && this.eyeFollow ? 0.8 : 0;
         ch.smile = live ? 0.35 : 0;
         ch.root.position.set(0, 0, 0);
         ch.setHeight(H);
@@ -1397,6 +1414,7 @@ export class ProofScene implements SpatialScene {
       if (ctx) this.lastEyeW = ctx.eye;
       this.stepYaw();
       if (this.charShown && this.live && ctx) ch.setLookTarget(this.lookAtEye.set(ctx.eye[0], ctx.eye[1], ctx.eye[2]));
+      if (this.charShown) ch.setGazeFollow(this.eyeFollow && this.live);
       if (this.charShown) ch.update(this.hero === 'dance' || this.live || ch.reacting || ch.transitioning ? dt : 0);
     }
     if (this.sphere && !this.paused) {
