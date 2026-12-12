@@ -11,6 +11,7 @@ import { heldEye, REACQUIRE_MS, reacquireEye } from './eye-hold';
 import { FaceTracker } from './face-tracker';
 import { estimateEye, fitDepthScale, LM, selectFace, yawFromMatrix } from './head-estimator';
 import { OneEuro3 } from './one-euro';
+import { TrackGate } from './track-gate';
 
 export type TrackingMode = 'LIVE CAMERA' | 'MANUAL SIMULATION' | 'STATIC VIEW';
 export type LiveStatus = 'off' | 'starting' | 'loading-model' | 'tracking' | 'searching' | 'lost' | 'interrupted' | 'error';
@@ -72,7 +73,7 @@ export class TrackingManager {
   readonly tracker = new FaceTracker();
   private filter = new OneEuro3();
   private filtered: Vec3 | null = null;
-  private lastDetectAt = 0;
+  private gate = new TrackGate();
   private lastCaptureAt = 0;
   private lostSince = 0;
   private prevCentre: [number, number] | null = null;
@@ -284,27 +285,33 @@ export class TrackingManager {
     this.running = true;
     const gen = ++this.loopGen;
     clearTimeout(this.timer);
+    this.gate.reset();
     const v = this.camera.video;
     const useRvfc = 'requestVideoFrameCallback' in v;
     const step = (meta?: VideoFrameCallbackMetadata) => {
       if (!this.running || gen !== this.loopGen) return;
       const now = performance.now();
       if (meta) this.noteCapture(now, meta);
-      const minGap = 1000 / this.targetHz - 2;
-      if (now - this.lastDetectAt >= minGap && this.camera.state === 'active') {
-        this.lastDetectAt = now;
+      if (this.camera.state === 'active') {
         // Fusion needs the time the frame was CAPTURED, not processed (AUDIT-FUSION HIGH-1).
         // rVFC timestamps share performance.now()'s time origin.
         const ct = meta?.captureTime;
         const pt = meta?.presentationTime;
         let captureAt = now;
+        let source: 'captureTime' | 'presentationTime' | 'callback' = 'callback';
         if (typeof ct === 'number' && ct > 0 && ct <= now) {
           captureAt = ct;
-          this.stats.captureTimeSource = 'captureTime';
+          source = 'captureTime';
         } else if (typeof pt === 'number' && pt > 0 && pt <= now) {
           captureAt = pt;
-          this.stats.captureTimeSource = 'presentationTime';
-        } else this.stats.captureTimeSource = 'callback';
+          source = 'presentationTime';
+        }
+        // T1-R11: due-time schedule that keeps the remainder; a frame is never processed twice
+        if (!this.gate.accept(captureAt, this.targetHz, this.cameraPeriodMs())) {
+          schedule();
+          return;
+        }
+        this.stats.captureTimeSource = source;
         this.process(captureAt, now);
       }
       schedule();
@@ -315,6 +322,12 @@ export class TrackingManager {
       else this.timer = window.setTimeout(() => step(), 1000 / this.targetHz);
     };
     schedule();
+  }
+
+  /** camera frame period from the last second of frame callbacks (ms); 30 fps until known */
+  private cameraPeriodMs(): number {
+    const w = this.captureWindow;
+    return w.length >= 3 ? (w[w.length - 1] - w[0]) / (w.length - 1) : 1000 / 30;
   }
 
   private noteCapture(now: number, meta: VideoFrameCallbackMetadata): void {
