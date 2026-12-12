@@ -165,5 +165,23 @@ Lifecycle states:
 | T1-A-R07 | MED | Session statistics also kept per target FPS for active / paused (whole-session history kept, bounded memory, nothing cleared on a switch); the report labels each group with its target FPS | unit: one session 30 → 60 → 30 fps (+ settings + background between) → the 30 group = both 30 fps stretches (fps 30, median 33.3 ms), the 60 group = the 60 stretch (fps 60, median 16.7 ms), tracking Hz per group correct; covered / background never inside |
 | T1-A-R08 | MED | Paused rendering — causes kept apart: **continuous** (playing, an easing still converging incl. 一直望住我 body turn and direction buttons, geometry view) → every capped frame; **UI dirty / geometry change** → 2 s settle window (unchanged); **eye update only** → that frame is drawn (parallax on the next render frame) and does NOT open a 2 s window. 0.05 mm threshold unchanged (Owner). Diagnostics: per source (live camera / simulation) and per state (active / paused), a fixed-histogram of frame-to-frame filtered eye displacement (p50 / p95 mm); paused idle ratio, render FPS and projection-update Hz reported together. No images / landmarks stored | deterministic clock (unit, pure render gate): still 120 s → 0 renders; 1 eye change of 0.1 mm per second for 120 s → ≈ 1 render / s (≤ 2), not 30; continuous 30 Hz movement → a render on every frame whose eye changed; 一直望住我 easing → renders until converged; UI dirty → 2 s; every eye change rendered on the frame it is seen. e2e: paused 1 Hz micro-motion → renders / s ≤ 3 on webkit |
 
+### T1 Phase B — quality ladder (2026-12-12; implementation per T1-3 / T1-4 / T1-5)
+Before: `ProofScene.setQuality()` was empty — on the show stage a level changed only the pixel ratio and shadow map on/off; the meadow's 2800 blades and the 2048 shadow map were fixed. 
+The mandated degradation order is kept (non-essential detail → shadow quality → reflections → resolution → tracking rate); Phase B fills the steps with real show-stage load. Each step changes exactly the knobs listed (unit-tested).
+| Level | Step (from the level above) | Grass blades (far / off-screen thinned first) | Particles | Shadow | Reflection | Pixel ratio cap | Tracking |
+|---|---|---|---|---|---|---|---|
+| 7 (高) | — | 2800 | 600 | map 2048 | on | 2.0 | 30 Hz |
+| 6 | detail | 1400 | 160 | map 2048 | on | 2.0 | 30 Hz |
+| 5 | detail | 700 | 0 | map 2048 | on | 2.0 | 30 Hz |
+| 4 (中) | shadow quality | 700 | 0 | map 1024 | on | 2.0 | 30 Hz |
+| 3 | shadow quality | 700 | 0 | map 512 | on | 2.0 | 30 Hz |
+| 2 | shadow → blob, reflections off | 700 | 0 | blob | off | 2.0 | 30 Hz |
+| 1 (低) | resolution | 700 | 0 | blob | off | 1.0 | 30 Hz |
+| 0 | tracking rate | 700 | 0 | blob | off | 1.0 | 20 Hz |
+- Measured component costs at level 7 (chromium software GL, 124 ms / frame): grass ≈ 39 ms (2800 → 1400 → 700 blades: 127 → 108 → 99 ms), character ≈ 43, meadow ground ≈ 15, shadow-map pass ≈ 16, pixel ratio 2 → 1 ≈ 30; shadow-map SIZE ≈ 0 on software GL (its saving is GPU fill / bandwidth on the device).
+- Grass LOD = `InstancedMesh.count` over instances ordered near-front → far meadow → off-screen: no rebuild, no shader recompile per step (T1a). Flowers, stones, lanterns and branch are never removed (silhouettes kept).
+- Mesh foot contact shadows (per VRM foot) stay on at EVERY level; the shadow-map tiers only change the key light's map size (no recompile); blob = the shadow-map pass off.
+- Acceptance: (a) triangles strictly decreasing over 7 → 4 → 1 (deterministic, both engines); (b) frame cost on the software-GL runner (chromium, the CPU-bound proxy; levels measured interleaved over 3 rounds, median, so a parallel test loads them alike) strictly decreasing 7 → 4 → 1 and level 1 ≤ 50 % of level 7 — Apple-GPU webkit values recorded only (frames too short to rank); (c) on the REAL character-on-meadow show stage the ground around each foot is darker with the character's contact shadow than without it, at every tier (2048 / 1024 / 512 / blob), same rule as the reference-post test (≥ 4 luminance); (d) per-tier screenshots attached for the Owner's look; existing occlusion / meadow-fold / geometry tests unchanged.
+
 Protected in every phase: character face and silhouette · head-tracked parallax · character foot contact shadow · front/back occlusion · meadow continuity across the fold · crease projection geometry · eye contact · motion smoothness.
 PWA update guidance: open the installed app, wait for the update notice / reload it offers (the service worker swaps the cached build); calibration lives in `localStorage` and is NOT guaranteed to survive deleting and re-adding the home-screen app.
