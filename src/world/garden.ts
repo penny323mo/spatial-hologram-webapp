@@ -3,8 +3,8 @@
  * shadow map, depth buffer and physical scale with the character and the reference posts).
  * Local units: character heights U (root.scale = unit), stage-local axes (x right, y up, z to the viewer).
  *
- * Ground: a meadow patch on the lower display (y = ground) and a SUNKEN meadow behind the fold
- * (y = floorY) — two terraces, never one sheet across the crease (Owner O-2). Flowers are perches;
+ * Ground (Directive 06-S, supersedes D04.2A O-2's two terraces): ONE continuous meadow over the lower display AND
+ * behind the crease — one height field meadowHeight(x, z), one world-space colour field, one blade scatter. Flowers are perches;
  * butterflies also land on post caps and on an extended fingertip of the character.
  */
 import * as THREE from 'three';
@@ -33,6 +33,21 @@ interface Bug {
 }
 
 const SPAN = 0.2; // wingspan in U
+
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Directive 06-S §S4: the ONE ground height (U, stage-local): gentle relief, exactly flat on the stage disc */
+export function meadowHeight(x: number, z: number): number {
+  const k = smooth(0.45, 0.95, Math.hypot(x, z));
+  return k * 0.008 * (Math.sin(x * 5.3 + 1.1) * Math.cos(z * 4.7 + 0.4) + 0.6 * Math.sin(x * 9.1 - z * 7.3 + 2.0));
+}
+const TINT = [new THREE.Color(MEADOW.soil), new THREE.Color(MEADOW.moss), new THREE.Color(MEADOW.dry)];
+const FLOOR = new THREE.Color(MEADOW.floor);
+/** the ONE ground colour field (a function of the world position only — no term for "front" or "back") */
+export function meadowColour(x: number, z: number, out: THREE.Color): THREE.Color {
+  const X = x * 7, Y = z * 7, ph = [1.3, 4.1, 2.6];
+  const n = (k: number) => 0.5 + 0.5 * Math.sin(X * (0.5 + k * 0.23) + ph[k]) * Math.cos(Y * (0.6 - k * 0.11) + ph[(k + 1) % 3]);
+  return out.copy(FLOOR).lerp(TINT[0], n(0) * 0.14).lerp(TINT[1], n(1) * 0.18).lerp(TINT[2], n(2) * 0.1);
+}
 let shadowTex: THREE.CanvasTexture | null = null;
 function softDisc(): THREE.CanvasTexture {
   if (shadowTex) return shadowTex;
@@ -235,42 +250,31 @@ export class Garden {
       return () => (r = (r * 16807) % 2147483647) / 2147483647;
     })();
     const W = f.x1 - f.x0;
-    // terraces: front meadow on the lower display, sunken meadow behind the fold
-    const soil = (x0: number, x1: number, z0: number, z1: number, y: number, color: number) => {
-      const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 48, 32);
+    // ONE ground mesh across the crease (Directive 06-S AC-SC-09): y = groundY + 0.002 + meadowHeight(x, z),
+    // colour = meadowColour(x, z); front and back are the same surface, lit by the same lights
+    {
+      const gx0 = f.x0 - W * 0.2, gx1 = f.x1 + W * 0.2, gz0 = f.backZ - 0.1, gz1 = f.nearZ;
+      const g = new THREE.PlaneGeometry(gx1 - gx0, gz1 - gz0, 72, 72);
+      g.rotateX(-Math.PI / 2);
+      g.translate((gx0 + gx1) / 2, 0, (gz0 + gz1) / 2);
       const p = g.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) p.setZ(i, (rnd() - 0.5) * 0.012); // gentle relief
-      g.computeVertexNormals();
-      // meadow floor: ONE palette for both terraces, matched to the grass blades (the lower display looks
-      // down onto the floor, the upper one along the blades — different colours made the same meadow read
-      // as two flat sheets). Gentle low-frequency patches only, no diagonal streaks.
-      const base = new THREE.Color(color);
-      const tint = [new THREE.Color(MEADOW.soil), new THREE.Color(MEADOW.moss), new THREE.Color(MEADOW.dry)];
       const col = new Float32Array(p.count * 3);
       const c = new THREE.Color();
-      const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
       for (let i = 0; i < p.count; i++) {
-        // smooth patches (sum of sines over the ground position), not per-vertex noise
-        const x = p.getX(i) * 7;
-        const y = p.getY(i) * 7;
-        const n = (k: number) => 0.5 + 0.5 * Math.sin(x * (0.5 + k * 0.23) + ph[k]) * Math.cos(y * (0.6 - k * 0.11) + ph[(k + 1) % 3]);
-        c.copy(base).lerp(tint[0], n(0) * 0.14).lerp(tint[1], n(1) * 0.18).lerp(tint[2], n(2) * 0.1);
+        const x = p.getX(i), z = p.getZ(i);
+        p.setY(i, f.groundY + 0.002 + meadowHeight(x, z));
+        meadowColour(x, z, c);
         col.set([c.r, c.g, c.b], i * 3);
       }
+      g.computeVertexNormals();
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      // Lambert (diffuse only): the colour of a patch of meadow must not depend on the viewing angle. With a
-      // specular (Standard) material the upper display, which sees the back meadow at a grazing angle against
-      // the back key light, got a pale yellow sheen the lower display (looking down) never shows — a colour
-      // step exactly at the fold.
+      // Lambert (diffuse only): the colour of a patch of meadow must not depend on the viewing angle
       const m = new THREE.Mesh(g, this.mat('ground', () => new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true })));
-      m.rotation.x = -Math.PI / 2;
-      m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
       m.receiveShadow = true;
       m.name = 'garden-ground';
       this.scenery.add(m);
-    };
-    soil(f.x0, f.x1, f.foldZ, f.nearZ, f.groundY + 0.002, MEADOW.floor);
-    soil(f.x0 - W * 0.2, f.x1 + W * 0.2, f.backZ - 0.1, f.foldZ, f.floorY, MEADOW.floor);
+    }
+    const groundAt = (x: number, z: number) => f.groundY + 0.002 + meadowHeight(x, z);
     // grass: instanced tapered blades with a wind sway in the vertex shader
     const blade = new THREE.BufferGeometry();
     blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.05, 0, 0, 0.05, 0, 0, -0.03, 0.5, 0, 0.03, 0.5, 0, 0, 1, 0], 3));
@@ -297,22 +301,23 @@ export class Garden {
     const grass = new THREE.InstancedMesh(blade, gm, N);
     grass.name = 'garden-grass';
     const q = new THREE.Quaternion();
-    // T1-4 LOD order: every prefix is a spatially even thinning, far (sunken) meadow thinned before the near
-    // one, off-screen blades (beyond the stage width) first of all. The priority uses its own hash — the
-    // meadow's random sequence (and so every blade / stone / flower position) is unchanged.
+    // T1-4 LOD order: every prefix is a spatially even thinning, far meadow thinned before the near one (a
+    // CONTINUOUS function of depth — no step at the crease), off-screen blades first of all. One uniform scatter
+    // over the whole ground (Directive 06-S): the density is a function of the world position only.
     const blades: { m: THREE.Matrix4; key: number }[] = [];
     const hash = (i: number) => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+    const bx0 = f.x0 - W * 0.15, bx1 = f.x1 + W * 0.15;
     for (let i = 0; i < N * 3 && blades.length < N; i++) {
-      const back = rnd() < 0.45;
-      const x = f.x0 - (back ? W * 0.15 : 0) + rnd() * (W + (back ? W * 0.3 : 0));
-      const z = back ? f.backZ + rnd() * (f.foldZ - f.backZ - 0.02) : f.foldZ + 0.02 + rnd() * (f.nearZ - f.foldZ - 0.04);
-      if (!back && Math.hypot(x, z) < 0.2) continue; // keep the character's feet clear (a wide bare patch read as a flat floor)
-      const y = back ? f.floorY : f.groundY;
+      const x = bx0 + rnd() * (bx1 - bx0);
+      const z = f.backZ + rnd() * (f.nearZ - 0.02 - f.backZ);
+      if (Math.hypot(x, z) < 0.2) continue; // keep the character's feet clear (a wide bare patch read as a flat floor)
+      const y = groundAt(x, z) - 0.002;
+      const depth = Math.min(1, Math.max(0, (f.foldZ - z) / Math.max(1e-6, f.foldZ - f.backZ)));
       q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.4, rnd() * Math.PI, (rnd() - 0.5) * 0.4));
       const s = 0.045 + rnd() * 0.08;
       const offScreen = x < f.x0 || x > f.x1;
       const u = hash(blades.length);
-      blades.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.clone(), new THREE.Vector3(s, s, s)), key: offScreen ? 2 + u : back ? u * 1.6 : u });
+      blades.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.clone(), new THREE.Vector3(s, s, s)), key: offScreen ? 2 + u : u * (1 + 0.6 * depth) });
     }
     blades.sort((a, b) => a.key - b.key);
     blades.forEach((b, i) => grass.setMatrixAt(i, b.m));
@@ -334,7 +339,7 @@ export class Garden {
       const z = back ? f.backZ + 0.1 + rnd() * (f.foldZ - f.backZ - 0.2) : f.foldZ + 0.08 + rnd() * (f.nearZ - f.foldZ - 0.16);
       if (!back && Math.abs(x) < 0.4) x = Math.sign(x || 1) * (0.4 + rnd() * 0.2);
       st.scale.setScalar(s);
-      st.position.set(x, (back ? f.floorY : f.groundY) + s * 0.3, z);
+      st.position.set(x, groundAt(x, z) - 0.002 + s * 0.3, z);
       st.rotation.y = rnd() * 6;
       st.castShadow = st.receiveShadow = true;
       st.name = 'garden-stone';
@@ -348,7 +353,7 @@ export class Garden {
       let x = f.x0 + W * (0.12 + ((i % 3) / 3) * 0.8 + rnd() * 0.1);
       const z = back ? f.backZ + 0.15 + rnd() * (f.foldZ - f.backZ - 0.3) : f.foldZ + 0.1 + rnd() * (f.nearZ - f.foldZ - 0.2);
       if (!back && Math.abs(x) < 0.38) x = Math.sign(x || 1) * 0.38;
-      const base = back ? f.floorY : f.groundY;
+      const base = groundAt(x, z) - 0.002;
       const h = 0.22 + rnd() * 0.18 + (back ? 0.15 : 0);
       const top = this.buildFlower(colors[i], h, rnd);
       top.position.set(x, base, z);
@@ -359,11 +364,11 @@ export class Garden {
     // meadow behind the fold, a small one at the front, and a leafy branch in the foreground (it occludes
     // and reveals as the head moves)
     const big = this.buildLantern(0.62, rnd);
-    big.position.set(f.x0 + W * 0.2, f.floorY, f.backZ + (f.foldZ - f.backZ) * 0.35);
+    { const x = f.x0 + W * 0.2, z = f.backZ + (f.foldZ - f.backZ) * 0.35; big.position.set(x, groundAt(x, z) - 0.002, z); }
     big.rotation.y = 0.4;
     this.scenery.add(big);
     const small = this.buildLantern(0.3, rnd);
-    small.position.set(f.x1 - W * 0.16, f.groundY, f.foldZ + (f.nearZ - f.foldZ) * 0.55);
+    { const x = f.x1 - W * 0.16, z = f.foldZ + (f.nearZ - f.foldZ) * 0.55; small.position.set(x, groundAt(x, z) - 0.002, z); }
     small.rotation.y = -0.3;
     this.scenery.add(small);
     this.lanternPerches = [

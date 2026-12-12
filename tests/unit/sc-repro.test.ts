@@ -7,7 +7,7 @@ it('SC-02 reproduction', () => {
   const cal = { ...defaultCalibration('iphone-duo-inner'), displayMode: 'dual' as const, hingeAngleDeg: 110 };
   const L = computeLayout(cal, { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5, hingeAngleDeg: 110 });
   const E = [0, 0.25, 0.42]; const P = 0.0045;
-  const grid = (pl: any) => { const u=[0,1,2].map(i=>pl.pb[i]-pl.pa[i]), v=[0,1,2].map(i=>pl.pc[i]-pl.pa[i]); const lv=Math.hypot(...v); const nv=Math.floor(lv/P); const ov=(lv-nv*P)/2; const pts=[] as number[][]; const lu=Math.hypot(...u); for(let j=0;j<=nv;j++){const b=(ov+j*P)/lv; pts.push([0,1,2].map(i=>pl.pa[i]+u[i]*0.5+v[i]*b));} return pts; };
+  const grid = (pl: any) => { const u=[0,1,2].map(i=>pl.pb[i]-pl.pa[i]), v=[0,1,2].map(i=>pl.pc[i]-pl.pa[i]); const lv=Math.hypot(...v); const nv=Math.floor(lv/P); const ov=(lv-nv*P)/2; const pts=[] as number[][]; for(let j=0;j<=nv;j++){const b=(ov+j*P)/lv; pts.push([0,1,2].map(i=>pl.pa[i]+u[i]*0.5+v[i]*b));} return pts; };
   const lo = grid(L.dual!.lower), up = grid(L.dual!.upper);
   // nearest-to-fold dots: lower plane pc is the fold edge, upper plane pa is the fold edge
   const loNear = lo.slice(-2), upNear = up.slice(0, 2);

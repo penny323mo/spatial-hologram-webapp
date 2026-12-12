@@ -21,6 +21,7 @@
  */
 import * as THREE from 'three';
 import { SPHERE_RADIUS_H, sphereMinCentreY, spherePath } from './depth-paths';
+import { LATTICE_BACK_M, latticeBrightness, latticePoints } from '../world/ground-lattice';
 import { buildPost, REF_PRESETS, refPosts, type RefLayout, type RefOptions, type RefPreset } from './depth-refs';
 import { PERF_SPHERE_RADIUS, PERFORMANCE_DURATION, performanceState, REST_YAW, type PerformanceState } from './performance';
 import type { ProceduralMotion } from '../character/procedural-motion';
@@ -43,10 +44,13 @@ export const PROOF_HEIGHT_FACTOR = 0.8;
 export const HEROES = ['static', 'dance', 'geometry'] as const;
 export type Hero = (typeof HEROES)[number];
 export const HERO_LABEL: Record<Hero, string> = { static: '靜止角色', dance: '跳舞角色', geometry: '幾何驗證物件' };
-export const BACKDROPS = ['surface', 'black', 'world', 'hybrid'] as const;
+export const BACKDROPS = ['surface', 'black', 'world', 'hybrid', 'lattice'] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 /** consumer labels (Directive 03 §5): 原片風格 = A surface, 純黑 = D, 空間點陣 = B, 混合點陣 = C */
-export const BACKDROP_LABEL: Record<Backdrop, string> = { surface: '原片風格', black: '純黑', world: '空間點陣', hybrid: '混合點陣' };
+export const BACKDROP_LABEL: Record<Backdrop, string> = { surface: '原片風格', black: '純黑', world: '空間點陣', hybrid: '混合點陣', lattice: '點陣舞台' };
+/** Directive 06-S: consumer scenes (the dot stage is also the engineering baseline) */
+export const CONSUMER_SCENES = ['dots', 'meadow', 'garden'] as const;
+export type ConsumerScene = (typeof CONSUMER_SCENES)[number];
 /** Directive 04 WP-06/08: stage style (thin luminous rings = default; the old solid base for A/B) */
 export const STAGE_STYLES = ['rings', 'pedestal'] as const;
 export type StageStyle = (typeof STAGE_STYLES)[number];
@@ -293,7 +297,7 @@ export class ProofScene implements SpatialScene {
   backdrop: Backdrop = 'hybrid';
   private charHolder = new THREE.Group();
   private charShown = false;
-  private dots: Record<'surface' | 'world' | 'hybrid', THREE.Group> = { surface: new THREE.Group(), world: new THREE.Group(), hybrid: new THREE.Group() };
+  private dots: Record<'surface' | 'world' | 'hybrid' | 'lattice', THREE.Group> = { surface: new THREE.Group(), world: new THREE.Group(), hybrid: new THREE.Group(), lattice: new THREE.Group() };
   private ring: THREE.Mesh;
   /** 原片風格: the lower display is a dark-grey floor (reference video, OBSERVED), not black */
   private lowerFill = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x24262d }));
@@ -376,7 +380,7 @@ export class ProofScene implements SpatialScene {
     this.perfLight.name = 'performance-light';
     this.stage.add(this.pool, this.catcher, this.ring, this.thinRings, this.pedestal, this.object, this.charHolder, this.blobGroup, this.tests, this.perfSphere, this.perfLight, this.key, this.key.target, this.fill, this.fill.target, this.rim);
     this.lowerFill.renderOrder = -1;
-    this.root.add(this.lowerFill, this.stage, this.refs, this.markers, this.centreTarget, this.dots.surface, this.dots.world, this.dots.hybrid, new THREE.HemisphereLight(0xcfd8ff, 0x0a0a10, 0.18));
+    this.root.add(this.lowerFill, this.stage, this.refs, this.markers, this.centreTarget, this.dots.surface, this.dots.world, this.dots.hybrid, this.dots.lattice, new THREE.HemisphereLight(0xcfd8ff, 0x0a0a10, 0.18));
     this.applyBackdrop();
   }
 
@@ -389,6 +393,7 @@ export class ProofScene implements SpatialScene {
   setBackdrop(b: Backdrop): void {
     this.backdrop = b;
     // a manual backdrop choice leaves the controlled test (dots and reflection back to normal)
+    if (this.perceptualTest !== null) this.depthRefsOn = !this.presentation; // SC-05
     this.dotsHidden = false;
     this.reflectionOverride = null;
     this.perceptualTest = null;
@@ -409,6 +414,7 @@ export class ProofScene implements SpatialScene {
     this.perceptualTest = null;
     this.dotsHidden = false;
     this.reflectionOverride = null;
+    this.depthRefsOn = !this.presentation; // SC-05: a test's posts end with the test
     this.syncGarden();
   }
   setDepthRefs(on: boolean): void {
@@ -463,12 +469,15 @@ export class ProofScene implements SpatialScene {
     this.lowerFill.visible = !m && this.backdrop === 'surface';
     this.dots.world.visible = !m && !dh && this.backdrop === 'world';
     this.dots.hybrid.visible = !m && !dh && this.backdrop === 'hybrid';
+    this.dots.lattice.visible = !m && !dh && this.backdrop === 'lattice';
+    this.updateFloorClip();
     // glowing stage + reflection belong to the dot stages; the black control keeps the plain pool
     this.ring.visible = !m && this.backdrop !== 'black';
     this.thinRings.visible = !m && this.stageStyle === 'rings';
     this.blobGroup.visible = !m && this.shadowsOn;
     this.catcher.visible = !m && this.shadowsOn;
-    this.refs.visible = !m && this.depthRefsOn && this.backdrop !== 'black';
+    // Directive 06-S SC-05: engineering posts never in the consumer presentation (developer mode only)
+    this.refs.visible = !m && this.depthRefsOn && this.backdrop !== 'black' && !this.presentation;
     this.markers.visible = !m && this.id === 'depth';
     this.reflectOn = !m && (this.reflectionOverride ?? (this.backdrop === 'hybrid' || this.backdrop === 'world'));
     // the pool lets the mirrored pass show through only where a reflection is drawn
@@ -573,8 +582,8 @@ export class ProofScene implements SpatialScene {
     this.pool.position.y = 0.0002;
     this.catcher.scale.setScalar(r);
     this.catcher.position.y = 0.0004;
-    // world clip plane at the fold (pool/shadow only where the lower display is)
-    this.floorClip.set(new THREE.Vector3(0, 0, 1), -Math.max(0, ctx.layout.dual ? ctx.layout.dual.lower.pc[2] : -1));
+    this.foldClipZ = Math.max(0, ctx.layout.dual ? ctx.layout.dual.lower.pc[2] : -1);
+    this.updateFloorClip();
     this.applyStageStyle();
     const L = ctx.layout;
     this.foldRelZ = (L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : 0) - a[2];
@@ -604,6 +613,32 @@ export class ProofScene implements SpatialScene {
   }
 
   // ---- Directive 04.2A WP-01: butterfly garden ------------------------------------------------------
+  /**
+   * world clip plane at the fold. Engineering backdrops keep the pool / shadow / rings on the lower display only;
+   * Directive 06-S: on the continuous ground (dot stage, consumer presentation) the stage disc runs on behind the
+   * crease — a clip at the fold drew a hard edge exactly on the crease (SC-02 / IMG_0750).
+   */
+  private foldClipZ = 0;
+  private updateFloorClip(): void {
+    const continuous = this.backdrop === 'lattice' || this.presentation;
+    this.floorClip.set(new THREE.Vector3(0, 0, 1), continuous ? 1e3 : -this.foldClipZ);
+  }
+  /** Directive 06-S: the dot stage shows no meadow decor */
+  private decorOff = false;
+  get consumerScene(): ConsumerScene {
+    return this.gardenOn ? 'garden' : this.decorOff ? 'dots' : 'meadow';
+  }
+  /** consumer scene choice: 點陣舞台 / 花園舞台 / 蝴蝶花園 (all on the same y = 0 ground) */
+  setConsumerScene(id: ConsumerScene): void {
+    this.leaveTest();
+    this.decorOff = id === 'dots';
+    this.gardenOn = id === 'garden';
+    this.backdrop = id === 'dots' ? 'lattice' : 'black';
+    this.dotsHidden = false;
+    this.reflectionOverride = null;
+    this.syncGarden();
+    this.applyBackdrop();
+  }
   setGarden(on: boolean): void {
     // entering the garden ends a controlled A–F test (its hidden dots / reflection override must not stay,
     // and a replay must not re-apply the test, which would switch the garden off again)
@@ -620,7 +655,7 @@ export class ProofScene implements SpatialScene {
     this.syncGarden();
   }
   private syncGarden(): void {
-    const decor = this.presentation && !this.perceptualTest && this.hero !== 'geometry' && !this.calibrating;
+    const decor = this.presentation && !this.perceptualTest && this.hero !== 'geometry' && !this.calibrating && !this.decorOff;
     const want = this.gardenOn ? 3 : decor ? 0 : -1;
     const have = this.garden ? this.garden.butterflyCount : -1;
     if (want !== have) {
@@ -778,7 +813,8 @@ export class ProofScene implements SpatialScene {
     return {
       x0: (Math.min(up.pa[0], up.pb[0]) - a.x) / U, x1: (Math.max(up.pa[0], up.pb[0]) - a.x) / U,
       foldZ: (foldZ - a.z) / U, nearZ: (nearZ - a.z) / U, backZ: (foldZ - upH * 0.9 - a.z) / U,
-      topY: (topY - a.y) / U, groundY, floorY: groundY - FLOOR_SINK_U,
+      // Directive 06-S: ONE ground level front and back (the sunken back terrace of D04.2A O-2 is superseded)
+      topY: (topY - a.y) / U, groundY, floorY: groundY,
     };
   }
   private applyGardenLayout(): void {
@@ -1090,6 +1126,9 @@ export class ProofScene implements SpatialScene {
       add(this.dots.world, a, b, 'world-floor');
       add(this.dots.hybrid, a, b, 'hybrid-floor');
       add(this.dots.surface, a, b, 'surface-floor');
+      const lt = this.latticeDots(st, U, -w, w, st[2] + U * 1.5, st[2] - U * 6);
+      add(this.dots.lattice, lt.a, lt.b, 'lattice-ground', size * 0.9);
+      add(this.dots.lattice, lt.ma, lt.mb, 'lattice-motes', size * 0.8);
       return;
     }
     const up = L.dual.upper;
@@ -1170,6 +1209,12 @@ export class ProofScene implements SpatialScene {
       const f = this.foregroundDots(L, U, st, xs, W, nearZ);
       add(this.dots.world, f.a, f.b, 'world-foreground', size * 0.7);
     }
+    // ---- D (Directive 06-S): the reference lattice Λ on y = 0, front AND back, one origin, no jitter ----
+    {
+      const lt = this.latticeDots(st, U, xs[0] - W * 0.6, xs[1] + W * 0.6, nearZ, foldZ - LATTICE_BACK_M);
+      add(this.dots.lattice, lt.a, lt.b, 'lattice-ground', size * 0.9);
+      add(this.dots.lattice, lt.ma, lt.mb, 'lattice-motes', size * 0.8);
+    }
     // ---- C: hybrid — fixed stage dots on the lower display + world wall at moderate depth -------
     {
       const a: number[] = [];
@@ -1204,6 +1249,28 @@ export class ProofScene implements SpatialScene {
       add(this.dots.hybrid, f.a, f.b, 'hybrid-foreground', size * 0.7);
     }
     this.applyBackdrop();
+  }
+
+  /** Directive 06-S §S3/S4: Λ (world-space, y = anchor height) + sparse static light motes (natural parallax,
+   *  kept out of the character's column) */
+  private latticeDots(st: Vec3, U: number, x0: number, x1: number, zNear: number, zFar: number): { a: number[]; b: number[]; ma: number[]; mb: number[] } {
+    const a: number[] = [];
+    const b: number[] = [];
+    for (const q of latticePoints(st, { x0, x1, zNear, zFar })) {
+      a.push(q[0], st[1], q[2]);
+      b.push(latticeBrightness(q, st));
+    }
+    const ma: number[] = [];
+    const mb: number[] = [];
+    let r = 41;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 70; i++) {
+      const q: Vec3 = [x0 * 0.7 + rnd() * (x1 - x0) * 0.7, st[1] + U * (0.15 + rnd() * 1.2), zFar * 0.6 + rnd() * (st[2] + U * 0.6 - zFar * 0.6)];
+      if (Math.abs(q[0] - st[0]) < U * 0.35 && q[2] > st[2] - U * 0.6) continue; // never in front of / around the character
+      ma.push(...q);
+      mb.push(0.35 * latticeBrightness(q, st, 0.25));
+    }
+    return { a, b, ma, mb };
   }
 
   /** sparse, dim foreground reference points between the stage and the viewer (nearest parallax layer),
