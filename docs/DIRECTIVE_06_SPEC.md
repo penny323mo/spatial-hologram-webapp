@@ -252,7 +252,8 @@ Directly affected existing tests (updated to the new consumer controls, then re-
 (R17 export via 更多), `t1-thermal.spec.ts` (covered state via 更多), `screen-centred-setup.spec.ts`,
 `crease-calibration.spec.ts`, `butterfly-garden.spec.ts`, `character-motion.spec.ts`, `pwa-upgrade.spec.ts`,
 `ui-layout.spec.ts`, `setup-hud.spec.ts` (setup-skip). Evidence generators of past directives
-(`d042-evidence`, `d05-evidence`) get the testid mapping but are not re-run. Plus `npm run build`
+(`d042-evidence`, `d05-evidence`) reproduce the superseded UI for their historical reports: they are neither
+modified nor re-run (their consumer selectors are expected to fail on the D06 UI). Plus `npm run build`
 (typecheck + build) and the unit suite. NOT run: full regression, full Virtual Observer, unrelated graphics.
 
 ## 10. Superseded UI behaviour
@@ -413,3 +414,18 @@ CONSUMER_UX_VALIDATED · DEVICE_VALIDATION_PENDING · OWNER_PERCEPTUAL_ACCEPTANC
 
 Order: Reference Stage + S6 math first; meadow only after it passes; if the new stage shows no measurable
 improvement, stop and report the root cause.
+
+## S9. D06-S targeted tests (G1)
+
+`tests/unit/sc-repro.test.ts` (SC-02 reproduction) · `tests/unit/observer-continuity.test.ts` (AC-SC-03a/b/c) ·
+`tests/unit/perceptual-sensitivity.test.ts` (S5 study) · `tests/e2e/d06s-continuity.spec.ts` (AC-SC-01/09/10,
+before / after) · `tests/e2e/d06s-feet.spec.ts` (AC-SC-02/04–08) · `tests/e2e/d06-layout.spec.ts` (AC-SC-11 + D06
+Journey E / ACs) · `tests/e2e/d06-journeys.spec.ts` (Stage B / C walked by taps in Journeys A / C) ·
+`tests/e2e/d06s-evidence.spec.ts` (S8 frames, before / after).
+
+## S10. Finding during implementation: translucency never blurred on Chromium (pre-existing)
+
+The production CSS carried only `-webkit-backdrop-filter`: the minifier merged the two hand-written forms and kept
+the prefixed one, so Chromium-based browsers drew every glass surface without blur (Safari / iOS were not
+affected). Fixed by writing the standard property only (the build adds the prefix) and pinning `build.cssTarget`;
+AC-UX-14 measures the computed `backdrop-filter` of every consumer panel.

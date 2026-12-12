@@ -7,7 +7,8 @@ import { evidence } from './helpers';
 
 const CONSUMER = { version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: false };
 
-async function toShow(page: Page) {
+/** Directive 06: the 12-control bar below is the DEVELOPER-mode engineering bar (consumers get a 5-control bar) */
+async function toShow(page: Page, dev = false) {
   await page.addInitScript((c) => {
     if (!localStorage.getItem('spatial-hologram.calibration')) localStorage.setItem('spatial-hologram.calibration', JSON.stringify(c));
     // count camera opens (re-entry must not stack streams)
@@ -22,12 +23,16 @@ async function toShow(page: Page) {
         return s;
       };
     }
-  }, CONSUMER);
+  }, { ...CONSUMER, developerMode: dev });
   await page.goto('./');
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
   // calibration finished (or 繼續展示): the setup hands over to the show step
   await page.evaluate(() => (window as any).__spatial.setup.go('show'));
-  await expect(page.getByTestId('show-bar')).toBeVisible();
+  await expect(page.getByTestId(dev ? 'show-bar' : 'consumer-bar')).toBeVisible();
+}
+/** Directive 06 re-entry: Home → 開始體驗 → builder → 開始展示 */
+async function reenter(page: Page) {
+  for (const id of ['home-start', 'builder-next', 'builder-next', 'builder-go']) await page.getByTestId(id).click();
 }
 
 async function tap(page: Page, id: string) {
@@ -38,7 +43,7 @@ async function tap(page: Page, id: string) {
 const IDS = ['show-perform', 'show-pause', 'show-replay', 'show-hide', 'show-exit', 'show-character', 'show-motion', 'show-dance', 'show-scene', 'show-recalibrate', 'show-settings'];
 
 test('after calibration: the character and every consumer control are visible (no auto-hide); targets ≥ 44×44 CSS px', async ({ page }, info) => {
-  await toShow(page);
+  await toShow(page, true);
   expect(await page.evaluate(() => document.body.classList.contains('ui-hidden'))).toBe(false);
   await expect(page.locator('.dock')).toBeHidden(); // consumers: the labelled bar replaces the icon dock
   const vp = page.viewportSize()!;
@@ -64,7 +69,7 @@ test('after calibration: the character and every consumer control are visible (n
 });
 
 test('panels open by touch and stay tappable while the app keeps updating (buttons are never rebuilt)', async ({ page }) => {
-  await toShow(page);
+  await toShow(page, true);
   const node = await page.getByTestId('show-motion').elementHandle();
   await page.waitForTimeout(600); // ≥ 6 controller ticks
   expect(await node!.evaluate((n) => n.isConnected)).toBe(true);
@@ -82,7 +87,7 @@ test('panels open by touch and stay tappable while the app keeps updating (butto
 });
 
 test('immersive mode: 隱藏介面 hides everything; a tap on empty space or the ≥ 44 px restore button brings it back', async ({ page }) => {
-  await toShow(page);
+  await toShow(page, true);
   await tap(page, 'show-hide');
   await expect(page.getByTestId('show-bar')).toHaveCSS('opacity', '0');
   const r = (await page.getByTestId('restore-ui').boundingBox())!;
@@ -96,7 +101,7 @@ test('immersive mode: 隱藏介面 hides everything; a tap on empty space or the
 });
 
 test('開始表演 / 暫停 / 繼續 / 重新播放 drive the Signature performance; pause freezes it', async ({ page }) => {
-  await toShow(page);
+  await toShow(page, true);
   await page.waitForFunction(() => (window as any).__spatial.app.character.loaded, null, { timeout: 30_000 });
   await tap(page, 'show-perform');
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.scenes.proof.perf?.t ?? -1), { timeout: 10_000 }).toBeGreaterThan(0.3);
@@ -124,7 +129,7 @@ test('退出展示: home, camera tracks stopped, render loop and tracking stoppe
     }
   });
   const before = await page.evaluate(() => { const a = (window as any).__spatial.app; return { cal: JSON.stringify(a.cal), loops: a.loopStarts }; });
-  await tap(page, 'show-exit');
+  await tap(page, 'bar-back');
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('home');
   const ex = await page.evaluate(() => {
     const a = (window as any).__spatial.app;
@@ -137,7 +142,7 @@ test('退出展示: home, camera tracks stopped, render loop and tracking stoppe
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => (window as any).__spatial.app.frameId)).toBe(ex.frame); // no per-frame work
   // re-enter
-  await page.getByTestId('start-show').click();
+  await reenter(page);
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.running)).toBe(true);
   const re = await page.evaluate(() => ({ loops: (window as any).__spatial.app.loopStarts, f0: (window as any).__spatial.app.frameId }));
   expect(re.loops).toBe(before.loops + 1); // exactly one new loop
@@ -163,13 +168,13 @@ test('退出展示 with a REAL (fake-device) camera stream: every original track
     await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.tracking.camera.state), { timeout: 30_000 }).toBe('active');
     const opened = await page.evaluate(() => (window as any).__gum.streams.flatMap((s: MediaStream) => s.getTracks()).filter((t: MediaStreamTrack) => t.readyState === 'live').length);
     expect(opened).toBeGreaterThanOrEqual(1); // the test really has a live camera track to stop
-    await tap(page, 'show-exit');
+    await tap(page, 'bar-back');
     await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('home');
     const ended = await page.evaluate(() => (window as any).__gum.streams.flatMap((s: MediaStream) => s.getTracks()).map((t: MediaStreamTrack) => t.readyState));
     expect(ended.length).toBeGreaterThanOrEqual(1);
     expect(ended.every((s: string) => s === 'ended')).toBe(true);
     // re-entry through the consumer path and back to the camera
-    await page.getByTestId('start-show').click();
+    await reenter(page);
     await page.evaluate(() => (window as any).__spatial.app.setTrackingMode('LIVE CAMERA'));
     await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.tracking.camera.state), { timeout: 30_000 }).toBe('active');
     const live = await page.evaluate(() => (window as any).__gum.streams.flatMap((s: MediaStream) => s.getTracks()).filter((t: MediaStreamTrack) => t.readyState === 'live').length);

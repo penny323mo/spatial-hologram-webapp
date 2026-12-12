@@ -53,6 +53,9 @@ export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? (process.env.BASE_PATH ?? '/spatial-hologram-webapp/') : '/',
   build: {
     target: 'es2022',
+    // Directive 06: keep BOTH backdrop-filter forms — the es2022-derived CSS target emitted only the -webkit- one,
+    // so Chromium-based browsers drew the translucent panels without any blur
+    cssTarget: ['chrome111', 'edge111', 'firefox115', 'safari16.4', 'ios16.4'],
     sourcemap: false,
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,

@@ -41,33 +41,34 @@ async function animWait(page: Page, s: number) {
   }), s);
 }
 
-test('U1: calibrated user: 開始 → 場景 → 角色 + 動作 → 設定 → 開始預覽 (calibration reused, nothing re-asked)', async ({ page }) => {
+test('U1 (D06 builder): calibrated user: 開始體驗 → 場景 → 角色 + 動作 → 設定 → 開始展示 (calibration reused, nothing re-asked)', async ({ page }) => {
   test.setTimeout(90_000);
   await consumer(page);
-  await page.getByTestId('start-show').click();
-  await expect(page.getByTestId('picker-scene')).toBeVisible();
-  await page.getByTestId('pick-scene-garden').click();
+  await page.getByTestId('home-start').click();
+  await expect(page.getByTestId('builder-scene')).toBeVisible();
+  await page.getByTestId('scene-card-garden').click();
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.gardenActive)).toBe(true);
-  await page.getByTestId('pick-scene-stage').click();
+  await page.getByTestId('scene-card-meadow').click();
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.gardenActive)).toBe(false);
-  await page.getByTestId('pick-next').click();
-  await expect(page.getByTestId('picker-character')).toBeVisible();
-  await page.getByTestId('pick-character-vivi').click();
+  await page.getByTestId('builder-next').click();
+  await expect(page.getByTestId('builder-character')).toBeVisible();
+  await page.getByTestId('char-card-vivi').click();
   await expect.poll(() => page.evaluate(() => { const a = (window as any).__spatial.app; return a.characterState === 'ready' && a.characterUrl; }), { timeout: 60_000 }).toBe('characters/extra/vivi.vrm');
-  await page.getByTestId('pick-motion-Wave').click();
-  await page.getByTestId('pick-next').click();
-  await expect(page.getByTestId('picker-settings')).toBeVisible();
-  await page.getByTestId('pick-track-sim').click(); // no camera in CI
-  await page.getByTestId('preview-go').click();
+  await page.getByTestId('motion-cat-interact').click();
+  await page.getByTestId('motion-Wave').click();
+  await page.getByTestId('builder-next').click();
+  await expect(page.getByTestId('builder-settings')).toBeVisible();
+  await page.getByTestId('opt-tracking').click(); // no camera in CI: fixed viewpoint
+  await page.getByTestId('builder-go').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('show');
   const st = await page.evaluate(() => { const a = (window as any).__spatial.app; return { motion: a.scenes.proof.charMotion, url: a.characterUrl, complete: a.cal.setupComplete, shown: a.scenes.proof.showingCharacter }; });
   expect(st).toMatchObject({ motion: 'Wave', url: 'characters/extra/vivi.vrm', complete: true, shown: true });
-  await expect(page.getByTestId('show-bar')).toBeVisible();
-  // back: 上一步 on the first picker page returns home
-  await page.getByTestId('show-exit').click();
-  await page.getByTestId('start-show').click();
-  await page.getByTestId('pick-back').click();
-  await expect(page.getByTestId('start-show')).toBeVisible();
+  await expect(page.getByTestId('consumer-bar')).toBeVisible();
+  // back: 上一步 on the first builder page returns home
+  await page.getByTestId('bar-back').click();
+  await page.getByTestId('home-start').click();
+  await page.getByTestId('builder-back').click();
+  await expect(page.getByTestId('home-start')).toBeVisible();
 });
 
 test('S1 / C2: the show hides posts, spheres and dots, faces the viewer and is alive; developer mode keeps the engineering stage', async ({ page }) => {
@@ -141,12 +142,14 @@ test('U2: the show bar and any open option strip never cover the character (head
   }, PROJECT);
   // the foot joint is at the ankle: allow the sole + shoe below it
   const feet = box.maxY + 12;
-  const top = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-  expect(await top('show-bar')).toBeGreaterThan(feet);
-  for (const panel of ['show-scene', 'show-character', 'show-motion', 'show-dance']) {
-    await page.getByTestId(panel).click();
-    expect(await top('show-panel'), panel).toBeGreaterThan(feet);
-    await page.getByTestId(panel).click();
+  const top = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
+  expect(await top('[data-testid=consumer-bar]')).toBeGreaterThan(feet);
+  // Directive 06: every consumer sheet (switch tabs, settings); the full pixel-truth check is Journey E
+  for (const [open, tab] of [['bar-switch', 'sw-tab-char'], ['bar-switch', 'sw-tab-motion'], ['bar-switch', 'sw-tab-facing'], ['bar-more', null]] as const) {
+    if ((await page.evaluate(() => (window as any).__spatial.consumer.state.sheet)) !== (open === 'bar-more' ? 'settings' : 'switch')) await page.getByTestId(open).click();
+    if (tab) await page.getByTestId(tab).click();
+    await page.waitForTimeout(300);
+    expect(await top('.csheet.open'), `${open} ${tab}`).toBeGreaterThan(feet);
   }
 });
 
@@ -186,6 +189,11 @@ const world = (page: Page) => page.evaluate(() => {
   const m = (o: any) => { o.updateMatrixWorld(true); return Array.from(o.matrixWorld.elements as number[]).map((x) => +x.toFixed(9)).join(','); };
   return { stage: m(ps.stage), garden: ps.garden ? m(ps.garden.root) : '', planes: JSON.stringify(a.layout.planes.map((p: any) => p.plane)), eye: a.eye.join(','), loops: a.loopStarts };
 });
+/** Directive 06: directions live in the show's 切換內容 sheet (方向 tab) */
+async function openFacing(page: Page) {
+  if ((await page.evaluate(() => (window as any).__spatial.consumer.state.sheet)) !== 'switch') await page.getByTestId('bar-switch').click();
+  await page.getByTestId('sw-tab-facing').click();
+}
 const yawOf = (page: Page) => page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; return { user: ps.userYaw, holder: ps.charHolder.rotation.y }; });
 
 test('AC-01 … AC-06, AC-08, AC-10: one-finger drag turns only the character, 360° continuous, kept on release, also while paused', async ({ page }) => {
@@ -204,7 +212,7 @@ test('AC-01 … AC-06, AC-08, AC-10: one-finger drag turns only the character, 3
   expect(after).toEqual({ reacting: false, hidden: false, gesture: 'idle' }); // AC-08 no greeting, no hide
   expect(await world(page)).toEqual(w0); // AC-05 / AC-06 / AC-10: world, projection, eye, loop untouched
   // AC-04: paused → still turns; the show clock does not move
-  await page.getByTestId('show-pause').click();
+  await page.getByTestId('bar-play').click();
   const t0 = await page.evaluate(() => (window as any).__spatial.app.sceneTime);
   await drag(page, await bonePoint(page), -90);
   const y2 = await yawOf(page);
@@ -213,7 +221,7 @@ test('AC-01 … AC-06, AC-08, AC-10: one-finger drag turns only the character, 3
   // a drag on empty stage never turns the character; a drag never becomes half of a double tap
   await drag(page, [30, 300], 200);
   expect((await yawOf(page)).user).toBeCloseTo(y2.user, 6);
-  await page.getByTestId('show-pause').click();
+  await page.getByTestId('bar-play').click();
   // AC-08: a tap on the character still greets
   const q = await bonePoint(page);
   await page.mouse.click(q[0], q[1]);
@@ -242,17 +250,17 @@ test('AC-05 drag across the fold, multi-touch / cancel never rotates or taps; qu
   });
   expect(r).toEqual({ g1: 'idle', g2: 'idle', reacting: false });
   // quick directions (shortest way round, eased, also paused)
-  await page.getByTestId('show-facing').click();
-  await page.getByTestId('facing-back').click();
+  await openFacing(page);
+  await page.getByTestId('sw-facing-back').click();
   await expect.poll(async () => Math.cos((await yawOf(page)).user - Math.PI)).toBeGreaterThan(0.9999);
-  await page.getByTestId('facing-front').click();
+  await page.getByTestId('sw-facing-front').click();
   await expect.poll(async () => Math.cos((await yawOf(page)).user)).toBeGreaterThan(0.9999);
   await page.evaluate(() => { (window as any).__spatial.app.tracking.simEye = [0.12, 0.25, 0.42]; });
   await page.waitForTimeout(400);
-  await page.getByTestId('facing-me').click();
+  await page.getByTestId('sw-facing-me').click();
   await expect.poll(async () => +(await yawOf(page)).user.toFixed(2)).toBeGreaterThan(0.25); // turned towards +x
   // AC-05 rotation state survives motion switches, relayout and a performance (composition: user + anim)
-  await page.getByTestId('facing-right').click();
+  await page.getByTestId('sw-facing-right').click();
   await animWait(page, 5);
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.yawGoal)).toBe(null); // easing finished
   expect(Math.cos((await yawOf(page)).user - Math.PI / 2)).toBeGreaterThan(0.99999);
@@ -333,32 +341,25 @@ test('方向 strip: locked in developer mode says why + disables; 關閉開發�
   await page.evaluate(() => (window as any).__spatial.app.calibration.update({ developerMode: true }));
   await page.getByTestId('show-facing').click();
   await page.getByTestId('facing-unlock').click();
-  await expect(panel.locator('h3')).toHaveText('方向（按住角色左右拖動可以自由旋轉）');
-  await expect(page.getByTestId('facing-unlock')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__spatial.app.cal.developerMode)).toBe(false);
-  await page.getByTestId('facing-left').click();
+  // Directive 06: developer mode off → the engineering strip goes; the consumer 方向 controls turn the character
+  await expect(page.getByTestId('show-bar')).toBeHidden();
+  await openFacing(page);
+  await page.getByTestId('sw-facing-left').click();
   await animWait(page, 5);
   expect(wrap((await yawOf(page)).holder - (-Math.PI / 2))).toBeCloseTo(0, 3); // same facing (angles are continuous, 360° apart = same)
-  // a controlled test locks it too, with its own way out
-  await page.evaluate(() => (window as any).__spatial.app.scenes.proof.applyPerceptualTest('A'));
-  await page.getByTestId('show-facing').click();
-  await page.getByTestId('show-facing').click();
-  await expect(panel.locator('h3')).toHaveText('方向：立體感對照進行中，角色固定');
-  await expect(page.getByTestId('facing-right')).toBeDisabled();
-  await page.getByTestId('facing-unlock').click();
-  await page.getByTestId('facing-right').click();
-  await animWait(page, 5);
-  expect(wrap((await yawOf(page)).holder - (Math.PI / 2))).toBeCloseTo(0, 3); // same facing (angles are continuous, 360° apart = same)
+  // (the perceptual tests and their lock are developer-only since Directive 06 §10; in developer mode the
+  //  developer lock above takes precedence, so that lock message is no longer reachable from the UI)
 });
 
 test('library: real-render thumbnails, one tap → download progress → on stage; remembered; GPU memory released on switch', async ({ page }) => {
   test.setTimeout(120_000);
   await consumer(page);
-  await page.getByTestId('start-show').click();
-  await page.getByTestId('pick-next').click();
-  const cards = page.locator('.char-card');
+  await page.getByTestId('home-start').click();
+  await page.getByTestId('builder-next').click();
+  const cards = page.locator('.char-card2');
   await expect(cards).toHaveCount(6);
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.char-card img')].every((i) => (i as HTMLImageElement).naturalWidth > 100))).toBe(true);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.char-card2 img')].every((i) => (i as HTMLImageElement).naturalWidth > 100))).toBe(true);
   await page.evaluate(() => { (window as any).__progress = []; (window as any).__spatial.app.on((w: string) => { if (w === 'character-progress') (window as any).__progress.push((window as any).__spatial.app.characterProgress); }); });
   // controlled segmented download (same on every engine): a localhost transfer can arrive in one event, so the
   // REAL file bytes are fetched and handed to the app as a stream of 16 chunks, 60 ms apart, with Content-Length —
@@ -384,13 +385,13 @@ test('library: real-render thumbnails, one tap → download progress → on stag
       return new Response(body, { status: 200, headers: { 'Content-Length': String(buf.length), 'Content-Type': 'application/octet-stream' } });
     };
   });
-  await page.getByTestId('pick-character-mint').click();
+  await page.getByTestId('char-card-mint').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.characterUrl), { timeout: 60_000 }).toBe('characters/extra/mint.vrm');
   const prog: number[] = await page.evaluate(() => (window as any).__progress);
   await page.evaluate(() => { window.fetch = (window as any).__origFetch; });
   expect(prog.length).toBeGreaterThan(1); // intermediate progress shown during the download
   expect(Math.min(...prog)).toBeLessThan(1);
-  await expect(page.getByTestId('pick-character-mint')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('char-card-mint')).toHaveAttribute('aria-pressed', 'true');
   // GPU resources: switching away and back returns to the same counts (one model in memory)
   const mem = () => page.evaluate(() => { const m = (window as any).__spatial.app.renderer.renderer.info.memory; return [m.geometries, m.textures]; });
   await page.evaluate(() => (window as any).__spatial.setup.go('show'));
@@ -411,10 +412,11 @@ test('library: real-render thumbnails, one tap → download progress → on stag
 test('一直望住我: on → the body keeps turning to the viewer (eyes + head stay on); a drag switches it off', async ({ page }) => {
   test.setTimeout(90_000);
   await toShowSim(page);
-  await page.getByTestId('show-facing').click();
-  await expect(page.getByTestId('watch-viewer')).toHaveAttribute('aria-pressed', 'false');
-  await page.getByTestId('watch-viewer').click();
-  await expect(page.getByTestId('watch-viewer')).toHaveAttribute('aria-pressed', 'true');
+  await openFacing(page);
+  await expect(page.getByTestId('sw-watch')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('sw-watch').click();
+  await expect(page.getByTestId('sw-watch')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('sheet-close').click(); // free the stage for the drag below
   for (const x of [0.12, -0.12]) {
     await page.evaluate((x) => { (window as any).__spatial.app.tracking.simEye = [x, 0.25, 0.42]; }, x);
     await animWait(page, 8);
@@ -429,7 +431,9 @@ test('一直望住我: on → the body keeps turning to the viewer (eyes + head 
   expect(await page.evaluate(() => localStorage.getItem('spatial-hologram.watch-viewer'))).toBe('1');
   // a manual drag wins: the toggle goes off and the angle stays where the finger left it
   await drag(page, await bonePoint(page), 120);
-  await expect(page.getByTestId('watch-viewer')).toHaveAttribute('aria-pressed', 'false');
+  await openFacing(page);
+  await expect(page.getByTestId('sw-watch')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('sheet-close').click();
   const u = (await yawOf(page)).user;
   await page.waitForTimeout(800);
   expect((await yawOf(page)).user).toBeCloseTo(u, 6);

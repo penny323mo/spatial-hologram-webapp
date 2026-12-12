@@ -25,7 +25,7 @@ async function toShow(page: Page, init?: (w: Window) => void) {
   await page.goto('./');
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
   await page.evaluate(() => (window as any).__spatial.setup.go('show'));
-  await expect(page.getByTestId('show-bar')).toBeVisible();
+  await expect(page.getByTestId('consumer-bar')).toBeVisible();
 }
 
 test('Phase C: quality low / medium / high / auto and the settings page never restart the camera; adaptive rate on the show stage only', async ({ browserName }, info) => {
@@ -56,7 +56,7 @@ test('Phase C: quality low / medium / high / auto and the settings page never re
       expect(now.live, `quality ${pref}`).toEqual(before.live);
       expect(now.state).toBe('active');
     }
-    await page.getByTestId('show-settings').click();
+    await page.getByTestId('bar-more').click();
     await page.waitForTimeout(600);
     const inSettings = await cam();
     await page.evaluate(() => (window as any).__spatial.app.ui?.closeSheet?.());
@@ -143,7 +143,7 @@ test('R17: 「匯出空間診斷報告」 from the consumer settings (developer 
     await page.evaluate(() => (window as any).__spatial.app.setTrackingMode('LIVE CAMERA'));
     await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.tracking.camera.state), { timeout: 30_000 }).toBe('active');
     expect(await page.evaluate(() => (window as any).__spatial.app.cal.developerMode)).toBe(false);
-    await page.getByTestId('show-settings').click();
+    await page.getByTestId('bar-more').click();
     const dl = page.waitForEvent('download', { timeout: 30_000 });
     await page.getByTestId('export-report').click();
     const file = await (await dl).path();

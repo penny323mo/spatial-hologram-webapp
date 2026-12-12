@@ -3,9 +3,9 @@ import { boot, evidence, noOverflow } from './helpers';
 
 test('consumer first launch: home → device → placement → camera side → hinge (derived recommendation, USER_CONFIRMED) → camera step', async ({ page }, info) => {
   await boot(page, { fresh: true });
-  await expect(page.getByTestId('start-show')).toBeVisible();
+  await expect(page.getByTestId('welcome-start')).toBeVisible();
   await page.screenshot({ path: evidence(`consumer-1-home-${info.project.name}`) });
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('welcome-start').click();
   await page.screenshot({ path: evidence(`consumer-2-device-${info.project.name}`) });
   await page.getByTestId('choose-duo').click();
   // user confirmed Duo → dual plane is forced even if the viewport looks like a normal phone (RC-01)

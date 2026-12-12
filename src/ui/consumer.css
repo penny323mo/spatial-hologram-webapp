@@ -13,10 +13,10 @@
 /* translucent panel: alpha 0.38–0.46, blur 10 px; children never stack their own glass (AC-UX-14) */
 .glass-panel {
   background: var(--panel-bg); border: 1px solid rgba(150, 210, 255, .22); border-radius: 20px;
-  backdrop-filter: blur(var(--panel-blur)); -webkit-backdrop-filter: blur(var(--panel-blur));
+  backdrop-filter: blur(var(--panel-blur));
   text-shadow: 0 1px 2px rgba(0, 0, 0, .85); color: var(--ink);
 }
-.glass-panel * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.glass-panel * { backdrop-filter: none !important; }
 
 /* the consumer shell replaces the dock, the old home and the engineering show bar outside developer mode */
 body[data-setup="welcome"] .dock, body[data-setup="done"] .dock, body[data-setup="builder"] .dock, body[data-setup="home"] .dock { display: none; }
@@ -134,15 +134,15 @@ body.ui-hidden .cbar, body.ui-hidden .csheet { opacity: 0; pointer-events: none;
 .setup .setup-progress { font-size: 12px; color: var(--cyan); font-weight: 700; margin-bottom: 2px; }
 .crease-card .setup-progress { font-size: 12px; color: var(--cyan); font-weight: 700; }
 .setup { top: var(--hez-bottom); bottom: calc(var(--sab) + 8px) !important; max-height: none !important;
-  background: var(--panel-bg) !important; backdrop-filter: blur(var(--panel-blur)) !important; -webkit-backdrop-filter: blur(var(--panel-blur)) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
+  background: var(--panel-bg) !important; backdrop-filter: blur(var(--panel-blur)) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
 .guide-hud { top: auto; bottom: calc(var(--sab) + 8px); max-height: calc(var(--lower-bottom) - var(--hez-bottom) - 8px); overflow-y: auto;
-  background: var(--panel-bg) !important; backdrop-filter: blur(var(--panel-blur)); -webkit-backdrop-filter: blur(var(--panel-blur)); text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
-.crease-card { background: var(--panel-bg) !important; backdrop-filter: blur(var(--panel-blur)) !important; -webkit-backdrop-filter: blur(var(--panel-blur)) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
+  background: var(--panel-bg) !important; backdrop-filter: blur(var(--panel-blur)); text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
+.crease-card { background: var(--panel-bg) !important; backdrop-filter: blur(var(--panel-blur)) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
 .crease.card-low .crease-card { top: auto; bottom: calc(var(--sab, 0px) + 12px); }
 .crease:not(.card-low) .crease-card { top: calc(var(--upper-top) + 12px); max-height: calc(var(--hez-top) - var(--upper-top) - 24px); overflow-y: auto; }
 
 /* hints live in the dock, above the bar (never over the character) */
-body[data-setup="show"] .show-hint { bottom: calc(var(--dock-inset) + var(--bar-h) + 8px); max-width: min(440px, calc(100vw - 24px)); background: var(--panel-bg); backdrop-filter: blur(var(--panel-blur)); -webkit-backdrop-filter: blur(var(--panel-blur)); }
+body[data-setup="show"] .show-hint { bottom: calc(var(--dock-inset) + var(--bar-h) + 8px); max-width: min(440px, calc(100vw - 24px)); background: var(--panel-bg); backdrop-filter: blur(var(--panel-blur)); }
 body.dock-compact[data-setup="show"] .show-hint { display: none; }
 body:not(.dev)[data-setup="show"] .restore { bottom: calc(var(--dock-inset) + 4px); }
 .char-card2 b { font-size: 12px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

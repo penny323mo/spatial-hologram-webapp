@@ -25,7 +25,7 @@ body:not(.dev) .guide-hud .pills { display: none; }
 .setup { position: fixed; left: 50%; bottom: calc(var(--sab) + 12px); transform: translateX(-50%); z-index: 60;
   width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - var(--sat) - var(--sab) - 24px); overflow: auto;
   padding: 18px; border-radius: 22px; background: var(--glass-strong); border: 1px solid var(--stroke);
-  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); touch-action: pan-y; }
+  backdrop-filter: blur(24px); touch-action: pan-y; }
 html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y) - var(--sab) - 16px)); }
 .setup h2 { margin: 4px 0 10px; font-size: 20px; }
 .setup .steps { display: flex; gap: 6px; margin-bottom: 10px; }
@@ -98,7 +98,7 @@ html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 8px); z-index: 31;
   width: min(760px, calc(100vw - 12px)); display: flex; gap: 6px; padding: 6px;
   border-radius: 18px; background: var(--glass); border: 1px solid var(--stroke);
-  backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: 0 10px 40px rgba(0, 0, 0, .45); transition: opacity .3s ease, transform .3s ease;
 }
 /* Directive 05.1 U2: one row — scrolling choices + fixed playback controls */
@@ -116,7 +116,7 @@ html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 74px); z-index: 32;
   width: min(760px, calc(100vw - 12px)); padding: 6px; border-radius: 16px; overflow-x: auto; overflow-y: hidden;
   background: var(--glass); border: 1px solid var(--stroke); display: none; white-space: nowrap; scrollbar-width: none;
-  backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
 }
 .show-panel::-webkit-scrollbar { display: none; }
 .show-panel.open { display: flex; align-items: center; gap: 6px; }
@@ -147,7 +147,7 @@ body.dev[data-setup="show"] .simpad { bottom: calc(var(--sab) + 206px); }
 .crease-line::after { right: 6px; }
 .crease-card { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--sat, 0px) + 12px); width: min(520px, calc(100vw - 24px));
   padding: 12px 14px; border-radius: 18px; background: rgba(8, 12, 24, .94); border: 1px solid var(--stroke); cursor: default;
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  backdrop-filter: blur(18px); }
 .crease.card-low .crease-card { top: auto; bottom: calc(var(--sab, 0px) + 12px); }
 .crease-card .choice-card { min-height: 48px; }
 .crease-info { font-size: 11px; color: var(--ink-dim); margin-top: 6px; }
