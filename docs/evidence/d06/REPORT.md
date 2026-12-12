@@ -105,6 +105,17 @@ faintly; the product panels show it clearly.
 * Not run: Full Regression, full Virtual Observer suite, historical evidence generators (`d042-evidence`,
   `d05-evidence`, which reproduce the superseded UI).
 
+## 6b. Linux CI (targeted)
+
+* Run 48955398498 (D06 head): 16 passed · 16 failed · 10 skipped. 10 of the failures are `d05-experience` on
+  duo-chromium; 2 on duo-webkit; 4 are D06 specs (AC-SC-11, AC-UX-Q3, AC-SC-10, Journey-adjacent) — all timeouts or
+  frames captured before the stage drew.
+* **Control run 48959131330 on the baseline `bd49e64`** (before any D06 change), same runner, `d05-experience` only:
+  **11 failed / 11 passed** — the same 10 duo-chromium tests (incl. the meadow colour test) plus `library` on WebKit.
+  So the `d05-experience` failures on Linux are pre-existing and not caused by D06.
+* The D06 specs pass locally (desktop Chromium, SwiftShader and Metal) but have not passed on the Linux runner;
+  their Linux status is **未確認 / failing**. Not merged, not deployed, not live-verified because of this.
+
 ## 7. Known limits / not covered
 
 * Standalone (`display-mode: standalone`) was not emulated — DEVICE_VALIDATION_PENDING.
