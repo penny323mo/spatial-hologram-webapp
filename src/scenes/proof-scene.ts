@@ -1075,16 +1075,22 @@ export class ProofScene implements SpatialScene {
     const vrm = this.charShown ? this.character?.vrm : null;
     if (vrm) {
       const v = new THREE.Vector3();
+      const mid = [0, 0];
+      let nf = 0;
       const foot = (b: THREE.Mesh, name: 'leftFoot' | 'rightFoot') => {
         const n = vrm.humanoid.getRawBoneNode(name);
         if (!n) return;
         n.getWorldPosition(v);
         this.stage.worldToLocal(v);
         set(b, v.x, v.z, v.y - this.pedH, U * 0.16, 0.62);
+        mid[0] += v.x;
+        mid[1] += v.z;
+        nf++;
       };
       foot(fl, 'leftFoot');
       foot(fr, 'rightFoot');
-      set(body, 0, 0, 0, U * 0.36, 0.38);
+      // Directive 06-S AC-SC-02: the body's soft shadow stays under the feet (a dance step moves it with them)
+      set(body, nf ? mid[0] / nf : 0, nf ? mid[1] / nf : 0, 0, U * 0.36, 0.38);
     } else if (this.id !== 'depth' || this.depthTest === 'sphere') {
       set(body, 0, 0, 0, U * 0.36, 0.45);
     } else if (this.depthTest === 'cube' || this.depthTest === 'rod') {
