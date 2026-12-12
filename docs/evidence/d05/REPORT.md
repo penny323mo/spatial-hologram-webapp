@@ -172,3 +172,16 @@ GATE-R7: DEVICE_VALIDATION_PENDING.
 | AC-07 on CI webkit | borderline vs its 60 s timeout in every version (59.6 s before T1; 51.5 s pass and one time-out after) — D (runner speed; CI webkit frame 175–384 ms across runs) |
 | Not covered automatically | the consumer 「有新版本 — 重新載入」 notice (the previous-release fixture predates it; its `applyUpdate()` path is tested) |
 Status: TARGETED_TESTS_PASSED (webkit CI + local) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED · device heat DEVICE_VALIDATION_PENDING. Phase B (quality tiers, grass LOD, shadow tiers), C (tracking rate), D (device run) OPEN.
+
+## 11. T1 Phase A — independent review corrections (2026-12-12)
+PR #17 → `c4833c0`, live 37/37. Spec § T1 "Phase A — independent review corrections".
+| Item | Before (reproduced) | After (measured / tested) |
+|---|---|---|
+| R01 HIGH per-state statistics | only a 240-interval window; settings + export moved the median to 50 ms | `Telemetry.phases` (bounded histograms) per active / paused / covered / home / setup / background. Live webkit: active 13.2 s · 29.6 fps · median 33.1 · p95 36.1 ms; covered 3 s · 50.1 ms apart. Unit: 20 min at 30 and 60 fps then settings + export → active figures exact |
+| R02 HIGH camera races | A: hidden page kept an active stream; B: `active` with 0 tracks | deterministic deferred-promise unit tests 4/4 (A, B, release during play, repeated visible → one start); stale streams stopped; model loads if a released first start never did |
+| R03 MED frame cap | 80 Hz/60 → 80 · 100 Hz/30 → 33.4 · 90 Hz/60 → 81.5 · 80 Hz/30 → 26.7 · 100 Hz/60 → 50 fps | 30.0 / 60.0 on 60 / 75 / 80 / 90 / 100 / 120 Hz and dynamic switching (unit 14/14) |
+| R04 MED stale diagnostics | paused-still 8 s: renderFps 31, perf.fps 31 | 0 / 0, evaluated at query time, query draws nothing |
+| R05 MED cold-start home | 292 renders / 10 s, loop running | 0 renders, loop stopped after the first frame; start show → one loop |
+| OBS camera jitter | — | paused (webkit): ≤ 0.05 mm noise → 0 renders/s; alternating 0.1 / 0.5 mm → 30 renders/s (no idle saving). Real filtered camera noise 未確認 → read `history.paused.projectionUpdateHz` from the Owner's device report. Threshold unchanged |
+| Test precondition | depth-refs contact shadow relied on a loop frame after scene-API changes on a paused show (main 5/6, branch 2/6) | one scene frame before its direct render: 8/8 + 16/16; Virtual Observer harness sets `app.homeIdle = false` (3 home-dependent cases pass) |
+Status: TARGETED_TESTS_PASSED (CI webkit 19/19; local unit 312/312, affected specs 176 + 2 load time-outs passing alone) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED · device heat DEVICE_VALIDATION_PENDING.
