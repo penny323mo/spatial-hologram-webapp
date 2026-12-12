@@ -200,7 +200,7 @@ export class ConsumerUI {
   }
   /** for tests / evidence */
   get state() {
-    return { zones: this.zones, dock: this.dock, cpa: this.cpa.rect, bStep: this.bStep, simOnly: this.simOnly, sheet: this.sheetKind, prefs: this.prefs, blurFallback: this.blurFallback };
+    return { zones: this.zones, dock: this.dock, cpa: this.cpa.rect, bStep: this.bStep, simOnly: this.simOnly, sheet: this.sheetKind, prefs: this.prefs, blurFallback: this.blurFallback, blurFallbackWhy: this.blurFallbackWhy };
   }
 
   /**
@@ -210,7 +210,26 @@ export class ConsumerUI {
    * compositors (16–33 ms frames) never reach the trigger.
    */
   blurFallback = false;
+  /** software GL (SwiftShader / llvmpipe) means no GPU raster for the compositor either: no blur from the start */
+  private softwareRaster(): boolean {
+    try {
+      const gl = this.app.renderer.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      return /swiftshader|llvmpipe|software|softpipe/i.test(name);
+    } catch {
+      return false;
+    }
+  }
+  private dropBlur(why: 'software-raster' | 'slow-frames'): void {
+    this.blurFallback = true;
+    this.blurFallbackWhy = why;
+    document.documentElement.style.setProperty('--panel-blur', '0px');
+    document.documentElement.dataset.blur = 'fallback';
+  }
+  blurFallbackWhy: '' | 'software-raster' | 'slow-frames' = '';
   private blurWatch(): void {
+    if (this.softwareRaster()) return this.dropBlur('software-raster');
     let frames = 0;
     let maxGap = 0;
     let bad = 0;
@@ -232,12 +251,7 @@ export class ConsumerUI {
           // a window is bad when it is under 7.5 fps or has a > 400 ms stall; a one-off stall (a character
           // download / parse) spoils one window only — two bad windows in a row mean the blur cannot be afforded
           bad = frames < 15 || maxGap > 400 ? bad + 1 : 0;
-          if (bad >= 2) {
-            this.blurFallback = true;
-            document.documentElement.style.setProperty('--panel-blur', '0px');
-            document.documentElement.dataset.blur = 'fallback';
-            return;
-          }
+          if (bad >= 2) return this.dropBlur('slow-frames');
           frames = 0;
           maxGap = 0;
           t0 = now;

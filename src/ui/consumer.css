@@ -180,3 +180,5 @@ body:not(.dev)[data-setup="plane"] .hud-top { display: none; }
 .guide-hud:has(.hud-problems:not([hidden])) .pills { display: none; } /* the open problem list replaces the pills: the HUD keeps its height */
 /* the settings sheet opened from Home sits above the (opaque) still screen */
 body[data-setup="home"] .csheet { z-index: 70; }
+/* AC-UX-14b: no GPU raster → every glass surface of the page drops its blur (translucency, stroke, shadow stay) */
+html[data-blur="fallback"] * { backdrop-filter: none !important; }
