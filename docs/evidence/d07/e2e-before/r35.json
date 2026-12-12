@@ -1,0 +1,18 @@
+{
+ "none": {
+  "ms": 10569,
+  "recordingLength": 0,
+  "source": null,
+  "note": null,
+  "cameraEverActive": false,
+  "loopEverRunning": false
+ },
+ "withHistory": {
+  "ms": 10583,
+  "recordingLength": 0,
+  "source": null,
+  "note": null,
+  "cameraEverActive": false,
+  "loopEverRunning": false
+ }
+}

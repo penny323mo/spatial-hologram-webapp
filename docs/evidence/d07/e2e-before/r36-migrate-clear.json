@@ -1,0 +1,172 @@
+{
+ "after": {
+  "record": {
+   "version": 2,
+   "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+   "result": "unchanged",
+   "confidence": "high",
+   "steps": {
+    "lines": "confirmed",
+    "ground": "confirmed",
+    "sight": "confirmed"
+   },
+   "session": {
+    "role": "other",
+    "deviceId": "dev-legacy-sim",
+    "stream": 1
+   },
+   "resets": [],
+   "solve": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "consistency": {
+     "bLeftMm": 0.04723878388297742,
+     "bRightMm": -0.030775762776158455,
+     "residLeftMm": 0.03900727332956794,
+     "residRightMm": -0.03900727332956794,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 159.97263202626934,
+     "spanExpectedMm": 160.0506465729285
+    },
+    "offsetMm": 0,
+    "sdOffsetMm": 1.414213562373095,
+    "check": {
+     "residCurrentMm": -0.0015116279070137573,
+     "residChosenMm": -0.0015116279070137573,
+     "pass": true
+    },
+    "ipd": "estimate",
+    "fitScale": 0.9976018227336774,
+    "sdScale": 0.08694621606473162,
+    "reason": "the current setting agrees within the aim tolerance"
+   },
+   "records": [
+    {
+     "side": "centre",
+     "role": "check",
+     "at": 1797095440883,
+     "raw": {
+      "eyeMid": {
+       "x": 0.4157781681026683,
+       "y": 0.5260929594259555
+      },
+      "ipd": 0.14302302394371497
+     },
+     "filtered": [
+      -0.0000015116279070137573,
+      0.250093100317883,
+      0.4199462485064083
+     ],
+     "expected": {
+      "nominal": [
+       0,
+       0.25,
+       0.42
+      ],
+      "x": 0,
+      "zFront": 0.04010750298718265,
+      "zBack": -0.09989249701281736
+     },
+     "truthX": 0,
+     "residualMm": 0.00018267162204933478,
+     "hold": {
+      "frames": 8,
+      "spreadMm": 0
+     },
+     "session": {
+      "role": "other",
+      "deviceId": "dev-legacy-sim",
+      "stream": 1,
+      "epoch": 7
+     }
+    },
+    {
+     "side": "left",
+     "role": "fit",
+     "at": 1797095442670,
+     "raw": {
+      "eyeMid": {
+       "x": 0.5519905718585874,
+       "y": 0.5260929594259555
+      },
+      "ipd": 0.14302302394371474
+     },
+     "filtered": [
+      -0.07997808450258131,
+      0.2500931003178834,
+      0.41994624850640905
+     ],
+     "expected": {
+      "nominal": [
+       -0.08,
+       0.25,
+       0.42
+      ],
+      "x": -0.012,
+      "zFront": 0.04010750298718265,
+      "zBack": -0.09989249701281736
+     },
+     "truthX": -0.08002532328646429,
+     "residualMm": -0.0057085379513712835,
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0.060547356083379134
+     },
+     "session": {
+      "role": "other",
+      "deviceId": "dev-legacy-sim",
+      "stream": 1,
+      "epoch": 7
+     }
+    },
+    {
+     "side": "right",
+     "role": "fit",
+     "at": 1797095444483,
+     "raw": {
+      "eyeMid": {
+       "x": 0.2795657643467494,
+       "y": 0.5260929594259555
+      },
+      "ipd": 0.1430230239437149
+     },
+     "filtered": [
+      0.07999454752368804,
+      0.25009310031788307,
+      0.41994624850640866
+     ],
+     "expected": {
+      "nominal": [
+       0.08,
+       0.25,
+       0.42
+      ],
+      "x": 0.012,
+      "zFront": 0.04010750298718265,
+      "zBack": -0.09989249701281736
+     },
+     "truthX": 0.0800253232864642,
+     "residualMm": 0.003719075627035664,
+     "hold": {
+      "frames": 8,
+      "spreadMm": 0.009710640345314547
+     },
+     "session": {
+      "role": "other",
+      "deviceId": "dev-legacy-sim",
+      "stream": 1,
+      "epoch": 7
+     }
+    }
+   ],
+   "at": 1797095444507
+  },
+  "assignments": {
+   "dev-inner-sim": {
+    "role": "inner",
+    "label": "simulated inner camera (test)"
+   }
+  }
+ },
+ "cleared": []
+}

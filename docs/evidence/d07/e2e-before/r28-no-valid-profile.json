@@ -1,0 +1,42 @@
+{
+ "case": "no-valid-profile",
+ "camera": "dev-x-sim",
+ "home": {
+  "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+  "calibrated": false,
+  "camera": "idle",
+  "mode": "STATIC VIEW"
+ },
+ "entry": {
+  "builder": {
+   "tracking": {
+    "disabled": true,
+    "on": "false"
+   },
+   "simLabel": true
+  },
+  "step": "show",
+  "mode": "MANUAL SIMULATION",
+  "camera": "idle",
+  "status": "off",
+  "frames": 0,
+  "role": "inner",
+  "deviceId": null,
+  "eyeX": 0.007830823603696097,
+  "camCheck": null,
+  "calibrated": false,
+  "running": true,
+  "panel": null,
+  "continued": false
+ },
+ "live": {
+  "mode": "MANUAL SIMULATION",
+  "status": "off",
+  "role": "inner",
+  "newFrames": 0,
+  "eyeMoveMm": 160
+ },
+ "choice": null,
+ "otherBoundAfter": null,
+ "seconds": 33
+}
