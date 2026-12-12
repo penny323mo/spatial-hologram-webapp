@@ -695,11 +695,14 @@ export class ProofScene implements SpatialScene {
   /**
    * T1-6: what still moves while the show is PAUSED. Motion cross-fades, tap reactions and performances
    * advance on animation time (frozen while paused) — only the direction easing runs on wall-clock time.
-   * (一直望住我 follows eye changes, which redraw anyway; the 2 s settle window covers its easing.)
+   * T1-A-R08: 一直望住我's body turn (wall-clock easing) is reported while it is still converging — an eye
+   * update alone draws one frame only.
    */
   busy(): boolean {
-    return this.yawGoal !== null;
+    return this.yawGoal !== null || (this.watchViewer && this.rotatable && this.watchSettling);
   }
+  /** 一直望住我: the body is still turning towards the viewer */
+  private watchSettling = false;
   private applyYaw(): void {
     this.charHolder.rotation.y = this.live ? this.userYaw + (this.perfState ? this.perfState.yaw - REST_YAW : 0) : this.perfState?.yaw ?? REST_YAW;
   }
@@ -714,6 +717,7 @@ export class ProofScene implements SpatialScene {
       const want = Math.atan2(this.lastEyeW[0] - p.x, this.lastEyeW[2] - p.z);
       const d = THREE.MathUtils.euclideanModulo(want - this.userYaw + Math.PI, Math.PI * 2) - Math.PI;
       this.userYaw += d * (1 - Math.exp(-dt / 0.45));
+      this.watchSettling = Math.abs(d) > 1e-3;
       this.applyYaw();
       return;
     }

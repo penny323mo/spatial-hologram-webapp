@@ -19,6 +19,7 @@ import { add, scale, sub } from './core/math/vec3';
 import { detectCapabilities, isStandalone, onPostureChange, readPosture, readSegments } from './device/capabilities';
 import { Telemetry, type PhaseId } from './diagnostics/telemetry';
 import { FrameCap } from './perf/frame-cap';
+import { RenderGate } from './perf/render-gate';
 import { AdaptivePerformance, type QualityPreference } from './perf/adaptive-performance';
 import { OfflineEngine } from './pwa/offline';
 import { DualPlaneRenderer } from './render/dual-plane-renderer';
@@ -114,12 +115,16 @@ export class App {
   /** something other than rendering (idle, hidden, resume) happened since the last render → not a perf sample */
   private gap = true;
   /** keep rendering until this time after any change (easings settle) */
-  private activeUntil = 0;
+  /** T1-A-R08: continuous / settle-window / eye-only causes kept apart */
+  private readonly gate = new RenderGate();
+  /** the eye sampled on the previous evaluated frame (displacement statistics) */
+  private prevSampledEye: readonly number[] | null = null;
   private dirty = true;
   private idleSince = 0;
   /** T1-9 diagnostics */
   readonly loopStats = { renders: 0, capSkips: 0, idleSkips: 0, hiddenSkips: 0, idleMs: 0, rendersWin: [] as number[] };
   setTargetFps(f: 30 | 60): void {
+    this.notePhase(); // T1-A-R07: time so far belongs to the previous target
     this.targetFps = f;
     try {
       localStorage.setItem('spatial-hologram.fps', String(f));
@@ -142,7 +147,7 @@ export class App {
   }
   /** attribute elapsed time + camera samples to the current state (cheap; no render) */
   private notePhase(now = performance.now()): void {
-    this.telemetry.phases.update(now, this.phase, this.perf.current.level, this.tracking.stats.processedFrames);
+    this.telemetry.phases.update(now, this.phase, this.perf.current.level, this.tracking.stats.processedFrames, this.targetFps);
   }
   /**
    * T1-A-R05: home (cold start and 退出展示 alike) — the first frame is drawn, then the loop stops; no camera.
@@ -210,6 +215,7 @@ export class App {
       lifecycle: this.lifecycle,
       phase: this.phase,
       history: this.telemetry.phases.summary(now, this.perf.current.level, this.tracking.stats.processedFrames),
+      eyeMotion: this.telemetry.eyeMotion.summary(),
     };
   }
   /** budget the frame cap and the quality judge use (ms) */
@@ -297,7 +303,7 @@ export class App {
     document.addEventListener('visibilitychange', () => {
       const hidden = document.visibilityState === 'hidden';
       // T1-A-R01: close the previous state's time at the switch (rAF does not run while hidden)
-      this.telemetry.phases.update(performance.now(), hidden ? 'background' : this.phase, this.perf.current.level, this.tracking.stats.processedFrames);
+      this.telemetry.phases.update(performance.now(), hidden ? 'background' : this.phase, this.perf.current.level, this.tracking.stats.processedFrames, this.targetFps);
       this.telemetry.phases.gap();
       // state D: no face detection while hidden; the camera track is released after a short grace period
       this.tracking.setHidden(hidden);
@@ -625,13 +631,19 @@ export class App {
     const w = off ? ([s.world[0] + off, s.world[1], s.world[2]] as typeof s.world) : s.world;
     // a projection update = the eye really moved (≥ 0.05 mm) or the geometry changed; the same eye re-used is not one
     const eyeChanged = !this.eye || Math.hypot(this.eye[0] - w[0], this.eye[1] - w[1], this.eye[2] - w[2]) >= 5e-5;
-    if (geometryChanged || eyeChanged || this.dirty) {
-      this.activeUntil = now + 2000;
-      this.dirty = false;
+    // T1-A-R08: filtered eye displacement since the previous evaluated frame (numbers only; no image / landmark)
+    if (!force && this.prevSampledEye) {
+      const p = this.prevSampledEye;
+      this.telemetry.eyeMotion.add(this.tracking.mode === 'LIVE CAMERA' && !this.tracking.synthetic ? 'live' : this.tracking.mode === 'LIVE CAMERA' ? 'synthetic' : 'simulation', this.phase, Math.hypot(p[0] - w[0], p[1] - w[1], p[2] - w[2]) * 1000);
     }
+    this.prevSampledEye = w;
+    const dirty = this.dirty;
+    this.dirty = false;
     // state B (paused show): nothing moves → nothing is drawn; parallax resumes on the next eye change
     const animating = this.playing || !!this.active.busy?.() || this.geometryViz.enabled;
-    if (!force && !animating && now > this.activeUntil) {
+    const draw = this.gate.decide(now, { force, animating, geometryChanged, dirty, eyeChanged });
+    if (!force) this.telemetry.phases.evaluated(!draw);
+    if (!draw) {
       if (!this.idleSince) this.idleSince = now;
       this.loopStats.idleSkips++;
       this.gap = true;
