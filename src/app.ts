@@ -322,8 +322,10 @@ export class App {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
   }
+  /** T1-A-R08: app events that never change the 3D stage (status / progress only) do not open a settle window */
+  private static readonly NON_STAGE_EVENTS = new Set(['frame', 'offline', 'character-progress', 'character-error', 'tracking', 'context-lost']);
   emit(what: string): void {
-    if (what !== 'frame') this.dirty = true;
+    if (!App.NON_STAGE_EVENTS.has(what)) this.dirty = true;
     this.listeners.forEach((l) => l(what));
   }
 
