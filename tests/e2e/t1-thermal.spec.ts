@@ -257,6 +257,8 @@ test('T1-A-R08: paused — 0.1 mm once a second → about 1 render / s, each dra
       if (k > 0 && a.snapshot.eye[0] !== a.tracking.simEye[0]) drawnAll = false;
       k++;
       a.tracking.simEye = [k % 2 ? 0.0001 : 0, 0.25, 0.42];
+      // status-only app events (service-worker precache / tracking status) arrive meanwhile — not stage changes
+      if (k === 2 || k === 4) { a.emit('offline'); a.emit('tracking'); }
       if (k === 7) { clearInterval(id); res({ perS: (a.loopStats.renders - r0) / 6, drawnAll }); }
     }, 1000);
   }));
