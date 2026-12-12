@@ -185,3 +185,14 @@ PR #17 → `c4833c0`, live 37/37. Spec § T1 "Phase A — independent review cor
 | OBS camera jitter | — | paused (webkit): ≤ 0.05 mm noise → 0 renders/s; alternating 0.1 / 0.5 mm → 30 renders/s (no idle saving). Real filtered camera noise 未確認 → read `history.paused.projectionUpdateHz` from the Owner's device report. Threshold unchanged |
 | Test precondition | depth-refs contact shadow relied on a loop frame after scene-API changes on a paused show (main 5/6, branch 2/6) | one scene frame before its direct render: 8/8 + 16/16; Virtual Observer harness sets `app.homeIdle = false` (3 home-dependent cases pass) |
 Status: TARGETED_TESTS_PASSED (CI webkit 19/19; local unit 312/312, affected specs 176 + 2 load time-outs passing alone) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED · device heat DEVICE_VALIDATION_PENDING.
+
+## 12. T1 Phase A — review follow-up R06 … R08 (2026-12-12)
+PR #18 → `3e30178` and PR #19 → `8bf2784`, both live 37/37.
+| Item | Before | After |
+|---|---|---|
+| R06 HIGH camera start exceptional paths | 4 deterministic races fail on `c4833c0`: (A) ended during start → `active`, 0 tracks; (B) revoked during start → `active`; (C) `play()` rejects → stream live, srcObject attached; (D) an old track's `ended` set the NEW stream's state to `ended` | 8 / 8 pass (R02 cases kept) |
+| R07 MED per-FPS statistics | 30 → 60 → 30 session = one mixed active figure (42 fps in the unit scenario) | `history.byTargetFps`: 30 group 30 fps · median 33.3 ms; 60 group 60 fps · median 16.7 ms; tracking Hz per group; covered / background outside; whole-session kept |
+| R08 MED paused redraw | paused, 0.1 mm once a second: 30 renders / s (unit 120 s; Owner simulation 3600 / 120 s) | unit 1.0 / s, e2e webkit 1 / s, live webkit 1 / s — every change drawn on its frame; easing (一直望住我) drawn until converged; UI dirty keeps 2 s |
+| R08 follow-up (found on live `3e30178`) | live 6.9 renders / s: 2 service-worker `offline` status events each opened 2 s | status-only events no longer mark the stage dirty → live 1 / s with the same events |
+| Jitter diagnostic (paused, alternating noise at 30 Hz, webkit) | — | 0 / 0.02 / 0.05 mm → 0 renders / s; 0.1 mm → 26.3; 0.5 mm → 22.7 (each sample is a real ≥ 0.05 mm update, drawn). Threshold unchanged. `eyeMotion` p50 / p95 per source + idle ratio now in the report |
+Tests: unit 323 / 323; directly related e2e 10 + 21 (+5 engine skips) + 8 + 6, all local; CI webkit targeted 2 + 1. Not run: 19-spec set, Virtual Observer, FULL_REGRESSION. Device heat DEVICE_VALIDATION_PENDING.
