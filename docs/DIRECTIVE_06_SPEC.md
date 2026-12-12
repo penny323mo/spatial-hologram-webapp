@@ -280,3 +280,122 @@ IMPLEMENTED (code merged) · TARGETED_TESTED (G1 runs above) · VISUALLY_REVIEWE
 read by hand, CPA / HEZ overlays) · LIVE_VERIFIED (deploy + verify-live + journeys against the live URL) ·
 MVP_READY_FOR_OWNER_REVIEW (all 11 DoD items) · DEVICE_VALIDATION_PENDING (real iPhone Duo hardware: fold
 position, Safari toolbar, camera, blur cost on device — not claimable from desktop runs).
+
+---------------------------------------------------------------------------------------------------------
+
+# D06-S — Spatial Continuity & Perceptual Calibration (Supplement, P0)
+
+Merged from the two supplements ("Spatial Continuity & Perceptual Calibration" and "Ground Continuity,
+Calibration Visibility & Natural Depth References", Owner screenshot IMG_0750). Does NOT replace or delay
+the consumer UX above. Written before any product change; thresholds below are fixed here.
+
+## S1. Target effect
+
+From the normal viewing position (and while moving ±100 mm), the viewer sees ONE continuous, flat virtual
+stage that runs from the lower display, across the crease, into the space behind the upper display; the
+character stands still on it (no sliding feet, no drift against the ring). The two displays must not read
+as two pictures. Engineering numbers never replace the Owner's perceptual acceptance.
+
+## S2. Verified findings (baseline `bd49e64`)
+
+| ID | Finding | Verification | Status |
+|---|---|---|---|
+| SC-01 | Meadow = two terraces: front `soil(…, groundY + 0.002)`, back `soil(…, floorY)` with `floorY = groundY − FLOOR_SINK_U` (0.3 U); each `soil()` call draws its own relief (`rnd()`), its own colour phases `ph`, and grass / stones / flowers are placed per terrace (`back ? floorY : groundY`). | `src/world/garden.ts` L238–L366, `src/scenes/proof-scene.ts` L69, L766–L782. Height step in mm measured in the browser (S8 evidence). | CONFIRMED (code) |
+| SC-02 | No single regular coplanar lattice across the crease. `surface`: one grid per PHYSICAL panel, each centred on its own panel (`quadGrid` offsets `ou/ov`); `world` / `hybrid`: jittered (`seeded()`), sunk to `−0.3 U`, plus wall / mid / dust layers. | Reproduced (`tests/unit/sc-repro.test.ts`, eye [0, .25, .42], 110°, 669 × 951): surface pitch near the fold lower 0.273°, upper 0.520°, across the fold 0.237°; one horizontal plane y = 0: 0.270° (0.264° just behind the fold). The directive quoted 0.200° across the fold; this model gives 0.237° (hinge gap + per-panel centring). | CONFIRMED |
+| SC-03 | `Character.applyGroundLock()` corrects Y only; X/Z sliding (Idle hips sway, `watchViewer` body yaw about the root, Turn) is not constrained. | Code read; measured in S8 (A–F). | TO MEASURE |
+| SC-04 | Meadow colour test samples colours at the crease only; Virtual Observer validates the character silhouette with decor as black occluders — neither proves ground continuity or a planted character. | `tests/e2e/butterfly-garden.spec.ts`, `src/verify/virtual-observer.ts` | CONFIRMED |
+| SC-05 | Engineering posts (3 posts with coloured caps = `depth-refs` 'spread') reach the consumer show: perceptual test E/F sets `depthRefsOn = true`; leaving it (`leaveTest`, `setGarden(true)`, `setBackdrop`) never resets it, and the garden backdrop ≠ 'black' makes them visible. `developerMode` is persisted in the calibration (a single tap on Home 開發者模式 or `?dev=1` keeps every later launch in engineering presentation). | Code read: `proof-scene.ts` L414, L471, L607, L1440–L1461, `app.ts` L273/L286; state-flow e2e (S8-F). | CONFIRMED (code) |
+| SC-06 | Fold-offset alignment (直線對齊): the setup sheet covers most of the vertical rod (sheet up to `max(320px, …)` over the lower display); `beginFoldAlign()` swaps the hero to a geometry column and is only restored by `confirmFold()`. | Code read; measured in S8-E. | CONFIRMED (code) |
+
+D04.2A O-2 (sunken back meadow, two ground levels, jittered sunk dot floor) is SUPERSEDED by S3.
+
+## S3. Reference geometry (independent of the scene code)
+
+* World frame: the projection chain's (x right, y up, z toward the viewer), metres; the lower display surface
+  is y = 0; the stage anchor `A = layout.stageAnchor` (y = 0) is the ring centre and the character root.
+* Ground plane G: y = 0 everywhere — in front of AND behind the crease (it is the plane of the lower display,
+  continued behind the hinge, seen through the upper display).
+* Lattice Λ: points `(A.x + i·p, 0, A.z + j·p)`, i, j integers, pitch **p = 5.0 mm**, one origin (A), no jitter,
+  no per-panel origin, x within ±0.6·W of the panel width, z from the near edge to `fold − 0.45 m`; dot size
+  in metres (perspective); brightness falls off with distance (a fixed function of world position only).
+* Both displays render the SAME world buffers with the two off-axis cameras from the SAME eye snapshot (already
+  so: `DualPlaneRenderer.render`). No background images, no CSS transforms, no 2D warp.
+* Ground truth for observer tests (S6) is built from the TRUE physical geometry and Λ formulas in the test,
+  never from the scene's dot buffer or the production calibration.
+
+## S4. Products
+
+* **點陣舞台 (Reference Stage)** — a consumer scene AND the engineering baseline: black background, Λ (pale
+  blue-white), one soft glowing ring at A, the character, a contact shadow, sparse world-space light motes
+  (deterministic, static positions, natural parallax). No grass, lanterns, stones, posts, walls, curtains.
+* **Continuous meadow** (after the Reference Stage passes S6): ONE ground mesh spanning front and back with a
+  single height function `h(x, z)` (gentle relief, `h ≡ 0` at the stage disc so the feet / ring / shadow sit
+  on y = 0), a single world-space colour function `c(x, z)`, one blade scatter over the whole ground from one
+  seeded sequence (density a function of world position only), shared lights / material. Default height step
+  front ↔ back: 0. Phase B LOD order kept (far blades thinned first, by distance not by "behind the fold").
+* **Natural depth cues only** in consumer scenes: meadow — flowers, stones, butterflies, distant plants; dot
+  stage — lattice, ring, contact shadow, light motes. Engineering posts / coloured test balls / 光球測試 only
+  in developer mode with the explicit diagnostic switch.
+
+## S5. Perceptual calibration (Stage B + C), integrated into D06 step 3/3
+
+Parameter study first (S6 unit test `perceptual-sensitivity`): for each candidate, the observer-visible
+effect per unit error at the centre eye. Offered only if (a) it is observable on the lattice (≥ 0.1° kink /
+offset per adjustment step) and (b) safe (bounded range, one physical meaning, never changes the character
+scale):
+
+| Control | Physical parameter | Range / step | Observable as |
+|---|---|---|---|
+| 前後傾斜 | hinge angle trim on top of the confirmed angle | ±10°, 1° | the back half of the lattice tilts up / down: front-to-back lattice lines kink at the crease |
+| 摺痕對位 | crease position `foldYCss` | ±24 px, 1 px | lattice rows step at the crease |
+| 水平偏差 | camera lateral correction `xCorrectionMm` | ±10 mm, 1 mm | lattice columns kink sideways at the crease |
+| 回復自動估算 | restore the automatic values | — | — |
+
+Only the controls the study shows observable AND safe ship; the others are documented and omitted. One
+parameter changes per tap; nothing is fitted jointly.
+
+Stage B screen: black, Λ, three long front-to-back lines crossing the crease (centre, left, right), a
+concentric ring set at A; instruction 「請望住上下屏幕嘅點陣，調整至睇落係同一塊平坦舞台。」; controls in a
+compact translucent bar in the lower display's free band (below the lattice's reference lines' screen
+extent is impossible — they cross the whole display — so the bar sits at the bottom edge, ≤ 64 px tall, and
+a 隱藏介面 toggle hides it; tap anywhere to bring it back).
+Stage C: 「請慢慢向左、再向右移動，然後返回中央。」 with live tracking; confirm 「平面保持一致」 / 「唔一致」
+(→ back to Stage B). Skipping is allowed and recorded as `perceptual: 'skipped'` (never as validated).
+Stored `perceptual = { version: 1, status: 'confirmed' | 'skipped', hingeTrimDeg, foldDeltaPx, xDeltaMm,
+key }` with `key` = device profile · viewport W×H · orientation · camera role · hinge angle source; invalid
+(ignored, status shown as 需要重新確認) when the key changes.
+
+## S6. Acceptance criteria (fixed)
+
+Observer reconstruction (math, `tests/unit/observer-continuity.test.ts`): production renders world point W
+to a screen pixel with the PRODUCTION layout and eye; the observer at the TRUE eye sees that pixel at its TRUE
+physical position; error = angle(true eye → that pixel, true eye → W_true). Coverage: eyes centre, x ±100 mm,
+y 0.18 / 0.32 m, z 0.35 / 0.50 m; hinge 90° / 110° / 135°; camera left / right; static, moving (100 mm/s),
+reversal, stop (dynamic cases use the real One-Euro filter + render-lag model of R09).
+
+| ID | Metric | Pass |
+|---|---|---|
+| AC-SC-01 | every dot of the reference stage is on Λ (|i − round(i)|, |j − round(j)| ≤ 1e-6, y = 0 exactly), from ONE buffer | unit |
+| AC-SC-02 | ring centre = A; character root XZ = A (static hero); contact shadow centre within 1.0 mm of the feet midpoint; both cameras from the same snapshot | unit + e2e |
+| AC-SC-03a | static cases: dot position error max ≤ 0.05°, p95 ≤ 0.02°; cross-crease line kink ≤ 0.05°; adjacent angular pitch across the crease within 5 % of the G-plane value | unit |
+| AC-SC-03b | dynamic cases: max and p95 of position error, stage-centre drift — RECORDED with the frame and time of every excursion > 0.2° (no means only) | unit (recorded; limits are R09's) |
+| AC-SC-03c | negative controls each FAIL AC-SC-03a: upper lattice shifted ½ pitch; back ground lowered 19 mm; hinge 110° rendered for a true 120°; 100 ms tracking delay at 100 mm/s; character sliding 2 mm | unit |
+| AC-SC-04 | static hero, eye moving ±100 mm: character root + feet world XZ change ≤ 0.1 mm | e2e |
+| AC-SC-05 | Idle / Wave / Greeting over 10 s: each foot's sole contact point XZ range ≤ 1.0 mm, Y range ≤ 1.0 mm | e2e |
+| AC-SC-06 | dances: per foot, during contact phases (sole ≤ 1.5 mm above its minimum), XZ slide ≤ 1.5 mm per phase; swing phases free | e2e |
+| AC-SC-07 | 一直望住我 with the eye sweeping ±100 mm: feet XZ slide ≤ 1.0 mm (head / eyes / upper body take the turn first) | e2e |
+| AC-SC-08 | ring / stage world position constant to 1e-6 m over every case; shadow follows the feet (AC-SC-02) | e2e |
+| AC-SC-09 | meadow: one ground mesh across the crease; every ground vertex y = h(x, z); front/back default step 0; colour c(x, z) continuous (no term depending on front / back) | unit + e2e (scene graph) |
+| AC-SC-10 | meadow rendered at the centre eye (and ±100 mm, quality levels 0 / max): median colour of the 12 px bands above / below the crease ΔE76 ≤ 6 (baseline measured first); gradient-energy ratio of the bands 0.6 – 1.6 | e2e (before / after) |
+| AC-SC-11 | consumer mode (developerMode off) after first calibration, recalibration, scene switch, reload, developer on → off, every former perceptual test: `refs.visible = false`, no depth-test scene / balls; developer mode, when on, shows a visible badge with one-tap off | e2e |
+| AC-SC-12 | calibration references (直線對齊 column; Stage B lattice lines) — projected screen extent ∩ any visible UI rect = ∅ except the bottom ≤ 64 px bar of Stage B, which the 隱藏介面 toggle removes; the crease column is fully visible top → bottom | e2e |
+
+Evidence (S8): same conditions before / after (same eye path, hinge, character, motion, aspect): 1 black
+lattice fixed view, 2 lattice moving view, 3 continuous meadow, 4 static character + ring, 5 Idle + ring,
+6 dance + moving observer, 7 sudden left/right reversal + stop — product frames AND observer-reconstructed
+frames (Virtual Observer of a folded device), each reviewed by hand. Recorded states:
+GEOMETRY_VALIDATED · SPATIAL_CONTINUITY_VALIDATED · FOOT_CONTACT_VALIDATED · OBSERVER_RECONSTRUCTION_VALIDATED ·
+CONSUMER_UX_VALIDATED · DEVICE_VALIDATION_PENDING · OWNER_PERCEPTUAL_ACCEPTANCE_PENDING.
+
+Order: Reference Stage + S6 math first; meadow only after it passes; if the new stage shows no measurable
+improvement, stop and report the root cause.
