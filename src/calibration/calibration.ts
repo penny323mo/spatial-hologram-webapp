@@ -38,6 +38,8 @@ export interface CameraProfile {
   axisCalibrated: boolean;
   /** lateral correction from the centring step, mm (added to the model x) */
   xCorrectionMm: number;
+  /** Directive 06-C: lateral tracking gain (camera-space x multiplier) from the STEP 4 two-viewpoint alignment */
+  xGain: number;
   /** panel ('upper'|'lower') the axis test was run on; rotation/mirror are only valid there */
   axisPanel: 'upper' | 'lower' | null;
   /** true ONLY after a known-distance capture (enables centimetre wording) */
@@ -163,7 +165,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, xGain: 1, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, version: 1,
   };
 }
 
@@ -237,6 +239,7 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     axisCalibrated: r.axisCalibrated === true && r.axisVersion === AXIS_CAL_VERSION,
     // the centre correction belongs to a current-method calibration only
     xCorrectionMm: r.axisVersion === AXIS_CAL_VERSION ? num(r.xCorrectionMm, -60, 60, 0) : 0,
+    xGain: r.axisVersion === AXIS_CAL_VERSION ? num(r.xGain, 0.5, 1.5, 1) : 1,
     axisPanel: r.axisPanel === 'upper' || r.axisPanel === 'lower' ? r.axisPanel : null,
     distanceCalibrated: r.distanceCalibrated === true,
     axisVersion: r.axisVersion === AXIS_CAL_VERSION ? AXIS_CAL_VERSION : 0,

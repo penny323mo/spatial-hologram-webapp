@@ -182,3 +182,7 @@ body:not(.dev)[data-setup="plane"] .hud-top { display: none; }
 body[data-setup="home"] .csheet { z-index: 70; }
 /* AC-UX-14b: no GPU raster → every glass surface of the page drops its blur (translucency, stroke, shadow stay) */
 html[data-blur="fallback"] * { backdrop-filter: none !important; }
+body[data-setup="vcal"] .dock { display: none; }
+body:not(.dev)[data-setup="vcal"] .hud-top { display: none; }
+body.calib-hidden .vcal-ui { display: none !important; }
+.vcal-ui .plane-btn[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .12); }

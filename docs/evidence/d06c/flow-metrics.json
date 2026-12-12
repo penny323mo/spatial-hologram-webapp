@@ -1,0 +1,49 @@
+{
+ "new": {
+  "taps": 24,
+  "headMoves": 2,
+  "seconds": 10,
+  "confidence": "high",
+  "fit": {
+   "scale": 0.9984378531918083,
+   "offsetMm": 0.07581133449421094,
+   "rmsMm": 6.582812753581314e-14,
+   "rmsBeforeMm": 0.02545097887260599
+  },
+  "xGain": 1,
+  "xCorrectionMm": -0.07581133449421094
+ },
+ "faultBefore": [
+  42.6,
+  43.4,
+  45.4
+ ],
+ "fault": {
+  "injected": {
+   "viewerIpdMm": 69,
+   "cameraOffsetMm": 5
+  },
+  "fit": {
+   "scale": 0.9115499604612952,
+   "offsetMm": -4.492718619569777,
+   "rmsMm": 5.284504157781969e-14,
+   "rmsBeforeMm": 8.983974680143875
+  },
+  "ipdMm": 69.11305219970443,
+  "trackedMinusTrueMmAt_x_m80_0_p80": [
+   0.99,
+   0.92,
+   0.86
+  ],
+  "before": [
+   42.6,
+   43.4,
+   45.4
+  ]
+ },
+ "old": {
+  "taps": 12,
+  "headMoves": 11,
+  "seconds": 16
+ }
+}

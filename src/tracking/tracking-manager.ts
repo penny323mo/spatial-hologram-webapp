@@ -498,7 +498,7 @@ export class TrackingManager {
     const cp = cal.cameraProfiles[this.identity.role];
     const est =
       idx >= 0
-        ? estimateEye(res.faces[idx], vw, vh, { hfovDeg: cp.hfovDeg, ipdM: cal.ipdMm / 1000, depthScale: cp.depthScale, mirrorX: cp.mirrorX, rotationDeg: cp.rotation, k1: cp.k1 }, yawFromMatrix(res.matrices[idx] as never))
+        ? estimateEye(res.faces[idx], vw, vh, { hfovDeg: cp.hfovDeg, ipdM: cal.ipdMm / 1000, depthScale: cp.depthScale, mirrorX: cp.mirrorX, rotationDeg: cp.rotation, k1: cp.k1, xGain: cp.xGain }, yawFromMatrix(res.matrices[idx] as never))
         : null;
     const found = !!est;
     this.detWindow.push(found);

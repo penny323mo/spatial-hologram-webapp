@@ -141,3 +141,58 @@ export function acceptFit(obs: readonly { tracked: number; truth: number }[], ne
   const sn = Math.hypot(...errN), ss = Math.hypot(...errS);
   return { accept: worse.length === 0 && sn <= ss + 1e-9, worse, next: sn, stored: ss };
 }
+
+/**
+ * STEP 3 (spec §C5): a hinge angle set too LARGE makes the ground behind the crease look higher (the crease reads as
+ * a dip); too small → a bulge. One answer moves the angle by this many degrees (bounded by HINGE_TRIM_MAX).
+ */
+export const HINGE_STEP_FOR_ANSWER = { dip: -3, bulge: 3 } as const;
+export const HINGE_TRIM_MAX = 9;
+
+/**
+ * Where the sight line looks straight is a PLANE containing the line (x = t.x on the ground) and N: x = a + k·y —
+ * it does not depend on the viewing distance. (a, k) from the true geometry at two heights.
+ */
+export function sightPlane(t: SightTarget, planes: readonly Pick<RenderPlane, 'plane'>[]): { a: number; k: number } | null {
+  const y1 = t.nominal[1] - 0.05, y2 = t.nominal[1] + 0.05;
+  const x1 = straightX(t, y1, t.nominal[2], planes), x2 = straightX(t, y2, t.nominal[2], planes);
+  if (x1 === null || x2 === null) return null;
+  const k = (x2 - x1) / (y2 - y1);
+  return { a: x1 - k * y1, k };
+}
+
+export interface ScaleFit {
+  /** tracked = cam + s · (true − cam) + (b, 0, 0): s = a uniform scale about the camera (an IPD / distance-scale
+   *  error — people's IPD spans about ±15 %), b = a lateral mount offset (m) */
+  s: number;
+  b: number;
+  /** RMS of the plane residuals (m) after the fit, and before (s = 1, b = 0) */
+  rms: number;
+  rmsBefore: number;
+  n: number;
+}
+/** least squares over the alignments: each says "the true eye lies on its plane x = a + k·y" */
+export function fitScaleOffset(obs: readonly { tracked: readonly number[]; plane: { a: number; k: number } }[], cam: readonly number[]): ScaleFit | null {
+  if (obs.length < 2) return null;
+  // s·(cam.x − a − k·cam.y) − b = −tracked.x + cam.x + k·(tracked.y − cam.y)
+  let s11 = 0, s12 = 0, s22 = 0, r1 = 0, r2 = 0;
+  for (const o of obs) {
+    const c1 = cam[0] - o.plane.a - o.plane.k * cam[1], c2 = -1;
+    const rhs = -o.tracked[0] + cam[0] + o.plane.k * (o.tracked[1] - cam[1]);
+    s11 += c1 * c1; s12 += c1 * c2; s22 += c2 * c2; r1 += c1 * rhs; r2 += c2 * rhs;
+  }
+  const det = s11 * s22 - s12 * s12;
+  if (Math.abs(det) < 1e-12) return null;
+  const s = (r1 * s22 - r2 * s12) / det;
+  const b = (s11 * r2 - s12 * r1) / det;
+  const resid = (S: number, B: number) => Math.sqrt(obs.reduce((acc, o) => { const e = trueFrom(o.tracked, cam, S, B); return acc + (e[0] - (o.plane.a + o.plane.k * e[1])) ** 2; }, 0) / obs.length);
+  return { s, b, rms: resid(s, b), rmsBefore: resid(1, 0), n: obs.length };
+}
+/** invert the model: the true eye from a tracked one */
+export function trueFrom(tracked: readonly number[], cam: readonly number[], s: number, b: number): Vec3 {
+  return [cam[0] + (tracked[0] - b - cam[0]) / s, cam[1] + (tracked[1] - cam[1]) / s, cam[2] + (tracked[2] - cam[2]) / s];
+}
+/** as calibration updates: the IPD assumption scales every estimate (ipd / s); the mount absorbs b */
+export function scaleOffsetUpdate(fit: Pick<ScaleFit, 's' | 'b'>, current: { ipdMm: number; xCorrectionMm: number }): { ipdMm: number; xCorrectionMm: number } {
+  return { ipdMm: current.ipdMm / fit.s, xCorrectionMm: current.xCorrectionMm - fit.b * 1000 };
+}

@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../src/core/math/vec3';
-import { acceptFit, correctEye, fitLateral, sightBreak, sightTarget, straightX, type SightTarget } from '../../src/setup/visual-calibration';
+import { acceptFit, correctEye, fitLateral, fitScaleOffset, HINGE_STEP_FOR_ANSWER, sightPlane, trueFrom, sightBreak, sightTarget, straightX, type SightTarget } from '../../src/setup/visual-calibration';
 import { perceptualKey, perceptualStatus } from '../../src/setup/perceptual';
-import { frame } from './helpers/observer';
-import { layouts, type Truth } from './helpers/viewer-sim';
+import { frame, physical, render } from './helpers/observer';
+import { estimate, layouts, type Truth } from './helpers/viewer-sim';
 
 const truth: Truth = { side: 'left', hingeDeg: 110 };
 const { app, phys } = layouts(truth);
@@ -112,5 +112,68 @@ describe('AC-VC-8: mirror, tracking loss, camera switch', () => {
     const rec = { version: 1, status: 'confirmed' as const, xDeltaMm: 0, sweepMm: null, key: k('inner'), at: 0 };
     expect(perceptualStatus(rec, k('inner'))).toBe('confirmed');
     expect(perceptualStatus(rec, k('outer'))).toBe('stale');
+  });
+});
+
+describe('C5: STEP 3 answer → hinge direction (observer reconstruction)', () => {
+  /** mean vertical image displacement (deg) of ground points behind the crease, centre view */
+  const backLift = (hingeErr: number) => {
+    const l = layouts(truth, { hingeErrDeg: hingeErr });
+    const E: Vec3 = [0, 0.25, 0.42];
+    const pe = estimate(l.app, E as never, truth, { hingeErrDeg: hingeErr }) as unknown as Vec3;
+    let s = 0, n = 0;
+    for (let z = FOLD - 0.01; z >= FOLD - 0.08; z -= 0.01) for (const x of [-0.02, 0, 0.02]) {
+      const W: Vec3 = [x, 0, z];
+      const px = render(W, pe, l.app); const S = px && physical(px, l.phys);
+      if (!S) continue;
+      // elevation angle of the perceived vs the true point, from the true eye
+      const el = (P: Vec3) => Math.atan2(P[1] - E[1], Math.hypot(P[0] - E[0], P[2] - E[2])) * 180 / Math.PI;
+      s += el(S) - el(W); n++;
+    }
+    return s / n;
+  };
+  it('the hinge set too LARGE makes the ground behind the crease look higher (a dip / 凹陷) — and vice versa', () => {
+    const up = backLift(5), down = backLift(-5);
+    console.log(`[C5] back ground elevation shift: hinge +5° → ${up.toFixed(3)}°, −5° → ${down.toFixed(3)}°`);
+    expect(Math.sign(up)).toBe(-Math.sign(down));
+    expect(Math.abs(up)).toBeGreaterThan(0.1);
+    // hinge too large → the back ground looks HIGHER → the crease reads as a dip (凹陷). Product mapping
+    // (HINGE_STEP_FOR_ANSWER): 凹陷 → lower the angle, 凸起 → raise it
+    expect(up).toBeGreaterThan(0);
+    expect(HINGE_STEP_FOR_ANSWER.dip).toBeLessThan(0);
+    expect(HINGE_STEP_FOR_ANSWER.bulge).toBeGreaterThan(0);
+  });
+});
+
+describe('AC-VC-5b: realistic faults through the REAL estimator (IPD scale + camera mount offset) — plane model', () => {
+  const cases: [string, { ipdErrM?: number; insetErrMm?: number }][] = [
+    ['IPD +6 mm (people differ ±15 %)', { ipdErrM: 0.006 }],
+    ['IPD −6 mm', { ipdErrM: -0.006 }],
+    ['camera inset +5 mm', { insetErrMm: 5 }],
+    ['IPD +6 mm and inset −5 mm', { ipdErrM: 0.006, insetErrMm: -5 }],
+  ];
+  for (const [name, e] of cases)
+    it(name, () => {
+      const l = layouts(truth, e);
+      const cam = l.app.camera.position;
+      const obs = TARGETS.map((t) => {
+        const y = t.nominal[1], z = t.nominal[2];
+        const x = straightX(t, y, z, l.phys.planes)!; // the person aligns on the TRUE geometry
+        const Ek = estimate(l.app, [x, y, z] as never, truth, e) as unknown as number[];
+        return { tracked: Ek, plane: sightPlane(t, l.phys.planes)! };
+      });
+      const fit = fitScaleOffset(obs, cam)!;
+      const views: Vec3[] = [[0, 0.25, 0.42], [-0.1, 0.25, 0.42], [0.1, 0.25, 0.42], [0, 0.2, 0.38]];
+      const before = views.map((v) => { const Ek = estimate(l.app, v as never, truth, e) as unknown as number[]; return Math.hypot(Ek[0] - v[0], Ek[1] - v[1], Ek[2] - v[2]) * 1000; });
+      const after = views.map((v) => { const Ek = estimate(l.app, v as never, truth, e) as unknown as number[]; const c = trueFrom(Ek, cam, fit.s, fit.b); return Math.hypot(c[0] - v[0], c[1] - v[1], c[2] - v[2]) * 1000; });
+      console.log(`[AC-VC-5b] ${name}: s ${fit.s.toFixed(4)} b ${(fit.b * 1000).toFixed(2)} mm · eye error mm before ${before.map((x) => x.toFixed(1)).join('/')} after ${after.map((x) => x.toFixed(2)).join('/')}`);
+      for (const a of after) expect(a).toBeLessThanOrEqual(1.0);
+      expect(fit.rms).toBeLessThan(fit.rmsBefore + 1e-9);
+    });
+  it('the straight-looking locus does not depend on the viewing distance (plane model)', () => {
+    const t = TARGETS[0];
+    const xs = [0.36, 0.42, 0.5].map((z) => straightX(t, 0.25, z, phys.planes)!);
+    console.log('[C6 plane] x at z 0.36 / 0.42 / 0.50 =', xs.map((x) => (x * 1000).toFixed(3)).join(' / '), 'mm');
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.0002);
   });
 });

@@ -650,6 +650,17 @@ export class ProofScene implements SpatialScene {
     this.applyBackdrop();
     this.buildPlaneGuides();
   }
+  /** Directive 06-C: which calibration picture is on stage ('lines' = STEP 2 / Stage B, 'ground' = STEP 3, 'sight' = STEP 4) */
+  calibView: '' | 'lines' | 'ground' | 'sight' = '';
+  /** STEP 4: the sight line's lateral position (m, world) */
+  sightX = 0;
+  setCalibView(kind: '' | 'lines' | 'ground' | 'sight', sightX = 0): void {
+    if (kind && !this.planeCalibration) this.setPlaneCalibration(true);
+    this.calibView = kind || (this.planeCalibration ? 'lines' : '');
+    this.sightX = sightX;
+    if (!kind && this.planeCalibration) this.setPlaneCalibration(false);
+    else this.buildPlaneGuides();
+  }
   private buildPlaneGuides(): void {
     this.disposeGroup(this.planeGuides);
     this.planeRefPoints = [];
@@ -657,28 +668,68 @@ export class ProofScene implements SpatialScene {
     const L = this.lastLayout;
     this.planeGuides.visible = this.planeCalibration;
     if (!this.planeCalibration || !L) return;
+    const kind = this.calibView || 'lines';
     const A = L.stageAnchor;
     const fold = L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : A[2] - 0.05;
-    const z0 = A[2] + 0.03, z1 = fold - 0.12;
     const mat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.9, depthWrite: false });
-    for (const dx of [-0.02, 0, 0.02]) {
-      const g = new THREE.PlaneGeometry(0.0012, z0 - z1);
+    const y = A[1] + 0.0003;
+    const seg = (p: Vec3, q: Vec3, w = 0.0012, m = mat) => {
+      const len = Math.hypot(q[0] - p[0], q[2] - p[2]);
+      const g = new THREE.PlaneGeometry(w, len);
       g.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(g, mat);
-      m.position.set(A[0] + dx, A[1] + 0.0003, (z0 + z1) / 2);
-      m.name = 'plane-guide-line';
-      this.planeGuides.add(m);
-      this.planeRefPoints.push([A[0] + dx, A[1], z0], [A[0] + dx, A[1], z1]);
-    }
-    for (const r of [0.01, 0.02, 0.03]) {
+      const mesh = new THREE.Mesh(g, m);
+      mesh.position.set((p[0] + q[0]) / 2, y, (p[2] + q[2]) / 2);
+      mesh.rotation.y = Math.atan2(q[0] - p[0], q[2] - p[2]);
+      mesh.name = 'plane-guide-line';
+      this.planeGuides.add(mesh);
+      this.planeRefPoints.push([p[0], A[1], p[2]], [q[0], A[1], q[2]]);
+    };
+    const ring = (c: Vec3, r: number, m = mat) => {
       const g = new THREE.RingGeometry(r - 0.0006, r + 0.0006, 96);
       g.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(g, mat);
-      m.position.set(A[0], A[1] + 0.0003, A[2]);
-      m.name = 'plane-guide-ring';
-      this.planeGuides.add(m);
+      const mesh = new THREE.Mesh(g, m);
+      mesh.position.set(c[0], y, c[2]);
+      mesh.name = 'plane-guide-ring';
+      this.planeGuides.add(mesh);
+      this.planeRefPoints.push([c[0] - r, A[1], c[2]], [c[0] + r, A[1], c[2]], [c[0], A[1], c[2] + r], [c[0], A[1], c[2] - r]);
+    };
+    const z0 = A[2] + 0.03, z1 = fold - 0.12;
+    if (kind === 'lines') {
+      // centre + side lines, diagonals across the crease, rings and a cross (spec §C3 STEP 2)
+      for (const dx of [-0.02, 0, 0.02]) seg([A[0] + dx, 0, z0], [A[0] + dx, 0, z1]);
+      for (const s of [-1, 1]) seg([A[0] - s * 0.03, 0, fold + 0.03], [A[0] + s * 0.03, 0, fold - 0.03]);
+      for (const r of [0.01, 0.02, 0.03]) ring(A, r);
+      seg([A[0] - 0.03, 0, A[2]], [A[0] + 0.03, 0, A[2]]);
+    } else if (kind === 'ground') {
+      // a real sphere resting on the ground behind the crease, with its contact shadow, plus two reference lines
+      for (const dx of [-0.03, 0.03]) seg([A[0] + dx, 0, z0], [A[0] + dx, 0, z1]);
+      ring(A, 0.03);
+      const r = 0.008;
+      const c: Vec3 = [A[0], A[1] + r, fold - 0.035];
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.MeshStandardMaterial({ color: 0xbfe9ff, emissive: 0x2a6f8a, emissiveIntensity: 0.6, roughness: 0.35 }));
+      ball.position.set(c[0], c[1], c[2]);
+      ball.name = 'calib-sphere';
+      // on the black stage a dark shadow alone is invisible: a soft lit floor patch with the dark contact
+      // shadow inside it shows where the ball touches the ground
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(r * 3.2, 48), new THREE.MeshBasicMaterial({ color: 0x2c5f78, transparent: true, opacity: 0.55, depthWrite: false }));
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.set(c[0], A[1] + 0.0002, c[2]);
+      const shadow = new THREE.Mesh(new THREE.CircleGeometry(r * 1.1, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.85, depthWrite: false }));
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set(c[0], A[1] + 0.0004, c[2]);
+      this.planeGuides.add(glow, ball, shadow);
+      this.planeRefPoints.push([c[0] - r, A[1], c[2]], [c[0] + r, A[1] + 2 * r, c[2]]);
+    } else {
+      // STEP 4 gun sight: ring on the lower glass (near) → line → star far behind the crease
+      const x = this.sightX;
+      const front: Vec3 = [x, 0, fold + 0.04], back: Vec3 = [x, 0, fold - 0.1];
+      seg(front, back, 0.0015);
+      ring(front, 0.006);
+      const star = new THREE.Mesh(new THREE.SphereGeometry(0.003, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff2a8 }));
+      star.position.set(back[0], A[1] + 0.003, back[2]);
+      star.name = 'calib-star';
+      this.planeGuides.add(star);
     }
-    this.planeRefPoints.push([A[0] - 0.03, A[1], A[2]], [A[0] + 0.03, A[1], A[2]], [A[0], A[1], A[2] + 0.03], [A[0], A[1], A[2] - 0.03]);
   }
   /** Directive 06-S: the dot stage shows no meadow decor */
   private decorOff = false;

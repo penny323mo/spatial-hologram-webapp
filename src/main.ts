@@ -8,6 +8,7 @@ import { toast } from './ui/dom';
 import { SetupUI } from './ui/setup-ui';
 import { ShowControls } from './ui/show-controls';
 import { ConsumerUI } from './ui/consumer-ui';
+import * as vc from './setup/visual-calibration';
 import './ui/consumer.css';
 
 const stage = document.getElementById('stage')!;
@@ -38,7 +39,7 @@ try {
   document.documentElement.dataset.build = BUILD_SHA;
   // test & debugging handle (no secrets, local only)
   (window as unknown as { __spatial: unknown }).__spatial = {
-    app, ui, setup, setupUi, recorder, show, consumer,
+    app, ui, setup, setupUi, recorder, show, consumer, vc,
     report: () => buildSpatialReport(app, setup, recorder),
     // Virtual Observer is code-split and only loaded on demand (developer / test tooling)
     observer: async () => new (await import('./verify/virtual-observer')).VirtualObserver(app),

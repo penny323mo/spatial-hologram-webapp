@@ -353,6 +353,7 @@ export class ConsumerUI {
       h('li', {}, `鏡頭：${side === 'left' ? '左側' : side === 'right' ? '右側' : '已確認'}`),
       h('li', {}, `摺角：約 ${Math.round(this.app.angle?.angleDegrees ?? c.hingeAngleDeg)}°`),
       h('li', {}, L.foldSource === 'calibrated' ? '摺痕：已對準' : L.foldSource === 'viewport-segments' ? '摺痕：系統提供' : '摺痕：估算'),
+      h('li', { 'data-testid': 'cal-confidence' }, `校準可信程度：${{ high: '高', medium: '中', estimated: '估算' }[this.setup.visualConfidence()]}${this.setup.mode === 'advanced' ? '（進階校準）' : ''}`),
     );
   }
   private homeCover = h('div', { class: 'cover-slot' });
@@ -618,7 +619,9 @@ export class ConsumerUI {
         h('h3', {}, '人面補光（暗環境用）'), seg('set-light', [['off', '關'], ['low', '低'], ['medium', '中'], ['auto', '自動']], a.cal.faceLight, (v) => a.calibration.update({ faceLight: v as FaceLightMode })),
         h('h3', {}, '校準'),
         h('p', { class: 'b-note', 'data-testid': 'set-cal-status' }, this.setupUi.calibrated ? '已校準。鏡頭位置、摺角或者擺位改變咗就要重新校準。' : '未校準：而家只可以用模擬模式。'),
-        h('button', { class: 'btn', 'data-testid': 'set-recalibrate', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setupUi.recalibrate(); } }, this.setupUi.calibrated ? '重新校準' : '開始校準'),
+        h('div', { class: 'cs-row' },
+          h('button', { class: 'btn', 'data-testid': 'set-recalibrate', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setup.mode = 'normal'; this.setupUi.recalibrate(); } }, this.setupUi.calibrated ? '重新校準' : '開始校準'),
+          h('button', { class: 'btn', 'data-testid': 'set-advanced', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setup.mode = 'advanced'; this.setupUi.recalibrate(); } }, '進階校準')),
         h('h3', {}, '資料'),
         h('div', { class: 'cs-row' },
           h('button', { class: 'btn', 'data-testid': 'export-report', type: 'button', onclick: () => this.appUi.onExportReport() }, '匯出診斷報告'),
