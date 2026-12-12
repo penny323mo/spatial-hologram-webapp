@@ -1,0 +1,202 @@
+{
+  "url": "https://penny323mo.github.io/spatial-hologram-webapp/",
+  "expectSha": "d504a19255ee348ff41c5e6392f57fdb9758be5e",
+  "build": "d504a19255ee348ff41c5e6392f57fdb9758be5e",
+  "at": "2026-12-12T16:32:17.766Z",
+  "results": [
+    {
+      "name": "site loads (HTTP 200)",
+      "ok": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "JavaScript executes, app boots",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "build SHA embedded in page = build-info.json",
+      "ok": true,
+      "detail": "d504a19255ee348ff41c5e6392f57fdb9758be5e"
+    },
+    {
+      "name": "deployed version is the expected commit",
+      "ok": true,
+      "detail": "page d504a19255ee348ff41c5e6392f57fdb9758be5e vs expected d504a19255ee348ff41c5e6392f57fdb9758be5e"
+    },
+    {
+      "name": "first launch shows the consumer Welcome screen (Directive 06)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "default scene is SCENE 00 (Reference Stage)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "camera side chosen before any calibration (side step)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "crease: first launch (no segments, no stored line) → 對準摺痕 after the hinge, overlay visible",
+      "ok": true,
+      "detail": "{\"step\":\"crease\",\"y\":null,\"basis\":null,\"layoutY\":475.5,\"src\":\"estimated\",\"H\":951,\"needed\":true,\"line\":475.5}"
+    },
+    {
+      "name": "crease: the drawn line IS the projection split",
+      "ok": true,
+      "detail": "{\"step\":\"crease\",\"y\":null,\"basis\":null,\"layoutY\":475.5,\"src\":\"estimated\",\"H\":951,\"needed\":true,\"line\":475.5}"
+    },
+    {
+      "name": "crease: ▼ / ▲ move the line AND the split by exactly 1 px",
+      "ok": true,
+      "detail": "{\"c0\":475.5,\"c1\":[476.5,476.5],\"c2\":[475.5,475.5]}"
+    },
+    {
+      "name": "crease: 對準咗 stores the shown split with the viewport height; no longer needed",
+      "ok": true,
+      "detail": "{\"step\":\"vcal\",\"y\":475.5,\"basis\":951,\"layoutY\":475.5,\"src\":\"calibrated\",\"H\":951,\"needed\":false,\"line\":475.5}"
+    },
+    {
+      "name": "consumer flow: device → placement → side → scale → hinge → crease → visual calibration (camera step) by taps",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "D06-C: interactive visual calibration STEP 1 is served (camera on, both-eyes line)",
+      "ok": true,
+      "detail": "{\"stage\":\"natural\",\"bothEyes\":true,\"text\":\"第 3/3 步 · 自然觀看位置（1/4）用雙眼自然觀看就得。請望向手機，等鏡頭搵到你個樣。\"}"
+    },
+    {
+      "name": "synthetic camera (no face): calibration NOT completed, NOT ready, cannot advance (no fake calibration)",
+      "ok": true,
+      "detail": "{\"mode\":\"dual\",\"setupComplete\":false,\"axis\":false,\"dir\":false,\"ready\":false,\"nextDisabled\":true,\"panel\":\"第 3/3 步 · 自然觀看位置（1/4）用雙眼自然觀看就得。請望向手機，等鏡頭搵到你個樣。\"}"
+    },
+    {
+      "name": "dual-plane layout active",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WebGL renders: UPPER viewport has visible content",
+      "ok": true,
+      "detail": "{\"lit\":3864,\"sig\":4275292911}"
+    },
+    {
+      "name": "WebGL renders: LOWER viewport has visible content",
+      "ok": true,
+      "detail": "{\"lit\":16089,\"sig\":2791165182}"
+    },
+    {
+      "name": "proof object present in the scene graph",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Reference Stage: static character hero loaded (same-origin VRM)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Reference Stage: 3-D dot layers per backdrop (black has none); switching keeps the object position",
+      "ok": true,
+      "detail": "{\"counts\":{\"surface\":900,\"world\":1545,\"hybrid\":910,\"black\":0},\"sameObject\":true,\"hero\":\"static\"}"
+    },
+    {
+      "name": "projection matrices update with the eye position",
+      "ok": true,
+      "detail": "2.88462"
+    },
+    {
+      "name": "world object position stays fixed while the eye moves",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "different eye positions produce different images (parallax)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F-04: show mode after an incomplete setup never claims READY",
+      "ok": true,
+      "detail": "{\"ready\":false,\"complete\":false,\"chip\":\"模擬（冇真實追蹤）\",\"toastTxt\":[]}"
+    },
+    {
+      "name": "UI: post-setup show controls are visible (not auto-hidden; Directive 06 5-control bar)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "UI: settings sheet opens on tap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "crease: a different viewport height ignores the stored line and asks again",
+      "ok": true,
+      "detail": "{\"before\":{\"step\":\"show\",\"y\":475.5,\"basis\":951,\"layoutY\":475.5,\"src\":\"calibrated\",\"H\":951,\"needed\":false,\"line\":475.5},\"after\":{\"step\":\"show\",\"y\":475.5,\"basis\":951,\"layoutY\":415.4329073482428,\"src\":\"estimated\",\"H\":891,\"needed\":true,\"line\":475.5}}"
+    },
+    {
+      "name": "crease: back at the measured height the stored line is valid again (not asked)",
+      "ok": true,
+      "detail": "{\"step\":\"show\",\"y\":475.5,\"basis\":951,\"layoutY\":475.5,\"src\":\"calibrated\",\"H\":951,\"needed\":false,\"line\":475.5}"
+    },
+    {
+      "name": "WASM face model runs inference on camera frames (≥5 frames; synthetic camera, no face)",
+      "ok": true,
+      "detail": "{\"ready\":true,\"frames\":66,\"status\":\"searching\"}"
+    },
+    {
+      "name": "PWA manifest readable",
+      "ok": true,
+      "detail": "Spatial Hologram"
+    },
+    {
+      "name": "service worker registered",
+      "ok": true,
+      "detail": "https://penny323mo.github.io/spatial-hologram-webapp/sw.js"
+    },
+    {
+      "name": "OFFLINE READY (every precache entry verified by the SW)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "exactly one versioned cache = current build (old versions cleaned)",
+      "ok": true,
+      "detail": "spatial-hologram-1911ba6436d6"
+    },
+    {
+      "name": "offline cold reload boots and renders",
+      "ok": true,
+      "detail": "{\"upper\":{\"lit\":167811,\"sig\":558932255},\"lower\":{\"lit\":314172,\"sig\":1319328807}}"
+    },
+    {
+      "name": "crease: the confirmed line persists across a cold reload (returning user is not asked again)",
+      "ok": true,
+      "detail": "{\"step\":\"home\",\"y\":475.5,\"basis\":951,\"layoutY\":475.5,\"src\":\"calibrated\",\"H\":951,\"needed\":false,\"line\":null}"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no failed network requests",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no third-party requests",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [
+    "INFO: Created TensorFlow Lite XNNPACK delegate for CPU."
+  ],
+  "pageErrors": []
+}

@@ -129,3 +129,32 @@ tests); C12 journeys after 4 / 4 (16 / 17 / 22 / 33 s), before on `88fad57` 4 / 
 rules); d06c §C11 after 6 + old flow 1: 7 / 7 (103 s); Journeys A, C 2 / 2 (62 s); ui-layout N1 / M-4 / D03 3 / 3
 (4 s); screen-centred F2/F5 1 / 1 (9 s, after the poll fix §C12.4-5); WebKit S1/C2 + AC-07 2 / 2 (17 s). No full
 regression; Linux CI not run (layered plan).
+
+## 11. Prototype deployment (Owner: CODE_REVIEW_ACCEPTED → PROTOTYPE_DEPLOYMENT_APPROVED)
+
+Merge order (stacked): #24 `feat/d06-consumer-ux` (head `c1e98eb`) → main = `c85d7cc`; #25 retargeted to main, head
+`dbaf1df` (the reviewed HEAD) → main = `d504a19`. Product code on main = `dbaf1df` exactly (only difference: #24's
+docs commit). Deployed by the existing `CI & Deploy` push workflow (build → GitHub Pages → verify-live).
+
+- `d504a19` run 48997644797: build + deploy OK; **verify-live 14/16 FAIL** — the script predates D06-C and still
+  waited for the old `camera` step; the product was correctly on the new visual calibration (`vcal`). Not a product
+  defect. Fix #26 (`4af21dc`, script only): same assertions on the new step + a check that the live page serves
+  D06-C STEP 1; run locally against the live `d504a19` site: 38 / 38.
+- **Final deployed SHA `2072bd4`** (merge of #26), run 48998184601: check ✓, deploy ✓, **verify-live 38 / 38 ✓**
+  (HTTP 200, page SHA = build-info = expected, Welcome, crease, real-tap flow to the visual calibration, synthetic camera
+  never completes / never ready / cannot advance, WebGL both viewports, Reference Stage character, parallax, F-04,
+  show bar, settings sheet, crease resize, WASM face model, manifest, SW, OFFLINE READY, exactly one versioned cache
+  `spatial-hologram-5327fb4aaf82`, offline cold reload, no page errors / failed / third-party requests).
+- Live journey on the public URL (`live/live-journey.mjs`, local Chromium + Metal GPU, fresh profile, every step a
+  touch tap; SIMULATED VIEWER = fake camera + landmarker stub, NOT real tracking): **34 / 34**, 47 s, 37 taps
+  (6 setup + 6 visual calibration after 開啟鏡頭 + 11 Home → show → Home + dot / meadow passes). Welcome → device / camera
+  position → crease → visual calibration STEP 1 – 4 (pattern never covered, no control on the crease) → 校準完成
+  (+ one-eye hint) → Home → 開始體驗 → scene (garden, preview only) → Mint + Dance: Groove → confirm → show
+  (translucent 5-control bar, feet not covered, no engineering posts / balls) → back → Home; dot stage (lattice,
+  5263 dots) and meadow (2800 grass blades) present; cold reload with a valid calibration → Home directly.
+  Evidence: `live/L01 … L17*.jpg`, `live/live-journey.json`, `live/live-verification-local-d504a19.json`.
+
+Status: CODE_REVIEW_ACCEPTED · LOCAL_TARGETED_VERIFIED · PROTOTYPE_DEPLOYMENT_APPROVED · LIVE_VERIFIED (automated
+live checks + simulated-viewer journey) · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING. Linux CI test jobs
+(known failures, incl. the `d05-experience` baseline failure on `bd49e64`) are NOT counted as PASS; this deployment is
+a prototype exception, not a waiver of CI acceptance.

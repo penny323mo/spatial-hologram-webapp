@@ -1,0 +1,324 @@
+{
+ "url": "https://penny323mo.github.io/spatial-hologram-webapp/",
+ "at": "2026-12-12T16:37:29.208Z",
+ "sensor": "SIMULATED VIEWER (fake camera + landmarker stub) — not real face tracking",
+ "checks": [
+  {
+   "name": "live page loads",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "first launch → Welcome",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Welcome: start button / controls not on the crease",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "camera position chosen (left)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "interactive visual calibration opens after the crease",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "STEP 1: camera on, face found (simulated viewer)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "STEP 1: both-eyes line shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "vcal: controls not on the crease",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "STEP 4 centre target shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "STEP 4 centre: calibration pattern not covered by the controls",
+   "ok": true,
+   "detail": {
+    "pts": 6,
+    "hits": 0,
+    "ui": 6
+   }
+  },
+  {
+   "name": "STEP 4 left target shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "STEP 4 left: calibration pattern not covered by the controls",
+   "ok": true,
+   "detail": {
+    "pts": 6,
+    "hits": 0,
+    "ui": 6
+   }
+  },
+  {
+   "name": "STEP 4 right target shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "STEP 4 right: calibration pattern not covered by the controls",
+   "ok": true,
+   "detail": {
+    "pts": 6,
+    "hits": 0,
+    "ui": 6
+   }
+  },
+  {
+   "name": "校準完成 reached",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "calibration stored (setupComplete) + one-eye hint shown",
+   "ok": true,
+   "detail": {
+    "complete": true,
+    "vcal": {
+     "result": "unchanged",
+     "confidence": "high"
+    },
+    "hint": true
+   }
+  },
+  {
+   "name": "done: controls not on the crease",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "Home after 校準完成",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Home: controls not on the crease",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "builder opens without the settings page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "scene pick is a preview (not the show)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "character Mint loads (same-origin VRM)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "motion picked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "builder: controls not on the crease",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "show starts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "show: no engineering posts / test balls",
+   "ok": true,
+   "detail": {
+    "scene": "garden",
+    "backdrop": "black",
+    "dots": 0,
+    "grass": 2800,
+    "gardenGrass": 2800,
+    "refs": false,
+    "tests": 0,
+    "character": "characters/extra/mint.vrm",
+    "motion": "Dance: Groove",
+    "meshes": 253
+   }
+  },
+  {
+   "name": "show: lower controls do not cover the character feet",
+   "ok": true,
+   "detail": {
+    "feet": [
+     [
+      352,
+      554
+     ],
+     [
+      351,
+      602
+     ],
+     [
+      322,
+      553
+     ],
+     [
+      322,
+      602
+     ],
+     [
+      353,
+      607
+     ],
+     [
+      352,
+      630
+     ],
+     [
+      321,
+      606
+     ],
+     [
+      321,
+      630
+     ]
+    ],
+    "hits": []
+   }
+  },
+  {
+   "name": "show: controls not on the crease",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "show: translucent 5-control bar",
+   "ok": true,
+   "detail": {
+    "alphas": [
+     0.46,
+     0.38
+    ],
+    "blur": "blur(10px)",
+    "ids": [
+     "bar-back",
+     "bar-play",
+     "bar-switch",
+     "bar-more",
+     "bar-hide"
+    ]
+   }
+  },
+  {
+   "name": "back → Home",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "dots: no engineering posts / test balls",
+   "ok": true,
+   "detail": {
+    "scene": "dots",
+    "backdrop": "lattice",
+    "dots": 5263,
+    "grass": 0,
+    "gardenGrass": null,
+    "refs": false,
+    "tests": 0,
+    "character": "characters/extra/mint.vrm",
+    "motion": "Dance: Groove",
+    "meshes": 103
+   }
+  },
+  {
+   "name": "meadow: no engineering posts / test balls",
+   "ok": true,
+   "detail": {
+    "scene": "meadow",
+    "backdrop": "black",
+    "dots": 0,
+    "grass": 2800,
+    "gardenGrass": 2800,
+    "refs": false,
+    "tests": 0,
+    "character": "characters/extra/mint.vrm",
+    "motion": "Dance: Groove",
+    "meshes": 193
+   }
+  },
+  {
+   "name": "returning user (valid calibration) → Home directly, no Welcome / calibration",
+   "ok": true,
+   "detail": "home"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "taps": {
+  "setupBeforeVcal": 6,
+  "visualCalibration": 6,
+  "homeToShowAndBack": 11,
+  "total": 37
+ },
+ "scenes": {
+  "garden": {
+   "scene": "garden",
+   "backdrop": "black",
+   "dots": 0,
+   "grass": 2800,
+   "gardenGrass": 2800,
+   "refs": false,
+   "tests": 0,
+   "character": "characters/extra/mint.vrm",
+   "motion": "Dance: Groove",
+   "meshes": 253
+  },
+  "dots": {
+   "scene": "dots",
+   "backdrop": "lattice",
+   "dots": 5263,
+   "grass": 0,
+   "gardenGrass": null,
+   "refs": false,
+   "tests": 0,
+   "character": "characters/extra/mint.vrm",
+   "motion": "Dance: Groove",
+   "meshes": 103
+  },
+  "meadow": {
+   "scene": "meadow",
+   "backdrop": "black",
+   "dots": 0,
+   "grass": 2800,
+   "gardenGrass": 2800,
+   "refs": false,
+   "tests": 0,
+   "character": "characters/extra/mint.vrm",
+   "motion": "Dance: Groove",
+   "meshes": 193
+  }
+ },
+ "build": "2072bd4924192ae5b3816166ad88564b29bdb5a9",
+ "seconds": 47
+}
