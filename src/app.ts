@@ -17,7 +17,8 @@ import { FaceLightController, FaceLightOverlay } from './ui/face-light';
 import type { Vec3 } from './core/math/vec3';
 import { add, scale, sub } from './core/math/vec3';
 import { detectCapabilities, isStandalone, onPostureChange, readPosture, readSegments } from './device/capabilities';
-import { Telemetry } from './diagnostics/telemetry';
+import { Telemetry, type PhaseId } from './diagnostics/telemetry';
+import { FrameCap } from './perf/frame-cap';
 import { AdaptivePerformance, type QualityPreference } from './perf/adaptive-performance';
 import { OfflineEngine } from './pwa/offline';
 import { DualPlaneRenderer } from './render/dual-plane-renderer';
@@ -101,6 +102,13 @@ export class App {
   /** a full sheet covers the stage (state C): render at ≤ 20 fps, tracking untouched */
   covered = false;
   private lastRenderAt = -Infinity;
+  /** T1-A-R03: due-time frame cap (keeps the remainder on 75 / 80 / 90 / 100 Hz and changing refresh rates) */
+  private readonly cap = new FrameCap();
+  /** T1-A-R05: where the user is — home (loop stopped after its first frame), setup steps, or the show */
+  lifecycle: 'home' | 'setup' | 'show' = 'home';
+  /** home stops the loop after its first frame (product default). Engineering harnesses that drive the stage
+   *  behind the home screen (Virtual Observer) switch this off explicitly. */
+  homeIdle = true;
   private lastRaf = 0;
   private rafWin: number[] = [];
   /** something other than rendering (idle, hidden, resume) happened since the last render → not a perf sample */
@@ -125,18 +133,55 @@ export class App {
   markDirty(): void {
     this.dirty = true;
   }
+  /** T1-A-R01: the lifecycle state the time / renders right now belong to */
+  get phase(): PhaseId {
+    if (document.visibilityState === 'hidden') return 'background';
+    if (this.lifecycle !== 'show') return this.lifecycle;
+    if (this.covered) return 'covered';
+    return this.playing ? 'active' : 'paused';
+  }
+  /** attribute elapsed time + camera samples to the current state (cheap; no render) */
+  private notePhase(now = performance.now()): void {
+    this.telemetry.phases.update(now, this.phase, this.perf.current.level, this.tracking.stats.processedFrames);
+  }
+  /**
+   * T1-A-R05: home (cold start and 退出展示 alike) — the first frame is drawn, then the loop stops; no camera.
+   * Leaving home resumes the ONE loop.
+   */
+  setLifecycle(l: 'home' | 'setup' | 'show'): void {
+    if (l === this.lifecycle) {
+      if (l !== 'home') this.resume(); // no-op when running
+      return;
+    }
+    this.notePhase();
+    this.lifecycle = l;
+    this.telemetry.phases.gap();
+    this.notePhase();
+    if (l === 'home') {
+      if (this.frameId > 0 && this.homeIdle) this.suspend(); // a frame is already on screen
+    } else {
+      this.markDirty();
+      this.resume();
+    }
+  }
   /** T1-9: the four rates and the lifecycle state, kept apart (diagnostic report) */
   thermalDiagnostics(): Record<string, unknown> {
     const st = this.tracking.stats;
     const live = this.tracking.mode === 'LIVE CAMERA';
     const fs = this.perf.frameStats();
     const now = performance.now();
+    // T1-A-R04: windows evaluated NOW — nothing new in the last second → 0 (never a stale value); no render
+    const within = (xs: number[]) => xs.filter((t) => now - t <= 1000).length;
+    this.tracking.refreshRates(now);
+    this.perf.refresh(now);
+    this.notePhase(now);
     return {
+      instantWindowS: 1,
       targetFps: this.targetFps,
       covered: this.covered,
       frameBudgetMs: +this.frameBudgetMs.toFixed(1),
       displayMs: +this.perf.displayMs.toFixed(1),
-      renderFps: this.loopStats.rendersWin.length,
+      renderFps: within(this.loopStats.rendersWin),
       frameMsMedian: fs.median,
       frameMsP95: fs.p95,
       frameWorkMs: +this.perf.workEma.toFixed(2),
@@ -146,7 +191,7 @@ export class App {
       hiddenSkips: this.loopStats.hiddenSkips,
       idleMsTotal: Math.round(this.loopStats.idleMs + (this.idleSince ? now - this.idleSince : 0)),
       idleNowMs: this.idleSince ? Math.round(now - this.idleSince) : 0,
-      projectionUpdateHz: this.projectionUpdateHz,
+      projectionUpdateHz: within(this.projUpdates),
       cameraSamplingHz: live ? st.hz : 0,
       trackingTargetHz: this.tracking.targetHz,
       trackingMode: this.tracking.mode,
@@ -161,6 +206,10 @@ export class App {
       qualityLevel: this.perf.current.level,
       qualityPreference: this.perf.preference,
       qualityHistory: this.perf.history.slice(-20),
+      // T1-A-R01: whole-session figures per lifecycle state (settings / export time is "covered", never "active")
+      lifecycle: this.lifecycle,
+      phase: this.phase,
+      history: this.telemetry.phases.summary(now, this.perf.current.level, this.tracking.stats.processedFrames),
     };
   }
   /** budget the frame cap and the quality judge use (ms) */
@@ -247,6 +296,9 @@ export class App {
     });
     document.addEventListener('visibilitychange', () => {
       const hidden = document.visibilityState === 'hidden';
+      // T1-A-R01: close the previous state's time at the switch (rAF does not run while hidden)
+      this.telemetry.phases.update(performance.now(), hidden ? 'background' : this.phase, this.perf.current.level, this.tracking.stats.processedFrames);
+      this.telemetry.phases.gap();
       // state D: no face detection while hidden; the camera track is released after a short grace period
       this.tracking.setHidden(hidden);
       this.gap = true;
@@ -335,6 +387,7 @@ export class App {
     this.loopStarts++;
     this.lastT = performance.now();
     this.gap = true;
+    this.cap.reset();
     const loop = (now: number) => {
       if (!this.rafId) return;
       this.rafId = requestAnimationFrame(loop);
@@ -534,15 +587,17 @@ export class App {
       // the display period = the shortest recent rAF interval (a 30 Hz platform cap raises it)
       this.perf.displayMs = Math.min(34, Math.max(1000 / 144, Math.min(...this.rafWin)));
     }
+    this.notePhase(now);
     if (document.visibilityState === 'hidden') {
       this.loopStats.hiddenSkips++;
       this.gap = true;
+      this.cap.reset();
       return;
     }
     const budget = this.frameBudgetMs;
     this.perf.budgetMs = budget;
-    // frame cap: render when at least one budget (less half a display period of jitter) has passed
-    if (now - this.lastRenderAt < budget - this.perf.displayMs / 2) {
+    // frame cap (T1-A-R03): due-time schedule keeping the remainder; never a catch-up burst
+    if (!this.cap.shouldRender(now, budget, this.perf.displayMs)) {
       this.loopStats.capSkips++;
       return;
     }
@@ -580,6 +635,7 @@ export class App {
       if (!this.idleSince) this.idleSince = now;
       this.loopStats.idleSkips++;
       this.gap = true;
+      this.telemetry.phases.gap();
       this.lastT = now;
       return;
     }
@@ -629,7 +685,11 @@ export class App {
     this.loopStats.renders++;
     this.loopStats.rendersWin.push(now);
     while (this.loopStats.rendersWin.length && now - this.loopStats.rendersWin[0] > 1000) this.loopStats.rendersWin.shift();
-    this.perf.tick(now, sinceRender, counted, performance.now() - t0);
+    const workMs = performance.now() - t0;
+    this.perf.tick(now, sinceRender, counted, workMs);
+    this.telemetry.phases.render(now, counted, workMs, geometryChanged || eyeChanged);
+    // T1-A-R05: home draws its first frame, then the loop stops
+    if (!force && this.lifecycle === 'home' && this.homeIdle) this.suspend();
     this.emit('frame');
   }
 
@@ -653,6 +713,7 @@ export class App {
   }
 
   diagnosticsSnapshot(): Record<string, unknown> {
+    this.tracking.refreshRates(performance.now()); // T1-A-R04: no stale Hz in the tracking block either
     return {
       userAgent: navigator.userAgent,
       viewport: this.viewport,

@@ -119,7 +119,9 @@ export class TrackingManager {
         this.resolveIdentity();
         if (this.mode === 'LIVE CAMERA') {
           if (this.stats.status === 'interrupted') this.setStatus('searching', 'Camera resumed');
-          this.loop();
+          // T1-A-R02: a first start released before the face model loaded → load it now, then the ONE loop
+          if (!this.tracker.ready) void this.loadModelThenLoop();
+          else this.loop();
         }
       }
     });
@@ -218,6 +220,14 @@ export class TrackingManager {
     }
   }
 
+  /** T1-A-R04: re-evaluate the 1 s sampling windows at query time — no new detection → 0, never a stale Hz */
+  refreshRates(now: number): void {
+    while (this.hzWindow.length && now - this.hzWindow[0] > 1000) this.hzWindow.shift();
+    while (this.captureWindow.length && now - this.captureWindow[0] > 1000) this.captureWindow.shift();
+    this.stats.hz = this.hzWindow.length;
+    if (this.stats.captureFps !== null) this.stats.captureFps = this.captureWindow.length;
+  }
+
   /** (re)start the camera honouring the user's selection + resolution profile */
   async startCamera(): Promise<void> {
     const cal = this.getCal();
@@ -251,6 +261,22 @@ export class TrackingManager {
     }
     this.setStatus('searching', 'Looking for a face…');
     this.loop();
+  }
+
+  private modelLoading = false;
+  private async loadModelThenLoop(): Promise<void> {
+    if (this.modelLoading) return;
+    this.modelLoading = true;
+    try {
+      this.setStatus('loading-model', 'Loading on-device face model…');
+      await this.tracker.load('CPU');
+      this.setStatus('searching', 'Looking for a face…');
+      this.loop();
+    } catch (e) {
+      this.setStatus('error', `Face model failed to load: ${(e as Error).message}`);
+    } finally {
+      this.modelLoading = false;
+    }
   }
 
   private loop(): void {

@@ -219,8 +219,9 @@ export class SetupUI {
     const app = this.app;
     const step = s.step;
     document.body.dataset.setup = step;
-    // re-entry after 退出展示: restart the ONE render loop (no-op when it is running)
-    if (step !== 'home' && !app.running) app.resume();
+    // T1-A-R05: one lifecycle policy — home stops the loop after its first frame (cold start and 退出展示
+    // alike); any other step resumes the ONE render loop (no-op when it is running)
+    app.setLifecycle(step === 'home' ? 'home' : step === 'show' ? 'show' : 'setup');
     this.home.style.display = step === 'home' ? '' : 'none';
     this.sheet.style.display = ['device', 'placement', 'side', 'scale', 'hinge', 'camera'].includes(step) ? '' : 'none';
     this.hud.style.display = step === 'position' ? '' : 'none';
