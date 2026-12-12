@@ -196,3 +196,17 @@ PR #18 → `3e30178` and PR #19 → `8bf2784`, both live 37/37.
 | R08 follow-up (found on live `3e30178`) | live 6.9 renders / s: 2 service-worker `offline` status events each opened 2 s | status-only events no longer mark the stage dirty → live 1 / s with the same events |
 | Jitter diagnostic (paused, alternating noise at 30 Hz, webkit) | — | 0 / 0.02 / 0.05 mm → 0 renders / s; 0.1 mm → 26.3; 0.5 mm → 22.7 (each sample is a real ≥ 0.05 mm update, drawn). Threshold unchanged. `eyeMotion` p50 / p95 per source + idle ratio now in the report |
 Tests: unit 323 / 323; directly related e2e 10 + 21 (+5 engine skips) + 8 + 6, all local; CI webkit targeted 2 + 1. Not run: 19-spec set, Virtual Observer, FULL_REGRESSION. Device heat DEVICE_VALIDATION_PENDING.
+
+## 13. T1 Phase B — quality ladder, grass LOD, shadow tiers (2026-12-12)
+PR #20 → `79d9df5`, live 37/37. Spec § T1 "Phase B — quality ladder".
+| Level | Before (chromium software GL, ms / frame) | After | Triangles before → after |
+|---|---|---|---|
+| 7 高 | 123.9 | 129.8 (same config; noise) | 315k → 315k |
+| 6 (auto start) | 122.7 | 109.1 | 315k → 298k |
+| 4 中 | 116.4 (blob shadow) | 97.5 (1024 shadow map) | 223k → 290k |
+| 1 低 | 86.1 | 56.5 | 223k → 197k |
+L1 / L7: 69 % → 44 % (≤ 50 % acceptance met). CI Linux webkit (slow GL): 224 → 195 → 117 ms (levels 7 / 4 / 1). Local Apple-GPU webkit: 2–3 ms at every level (not rankable; recorded).
+Component costs (level 7, chromium): grass ≈ 39 ms (2800 / 1400 / 700 → 127 / 108 / 99), character ≈ 43, ground ≈ 15, shadow pass ≈ 16, pixel ratio 2 → 1 ≈ 30, shadow-map size ≈ 0 on software GL (device GPU saving 未確認).
+Foot contact shadow on the REAL character-on-meadow stage, every tier, ground ring around both feet (luminance on vs off): 2048 80–82 / 115–116 · 1024 81–83 / 116 · 512 81–84 / 116 · blob 81–84 / 101–105 (both engines + CI webkit). blob → map → blob toggling verified (no stale / lost shadow).
+Test note: the frame-cost comparison is CPU-bound on software GL; with this file's contact test running beside it in another worker, level 4 measured slower than 7 twice (139.6 vs 129.5) — run alone 93 vs 122. The file runs serially; the ladder itself measured alone is monotonic.
+Status: TARGETED_TESTS_PASSED (unit 323; t1-quality 4/4 local + 2/2 CI webkit; affected 16/16; VO decorated 2/2) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED · device heat DEVICE_VALIDATION_PENDING. Owner look at the per-tier screenshots (test attachments) OPEN. Phase C (tracking rate) OPEN.
