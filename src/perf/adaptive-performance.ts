@@ -94,6 +94,12 @@ export class AdaptivePerformance {
     return Math.max(this.budgetMs, this.displayMs);
   }
 
+  /** T1-A-R04: re-evaluate the 1 s render window at query time (no new render → falls to 0) */
+  refresh(nowMs: number): void {
+    while (this.frames.length && nowMs - this.frames[0] > 1000) this.frames.shift();
+    this.fps = this.frames.length;
+  }
+
   /** median / p95 of the recent counted render intervals (ms) */
   frameStats(): { median: number; p95: number; n: number } {
     const v = [...this.intervals].sort((x, y) => x - y);

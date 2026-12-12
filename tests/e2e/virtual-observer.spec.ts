@@ -19,6 +19,8 @@ async function open(page: Page, stage = 'hero=geometry&backdrop=black') {
   await page.addInitScript(() => localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'right' })));
   await page.goto(`./?${stage}`);
   await page.waitForFunction(() => (window as any).__spatial);
+  // the observer drives the stage behind the home screen: keep the render loop running there (T1-A-R05 off)
+  await page.evaluate(() => { const a = (window as any).__spatial.app; a.homeIdle = false; a.resume(); });
   await page.waitForTimeout(500);
 }
 const save = (name: string, dataUrl: string) => writeFileSync(`${OUT}/${name}.png`, Buffer.from(dataUrl.split(',')[1], 'base64'));

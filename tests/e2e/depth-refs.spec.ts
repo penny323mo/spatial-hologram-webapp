@@ -127,6 +127,9 @@ test('C contact shadow darkens the floor under the post; reference posts are dep
     ps.setRefOptions({ shadow });
     const post = ps.refs.children.find((g: any) => g.name === 'ref-front');
     const base = post.position.clone();
+    // the stage was changed through the scene API with the show paused: run one full frame (scene update)
+    // first — a paused, still show no longer redraws on its own (T1-6), so nothing else guarantees it
+    a.frame(performance.now());
     a.renderer.render(a.scene, a.layout, a.eye, a.viewport.h, {});
     const gl = a.renderer.renderer.getContext() as WebGL2RenderingContext;
     const ratio = gl.drawingBufferWidth / a.viewport.w;

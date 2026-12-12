@@ -132,7 +132,8 @@ export class CameraEngine {
         ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' }),
       };
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
-      if (gen !== this.startGen || !this.wantActive) {
+      // T1-A-R02: re-check after EVERY async boundary — superseded, stopped or released (page hidden)
+      if (this.stale(gen)) {
         // superseded or stopped while the permission prompt / device start was pending:
         // release the camera immediately (privacy: never leave a camera running unused)
         stream.getTracks().forEach((t) => t.stop());
@@ -155,12 +156,13 @@ export class CameraEngine {
       });
       this.video.srcObject = this.stream;
       await this.video.play();
-      if (gen !== this.startGen) return this.state;
+      if (this.stale(gen)) return this.dropStale(stream);
       this.readSettings();
       await this.refreshDevices();
+      if (this.stale(gen)) return this.dropStale(stream);
       this.set('active');
     } catch (e) {
-      if (gen !== this.startGen) return this.state; // a newer start owns the state now
+      if (this.stale(gen)) return this.state; // a newer start / a release owns the state now
       const name = (e as DOMException)?.name ?? '';
       if (name === 'NotAllowedError' || name === 'SecurityError') {
         this.wantActive = false;
@@ -203,9 +205,26 @@ export class CameraEngine {
     return prev !== null && prev !== this.settings.deviceId;
   }
 
-  /** T1-7: release the track while the page is hidden but keep the intent (re-acquired when visible) */
+  /** a start that a newer start / stop() / release() has replaced */
+  private stale(gen: number): boolean {
+    return gen !== this.startGen || !this.wantActive;
+  }
+  /** a stale start that already owns a stream: stop it (privacy + T1-7), never leave state "active" */
+  private dropStale(stream: MediaStream): CameraState {
+    stream.getTracks().forEach((t) => t.stop());
+    if (this.stream === stream) {
+      this.stream = null;
+      this.video.srcObject = null;
+    }
+    return this.state;
+  }
+  /**
+   * T1-7 / T1-A-R02: page hidden past the grace period → release the camera but keep the intent (re-acquired
+   * when visible). Also cancels a start that is still pending (no stream yet): it is discarded when it resolves.
+   */
   release(): void {
-    if (!this.stream) return;
+    const pending = this.state === 'requesting';
+    if (!this.stream && !pending) return;
     this.startGen++;
     this.stopTracks();
     this.releases++;

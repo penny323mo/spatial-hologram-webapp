@@ -73,14 +73,15 @@ test('T1-6: paused + still viewer → no redraw; a head movement redraws at once
   await page.waitForTimeout(2000);
   expect((await renders(page)) - r0).toBe(0); // still → nothing drawn
   const t0 = await page.evaluate(() => (window as any).__spatial.app.sceneTime);
+  const p0 = await page.evaluate(() => (window as any).__spatial.app.thermalDiagnostics().history.paused.projectionUpdates as number);
   // the viewer moves: the next frame draws, from the NEW eye (parallax is never frozen)
   await page.evaluate(() => { (window as any).__spatial.app.tracking.simEye = [0.08, 0.25, 0.42]; });
   await page.waitForFunction(() => { const a = (window as any).__spatial.app; return a.snapshot.eye[0] === 0.08; }, null, { timeout: 10_000 });
   expect((await renders(page)) - r0).toBeGreaterThan(0);
-  const st = await page.evaluate(() => { const a = (window as any).__spatial.app; return { sceneTime: a.sceneTime, playing: a.playing, proj: a.projectionUpdateHz }; });
+  const st = await page.evaluate(() => { const a = (window as any).__spatial.app; return { sceneTime: a.sceneTime, playing: a.playing, proj: a.thermalDiagnostics().history.paused.projectionUpdates as number }; });
   expect(st.playing).toBe(false);
   expect(st.sceneTime).toBe(t0); // character animation stays frozen while paused
-  expect(st.proj).toBeGreaterThan(0); // a projection update was counted for the real eye change
+  expect(st.proj).toBeGreaterThan(p0); // a projection update was counted (paused state) for the real eye change
   // the same eye re-used is not a new projection update: still again → drawing stops again
   await settled(page);
   const r1 = await renders(page);
@@ -159,4 +160,82 @@ test('T1-9: diagnostic report carries target / actual FPS, frame time p50 / p95,
   const d = await page.evaluate(() => (window as any).__spatial.app.thermalDiagnostics());
   for (const k of ['targetFps', 'renderFps', 'frameMsMedian', 'frameMsP95', 'renders', 'idleMsTotal', 'projectionUpdateHz', 'cameraSamplingHz', 'trackingTargetHz', 'trackingStatus', 'cameraState', 'qualityLevel', 'qualityHistory']) expect(d).toHaveProperty(k);
   expect(d.targetFps).toBe(30);
+});
+
+// ---- T1 Phase A independent review corrections (DIRECTIVE_05_SPEC § T1-A-R01 … R05) ----
+
+test('T1-A-R04: paused + still → instant render FPS / projection-update Hz / tracking Hz read 0 at query time; the query draws nothing', async ({ page }) => {
+  test.setTimeout(120_000);
+  await toShow(page);
+  await page.getByTestId('show-pause').click();
+  await settled(page);
+  await page.waitForTimeout(1500); // > the 1 s instant window since the last render
+  const r0 = await renders(page);
+  const d = await page.evaluate(() => (window as any).__spatial.app.thermalDiagnostics());
+  const d2 = await page.evaluate(() => (window as any).__spatial.report());
+  expect(d).toMatchObject({ renderFps: 0, projectionUpdateHz: 0, cameraSamplingHz: 0 });
+  expect((d2 as any).performance.thermal).toMatchObject({ renderFps: 0, projectionUpdateHz: 0 });
+  expect(d.history.paused.renders).toBeGreaterThanOrEqual(0); // history kept apart from the instant values
+  expect(await renders(page)).toBe(r0); // reading diagnostics never renders
+});
+
+test('T1-A-R05: cold start on home → first frame, then the loop stops (no camera); start show → the ONE loop resumes', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript((cal) => localStorage.setItem('spatial-hologram.calibration', JSON.stringify(cal)), CAL);
+  await page.goto('./');
+  await page.waitForFunction(() => (window as any).__spatial?.app?.frameId > 0);
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.running), { timeout: 10_000 }).toBe(false);
+  const home = await page.evaluate(() => { const w = (window as any).__spatial; return { step: w.setup.step, loops: w.app.loopStarts, f: w.app.frameId, mode: w.app.tracking.mode, cam: w.app.tracking.camera.state }; });
+  expect(home).toMatchObject({ step: 'home', mode: 'STATIC VIEW', cam: 'idle' });
+  await page.waitForTimeout(2000);
+  expect(await page.evaluate(() => (window as any).__spatial.app.frameId)).toBe(home.f); // home still → nothing drawn
+  await page.evaluate(() => (window as any).__spatial.setup.go('show'));
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.running)).toBe(true);
+  await page.waitForTimeout(500);
+  const show = await page.evaluate(() => { const a = (window as any).__spatial.app; return { loops: a.loopStarts, f: a.frameId }; });
+  expect(show.loops).toBe(home.loops + 1); // exactly one loop
+  expect(show.f).toBeGreaterThan(home.f);
+});
+
+test('T1-A-R01: settings + export never enter the active-show figures; history per state is in the report', async ({ page }) => {
+  test.setTimeout(120_000);
+  await toShow(page);
+  await page.waitForTimeout(3000);
+  await page.getByTestId('show-settings').click(); // the sheet covers the stage from this tap on
+  const before = await page.evaluate(() => (window as any).__spatial.app.thermalDiagnostics().history.active);
+  await page.waitForTimeout(1500);
+  const rep = await page.evaluate(() => (window as any).__spatial.report());
+  const h = (rep as any).performance.thermal.history;
+  expect(h.current).toBe('covered');
+  expect(h.covered.durationS).toBeGreaterThan(1);
+  expect(h.active.renders).toBe(before.renders); // nothing from the settings sheet / export
+  expect(h.active.durationS).toBeLessThan(before.durationS + 0.2);
+  expect(h.active.durationS).toBeGreaterThan(2.5);
+  expect(h.home).toHaveProperty('durationS');
+  expect(h.background).toHaveProperty('durationS');
+  for (const k of ['renderFps', 'frameIntervalMsMedian', 'frameIntervalMsP95', 'trackingHz', 'qualityLevelSeconds']) expect(h.active).toHaveProperty(k);
+});
+
+test('T1-A-OBS: idle savings with small tracking noise while paused (diagnostic — recorded, not asserted)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await toShow(page);
+  await page.getByTestId('show-pause').click();
+  await settled(page);
+  const rows: Record<string, number> = {};
+  for (const mm of [0, 0.02, 0.05, 0.1, 0.5]) {
+    rows[`${mm}mm`] = await page.evaluate((mm) => new Promise<number>((res) => {
+      const a = (window as any).__spatial.app;
+      let k = 0;
+      // 30 Hz camera-like samples alternating ±mm/2 around a still eye
+      const id = setInterval(() => { k++; a.tracking.simEye = [((k % 2 ? 1 : -1) * mm) / 2000, 0.25, 0.42]; }, 1000 / 30);
+      setTimeout(() => {
+        const r0 = a.loopStats.renders;
+        setTimeout(() => { clearInterval(id); res(+((a.loopStats.renders - r0) / 3).toFixed(1)); }, 3000);
+      }, 2500);
+    }), mm);
+    await page.evaluate(() => { (window as any).__spatial.app.tracking.simEye = [0, 0.25, 0.42]; });
+    await settled(page);
+  }
+  console.log(`T1-JITTER ${test.info().project.name} paused renders/s by alternating noise: ${JSON.stringify(rows)}`);
+  test.info().annotations.push({ type: 'jitter', description: JSON.stringify(rows) });
 });
