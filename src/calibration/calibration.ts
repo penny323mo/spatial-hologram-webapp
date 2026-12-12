@@ -55,6 +55,13 @@ export interface CameraProfile {
   centreResidualMm: number | null;
   /** physical model width (mm) the centre correction was measured under; a different width = stale (D04 F3) */
   centreBasisWmm: number | null;
+  /** D07 R28: the device this profile was calibrated with, for the unassigned role `other` (two different devices
+   *  that both resolve to `other` are not the same camera); null = not bound (stored before D07, or inner / outer,
+   *  which cameraAssignments bind). Camera-pairing data, never exported. */
+  boundDeviceId: string | null;
+  /** D07 R28: the calibrated camera's label (e.g. "Front Camera"); identifies it again when the browser reports a
+   *  new deviceId, but only while no other available camera has the same label (spec §2.1 rule 5) */
+  boundLabel: string | null;
   version: 1;
 }
 
@@ -63,6 +70,11 @@ export interface CameraProfile {
  *  3 = side chosen BEFORE calibration, screen-centre baseline with fresh samples, direction origin =
  *      centre baseline (Directive 04). v2 results may have been made with the assumed-RIGHT side. */
 export const AXIS_CAL_VERSION = 3;
+
+/** a valid, current-method calibration of ONE camera profile (D07 R28 / R29: the one rule; docs/DIRECTIVE_07_SPEC.md §2) */
+export function profileValid(p: CameraProfile, dual: boolean): boolean {
+  return p.axisCalibrated && p.axisVersion === AXIS_CAL_VERSION && p.directionConfirmed && (p.centreCalibrated || p.mount === 'custom' || !dual);
+}
 
 export interface Calibration {
   version: 5;
@@ -165,7 +177,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, xGain: 1, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, xGain: 1, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, boundDeviceId: null, boundLabel: null, version: 1,
   };
 }
 
@@ -247,6 +259,8 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     centreCalibrated: r.centreCalibrated === true && r.axisVersion === AXIS_CAL_VERSION,
     centreResidualMm: r.axisVersion === AXIS_CAL_VERSION && typeof r.centreResidualMm === 'number' && Number.isFinite(r.centreResidualMm) ? r.centreResidualMm : null,
     centreBasisWmm: typeof r.centreBasisWmm === 'number' && Number.isFinite(r.centreBasisWmm) && r.centreBasisWmm > 0 ? r.centreBasisWmm : null,
+    boundDeviceId: typeof r.boundDeviceId === 'string' && r.boundDeviceId.length > 0 && r.boundDeviceId.length <= 512 ? r.boundDeviceId : null,
+    boundLabel: typeof r.boundLabel === 'string' && r.boundLabel.length > 0 && r.boundLabel.length <= 200 ? r.boundLabel : null,
     version: 1,
   };
 }
@@ -375,16 +389,22 @@ export class CalibrationStore {
     }
     this.value = sanitize(raw, fallbackProfile);
     this.persisted = raw !== null;
-    // upgrade: a stored axis calibration from an older METHOD is invalidated explicitly (preferences kept)
+    // upgrade: a stored axis calibration from an older METHOD is invalidated explicitly (preferences kept) — per
+    // profile (D07 R29): the roles whose stored calibration this launch invalidated
     try {
       const cps = (raw as { cameraProfiles?: Record<string, { axisCalibrated?: unknown; axisVersion?: unknown }> } | null)?.cameraProfiles ?? {};
-      this.axisInvalidatedByUpgrade = Object.values(cps).some((p) => p?.axisCalibrated === true && Number(p.axisVersion ?? 0) < AXIS_CAL_VERSION);
+      for (const [role, p] of Object.entries(cps)) if ((role === 'inner' || role === 'outer' || role === 'other') && p?.axisCalibrated === true && Number(p.axisVersion ?? 0) < AXIS_CAL_VERSION) this.upgradeInvalidated.add(role);
     } catch {
-      this.axisInvalidatedByUpgrade = false;
+      this.upgradeInvalidated.clear();
     }
   }
-  /** true when this launch invalidated an older-method axis calibration (shown once to the user) */
-  axisInvalidatedByUpgrade = false;
+  /** D07 R29: roles whose older-method calibration was invalidated at load and not yet recalibrated (validity itself
+   *  is profileValid(); this set only drives the one-time notice). Left only by a COMMITTED valid calibration. */
+  readonly upgradeInvalidated = new Set<CameraRole>();
+  /** the one-time upgrade notice (never part of the calibration validity — D07 R29) */
+  get axisInvalidatedByUpgrade(): boolean {
+    return this.upgradeInvalidated.size > 0;
+  }
   /**
    * D06-C §C11 R21 — a calibration run is a DRAFT: every change is live in memory but NOT written to storage until
    * commitDraft(); rollbackDraft() (cancel / failure / leaving setup) restores the committed value, and a reload reads
@@ -421,6 +441,9 @@ export class CalibrationStore {
     }
     this.draftBase = null;
     this.save();
+    // D07 R29: a role recalibrated with the current method and committed valid is no longer upgrade-invalidated
+    const dual = this.value.displayMode !== 'single';
+    for (const role of [...this.upgradeInvalidated]) if (profileValid(this.value.cameraProfiles[role], dual)) this.upgradeInvalidated.delete(role);
   }
   rollbackDraft(): void {
     if (!this.draftBase) return;
@@ -451,6 +474,7 @@ export class CalibrationStore {
   }
   reset(profile?: DeviceProfileId): void {
     this.draftBase = null;
+    this.upgradeInvalidated.clear();
     this.value = defaultCalibration(profile ?? this.value.deviceProfile);
     this.save();
     this.listeners.forEach((l) => l(this.value));

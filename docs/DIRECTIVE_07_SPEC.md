@@ -62,8 +62,12 @@ Rules:
 4. Another camera's profile is never applied to an unverified camera: while `camCheck ≠ ok` the show is not entered,
    READY is not accepted and 繼續展示 is not offered.
 5. Binding: a successful calibration (quick visual or advanced) of the role `other` stores `boundDeviceId` = the
-   calibrated camera's deviceId in that profile (necessary camera-pairing data, §6). Roles `inner` / `outer` are bound
-   by `cameraAssignments` (unchanged).
+   calibrated camera's deviceId and `boundLabel` = its label in that profile (necessary camera-pairing data, §6). Roles
+   `inner` / `outer` are bound by `cameraAssignments` (unchanged). A camera whose deviceId differs is the bound camera
+   again only when its label equals `boundLabel` AND no other available camera (enumerateDevices) has that label; it is
+   then re-bound to the new deviceId. Two cameras with the same label are never taken as one. *(Added during
+   verification, §8.3: browsers can report a new deviceId for the same camera — Chromium's fake device does on every
+   page load — and a deviceId-only binding would then ask for a recalibration on every launch.)*
 6. Upgrade: a valid `other` profile stored before this version has `boundDeviceId = null`; the first camera verified
    with it adopts it (bound at that moment, so the existing user is not asked to recalibrate; directive: 不要要求
    Owner 重新進行整套校準). Any later, different device is `other-device`.
@@ -210,14 +214,47 @@ Camera images and face landmarks are never stored or sent (unchanged).
 | AC-KEEP | §C12 R25 – R27 unit (10 tests) and the affected D06-C journeys still pass |
 
 ## 8. Verification results
-(filled from the Before / After runs — §8 is written after the runs, thresholds above are not changed by them)
+Written after the runs; no threshold in §3 – §7 was changed by a result. Details, durations and evidence files:
+`docs/evidence/d07/REPORT.md`.
+
+### 8.1 Every finding reproduced on the unmodified build (`af7bc2f`, Before)
+R28 (outer / other / legacy other / changed deviceId → 未校準 + silent MANUAL SIMULATION; unassigned camera → LIVE
+show on an uncalibrated profile via 繼續展示; also seen on the deployed `2072bd4`: a fresh first-use calibration stores
+only `other`, so every returning user saw 未校準), R29, R30, R31, R32 (A→B→A and A→B→leave end on B), R33, R34, R35,
+R36, R37. Controls passing on Before: inner valid, no valid profile, A→B→C.
+
+### 8.2 Test-harness defects found and fixed while reproducing (not product changes)
+- Service worker answered the held character download → `page.route` never saw it (R32 tests block the SW).
+- ×3 device pixel ratio + software GL starved animation frames → Playwright's stability / scroll checks never ended
+  (the d07 spec uses DPR 1 and the page's own `scrollIntoView`).
+- No 繼續展示 for a verified camera in headless runs: the viewing-position READY needs the tracking-latency check,
+  which software GL fails; the user's own 繼續展示 is used and recorded (`continued`).
+- The runner applies the file's `use.permissions` to a manually launched WebKit context → the denied case passes
+  `permissions: []` explicitly.
+- Under parallel software-GL load the tracking rate drops below the 10 Hz the R30 gate supports and the advanced
+  READY latency check fails → the consumer regression runs with one worker (`--workers=1`, also in the selector);
+  STEP 4 taps that the gate refuses are re-tapped like a person (refusals recorded).
+
+### 8.3 Found during verification
+- deviceId rotation (Chromium fake device; real browsers can do it after site data / salt changes): rule 5 label
+  re-identification added (above). Unit + e2e cases added; nothing relaxed.
+- `d06c-calibration` §C12 R26 read the per-alignment session from the STORED record; R36 removes it from storage, which
+  made the "ONE binding" assertion pass trivially (all null). The tests now read the run's records in memory; the
+  assertions are unchanged.
+- Pre-existing, not caused here: `d06-layout` "Journey E · 800 … Home 設定 sheet on top" fails on `af7bc2f` too
+  (untouched, out of scope).
 
 ## 9. D06 sections superseded
 - §C12 R25-D tap gate: rule 3 (observed duration), 4 (continuity) added, 5 changed to the plane residual (§3).
+- §C12 / C11 stored visual record: no `session` / raw / filtered fields any more (§4.5); the run's binding is checked in
+  memory.
 - D06 setup flow "show entry": the camera identity check (§2.1) runs before the viewing-position check.
 - D06-C §C11 R20 done screen: reads `runResult` (§2.3).
 
 ## 10. Upgrade risks
+- **未確認 on the device**: whether iPhone Safari / the home-screen PWA keeps the camera deviceId stable across launches.
+  If it rotates and two cameras share one label, the user gets the 「而家用緊嘅鏡頭同上次校準嗰個唔同」 panel and has to
+  recalibrate (never a silent wrong profile).
 - A legacy valid `other` profile is bound to the first camera verified with it (§2.1 rule 6). If that first camera is
   not the one the user calibrated, the user gets a wrong-but-labelled calibration until recalibrating — the same as
   the previous version's behaviour, now at most once.

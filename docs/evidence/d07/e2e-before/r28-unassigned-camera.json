@@ -19,7 +19,7 @@
   "mode": "LIVE CAMERA",
   "camera": "active",
   "status": "tracking",
-  "frames": 412,
+  "frames": 471,
   "role": "other",
   "deviceId": "dev-new-sim",
   "eyeX": -0.0000015116279070137573,
@@ -33,10 +33,10 @@
   "mode": "LIVE CAMERA",
   "status": "tracking",
   "role": "other",
-  "newFrames": 23,
+  "newFrames": 22,
   "eyeMoveMm": 60
  },
  "choice": null,
  "otherBoundAfter": null,
- "seconds": 73
+ "seconds": 62
 }

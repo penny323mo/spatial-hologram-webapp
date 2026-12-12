@@ -1,0 +1,47 @@
+{
+ "home": {
+  "status": "● 已校準 · 頭部追蹤可用",
+  "calibrated": true,
+  "camera": "idle",
+  "mode": "STATIC VIEW"
+ },
+ "upgrade": {
+  "flag": true,
+  "roles": [
+   "outer"
+  ]
+ },
+ "entry": {
+  "builder": {
+   "tracking": {
+    "disabled": false,
+    "on": "true"
+   },
+   "simLabel": false
+  },
+  "step": "show",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "tracking",
+  "frames": 133,
+  "role": "inner",
+  "deviceId": "dev-inner-sim",
+  "eyeX": -0.0000015116279070137573,
+  "camCheck": {
+   "state": "ok",
+   "role": "inner",
+   "deviceId": "dev-inner-sim"
+  },
+  "calibrated": true,
+  "running": true,
+  "panel": null,
+  "continued": true
+ },
+ "live": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "role": "inner",
+  "newFrames": 34,
+  "eyeMoveMm": 60
+ }
+}

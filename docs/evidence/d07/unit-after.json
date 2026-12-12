@@ -1,0 +1,225 @@
+{
+ "R28": {
+  "moduleExists": true,
+  "available": [
+   "other"
+  ],
+  "sameDevice": {
+   "applies": true
+  },
+  "otherDevice": {
+   "applies": false,
+   "reason": "other-device"
+  },
+  "innerFresh": {
+   "applies": false,
+   "reason": "uncalibrated"
+  },
+  "legacy": {
+   "applies": true,
+   "adopt": true
+  },
+  "boundKeptAfterReload": "dev-a"
+ },
+ "R28label": {
+  "uniqueLabel": {
+   "applies": true,
+   "rebind": true
+  },
+  "sharedLabel": {
+   "applies": false,
+   "reason": "other-device"
+  },
+  "otherLabel": {
+   "applies": false,
+   "reason": "other-device"
+  },
+  "noLiveInfo": {
+   "applies": false,
+   "reason": "other-device"
+  },
+  "unlabelledBinding": {
+   "applies": false,
+   "reason": "other-device"
+  }
+ },
+ "R29a": {
+  "start": {
+   "flag": true,
+   "roles": [
+    "other"
+   ],
+   "otherValid": false
+  },
+  "after": {
+   "flag": false,
+   "roles": [],
+   "axisCalibrated": true,
+   "setupComplete": true
+  },
+  "afterReload": {
+   "flag": false,
+   "roles": [],
+   "axisCalibrated": true
+  }
+ },
+ "R29b": {
+  "flag": true,
+  "roles": [
+   "outer"
+  ],
+  "innerValid": true
+ },
+ "R29c": {
+  "cancel": [
+   "other"
+  ],
+  "rejected": [
+   "other"
+  ],
+  "estimate": [
+   "other"
+  ],
+  "flag": true
+ },
+ "R30": {
+  "reviewer burst: 300/333/366/399 ms, x 80, y 210→270, z 420, take(401)": {
+   "ok": false,
+   "reason": "short",
+   "frames": 4
+  },
+  "same eye path at 10 Hz (y 210→270 over the window)": {
+   "ok": false,
+   "reason": "moving",
+   "frames": 5
+  },
+  "burst of a still eye (4 frames inside 99 ms)": {
+   "ok": false,
+   "reason": "short",
+   "frames": 4
+  },
+  "tracker freeze (260 ms gap inside the window)": {
+   "ok": false,
+   "reason": "gap",
+   "frames": 5
+  },
+  "vertical move 60 mm at the RIGHT target (k = 0.272)": {
+   "ok": false,
+   "reason": "moving",
+   "frames": 7
+  },
+  "vertical move 60 mm at the CENTRE target (k = 0)": {
+   "ok": true,
+   "eye": [
+    0,
+    0.258,
+    0.42
+   ],
+   "frames": 7,
+   "spreadMm": 0,
+   "spanMs": 400
+  },
+  "moving ALONG the right plane (x = a + k·y, y 210→270)": {
+   "ok": true,
+   "eye": [
+    0.08217599999999994,
+    0.258,
+    0.42
+   ],
+   "frames": 7,
+   "spreadMm": 0,
+   "spanMs": 400
+  },
+  "depth move 80 mm at the right target (plane independent of z)": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.46399999999999997
+   ],
+   "frames": 7,
+   "spreadMm": 0,
+   "spanMs": 400
+  },
+  "normal 15 Hz, still": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.42
+   ],
+   "frames": 7,
+   "spreadMm": 0,
+   "spanMs": 400
+  },
+  "normal 10 Hz, still (lowest supported rate)": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.42
+   ],
+   "frames": 4,
+   "spreadMm": 0,
+   "spanMs": 300
+  },
+  "30 Hz, still": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.42
+   ],
+   "frames": 13,
+   "spreadMm": 0,
+   "spanMs": 400
+  }
+ },
+ "R36": {
+  "migrateExists": true,
+  "migrated": {
+   "version": 3,
+   "key": "k",
+   "result": "unchanged",
+   "confidence": "high",
+   "steps": {
+    "lines": "confirmed",
+    "ground": "confirmed",
+    "sight": "confirmed"
+   },
+   "resets": [
+    "geometry"
+   ],
+   "solve": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "consistency": {
+     "bLeftMm": 0.1
+    },
+    "offsetMm": 0,
+    "sdOffsetMm": 1.4,
+    "check": {
+     "residCurrentMm": 0.3,
+     "residChosenMm": 0.3,
+     "pass": true
+    },
+    "fitScale": 1,
+    "sdScale": 0.1,
+    "reason": "x"
+   },
+   "records": [
+    {
+     "side": "left",
+     "role": "fit",
+     "at": 1,
+     "residualMm": 0.4,
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0.5
+     }
+    }
+   ],
+   "at": 2
+  }
+ }
+}

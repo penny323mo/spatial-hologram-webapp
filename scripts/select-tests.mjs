@@ -10,13 +10,16 @@
  * Thresholds live in the tests and are not touched here.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 
 const CHROMIUM = ['--project=duo-chromium'];
 const BOTH = ['--project=duo-chromium', '--project=duo-webkit'];
 const SMOKE = { name: 'smoke', args: ['tests/e2e/boot.spec.ts', 'tests/e2e/d05-experience.spec.ts', ...CHROMIUM, '--grep', 'boots, renders|manifest and service worker|U1:'] };
 const OBS = (grep) => ({ name: `observer: ${grep}`, args: ['tests/e2e/virtual-observer.spec.ts', ...CHROMIUM, '--grep', grep] });
 const OBS_GEOMETRY = OBS('reconstruction matches|fault injection: every|decorated consumer stage');
+/** D07 R37: the deterministic consumer regression (cold start, camera identity, valid calibration, actual tracking
+ *  mode, back to Home; R29 – R36) — Chromium + fake camera, no GPU (the D06-C GPU journeys stay local evidence runs) */
+const CONSUMER = 'tests/e2e/d07-consumer.spec.ts';
 
 /** first matching rule wins per file. level 1 = daily, 2 = core (cross-browser + Observer cases) */
 const RULES = [
@@ -27,23 +30,23 @@ const RULES = [
   // ── core (Level 2) ──
   { re: /^src\/(core|render)\//, level: 2, why: 'projection / rendering pipeline', specs: ['tests/e2e/projection.spec.ts', 'tests/e2e/viewport-scale.spec.ts', 'tests/e2e/reference-stage.spec.ts'], obs: [OBS_GEOMETRY] },
   { re: /^src\/(hinge|fusion)\//, level: 2, why: 'hinge geometry', specs: ['tests/e2e/hinge-camera.spec.ts', 'tests/e2e/projection.spec.ts'], obs: [OBS('reconstruction matches|fault injection: every')] },
-  { re: /^src\/(tracking|camera)\//, level: 2, why: 'camera tracking', specs: ['tests/e2e/hinge-camera.spec.ts', 'tests/e2e/robustness.spec.ts'], obs: [OBS('viewing path')] },
-  { re: /^src\/(calibration|setup)\//, level: 2, why: 'calibration / setup', specs: ['tests/e2e/screen-centred-setup.spec.ts', 'tests/e2e/crease-calibration.spec.ts', 'tests/e2e/setup-hud.spec.ts'] },
+  { re: /^src\/(tracking|camera)\//, level: 2, why: 'camera tracking', specs: ['tests/e2e/hinge-camera.spec.ts', 'tests/e2e/robustness.spec.ts'], chromium: [CONSUMER], obs: [OBS('viewing path')] },
+  { re: /^src\/(calibration|setup)\//, level: 2, why: 'calibration / setup', specs: ['tests/e2e/screen-centred-setup.spec.ts', 'tests/e2e/crease-calibration.spec.ts', 'tests/e2e/setup-hud.spec.ts'], chromium: [CONSUMER] },
   { re: /^src\/device\//, level: 2, why: 'device geometry / physical scale', specs: ['tests/e2e/viewport-scale.spec.ts', 'tests/e2e/ui-layout.spec.ts'], obs: [OBS('reconstruction matches')] },
   { re: /^src\/verify\//, level: 2, why: 'Virtual Observer itself', specs: [], obs: [OBS_GEOMETRY] },
   // ── daily (Level 1) ──
   { re: /^src\/world\//, level: 1, why: 'meadow / butterflies', specs: ['tests/e2e/butterfly-garden.spec.ts'], grep: { 'tests/e2e/d05-experience.spec.ts': 'meadow' } },
-  { re: /^src\/(character\/|scenes\/(character-scenes|performance)\.ts)/, level: 1, why: 'character / motion', specs: ['tests/e2e/character-motion.spec.ts'], grep: { 'tests/e2e/d05-experience.spec.ts': 'AC-|library|一直望住我|S1' } },
+  { re: /^src\/(character\/|scenes\/(character-scenes|performance)\.ts)/, level: 1, why: 'character / motion', specs: ['tests/e2e/character-motion.spec.ts'], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'AC-|library|一直望住我|S1' } },
   { re: /^src\/scenes\/proof-scene\.ts$/, level: 1, why: 'show stage (character, decor, rotation)', specs: ['tests/e2e/d05-experience.spec.ts', 'tests/e2e/depth-refs.spec.ts', 'tests/e2e/butterfly-garden.spec.ts'] },
   { re: /^src\/scenes\/depth-/, level: 1, why: 'depth references', specs: ['tests/e2e/depth-refs.spec.ts', 'tests/e2e/depth-scene.spec.ts', 'tests/e2e/perceptual-tests.spec.ts'] },
   { re: /^src\/scenes\//, level: 1, why: 'scenes', specs: ['tests/e2e/scenes.spec.ts', 'tests/e2e/reference-stage.spec.ts'] },
-  { re: /^src\/ui\/(setup-ui|calibration-panel|onboarding)/, level: 1, why: 'setup UI', specs: ['tests/e2e/setup-hud.spec.ts', 'tests/e2e/ui-layout.spec.ts'] },
-  { re: /^src\/ui\/show-controls/, level: 1, why: 'show bar', specs: ['tests/e2e/show-controls.spec.ts'], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2|一直望住我' } },
-  { re: /^src\/ui\//, level: 1, why: 'UI', specs: ['tests/e2e/ui-layout.spec.ts', 'tests/e2e/show-controls.spec.ts'], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2' } },
+  { re: /^src\/ui\/(setup-ui|calibration-panel|onboarding)/, level: 1, why: 'setup UI', specs: ['tests/e2e/setup-hud.spec.ts', 'tests/e2e/ui-layout.spec.ts'], chromium: [CONSUMER] },
+  { re: /^src\/ui\/show-controls/, level: 1, why: 'show bar', specs: ['tests/e2e/show-controls.spec.ts'], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2|一直望住我' } },
+  { re: /^src\/ui\//, level: 1, why: 'UI', specs: ['tests/e2e/ui-layout.spec.ts', 'tests/e2e/show-controls.spec.ts'], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2' } },
   { re: /^(src\/pwa\/|public\/|index\.html$)/, level: 1, why: 'PWA / shell', specs: ['tests/e2e/pwa-upgrade.spec.ts'] },
-  { re: /^src\/diagnostics\//, level: 1, why: 'diagnostics', specs: ['tests/e2e/d042-evidence.spec.ts'] },
+  { re: /^src\/diagnostics\//, level: 1, why: 'diagnostics', specs: ['tests/e2e/d042-evidence.spec.ts'], chromium: [CONSUMER] },
   { re: /^src\/perf\//, level: 1, why: 'adaptive quality', specs: [], grep: { 'tests/e2e/d05-experience.spec.ts': 'S1' } },
-  { re: /^src\/(app|main)\.ts$/, level: 1, why: 'app orchestration', specs: [], grep: { 'tests/e2e/d05-experience.spec.ts': 'S1|AC-01' }, risk: 'app.ts wires every subsystem — selection covers the consumer flow only; name affected specs by hand (manual run, suite=targeted) when the change reaches projection / tracking' },
+  { re: /^src\/(app|main)\.ts$/, level: 1, why: 'app orchestration', specs: [], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'S1|AC-01' }, risk: 'app.ts wires every subsystem — selection covers the consumer flow only; name affected specs by hand (manual run, suite=targeted) when the change reaches projection / tracking' },
   { re: /^(package(-lock)?\.json|vite\.config\.|tsconfig|playwright\.config\.)/, level: 1, why: 'build / tooling', specs: [], risk: 'dependency or tooling change — build + smoke only; a library upgrade (three.js, three-vrm, MediaPipe) is a release-acceptance candidate (Owner decides)' },
   { re: /^\.github\//, level: 1, why: 'CI workflow', specs: [] },
   { re: /^(scripts|tools)\//, level: 1, why: 'repo scripts', specs: [] },
@@ -56,6 +59,7 @@ export function plan(files) {
   const specs = { 1: new Set(), 2: new Set() };
   const greps = new Map(); // spec → Set of title patterns
   const obs = new Map();
+  const chromiumOnly = new Set();
   const unit = new Set();
   let unitAll = false;
   for (const f of files) {
@@ -74,6 +78,7 @@ export function plan(files) {
     if (f === 'package.json' || f === 'package-lock.json' || f.startsWith('vite.config') || f.startsWith('tsconfig')) unitAll = true;
     if (r.self) specs[1].add(f);
     for (const s of r.specs ?? []) specs[r.level].add(s);
+    for (const s of r.chromium ?? []) chromiumOnly.add(s);
     for (const [s, g] of Object.entries(r.grep ?? {})) (greps.get(s) ?? greps.set(s, new Set()).get(s)).add(g);
     for (const o of r.obs ?? []) obs.set(o.name, o);
   }
@@ -82,12 +87,31 @@ export function plan(files) {
   const whole = new Set([...specs[1], ...specs[2]]);
   if (specs[1].size) runs.push({ name: 'affected specs (L1)', args: [...specs[1], ...(level.n === 2 ? BOTH : CHROMIUM)] });
   if (specs[2].size) runs.push({ name: 'affected core specs (L2, both engines)', args: [...[...specs[2]].filter((s) => !specs[1].has(s)), ...BOTH] });
+  const chrome = [...chromiumOnly].filter((s) => !whole.has(s));
+  if (chrome.length) runs.push({ name: 'consumer regression (chromium, fake camera, one worker)', args: [...chrome, ...CHROMIUM, '--workers=1'] }); // full camera flows under software GL: one at a time (no CPU starvation of the tracking rate)
   for (const [s, g] of greps) if (!whole.has(s)) runs.push({ name: `affected cases in ${s.split('/').pop()}`, args: [s, ...(level.n === 2 ? BOTH : CHROMIUM), '--grep', [...g].join('|')] });
   runs.push(...obs.values());
   return { level: level.n, why: [...why], risks: [...risks], runs: runs
     .map((r) => ({ ...r, args: r.args.filter((a) => !a.endsWith('.spec.ts') || existsSync(a)) })) // a spec not on this branch yet
     .filter((r) => r.args.some((a) => a.endsWith('.spec.ts'))), unit: unitAll ? 'all' : [...unit] };
 }
+
+/**
+ * D07 R37 — skipped is not passed: every run must exit 0 AND (Playwright) have executed at least one test
+ * (`stats.expected > 0` in the JSON report). results: [{ status, stats: { expected, skipped, unexpected } | null, unit? }]
+ */
+export function verdict(results) {
+  if (results.some((r) => r.status !== 0)) return 'TARGETED_TESTS_FAILED';
+  if (results.some((r) => !r.unit && !(r.stats && r.stats.expected > 0))) return 'TARGETED_TESTS_INCOMPLETE';
+  return 'TARGETED_TESTS_PASSED';
+}
+const readStats = () => {
+  try {
+    return JSON.parse(readFileSync('test-results/results.json', 'utf8')).stats ?? null;
+  } catch {
+    return null;
+  }
+};
 
 function changedSince(base) {
   return execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -112,21 +136,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
   if (exec) {
-    let failed = 0;
-    const run = (cmd, args) => {
+    const results = [];
+    const run = (cmd, args, unit = false) => {
       const t = Date.now();
       const r = spawnSync(cmd, args, { stdio: 'inherit', env: { ...process.env, CI: '1' } });
-      const line = `${r.status === 0 ? 'PASS' : 'FAIL'} ${((Date.now() - t) / 1000).toFixed(0)} s — ${cmd} ${args.join(' ')}`;
+      const stats = unit ? null : readStats();
+      const ran = unit ? '' : stats ? ` · ${stats.expected} passed, ${stats.skipped} skipped, ${stats.unexpected} failed` : ' · no test report';
+      const line = `${r.status === 0 ? (unit || (stats && stats.expected > 0) ? 'PASS' : 'INCOMPLETE') : 'FAIL'} ${((Date.now() - t) / 1000).toFixed(0)} s${ran} — ${cmd} ${args.join(' ')}`;
       console.log(line);
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`);
-      if (r.status !== 0) failed++;
+      results.push({ status: r.status, stats, unit });
     };
-    if (p.unit === 'all') run('npx', ['vitest', 'run']);
-    else if (p.unit.length) run('npx', ['vitest', 'related', '--run', ...p.unit]);
+    if (p.unit === 'all') run('npx', ['vitest', 'run'], true);
+    else if (p.unit.length) run('npx', ['vitest', 'related', '--run', ...p.unit], true);
     for (const r of p.runs) run('npx', ['playwright', 'test', ...r.args]);
-    const verdict = failed ? `TARGETED_TESTS_FAILED (${failed} run(s) failed)` : 'TARGETED_TESTS_PASSED';
-    console.log(verdict);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**${verdict}** · FULL_REGRESSION_NOT_RUN\n`);
-    process.exit(failed ? 1 : 0);
+    const v = verdict(results);
+    console.log(v);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**${v}** · FULL_REGRESSION_NOT_RUN\n`);
+    process.exit(v === 'TARGETED_TESTS_PASSED' ? 0 : 1);
   }
 }

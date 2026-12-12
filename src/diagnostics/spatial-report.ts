@@ -30,19 +30,36 @@ export class SpatialRecorder {
   samples: RecSample[] = [];
   private until = 0;
   private last = 0;
+  /** D07 R35: where `samples` came from — a new recording in the show, the history of the last show, or nothing */
+  source: 'live' | 'last-show' | 'none' = 'live';
+  note: string | null = null;
+  ageS: number | null = null;
+  /** D07 R35: rolling history of the last HISTORY_S seconds of SHOW frames (numbers only; on frames already drawn) */
+  static readonly HISTORY_S = 30;
+  private history: RecSample[] = [];
+  private lastHist = 0;
   get active(): boolean {
     return performance.now() < this.until;
   }
   start(seconds = 10): void {
     this.samples = [];
+    this.source = 'live';
+    this.note = null;
+    this.ageS = null;
     this.until = performance.now() + seconds * 1000;
   }
-  tick(app: App, setup: SetupController): void {
-    const now = performance.now();
-    if (now > this.until || now - this.last < 100) return;
-    this.last = now;
+  /** Home (no frames): the report uses the last show's history at once — the camera is never started for it */
+  useHistory(): void {
+    this.until = 0;
+    this.samples = this.history.slice();
+    const last = this.samples[this.samples.length - 1];
+    this.source = last ? 'last-show' : 'none';
+    this.ageS = last ? +(performance.now() / 1000 - last.t).toFixed(1) : null;
+    this.note = last ? null : NO_HISTORY_NOTE;
+  }
+  private sample(app: App, setup: SetupController, now: number): RecSample {
     const st = app.tracking.stats;
-    this.samples.push({
+    return {
       t: +(now / 1000).toFixed(2),
       eye: app.eye.map((v) => +v.toFixed(4)),
       hingeDeg: +(app.angle?.angleDegrees ?? NaN).toFixed(2),
@@ -52,9 +69,22 @@ export class SpatialRecorder {
       fps: app.perf.fps,
       status: st.status,
       instruction: setup.state?.instruction ?? null,
-    });
+    };
+  }
+  tick(app: App, setup: SetupController): void {
+    const now = performance.now();
+    if (setup.step === 'show' && now - this.lastHist >= 100) {
+      this.lastHist = now;
+      this.history.push(this.sample(app, setup, now));
+      const from = now / 1000 - SpatialRecorder.HISTORY_S;
+      while (this.history.length && (this.history[0].t < from || this.history.length > SpatialRecorder.HISTORY_S * 10)) this.history.shift();
+    }
+    if (now > this.until || now - this.last < 100) return;
+    this.last = now;
+    this.samples.push(this.sample(app, setup, now));
   }
 }
+export const NO_HISTORY_NOTE = '冇最近展示嘅數據：請喺展示入面撳「更多 → 匯出診斷報告」錄製 10 秒。';
 
 const r4 = (v: number) => +v.toFixed(4);
 const v3 = (v: readonly number[]) => v.map(r4);
@@ -190,6 +220,9 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
     viewingVolume: setup.volume ? { distance: setup.volume.distance, height: setup.volume.height, lateral: setup.volume.lateral, bestEye: v3(setup.volume.best.eye), bestScore: setup.volume.best.score } : null,
     performance: { fps: app.perf.fps, frameMs: app.perf.frameMs, quality: app.perf.current.level, contextLosses: app.renderer.contextLossCount, webglError: glError, thermal: app.thermalDiagnostics() },
     recording: rec.samples,
+    recordingSource: rec.source,
+    recordingAgeS: rec.ageS,
+    recordingNote: rec.note,
   };
 }
 

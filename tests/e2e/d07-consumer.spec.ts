@@ -25,6 +25,7 @@ test.use({ viewport: VIEW, deviceScaleFactor: 1, hasTouch: true, permissions: ['
 if (process.env.D07_BASE) test.use({ baseURL: process.env.D07_BASE });
 
 const evidence = (name: string, obj: unknown) => { mkdirSync(EV, { recursive: true }); writeFileSync(`${EV}/${name}.json`, JSON.stringify(obj, null, 1)); };
+const shot = async (p: Page, name: string) => { mkdirSync(EV, { recursive: true }); await p.screenshot({ path: `${EV}/${name}.jpg`, quality: 80 }).catch(() => {}); };
 
 // ---------------------------------------------------------------------------------------------- stored settings
 const VALID = FX.calibration.cameraProfiles.other; // a real, valid profile (quick visual calibration, af7bc2f)
@@ -112,11 +113,18 @@ async function installViewer(p: Page, fault: { aim?: Record<string, number> } = 
 
 async function tap(p: Page, id: string, timeout = 30_000) {
   const el = p.getByTestId(id);
-  await el.waitFor({ state: 'visible', timeout });
-  await expect(el).toBeEnabled({ timeout });
-  await el.scrollIntoViewIfNeeded();
-  const b = (await el.boundingBox())!;
-  await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  for (let attempt = 0; ; attempt++) {
+    await el.waitFor({ state: 'visible', timeout });
+    await expect(el).toBeEnabled({ timeout });
+    // scrolled by the page itself (Playwright's scrollIntoViewIfNeeded waits for animation frames, which software GL
+    // under load starves); then the touch goes to the element's box like a finger
+    await el.evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
+    const b = await el.boundingBox();
+    // re-rendered between the visibility check and the read (software GL under load): look again
+    if (!b) { if (attempt < 3) continue; throw new Error(`${id}: no box`); }
+    await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    return;
+  }
 }
 const visible = (p: Page, id: string) => p.getByTestId(id).isVisible().catch(() => false);
 async function until<T>(fn: () => Promise<T>, ok: (v: T) => boolean, ms: number): Promise<T> {
@@ -155,7 +163,8 @@ async function showEntry(p: Page) {
     s = await until(() => state(p), (x) => x.step === 'show', 8_000);
     if (s.step === 'position' && (await visible(p, 'hud-continue'))) {
       continued = true;
-      await tap(p, 'hud-continue');
+      // READY may land in the same moment (the button goes with the step): then the show is already open
+      await tap(p, 'hud-continue', 5_000).catch(async (e) => { if ((await state(p)).step !== 'show') throw e; continued = false; });
       s = await until(() => state(p), (x) => x.step === 'show', 15_000);
     }
   }
@@ -184,6 +193,8 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
     { name: 'other-valid-legacy-unbound', cal: () => calWith({ other: {} }), camera: 'dev-x-sim', expect: 'live', home: true },
     { name: 'unassigned-camera', cal: () => calWith({ inner: {} }, { 'dev-inner-sim': 'inner' }), camera: 'dev-new-sim', expect: 'uncalibrated', home: true },
     { name: 'changed-deviceId', cal: () => calWith({ other: { boundDeviceId: 'dev-a-sim' } }), camera: 'dev-b-sim', expect: 'other-device', home: true },
+    // a new deviceId for the same camera: its label (Chromium's fake device, the only camera) identifies it again
+    { name: 'changed-deviceId-same-label', cal: () => calWith({ other: { boundDeviceId: 'dev-a-sim', boundLabel: 'fake_device_0' } }), camera: 'dev-b-sim', expect: 'live', home: true },
     { name: 'no-valid-profile', cal: () => calWith({}), camera: 'dev-x-sim', expect: 'sim', home: false },
   ];
   for (const c of CASES) {
@@ -195,10 +206,12 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
       await pinCamera(page, c.camera);
       await installViewer(page);
       const home = await atHome(page);
+      if (c.name === 'other-valid-legacy-unbound' || c.name === 'no-valid-profile') await shot(page, `r28-${c.name}-home`);
       const entry = await showEntry(page);
       const live = entry.step === 'show' ? await liveCheck(page) : null;
       let choice: unknown = null;
       if (entry.panel !== null) {
+        await shot(page, `r28-${c.name}-panel`);
         // the panel offers every exit; 用模擬模式繼續 → a labelled simulation
         choice = { retry: await visible(page, 'cam-retry'), recalibrate: await visible(page, 'cam-recalibrate'), sim: await visible(page, 'cam-sim') };
         await tap(page, 'cam-sim');
@@ -219,6 +232,7 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
         expect(entry.step).toBe('show');
         expect(live && LIVE_OK(live), JSON.stringify(live)).toBe(true);
         if (c.name === 'other-valid-legacy-unbound') expect(bound, 'AC-R28g: the legacy profile is bound to the first verified camera').toBe('dev-x-sim');
+        if (c.name === 'changed-deviceId-same-label') expect(bound, 'rebound to the new deviceId').toBe('dev-b-sim');
       } else if (c.expect === 'sim') {
         expect(entry.builder.tracking?.disabled).toBe(true);
         expect(entry.builder.simLabel).toBe(true);
@@ -266,13 +280,16 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
   test('R28 camera permission denied (WebKit, real NotAllowedError)', async ({ baseURL }) => {
     test.setTimeout(180_000);
     const b = await webkit.launch();
-    const ctx = await b.newContext({ viewport: VIEW, hasTouch: true, baseURL }); // camera permission NOT granted
+    // camera permission NOT granted — explicitly: the runner applies this file's `use` defaults (permissions: camera)
+    // to every context in the worker, a manually launched browser's too
+    const ctx = await b.newContext({ viewport: VIEW, hasTouch: true, baseURL, permissions: [] });
     const page = await ctx.newPage();
     await seed(page, { [CAL_KEY]: calWith({ other: {} }) });
     await boot(page);
     const home = await atHome(page);
     const entry = await showEntry(page);
     let after = null;
+    await shot(page, 'r28-denied-panel');
     if (await visible(page, 'cam-sim')) { await tap(page, 'cam-sim'); after = await until(() => state(page), (s) => s.step === 'show', 20_000); }
     const out = { home, entry, after: after && { step: after.step, mode: after.mode } };
     evidence('r28-denied-webkit', out);
@@ -294,12 +311,23 @@ async function quickVisual(p: Page, aim?: Record<string, number>) {
   await tap(p, 'vc-next', 60_000);
   await tap(p, 'vc-lines-ok');
   await tap(p, 'vc-flat');
+  const refusals: { side: string; note: string; hz: number }[] = [];
   for (const side of ['centre', 'left', 'right']) {
     await expect.poll(() => p.evaluate(() => (window as any).__spatial.setup.vcal?.stage), { timeout: 15_000 }).toBe(`sight-${side}`);
     await p.waitForFunction((side) => { const v = (window as any).__viewer; return v.key === `sight-${side}` && Math.abs(v.x - v.target) < 0.0005; }, side, { timeout: 30_000 });
     await p.waitForTimeout(700);
-    await tap(p, 'vc-aligned');
+    // like a person: a refused tap shows a note (hold still / tracking interrupted) → wait a moment, tap again
+    const where = () => p.evaluate(() => { const w = (window as any).__spatial; return w.setup.step === 'vcal' ? w.setup.vcal?.stage ?? '' : w.setup.step; });
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if ((await where()) !== `sight-${side}`) break; // accepted (the finish can take a moment under load)
+      await tap(p, 'vc-aligned');
+      const moved = await until(where, (st) => st !== `sight-${side}`, 4_000);
+      if (moved !== `sight-${side}`) break;
+      refusals.push(await p.evaluate((side) => ({ side, note: (window as any).__spatial.setup.vcal?.note ?? '', hz: (window as any).__spatial.app.tracking.stats.hz }), side));
+      await p.waitForTimeout(800);
+    }
   }
+  return refusals;
 }
 const upgradeState = (p: Page) => p.evaluate(() => { const c = (window as any).__spatial.app.calibration; return { flag: c.axisInvalidatedByUpgrade, roles: c.upgradeInvalidated ? [...c.upgradeInvalidated] : null }; });
 const LEGACY = { axisVersion: 2 }; // a profile calibrated with the defective older method
@@ -315,7 +343,7 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     const before = { home: await atHome(page), upgrade: await upgradeState(page) };
     await tap(page, 'home-cal-status'); // 未校準 → calibrate
     await expect.poll(() => state(page).then((s) => s.step), { timeout: 30_000 }).toBe('vcal');
-    await quickVisual(page);
+    const refusals = await quickVisual(page);
     await expect.poll(() => state(page).then((s) => s.step), { timeout: 30_000 }).toBe('done');
     const done = { title: await page.getByTestId('done-title').textContent(), upgrade: await upgradeState(page), calibrated: (await state(page)).calibrated };
     const record = await stored(page, VCAL_KEY);
@@ -324,7 +352,7 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     await page.reload();
     await page.waitForFunction(() => (window as any).__spatial?.consumer);
     const reload = { home: await atHome(page), upgrade: await upgradeState(page) };
-    const out = { before, migratedV2: migrated, done, session, reload, record };
+    const out = { before, migratedV2: migrated, refusals, done, session, reload, record };
     evidence('r29a-r36', out);
     console.log('[R29a]', JSON.stringify({ before, done, session, reload }));
     expect(before.home.calibrated).toBe(false);
@@ -358,8 +386,8 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     expect(live && LIVE_OK(live), JSON.stringify(live)).toBe(true);
   });
 
-  test('R29c + R31 + R36: cancel / rejection / estimate never clear the upgrade state; estimate then advanced success shows ONE consistent result', async ({ page }) => {
-    test.setTimeout(420_000);
+  test('R29c + R36: cancel / rejection / estimate never clear the upgrade state; the rejected record is minimal', async ({ page }) => {
+    test.setTimeout(300_000);
     await seed(page, { [CAL_KEY]: calWith({ other: LEGACY }) });
     await boot(page);
     await pinCamera(page, 'dev-x-sim');
@@ -372,7 +400,7 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     out.cancel = { home: await atHome(page), upgrade: await upgradeState(page) };
     // a rejected STEP 4 (opposite aim errors: the left / right alignments disagree)
     await tap(page, 'home-cal-status');
-    await quickVisual(page, { left: 0.07, right: -0.07 });
+    out.sightRefusals = await quickVisual(page, { left: 0.07, right: -0.07 });
     await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.vcal?.stage), { timeout: 30_000 }).toBe('review');
     const rejected = await stored(page, VCAL_KEY);
     await installViewer(page);
@@ -389,6 +417,37 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     await tap(page, 'done-home');
     (out.estimate as any).home = await atHome(page);
     (out.estimate as any).upgrade = await upgradeState(page);
+    evidence('r29c', out);
+    console.log('[R29c]', JSON.stringify(out, (k, v) => (k === 'record' ? undefined : v)));
+    for (const k of ['cancel', 'rejected']) {
+      expect((out as any)[k].home.calibrated, k).toBe(false);
+      expect((out as any)[k].upgrade.flag, k).toBe(true);
+    }
+    expect((out as any).rejected.recordResult).toBe('rejected');
+    for (const bad of ['deviceId', 'eyeMid', '"filtered"']) expect(JSON.stringify(rejected).includes(bad), `rejected record contains ${bad}`).toBe(false);
+    const est = out.estimate as any;
+    expect(est.done.mark).toBe('≈');
+    expect(est.done.confidence).toContain('估算');
+    expect(est.home.calibrated).toBe(false);
+    expect(est.upgrade.flag, 'AC-R29c estimate').toBe(true);
+  });
+
+  test('R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home)', async ({ page }) => {
+    test.setTimeout(420_000);
+    await seed(page, { [CAL_KEY]: calWith({ other: LEGACY }) });
+    await boot(page);
+    await pinCamera(page, 'dev-x-sim');
+    await installViewer(page);
+    const out: Record<string, unknown> = {};
+    const doneOf = async () => ({ mark: await page.locator('.done-mark').textContent(), title: await page.getByTestId('done-title').textContent(), confidence: await page.getByTestId('cal-confidence').textContent() });
+    await tap(page, 'home-cal-status');
+    await tap(page, 'vc-next', 60_000);
+    await tap(page, 'vc-lines-ok');
+    await tap(page, 'vc-estimate');
+    await expect.poll(() => state(page).then((s) => s.step), { timeout: 30_000 }).toBe('done');
+    out.estimate = { done: await doneOf() };
+    await tap(page, 'done-home');
+    (out.estimate as any).home = await atHome(page);
     // advanced recalibration succeeds
     await tap(page, 'home-settings');
     await tap(page, 'set-advanced');
@@ -407,19 +466,11 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     await tap(page, 'done-home');
     (out.advanced as any).home = await atHome(page);
     (out.advanced as any).upgrade = await upgradeState(page);
-    evidence('r29c-r31', out);
-    console.log('[R29c/R31]', JSON.stringify(out, (k, v) => (k === 'record' ? undefined : v)));
-    for (const k of ['cancel', 'rejected']) {
-      expect((out as any)[k].home.calibrated, k).toBe(false);
-      expect((out as any)[k].upgrade.flag, k).toBe(true);
-    }
-    expect((out as any).rejected.recordResult).toBe('rejected');
-    for (const bad of ['deviceId', 'eyeMid', '"filtered"']) expect(JSON.stringify(rejected).includes(bad), `rejected record contains ${bad}`).toBe(false);
+    evidence('r31', out);
+    console.log('[R31]', JSON.stringify(out));
     const est = out.estimate as any, adv = out.advanced as any;
     expect(est.done.mark).toBe('≈');
-    expect(est.done.confidence).toContain('估算');
     expect(est.home.calibrated).toBe(false);
-    expect(est.upgrade.flag, 'AC-R29c estimate').toBe(true);
     // AC-R31: one consistent result
     expect(adv.done.mark).toBe('✓');
     expect(adv.done.title).toBe('校準完成');
@@ -517,6 +568,7 @@ test.describe('D07 R32 – R35 — characters, builder draft, diagnostics', () =
     await tap(page, 'char-card-mint');
     const failed = await until(() => charState(page), (c) => c.state !== 'loading' && !c.loadingUrl, 30_000);
     await page.waitForTimeout(500);
+    await shot(page, 'r33-offline-builder');
     const ui = { text: await page.getByTestId('char-state').textContent(), retry: await visible(page, 'char-retry'), mintPressed: await page.getByTestId('char-card-mint').getAttribute('aria-pressed') };
     await context.setOffline(false);
     let retried = null;

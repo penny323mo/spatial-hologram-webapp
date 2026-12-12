@@ -19,7 +19,7 @@
   "mode": "LIVE CAMERA",
   "camera": "active",
   "status": "tracking",
-  "frames": 353,
+  "frames": 206,
   "role": "inner",
   "deviceId": "dev-inner-sim",
   "eyeX": -0.0000015116279070137573,
@@ -27,16 +27,16 @@
   "calibrated": true,
   "running": true,
   "panel": null,
-  "continued": true
+  "continued": false
  },
  "live": {
   "mode": "LIVE CAMERA",
   "status": "tracking",
   "role": "inner",
-  "newFrames": 15,
+  "newFrames": 25,
   "eyeMoveMm": 60
  },
  "choice": null,
  "otherBoundAfter": null,
- "seconds": 76
+ "seconds": 33
 }

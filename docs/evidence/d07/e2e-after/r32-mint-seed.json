@@ -1,0 +1,26 @@
+{
+ "start": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ },
+ "mid": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ },
+ "final": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ }
+}

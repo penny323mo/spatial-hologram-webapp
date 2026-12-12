@@ -76,6 +76,10 @@ html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y
 .setup-body { flex: 1 1 auto; min-height: 0; overflow: auto; touch-action: pan-y; }
 .setup-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--stroke); }
 .foot-btn { min-height: 48px; font-size: 13.5px; }
+/* D07 R28: the show-entry camera check (unverified / blocked) */
+.cam-verify { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--stroke); }
+.cam-verify .guide-msg { color: #ffd27a; }
+.cam-verify .hud-actions { grid-template-columns: 1fr 1fr 1fr; }
 .hud-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .hud-btn { min-height: 52px; min-width: 44px; font-size: 15px; touch-action: manipulation; }
 .hud-camfix { min-height: 48px; width: 100%; margin: 6px 0; }

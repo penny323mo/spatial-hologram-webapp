@@ -22,7 +22,7 @@
   "frames": 0,
   "role": "inner",
   "deviceId": null,
-  "eyeX": 0.028960431707469203,
+  "eyeX": 0.11985609595052193,
   "camCheck": null,
   "calibrated": false,
   "running": true,
@@ -34,9 +34,9 @@
   "status": "off",
   "role": "inner",
   "newFrames": 0,
-  "eyeMoveMm": 177
+  "eyeMoveMm": -154
  },
  "choice": null,
  "otherBoundAfter": "dev-x-sim",
- "seconds": 33
+ "seconds": 19
 }

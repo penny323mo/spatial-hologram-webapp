@@ -66,6 +66,25 @@ describe('R28 — stored availability vs the live camera (availability.ts)', () 
   });
 });
 
+describe('R28 — a new deviceId for the same camera (spec §2.1 rule 5, found during verification)', () => {
+  it('the bound label identifies the camera again only when no other available camera has that label', async () => {
+    const AV = await availability();
+    expect(AV).not.toBeNull();
+    const cal = stored({ other: { ...VALID, boundDeviceId: 'dev-a', boundLabel: 'Front Camera' } }).value;
+    const id = { role: 'other' as const, identified: false, deviceId: 'dev-new' };
+    const r = {
+      uniqueLabel: AV!.profileApplies(cal, id, true, { label: 'Front Camera', labels: ['Front Camera', 'Back Camera'] }),
+      sharedLabel: AV!.profileApplies(cal, id, true, { label: 'Front Camera', labels: ['Front Camera', 'Front Camera'] }),
+      otherLabel: AV!.profileApplies(cal, id, true, { label: 'Back Camera', labels: ['Front Camera', 'Back Camera'] }),
+      noLiveInfo: AV!.profileApplies(cal, id, true),
+      unlabelledBinding: AV!.profileApplies(stored({ other: { ...VALID, boundDeviceId: 'dev-a' } }).value, id, true, { label: 'Front Camera', labels: ['Front Camera'] }),
+    };
+    evidence.R28label = r;
+    save();
+    expect(r).toEqual({ uniqueLabel: { applies: true, rebind: true }, sharedLabel: { applies: false, reason: 'other-device' }, otherLabel: { applies: false, reason: 'other-device' }, noLiveInfo: { applies: false, reason: 'other-device' }, unlabelledBinding: { applies: false, reason: 'other-device' } });
+  });
+});
+
 // ------------------------------------------------------------------------------------------------ R29
 describe('R29 — upgrade state per profile, cleared only by a committed valid calibration', () => {
   it('reviewer: v2 profile → writeVisual (v3) → valid draft committed → no longer upgrade-invalidated; reload agrees', () => {

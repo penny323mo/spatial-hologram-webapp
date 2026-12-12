@@ -77,6 +77,9 @@ body:not(.dev) .simpad { display: none !important; }
 .scene-card b, .char-card2 b { font-size: 13.5px; }
 .scene-card small, .char-card2 small { color: var(--ink-dim); font-size: 11px; }
 .scene-card[aria-pressed="true"], .char-card2[aria-pressed="true"] { border-color: rgba(53, 224, 255, .75); background: rgba(53, 224, 255, .12); }
+/* D07 R33: 已下載 / 需要連線 */
+.dl-tag { position: absolute; top: 4px; right: 4px; font-style: normal; font-size: 10px; line-height: 1.4; padding: 0 4px; border-radius: 6px; background: rgba(6, 10, 20, .7); color: var(--ink-dim); pointer-events: none; }
+.dl-tag:empty { display: none; }
 .dl-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--cyan); transition: width .15s linear; }
 .tabs { margin-top: 6px; flex-wrap: nowrap; }
 .tabs button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .1); }
