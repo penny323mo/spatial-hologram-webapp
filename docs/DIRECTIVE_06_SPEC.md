@@ -551,3 +551,46 @@ only (no tracking quantity), so the target cannot be "made" by the parameters be
 (AC-VC-5…8) · `tests/e2e/d06c-calibration.spec.ts` (journey through the new flow, AC-VC-9 / 10, screenshots,
 recording). Reported: old vs new flow comparison, head moves, taps, time, per-step screenshots, first-use recording,
 before / after geometric errors per viewpoint, parameters that remain estimates.
+
+## C9. Results — identifiability (`tests/unit/calibration-identifiability.test.ts`, `docs/evidence/d06c/identifiability.json`)
+
+Reference error → class (centre max / side max of the most sensitive pattern, observer reconstruction):
+
+| Parameter (reference error) | Class | Centre | x ±100 mm | Patterns that show it at the centre |
+|---|---|---|---|---|
+| hinge angle (5°) | single-view | 3.14° | 3.40° | A, B, C, E, F (the camera rides the upper panel, so a hinge error also moves the eye estimate) |
+| crease position (3 px) | multi-view | 0.087° | 0.14° | none at the centre; B, C from the sides |
+| screen scale (2 %) | single-view | 0.34° | 0.39° | A, B, C, E, F |
+| camera inset (5 mm) | single-view | 1.11° | 1.03° | A, B, C |
+| camera distance from the fold (5 mm) | single-view (weak) | 0.37° | 0.41° | C only (diagonals) |
+| HFOV (5°) | single-view | 0.74° | 1.52° | B, C (side lines / diagonals) |
+| IPD / distance scale (5 mm) | single-view | 1.09° | 1.11° | A, B, C |
+| lateral tracking gain (10 %) | single-view at the centre (camera is off-centre), separable from offset only with ≥ 2 viewpoints | 1.09° | 2.96° | A, B, C |
+| lateral eye correction (5 mm) | single-view | 1.11° | 1.03° | A, B, C |
+| mirror flip | **multi-view** | 0.064° | 41° | none at the centre |
+| camera side swap | single-view (gross) | 21° | 21° | all |
+
+Confounded (one correction removes ≥ 70 % of the other everywhere): camera inset ⇄ lateral eye correction
+(identical, k = −1.00) · hinge angle ⇄ camera distance from the fold (5° ≈ 38 mm) · camera side swap ⇄ ~99 mm of
+lateral offset (a gross error the side step / motion sign must catch; the fine lateral range cannot).
+
+Consequences for the flow:
+* **automatic / estimate**: eye position (estimator), screen scale (device profile; ruler in advanced), IPD (population
+  63 mm — estimate only, it scales distance), HFOV (profile; estimate), camera distance from the fold (profile — not
+  separable from the hinge angle by eye), crease (segments or the crease step).
+* **STEP 2 (single view)**: the combined lateral offset (inset ⇄ lateral correction) — lines A / B / C show it at the
+  centre (≈ 0.22°/mm).
+* **STEP 3 (single view)**: hinge angle — the back lattice tilts (bulge / dip).
+* **STEP 4 (two viewpoints)**: lateral gain separated from the offset; mirror flip (invisible at the centre) and the
+  tracking direction.
+
+## C10. STEP 4 design history (exposed by the tests, rules unchanged)
+
+1. Star floating above a ring, both drawn on the lower glass for the TRACKED eye — **circular**: two images on one
+   physical plane coincide whenever the tracker says so; no head position reveals anything (all AC-VC-5 cases failed).
+2. Ring centred on the crease, drawn for a fixed viewpoint N — non-circular but **insensitive**: 0.018 mm of break on
+   the ground per mm of eye offset.
+3. **Adopted**: a gun-sight ground line (ring on the lower glass near the viewer → star 100 mm behind the crease, seen
+   through the upper display) drawn for a fixed N. It looks straight only from N's lateral line of sight: 0.134 mm of
+   bend per mm, AC-VC-5 recovers offset ±10 mm and gain 0.8–1.2 exactly (after: 0.000° at centre and ±100 mm; with a
+   ±2 mm aim error 0.03°), AC-VC-6 rejects a centre-only fix that worsens a side, AC-VC-8 flags a mirror (gain −1).
