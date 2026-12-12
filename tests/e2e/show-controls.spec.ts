@@ -45,7 +45,7 @@ const IDS = ['show-perform', 'show-pause', 'show-replay', 'show-hide', 'show-exi
 test('after calibration: the character and every consumer control are visible (no auto-hide); targets ≥ 44×44 CSS px', async ({ page }, info) => {
   await toShow(page, true);
   expect(await page.evaluate(() => document.body.classList.contains('ui-hidden'))).toBe(false);
-  await expect(page.locator('.dock')).toBeHidden(); // consumers: the labelled bar replaces the icon dock
+  await expect(page.locator('.dock')).toBeVisible(); // Directive 06: developer mode keeps the engineering dock (consumers: AC-UX-Q4)
   const vp = page.viewportSize()!;
   for (const id of IDS) {
     const b = (await page.getByTestId(id).boundingBox())!;

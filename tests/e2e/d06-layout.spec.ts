@@ -111,6 +111,8 @@ for (const [label, vh, crease] of [['951 default crease', 951, null], ['951 crea
     expect(await hezViolations(page), 'home').toEqual([]);
     await tap(page, 'home-settings');
     expect(await hezViolations(page), 'home settings').toEqual([]);
+    // the sheet is really on top (hit-test at a control), not hidden under the Home screen (AC-UX-13)
+    expect(await page.evaluate(() => { const b = document.querySelector<HTMLElement>('[data-testid=set-recalibrate]')!; const r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-testid=set-recalibrate]') === b; }), 'Home 設定 sheet on top').toBe(true);
     await tap(page, 'sheet-close');
     await tap(page, 'home-start');
     for (let i = 0; i < 3; i++) {

@@ -73,6 +73,7 @@ export class ConsumerUI {
   private cat: Cat = 'stand';
   private simOnly = false;
   private sheetKind: 'switch' | 'settings' | null = null;
+  private lastStep = '';
   private advOpen = false;
   private clearArmed = false;
   readonly cpa = new ProtectedArea();
@@ -212,8 +213,10 @@ export class ConsumerUI {
     this.bar.hidden = st !== 'show' || dev;
     this.devBadge.hidden = !dev;
     if (this.sheetKind && !(st === 'show' || (st === 'home' && this.sheetKind === 'settings'))) this.closeSheet();
-    // still screens never keep the camera open (one stream, only for calibration and the show)
-    if ((st === 'home' || st === 'welcome' || st === 'done') && this.app.tracking.mode === 'LIVE CAMERA') void this.app.setTrackingMode('STATIC VIEW');
+    // still screens never keep the camera open (one stream, only for calibration and the show) — once, on entry
+    const still = st === 'home' || st === 'welcome' || st === 'done';
+    if (still && st !== this.lastStep && this.app.tracking.mode === 'LIVE CAMERA') void this.app.setTrackingMode('STATIC VIEW');
+    this.lastStep = st;
     if (st === 'done') this.renderDone();
     if (st === 'home') this.renderHome();
     if (st !== 'builder' && st !== 'show') this.cpa.reset();
@@ -305,8 +308,14 @@ export class ConsumerUI {
         h('div', { class: 'cs-row' }, this.homeResume, h('button', { class: 'btn cs-secondary', 'data-testid': 'home-settings', type: 'button', onclick: () => this.openSheet('settings') }, '設定'))),
     );
   }
+  private coverKey = '';
   private renderHome(): void {
-    this.homeCover.replaceChildren(this.cover());
+    // rebuilt only when the remembered character changes (render() runs on every tracking / setup update)
+    const key = this.app.preferredCharacter().id;
+    if (key !== this.coverKey) {
+      this.coverKey = key;
+      this.homeCover.replaceChildren(this.cover());
+    }
     const ok = this.setupUi.calibrated;
     this.homeStatus.textContent = ok ? '● 已校準 · 頭部追蹤可用' : '○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）';
     this.homeStatus.classList.toggle('ok', ok);
@@ -397,7 +406,7 @@ export class ConsumerUI {
     // 3/3 settings
     const facing = h('div', { class: 'seg', 'data-testid': 'facing-choice' });
     for (const [k, label] of [['me', '面向我'], ['front', '正面'], ['left', '左側'], ['right', '右側'], ['back', '背面']] as const) {
-      const b = h('button', { 'data-testid': `facing-${k}`, type: 'button' }, label) as HTMLButtonElement;
+      const b = h('button', { 'data-testid': `opt-facing-${k}`, type: 'button' }, label) as HTMLButtonElement;
       b.addEventListener('click', () => {
         this.ps.setFacing(k);
         a.markDirty();

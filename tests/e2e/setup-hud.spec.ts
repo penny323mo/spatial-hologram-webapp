@@ -10,6 +10,7 @@ async function toPosition(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
     const w = (window as any).__spatial;
     w.app.calibration.update({ setupComplete: false });
+    w.setup.purpose = 'show'; // Directive 06: the viewing-position check on the way into the show (繼續展示)
     w.setup.go('position');
   });
   await expect(page.getByTestId('hud-continue')).toBeVisible();

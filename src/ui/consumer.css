@@ -159,7 +159,7 @@ body:not(.dev)[data-setup="show"] .restore { bottom: calc(var(--dock-inset) + 4p
 .setup-stage .overlay-text { display: flex; flex-direction: column; gap: 2px; max-width: min(520px, 92vw); padding: 8px 12px; border-radius: 14px; background: var(--panel-bg); text-shadow: 0 1px 2px rgba(0, 0, 0, .85); font-size: 13px; }
 .setup-stage .overlay-text b { color: var(--cyan); }
 .setup.compact { top: auto !important; padding: 8px 10px; }
-.setup.compact .setup-foot, .setup.compact h2, .setup.compact .checklist, .setup.compact .setup-progress { display: none; }
+.setup.compact h2, .setup.compact .checklist, .setup.compact .setup-progress { display: none; }
 .setup.compact .setup-body { overflow: visible; }
 .setup.compact .linklike { margin-top: 4px; min-height: 36px; }
 body:has(.setup.compact) .setup-stage { top: calc(var(--upper-top) + 6px); }
@@ -172,3 +172,11 @@ body[data-setup="plane"] .dock { display: none; }
 body:not(.dev)[data-setup="plane"] .hud-top { display: none; }
 .sw-tabs { flex-wrap: nowrap; }
 .sw-tabs button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .1); }
+/* the HUD stays below the zone: its problem list scrolls inside a bounded box, the actions never move away */
+.guide-hud .hud-problems { max-height: 120px; }
+/* 直線對齊 compact sheet keeps the persistent exit (D04 WP-04): only 略過 in a slim footer */
+.setup.compact .setup-foot { display: grid; grid-template-columns: 1fr; margin-top: 6px; padding-top: 6px; }
+.setup.compact .setup-foot [data-testid="setup-export"] { display: none; }
+.guide-hud:has(.hud-problems:not([hidden])) .pills { display: none; } /* the open problem list replaces the pills: the HUD keeps its height */
+/* the settings sheet opened from Home sits above the (opaque) still screen */
+body[data-setup="home"] .csheet { z-index: 70; }

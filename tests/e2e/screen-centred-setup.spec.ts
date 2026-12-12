@@ -228,8 +228,10 @@ test('D04 acceptance F2/F5: global 略過 during fold alignment restores the sce
   const prev = await page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; const p = { hero: ps.hero, variant: ps.variant }; (window as any).__spatial.setup.beginFoldAlign(); return p; });
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.hero)).toBe('geometry');
   await page.getByTestId('setup-skip').click();
-  const after = await page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; return { hero: ps.hero, variant: ps.variant }; });
-  expect(after).toEqual(prev);
+  // the fold-alignment column is removed again (variant restored, session ended); Directive 06: 略過 then opens the
+  // content builder, which applies the user's own motion choice to the preview (hero) — that is not a leftover
+  const after = await page.evaluate(() => { const w = (window as any).__spatial; const ps = w.app.scenes.proof; return { variant: ps.variant, aligning: w.setup.foldAligning, step: w.setup.step }; });
+  expect(after).toEqual({ variant: prev.variant, aligning: false, step: 'builder' });
   // everything done → the toolbar entry must not jump to "next" with the old result
   await page.evaluate(() => {
     const w = (window as any).__spatial;
@@ -242,6 +244,8 @@ test('D04 acceptance F2/F5: global 略過 during fold alignment restores the sce
   await page.getByTestId('home-settings').click();
   await page.getByTestId('set-recalibrate').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('camera');
+  // Home released the camera (Directive 06: no camera on still screens); camera-less CI: present the stream as live again
+  await page.evaluate(() => { const w = (window as any).__spatial; w.app.tracking.mode = 'LIVE CAMERA'; w.app.tracking.camera.state = 'active'; w.setup.emit(); });
   const cp = await page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; });
   expect(cp).toEqual({ axis: false, dir: false, centre: false, corr: 0 });
   await expect(page.getByTestId('axis-test')).toBeVisible();

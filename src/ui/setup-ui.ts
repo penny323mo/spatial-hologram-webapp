@@ -710,6 +710,10 @@ export class SetupUI {
     const v = s.volume;
     const app = this.app;
     this.setText(this.hudMsg, st?.instruction ?? '…');
+    // Directive 06: during a calibration run this button ends the session (back home, not calibrated); on the
+    // way into the show it continues into the show
+    const cont = this.hud.querySelector<HTMLElement>('[data-testid="hud-continue"]');
+    if (cont) this.setText(cont, s.purpose === 'show' ? '繼續展示' : '稍後再試，返主畫面');
     const camFail = !!st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
     this.hudCamFix.hidden = !camFail;
     const eye = app.eye;
