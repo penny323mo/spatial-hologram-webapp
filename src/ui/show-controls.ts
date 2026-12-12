@@ -52,10 +52,14 @@ export class ShowControls {
   }
 
   /** one tap: load (downloading on first use, cached afterwards) and put the character on stage */
-  pickCharacter(c: CharacterEntry): void {
+  /** @param remember false = a builder preview (stored when the show starts, D07 R34) */
+  pickCharacter(c: CharacterEntry, remember = true): void {
     const a = this.app;
     this.onStage();
-    if (a.loadingUrl !== c.url && (a.importedCharacter || a.characterUrl !== c.url || !a.character.loaded)) void a.loadCharacter(c.url, c.label);
+    const onStage = !a.importedCharacter && a.characterUrl === c.url && a.character.loaded;
+    // D07 R32: the last choice wins — picking the character already on stage cancels another one still downloading
+    if (onStage) a.cancelCharacterLoad();
+    else if (a.loadingUrl !== c.url) void a.loadCharacter(c.url, c.label, false, remember);
     if (this.ps.hero === 'geometry') this.ps.setHero('static');
   }
 

@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-11 (Directive 05.1 coded on `feat/directive-05`; b642b2e LIVE_VERIFIED). Owner: penny323mo.
 
+## Directive 07 — audit remediation R28 – R37 (branch `feat/d07-audit-remediation`, Draft PR, 2026-12-13)
+| Item | Status |
+|---|---|
+| Spec | `docs/DIRECTIVE_07_SPEC.md` (written before the fix; Before evidence on `af7bc2f`) |
+| R28 – R37 | CODED · TESTED (simulated: unit 382/382 related, d07-consumer 21/21, affected D06 / D06-C journeys) — `docs/evidence/d07/REPORT.md` |
+| Found on the live `2072bd4` | every first-use quick calibration stored only the `other` profile → returning users saw 未校準 and a simulated show (R28) — not caught by the D06-C live journey (it checked Home, not its status) |
+| Pre-existing, untouched | `d06-layout` Journey E · 800 "Home 設定 sheet on top" fails on `af7bc2f` too |
+| Not run | pwa-upgrade (fixtures), Full Regression, Linux CI |
+| Owner | NOT MERGED · NOT DEPLOYED · DEVICE_VALIDATION_PENDING (camera deviceId / label stability on the device 未確認) |
+
 ## Owner device feedback with Directive 05 (2026-12-11, build up to `b642b2e`)
 Calibration flow basically satisfactory · perspective / head tracking good · one-eye viewing already gives a
 depth illusion · overall ≈ 70 % of the expectation · main gaps: character, scene, art, interactivity.

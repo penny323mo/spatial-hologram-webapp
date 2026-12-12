@@ -509,11 +509,36 @@ export class App {
     const c = this.preferredCharacter();
     void this.loadCharacter(c.url, c.label);
   }
-  async loadCharacter(url: string, label: string, isUserFile = false): Promise<void> {
-    const prev = this.characterState;
+  /** D07 R34: the character of the last confirmed show (stored only when a show starts / a show choice is made) */
+  rememberCharacter(url: string): void {
+    if (!url || !CHARACTERS.some((c) => c.url === url)) return;
+    try {
+      localStorage.setItem(CHARACTER_KEY, url);
+    } catch { /* storage blocked */ }
+  }
+  /**
+   * D07 R33: the requested character's download, separate from the character ON STAGE (characterState / Url):
+   * a failed download keeps the current character and is reported here (message + retry).
+   */
+  characterDownload: { url: string; label: string; state: 'loading' | 'error'; error: string } | null = null;
+  /** D07 R32: drop the request in flight (the user picked the character already on stage / left the builder) —
+   *  a late result is released by Character.load's stillWanted check, never put on stage */
+  cancelCharacterLoad(): void {
+    if (!this.loadingUrl && !this.characterDownload) return;
+    this.loadSeq++;
+    this.loadingUrl = '';
+    this.characterDownload = null;
+    this.characterProgress = 0;
+    if (this.character.loaded) this.characterState = 'ready';
+    this.emit('character');
+  }
+  /** @param remember store it as the remembered character (false: a builder preview, committed when the show starts) */
+  async loadCharacter(url: string, label: string, isUserFile = false, remember = true): Promise<void> {
     const seq = ++this.loadSeq; // a newer choice supersedes a download still in flight
-    this.characterState = 'loading';
+    // characterState = the stage: 'loading' only while nothing is on stage yet (first load)
+    if (!this.character.loaded) this.characterState = 'loading';
     this.loadingUrl = isUserFile ? '' : url;
+    this.characterDownload = { url, label, state: 'loading', error: '' };
     this.characterProgress = 0;
     this.emit('character');
     let lastEmit = 0;
@@ -536,17 +561,18 @@ export class App {
       this.importedCharacter = isUserFile;
       this.characterUrl = isUserFile ? '' : url;
       this.characterError = '';
-      if (!isUserFile) {
-        try {
-          localStorage.setItem(CHARACTER_KEY, url);
-        } catch { /* storage blocked */ }
-      }
+      this.characterDownload = null;
+      if (!isUserFile && remember) this.rememberCharacter(url);
       this.relayout();
       this.active.activate?.();
     } catch (e) {
-      if (seq !== this.loadSeq) return; // superseded: the newer request owns the state
-      this.characterError = (e as Error)?.message ?? String(e);
-      this.characterState = this.character.loaded ? 'ready' : prev === 'ready' ? 'ready' : 'error';
+      if (seq !== this.loadSeq) return; // superseded / cancelled: the newer request owns the state
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const why = offline ? '離線中，需要連線先可以下載' : (e as Error)?.message ?? String(e);
+      this.characterError = why;
+      // the character on stage (if any) stays; nothing on stage → error
+      this.characterState = this.character.loaded ? 'ready' : 'error';
+      this.characterDownload = { url, label, state: 'error', error: why };
       this.emit('character-error');
     } finally {
       if (seq === this.loadSeq) this.loadingUrl = '';

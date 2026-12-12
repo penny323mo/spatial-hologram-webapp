@@ -308,16 +308,21 @@ export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null,
   return { ...base, outcome: 'applied', code: 'ok', update: scaleOffsetUpdate({ s, b }, current), reason: 'offset significant' };
 }
 
-// ---- §C12 R25-D: the tap gate — fresh, stable, never reused samples ---------------------------------------------
+// ---- §C12 R25-D + D07 R30: the tap gate — fresh, stable, never reused samples (docs/DIRECTIVE_07_SPEC.md §3) ------
 /** the newest sample must be this recent (the existing per-frame "fresh" rule) */
 export const FRESH_MS = 300;
 /** the hold window: every sample of the last HOLD_MS, all after the target appeared / the last tracking loss */
 export const HOLD_MS = 400;
 export const HOLD_MIN_FRAMES = 4;
-/** lateral peak-to-peak inside the hold window (a head moving more than the aim tolerance is not one alignment) */
+/** D07 R30: the window's samples must really span this long (3 frame intervals at 10 Hz, the lowest supported rate) */
+export const HOLD_SPAN_MS = 300;
+/** D07 R30: no gap between consecutive samples longer than this (2 frame intervals at 10 Hz) — a tracker freeze */
+export const HOLD_GAP_MS = 200;
+/** peak-to-peak of the ALIGNMENT RESIDUAL r = x − (a + k·y) inside the hold window (2 σ). Moving along the sight
+ *  plane, in depth, or vertically where k = 0 leaves r unchanged; without a plane: the x spread (previous rule) */
 export const HOLD_SPREAD_M = SIGNIFICANCE_K * AIM_SIGMA_M;
 export interface SightSample { t: number; frameTs: number; eye: readonly number[] }
-export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number } | { ok: false; reason: 'stale' | 'short' | 'moving'; frames: number };
+export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number } | { ok: false; reason: 'stale' | 'short' | 'gap' | 'moving'; frames: number };
 export class SightSampler {
   private buf: SightSample[] = [];
   private since = 0;
@@ -340,16 +345,20 @@ export class SightSampler {
     this.buf.push(s);
     while (this.buf.length && this.buf[0].t < s.t - 2 * HOLD_MS) this.buf.shift();
   }
-  take(now: number): SightTake {
+  /** @param plane the shown target's sight plane x = a + k·y (sightPlane) — the residual the stability rule uses */
+  take(now: number, plane?: { a: number; k: number } | null): SightTake {
     const last = this.buf[this.buf.length - 1];
     if (!last || now - last.t > FRESH_MS) return { ok: false, reason: 'stale', frames: 0 };
     const win = this.buf.filter((x) => x.t >= now - HOLD_MS);
     if (now - this.since < HOLD_MS || win.length < HOLD_MIN_FRAMES) return { ok: false, reason: 'short', frames: win.length };
-    const xs = win.map((x) => x.eye[0]);
-    const spread = Math.max(...xs) - Math.min(...xs);
+    const spanMs = win[win.length - 1].t - win[0].t;
+    if (spanMs < HOLD_SPAN_MS) return { ok: false, reason: 'short', frames: win.length };
+    for (let i = 1; i < win.length; i++) if (win[i].t - win[i - 1].t > HOLD_GAP_MS) return { ok: false, reason: 'gap', frames: win.length };
+    const r = win.map((x) => (plane ? x.eye[0] - (plane.a + plane.k * x.eye[1]) : x.eye[0]));
+    const spread = Math.max(...r) - Math.min(...r);
     if (spread > HOLD_SPREAD_M) return { ok: false, reason: 'moving', frames: win.length };
     const m = (i: number) => win.reduce((a, x) => a + x.eye[i], 0) / win.length;
-    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000 };
+    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000, spanMs };
   }
 }
 
@@ -381,4 +390,40 @@ export function writeVisual(store: { update(p: { ipdMm: number }): void; updateC
   if (r.update) store.update({ ipdMm: r.update.ipdMm });
   store.updateCamera(role as never, { ...(r.update ? { xCorrectionMm: r.update.xCorrectionMm } : {}), axisCalibrated: true, axisVersion, directionConfirmed: true, centreCalibrated: true, centreBasisWmm }, false);
   return true;
+}
+
+// ---- D07 R36: the stored visual-calibration diagnostic record — summary only (docs/DIRECTIVE_07_SPEC.md §4.5 / §6) ----
+export const VISUAL_RECORD_VERSION = 3;
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
+const fin = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const str = (x: unknown): string | null => (typeof x === 'string' ? x.slice(0, 200) : null);
+/** numbers of an object, one level (consistency / check residuals) */
+const nums = (o: unknown): Obj | null => (isObj(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [k, typeof v === 'number' ? fin(v) : v])) : null);
+/**
+ * The ONE shape that is stored: result, confidence, step confidences, plane key, reset reasons, the solver summary and
+ * per alignment { side, role, residualMm, hold }. Never deviceIds, raw eye mid-points, IPD readings, filtered eye
+ * positions or stream numbers. Accepts the current in-memory form or any older record (migration); null = unusable.
+ */
+export function migrateVisualRecord(raw: unknown): Obj | null {
+  if (!isObj(raw)) return null;
+  const solve = isObj(raw.solve) ? raw.solve : null;
+  const recs = Array.isArray(raw.records) ? raw.records : [];
+  return {
+    version: VISUAL_RECORD_VERSION,
+    key: str(raw.key),
+    result: str(raw.result),
+    confidence: str(raw.confidence),
+    steps: isObj(raw.steps) ? Object.fromEntries(Object.entries(raw.steps).map(([k, v]) => [k, str(v)])) : null,
+    resets: Array.isArray(raw.resets) ? raw.resets.filter((x): x is string => typeof x === 'string').slice(0, 20) : [],
+    solve: solve && {
+      outcome: str(solve.outcome), code: str(solve.code), consistency: nums(solve.consistency), offsetMm: fin(solve.offsetMm), sdOffsetMm: fin(solve.sdOffsetMm),
+      check: nums(solve.check), fitScale: fin(solve.fitScale), sdScale: fin(solve.sdScale), reason: str(solve.reason),
+    },
+    records: recs.filter(isObj).slice(0, 12).map((r) => ({
+      side: str(r.side), role: str(r.role), at: fin(r.at), residualMm: fin(r.residualMm),
+      hold: isObj(r.hold) ? { frames: fin(r.hold.frames), spreadMm: fin(r.hold.spreadMm), ...(fin(r.hold.spanMs) !== null ? { spanMs: fin(r.hold.spanMs) } : {}) } : null,
+    })),
+    at: fin(raw.at),
+  };
 }

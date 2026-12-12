@@ -853,6 +853,12 @@ export class ProofScene implements SpatialScene {
       localStorage.setItem(WATCH_KEY, on ? '1' : '0');
     } catch { /* storage blocked */ }
   }
+  /** D07 R34: back to a remembered character direction (an abandoned builder preview) */
+  restoreYaw(yaw: number): void {
+    this.yawGoal = null;
+    this.userYaw = yaw;
+    this.applyYaw();
+  }
   rotateCharacterBy(d: number): void {
     if (!this.rotatable) return;
     if (this.watchViewer) this.setWatchViewer(false);

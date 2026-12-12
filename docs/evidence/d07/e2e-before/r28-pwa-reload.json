@@ -1,0 +1,56 @@
+[
+ {
+  "pass": "first",
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "entry": {
+   "step": "show",
+   "mode": "MANUAL SIMULATION",
+   "camCheck": null
+  },
+  "live": {
+   "mode": "MANUAL SIMULATION",
+   "status": "off",
+   "role": "inner",
+   "newFrames": 0,
+   "eyeMoveMm": -77
+  },
+  "back": {
+   "step": "home",
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "sw": true
+ },
+ {
+  "pass": "after-reload",
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "entry": {
+   "step": "show",
+   "mode": "MANUAL SIMULATION",
+   "camCheck": null
+  },
+  "live": {
+   "mode": "MANUAL SIMULATION",
+   "status": "off",
+   "role": "inner",
+   "newFrames": 0,
+   "eyeMoveMm": -70
+  },
+  "back": {
+   "step": "home",
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "sw": true
+ }
+]

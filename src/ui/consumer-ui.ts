@@ -291,6 +291,9 @@ export class ConsumerUI {
     if (!keepStep) this.bStep = 0; // a new experience starts at 1/3; 返回內容設定 keeps where the user was
     this.simOnly = sim || !this.setupUi.calibrated;
     const a = this.app;
+    // D07 R34: the builder edits a DRAFT of the last confirmed show; only 開始展示 commits it
+    this.draft = { tracking: this.prefs.tracking, controls: this.prefs.controls };
+    this.showSnap = { eyeFollow: this.ps.eyeFollow, watch: this.ps.watchViewer, yaw: this.ps.userYaw };
     if (a.active.id !== 'proof') a.setScene('proof');
     const ps = this.ps;
     if (ps.perf) ps.stopPerformance();
@@ -301,20 +304,45 @@ export class ConsumerUI {
     if (a.tracking.mode !== 'STATIC VIEW') void a.setTrackingMode('STATIC VIEW'); // the preview needs no camera
     this.appUi.setHidden(false);
     this.cat = MOTION_CATS.dance.includes(this.prefs.motion) ? 'dance' : MOTION_CATS.interact.includes(this.prefs.motion) ? 'interact' : 'stand';
+    void this.refreshCached();
     this.setup.go('builder');
   }
   private async startShow(): Promise<void> {
     const a = this.app;
-    this.savePrefs({ shown: true, motion: this.ps.charMotion as ProceduralMotion, scene: this.ps.consumerScene });
+    // D07 R34: 開始展示 commits the draft as the last show (scene, motion, character, switches)
+    this.savePrefs({ shown: true, motion: this.ps.charMotion as ProceduralMotion, scene: this.ps.consumerScene, tracking: this.draft.tracking, controls: this.draft.controls });
+    if (!a.importedCharacter) a.rememberCharacter(a.characterUrl);
+    this.showSnap = null;
     this.setupUi.hidePending = !this.prefs.controls;
     if (this.simOnly) {
       await a.setTrackingMode('MANUAL SIMULATION');
       a.tracking.simAuto = true;
       this.setup.go('show');
-    } else if (!this.prefs.tracking) {
+    } else if (!this.draft.tracking) {
       await a.setTrackingMode('STATIC VIEW');
       this.setup.go('show');
     } else this.setupUi.startShowEntry();
+  }
+  /** D07 R34: the builder draft and the last confirmed show */
+  private draft: { tracking: boolean; controls: boolean } = { tracking: true, controls: true };
+  private showSnap: { eyeFollow: boolean; watch: boolean; yaw: number } | null = null;
+  /** leaving the builder without 開始展示: the last show comes back (scene, character, motion, direction, switches) */
+  private discardDraft(): void {
+    const a = this.app, ps = this.ps;
+    a.cancelCharacterLoad();
+    if (ps.consumerScene !== this.prefs.scene) ps.setConsumerScene(this.prefs.scene);
+    if (ps.charMotion !== this.prefs.motion) ps.playMotion(this.prefs.motion);
+    const want = a.preferredCharacter();
+    if (!a.importedCharacter && a.characterUrl !== want.url) void a.loadCharacter(want.url, want.label, false, false);
+    const snap = this.showSnap;
+    if (snap) {
+      if (ps.eyeFollow !== snap.eyeFollow) ps.setEyeFollow(snap.eyeFollow);
+      if (ps.watchViewer !== snap.watch) ps.setWatchViewer(snap.watch);
+      ps.restoreYaw(snap.yaw);
+    }
+    this.showSnap = null;
+    this.draft = { tracking: this.prefs.tracking, controls: this.prefs.controls };
+    a.markDirty();
   }
   private resume(): void {
     this.openBuilder(false, true);
@@ -351,15 +379,19 @@ export class ConsumerUI {
     const c = this.app.cal;
     const L = this.app.layout;
     const side = L.cameraMount?.side;
-    // §C11 R20: an estimate (用估算值繼續) is never presented as a completed calibration
-    const est = !!this.setup.vcal?.estimated;
+    // §C11 R20: an estimate (用估算值繼續) is never presented as a completed calibration; D07 R31: title, mark and
+    // confidence all come from the ONE result of the run that just ended
+    const rr = this.setup.runResult;
+    const est = rr ? rr.kind === 'estimated' : this.setup.visualConfidence() === 'estimated';
+    const conf = rr ? rr.confidence : this.setup.visualConfidence();
+    const adv = rr ? rr.method === 'advanced' : this.setup.mode === 'advanced';
     this.doneMark.textContent = est ? '≈' : '✓';
     this.doneTitle.textContent = est ? '用估算值繼續（未校準）' : '校準完成';
     this.doneSummary.replaceChildren(
       h('li', {}, `鏡頭：${side === 'left' ? '左側' : side === 'right' ? '右側' : '已確認'}`),
       h('li', {}, `摺角：約 ${Math.round(this.app.angle?.angleDegrees ?? c.hingeAngleDeg)}°`),
       h('li', {}, L.foldSource === 'calibrated' ? '摺痕：已對準' : L.foldSource === 'viewport-segments' ? '摺痕：系統提供' : '摺痕：估算'),
-      h('li', { 'data-testid': 'cal-confidence' }, `校準可信程度：${{ high: '高', medium: '中', estimated: '估算' }[this.setup.visualConfidence()]}${this.setup.mode === 'advanced' ? '（進階校準）' : ''}`),
+      h('li', { 'data-testid': 'cal-confidence' }, `校準可信程度：${{ high: '高', medium: '中', estimated: '估算' }[conf]}${adv && !est ? '（進階校準）' : ''}`),
       // IPD / viewing distance cannot be checked by any visual target (§C11.4): always shown as an estimate
       ...(this.setup.mode === 'normal' ? [h('li', { 'data-testid': 'cal-distance' }, `觀看距離：估算（眼距假設 ${Math.round(c.ipdMm)} mm）`)] : []),
       // §C12 UX: a hint only — no monocular mode, nothing written (never half the IPD into the camera offset)
@@ -433,8 +465,7 @@ export class ConsumerUI {
       const b = h('button', { class: 'scene-card', 'data-testid': `scene-card-${s.id}`, type: 'button', 'aria-pressed': 'false' },
         h('img', { src: `${BASE}scenes/thumbs/${s.id}.jpg`, alt: '', draggable: 'false' }), h('b', {}, s.title), h('small', {}, s.sub)) as HTMLButtonElement;
       b.addEventListener('click', () => {
-        this.ps.setConsumerScene(s.id);
-        this.savePrefs({ scene: s.id });
+        this.ps.setConsumerScene(s.id); // D07 R34: a preview — stored when the show starts
         a.markDirty();
         this.sync();
       });
@@ -445,16 +476,22 @@ export class ConsumerUI {
     const charRow = h('div', { class: 'card-row' });
     for (const c of CHARACTERS) {
       const bar = h('i', { class: 'dl-bar', 'data-testid': `char-progress-${c.id}` });
+      const tag = h('em', { class: 'dl-tag', 'data-testid': `char-net-${c.id}` });
+      this.cacheTags[c.id] = tag;
       const b = h('button', { class: 'char-card2', 'data-testid': `char-card-${c.id}`, type: 'button', 'aria-pressed': 'false' },
-        h('img', { src: `${BASE}characters/thumbs/${c.id}.jpg`, alt: '', draggable: 'false' }), h('b', {}, c.label), h('small', {}, c.kind), bar) as HTMLButtonElement;
+        h('img', { src: `${BASE}characters/thumbs/${c.id}.jpg`, alt: '', draggable: 'false' }), h('b', {}, c.label), h('small', {}, c.kind), tag, bar) as HTMLButtonElement;
       b.addEventListener('click', () => this.pick(c));
       this.charCards[c.id] = { btn: b, bar };
       charRow.append(b);
     }
     this.charRetry.addEventListener('click', () => {
-      const c = CHARACTERS.find((x) => x.url === a.loadingUrl || x.url === this.lastPicked) ?? a.preferredCharacter();
-      void a.loadCharacter(c.url, c.label);
+      const c = CHARACTERS.find((x) => x.url === a.characterDownload?.url || x.url === a.loadingUrl || x.url === this.lastPicked) ?? a.preferredCharacter();
+      void a.loadCharacter(c.url, c.label, false, this.setup.step !== 'builder');
     });
+    // D07 R33: which characters are in the offline cache (refreshed when the builder opens and after a download)
+    a.on((w) => { if (w === 'character') void this.refreshCached(); });
+    addEventListener('online', () => this.sync());
+    addEventListener('offline', () => this.sync());
     const tabs = h('div', { class: 'seg tabs', role: 'tablist' });
     for (const k of Object.keys(MOTION_CATS) as Cat[]) {
       const t = h('button', { role: 'tab', 'data-testid': `motion-cat-${k}`, type: 'button' }, CAT_LABEL[k]) as HTMLButtonElement;
@@ -468,8 +505,7 @@ export class ConsumerUI {
     for (const m of [...ACTION_MOTIONS, ...DANCE_MOTIONS]) {
       const c = h('button', { class: 'chip', 'data-testid': `motion-${motionId(m)}`, type: 'button', 'aria-pressed': 'false' }, motionLabel(m)) as HTMLButtonElement;
       c.addEventListener('click', () => {
-        this.ps.playMotion(m);
-        this.savePrefs({ motion: m });
+        this.ps.playMotion(m); // D07 R34: a preview — stored when the show starts
         if (!a.playing) a.togglePlay();
         this.sync();
       });
@@ -510,10 +546,10 @@ export class ConsumerUI {
       h('div', { class: 'b-sec', 'data-testid': 'builder-scene' }, sceneRow),
       h('div', { class: 'b-sec', 'data-testid': 'builder-character' }, charRow, this.charState, this.charRetry, tabs, this.motionRow),
       h('div', { class: 'b-sec', 'data-testid': 'builder-settings' },
-        this.sw('opt-tracking', '頭部追蹤', '用前置鏡頭跟住你嘅視點（立體效果嚟源）', (on) => this.savePrefs({ tracking: on })),
+        this.sw('opt-tracking', '頭部追蹤', '用前置鏡頭跟住你嘅視點（立體效果嚟源）', (on) => { this.draft.tracking = on; }),
         this.sw('opt-watch', '一直望住我', '角色會轉身面向你', (on) => this.ps.setWatchViewer(on)),
         this.sw('opt-eyes', '眼神跟隨', '眼睛同頭跟住你', (on) => this.ps.setEyeFollow(on)),
-        this.sw('opt-controls', '顯示操作列', '關咗都可以輕觸畫面叫返出嚟', (on) => this.savePrefs({ controls: on })),
+        this.sw('opt-controls', '顯示操作列', '關咗都可以輕觸畫面叫返出嚟', (on) => { this.draft.controls = on; }),
         h('h3', {}, '角色方向（亦可以用一隻手指左右拖動角色）'), facing,
         this.advBtn, this.adv),
     ];
@@ -521,7 +557,10 @@ export class ConsumerUI {
     this.bNext = h('button', { class: 'btn primary', 'data-testid': 'builder-next', type: 'button' }, '下一步') as HTMLButtonElement;
     this.bGo = h('button', { class: 'btn primary', 'data-testid': 'builder-go', type: 'button' }, '開始展示') as HTMLButtonElement;
     this.bBack.addEventListener('click', () => {
-      if (this.bStep === 0) return this.setup.go('home');
+      if (this.bStep === 0) {
+        this.discardDraft();
+        return this.setup.go('home');
+      }
       this.bStep--;
       this.sync();
     });
@@ -537,10 +576,25 @@ export class ConsumerUI {
     );
   }
   private lastPicked = '';
+  private cacheTags: Record<string, HTMLElement> = {};
+  private cachedChars = new Set<string>();
+  private async refreshCached(): Promise<void> {
+    if (typeof caches === 'undefined') return;
+    const next = new Set<string>();
+    for (const c of CHARACTERS) {
+      try {
+        if (await caches.match(`${BASE}${c.url}`, { ignoreSearch: true })) next.add(c.url);
+      } catch { /* cache storage unavailable */ }
+    }
+    if ([...next].join() !== [...this.cachedChars].join()) {
+      this.cachedChars = next;
+      this.sync();
+    }
+  }
   /** one tap: load (download once, cached afterwards) — never re-downloads a loaded character */
   private pick(c: CharacterEntry): void {
     this.lastPicked = c.url;
-    this.show.pickCharacter(c);
+    this.show.pickCharacter(c, false); // D07 R34: remembered when the show starts
     this.sync();
   }
 
@@ -673,14 +727,25 @@ export class ConsumerUI {
     for (const s of SCENES) pressed(this.sceneCards[s.id], ps.consumerScene === s.id);
     for (const c of CHARACTERS) {
       const card = this.charCards[c.id];
-      const loading = a.loadingUrl === c.url && a.characterState === 'loading';
+      const loading = a.loadingUrl === c.url && a.characterDownload?.state === 'loading';
       pressed(card.btn, !a.importedCharacter && a.characterUrl === c.url && a.characterState === 'ready');
       card.btn.classList.toggle('loading', loading);
       card.bar.style.width = loading ? `${Math.round(a.characterProgress * 100)}%` : '0%';
     }
-    const err = a.characterState === 'error';
-    this.charState.textContent = a.characterState === 'loading' ? `下載角色中… ${Math.round(a.characterProgress * 100)}%（第一次約 10 MB，之後離線都用得）` : err ? `載入失敗：${a.characterError || '網絡問題'}` : '';
+    // D07 R33: the requested download (characterDownload) is reported separately from the character on stage
+    const dl = a.characterDownload;
+    const err = dl?.state === 'error' || a.characterState === 'error';
+    const text = dl?.state === 'loading' ? `下載角色中… ${Math.round(a.characterProgress * 100)}%（第一次約 10 MB，之後離線都用得）`
+      : dl?.state === 'error' ? `未能下載「${dl.label}」：${dl.error || '網絡問題'}。${a.character.loaded ? '目前角色保留。' : ''}`
+      : a.characterState === 'error' ? `載入失敗：${a.characterError || '網絡問題'}` : '';
+    if (this.charState.textContent !== text) this.charState.textContent = text;
     this.charRetry.hidden = !err;
+    // 已下載 (in the offline cache) / 需要連線 (not cached while offline) — from the Cache Storage, no request
+    for (const c of CHARACTERS) {
+      const tag = this.cacheTags[c.id];
+      const t = this.cachedChars.has(c.url) ? '已下載' : !navigator.onLine ? '需要連線' : '';
+      if (tag && tag.textContent !== t) tag.textContent = t;
+    }
     for (const k of Object.keys(this.catTabs)) pressed(this.catTabs[k], k === this.cat, 'aria-selected');
     const want = MOTION_CATS[this.cat];
     if (this.motionRow.dataset.cat !== this.cat) {
@@ -693,14 +758,14 @@ export class ConsumerUI {
     const tr = this.switches['opt-tracking'];
     if (tr) {
       tr.disabled = !trackingOk;
-      pressed(tr, trackingOk && this.prefs.tracking, 'aria-checked');
+      pressed(tr, trackingOk && this.draft.tracking, 'aria-checked');
       const sub = tr.parentElement?.querySelector('small');
       const text = trackingOk ? '用前置鏡頭跟住你嘅視點（立體效果嚟源）' : '未校準：模擬模式冇頭部追蹤（主畫面撳「未校準」去校準）';
       if (sub && sub.textContent !== text) sub.textContent = text;
     }
     pressed(this.switches['opt-watch'], ps.watchViewer, 'aria-checked');
     pressed(this.switches['opt-eyes'], ps.eyeFollow, 'aria-checked');
-    pressed(this.switches['opt-controls'], this.prefs.controls, 'aria-checked');
+    pressed(this.switches['opt-controls'], this.draft.controls, 'aria-checked');
     this.adv.hidden = !this.advOpen;
     this.advBtn.setAttribute('aria-expanded', String(this.advOpen));
     for (const [k, b] of Object.entries(this.qBtns)) pressed(b, a.perf.preference === k);

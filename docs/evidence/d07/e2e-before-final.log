@@ -1,0 +1,555 @@
+
+Running 19 tests using 2 workers
+
+[R28 outer-valid] {"case":"outer-valid","camera":"dev-outer-sim","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":true,"on":"false"},"simLabel":true},"step":"show","mode":"MANUAL SIMULATION","camera":"idle","status":"off","frames":0,"role":"inner","deviceId":null,"eyeX":0.07638026863043401,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":false},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":-200},"choice":null,"otherBoundAfter":null,"seconds":18}
+  ✘   1 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 outer-valid (19.5s)
+[R28 inner-valid] {"case":"inner-valid","camera":"dev-inner-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":206,"role":"inner","deviceId":"dev-inner-sim","eyeX":-0.0000015116279070137573,"camCheck":null,"calibrated":true,"running":true,"panel":null,"continued":false},"live":{"mode":"LIVE CAMERA","status":"tracking","role":"inner","newFrames":25,"eyeMoveMm":60},"choice":null,"otherBoundAfter":null,"seconds":33}
+  ✓   2 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 inner-valid (33.5s)
+[R28 other-valid-bound] {"case":"other-valid-bound","camera":"dev-x-sim","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":true,"on":"false"},"simLabel":true},"step":"show","mode":"MANUAL SIMULATION","camera":"idle","status":"off","frames":0,"role":"inner","deviceId":null,"eyeX":0.11985609595052193,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":false},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":-154},"choice":null,"otherBoundAfter":"dev-x-sim","seconds":19}
+  ✘   3 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-bound (20.3s)
+[R28 other-valid-legacy-unbound] {"case":"other-valid-legacy-unbound","camera":"dev-x-sim","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":true,"on":"false"},"simLabel":true},"step":"show","mode":"MANUAL SIMULATION","camera":"idle","status":"off","frames":0,"role":"inner","deviceId":null,"eyeX":0.07714398032927064,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":false},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":-229},"choice":null,"otherBoundAfter":null,"seconds":19}
+  ✘   4 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-legacy-unbound (21.3s)
+[R28 changed-deviceId] {"case":"changed-deviceId","camera":"dev-b-sim","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":true,"on":"false"},"simLabel":true},"step":"show","mode":"MANUAL SIMULATION","camera":"idle","status":"off","frames":0,"role":"inner","deviceId":null,"eyeX":-0.04941405084144233,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":false},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":-36},"choice":null,"otherBoundAfter":"dev-a-sim","seconds":26}
+  ✘   6 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 changed-deviceId (28.0s)
+[R28 unassigned-camera] {"case":"unassigned-camera","camera":"dev-new-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":471,"role":"other","deviceId":"dev-new-sim","eyeX":-0.0000015116279070137573,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":true},"live":{"mode":"LIVE CAMERA","status":"tracking","role":"other","newFrames":22,"eyeMoveMm":60},"choice":null,"otherBoundAfter":null,"seconds":62}
+  ✘   5 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 unassigned-camera (1.1m)
+[R28 no-valid-profile] {"case":"no-valid-profile","camera":"dev-x-sim","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":true,"on":"false"},"simLabel":true},"step":"show","mode":"MANUAL SIMULATION","camera":"idle","status":"off","frames":0,"role":"inner","deviceId":null,"eyeX":0.06548451851163523,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":false},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":-151},"choice":null,"otherBoundAfter":null,"seconds":27}
+  ✓   7 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 no-valid-profile (27.6s)
+[R28 denied] {"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":true,"on":"false"},"simLabel":true},"step":"show","mode":"MANUAL SIMULATION","camera":"idle","status":"off","frames":0,"role":"inner","deviceId":null,"eyeX":0,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":false},"after":null}
+  ✘   9 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:271:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 camera permission denied (WebKit, real NotAllowedError) (1.4s)
+[R29a] {"before":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":null}},"done":{"title":"校準完成","upgrade":{"flag":true,"roles":null},"calibrated":false},"session":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"reload":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":false,"roles":null}}}
+  ✘  10 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:326:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29a + R36: an upgraded (v2) profile recalibrated with the quick visual steps is calibrated in session and after reload; the record is minimal (13.6s)
+[R29b] {"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":null},"entry":{"step":"show","mode":"MANUAL SIMULATION"},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":3}}
+  ✘  11 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:362:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29b: one old (v2) profile does not block a valid one (27.8s)
+[R28 reload] [{"pass":"first","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"step":"show","mode":"MANUAL SIMULATION","camCheck":null},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":-77},"back":{"step":"home","camera":"idle","mode":"STATIC VIEW"},"sw":true},{"pass":"after-reload","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"step":"show","mode":"MANUAL SIMULATION","camCheck":null},"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":-70},"back":{"step":"home","camera":"idle","mode":"STATIC VIEW"},"sw":true}]
+  ✘   8 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:242:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 valid profile after a PWA reload (service worker) — Journey B with the actual tracking mode (57.7s)
+  ✘  13 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:450:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R36: 清除資料 removes the diagnostic record; camera pairing survives the migration (4.7s)
+[R32 mint→seed] {"start":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"mid":{"url":"characters/seed-san.vrm","state":"loading","loadingUrl":"characters/extra/mint.vrm","download":null,"error":"","models":1},"final":{"url":"characters/extra/mint.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1}}
+  ✘  14 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:493:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→seed: the last choice wins (1.9m)
+  ✘  12 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:379:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29c + R31 + R36: cancel / rejection / estimate never clear the upgrade state; estimate then advanced success shows ONE consistent result (2.3m)
+[R32 mint→vivi] {"start":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"mid":{"url":"characters/seed-san.vrm","state":"loading","loadingUrl":"characters/extra/vivi.vrm","download":null,"error":"","models":1},"final":{"url":"characters/extra/vivi.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1}}
+  ✓  15 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:493:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→vivi: the last choice wins (24.1s)
+[R33] {"before":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"cards":{"seed-san":"Seed-san原裝","mint":"Mint雙馬尾偶像"},"failed":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"Failed to fetch","models":1},"ui":{"text":"","retry":false,"mintPressed":"false"},"retried":null}
+  ✘  17 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:524:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R33: offline, an un-downloaded character fails visibly with a retry and the current character stays (11.6s)
+[R34] {"shown":{"scene":"dots","motion":"Wave","url":"characters/seed-san.vrm"},"prefs":{"scene":"meadow","motion":"Idle","tracking":true,"controls":true,"shown":true},"resumed":{"scene":"meadow","motion":"Idle","url":"characters/seed-san.vrm"}}
+  ✘  18 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:559:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R34: an abandoned builder preview never replaces the last show (34.2s)
+[R35] {"none":{"ms":10522,"recordingLength":0,"source":null,"note":null,"cameraEverActive":false,"loopEverRunning":false},"withHistory":{"ms":10589,"recordingLength":0,"source":null,"note":null,"cameraEverActive":false,"loopEverRunning":false}}
+  ✘  19 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:596:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R35: Home export carries the last show's history without starting the camera; no history → reason (42.0s)
+[R32 mint→leave] {"start":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"mid":{"url":"characters/seed-san.vrm","state":"loading","loadingUrl":"characters/extra/mint.vrm","download":null,"error":"","models":1},"final":{"url":"characters/extra/mint.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1}}
+  ✘  16 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:493:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→leave: the last choice wins (2.0m)
+
+
+  1) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 outer-valid 
+
+    Error: Home status = stored availability
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      218 |       expect(home.camera).not.toBe('active');
+      219 |       expect(home.mode).not.toBe('LIVE CAMERA');
+    > 220 |       expect(home.calibrated, 'Home status = stored availability').toBe(c.home);
+          |                                                                    ^
+      221 |       expect(home.status?.startsWith('●'), home.status ?? '').toBe(c.home);
+      222 |       if (c.expect === 'live') {
+      223 |         expect(entry.builder.tracking?.disabled).toBe(false);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:220:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-f824d-ra-identity-R28-outer-valid-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R28-—-col-f824d-ra-identity-R28-outer-valid-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-f824d-ra-identity-R28-outer-valid-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R28-—-col-f824d-ra-identity-R28-outer-valid-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-bound 
+
+    Error: Home status = stored availability
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      218 |       expect(home.camera).not.toBe('active');
+      219 |       expect(home.mode).not.toBe('LIVE CAMERA');
+    > 220 |       expect(home.calibrated, 'Home status = stored availability').toBe(c.home);
+          |                                                                    ^
+      221 |       expect(home.status?.startsWith('●'), home.status ?? '').toBe(c.home);
+      222 |       if (c.expect === 'live') {
+      223 |         expect(entry.builder.tracking?.disabled).toBe(false);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:220:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-a3cfa-ntity-R28-other-valid-bound-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R28-—-col-a3cfa-ntity-R28-other-valid-bound-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-a3cfa-ntity-R28-other-valid-bound-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R28-—-col-a3cfa-ntity-R28-other-valid-bound-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-legacy-unbound 
+
+    Error: Home status = stored availability
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      218 |       expect(home.camera).not.toBe('active');
+      219 |       expect(home.mode).not.toBe('LIVE CAMERA');
+    > 220 |       expect(home.calibrated, 'Home status = stored availability').toBe(c.home);
+          |                                                                    ^
+      221 |       expect(home.status?.startsWith('●'), home.status ?? '').toBe(c.home);
+      222 |       if (c.expect === 'live') {
+      223 |         expect(entry.builder.tracking?.disabled).toBe(false);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:220:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-de8f3--other-valid-legacy-unbound-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R28-—-col-de8f3--other-valid-legacy-unbound-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-de8f3--other-valid-legacy-unbound-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R28-—-col-de8f3--other-valid-legacy-unbound-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 unassigned-camera 
+
+    Error: expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "show"
+
+      231 |       } else {
+      232 |         // AC-R28b / c: an explicit choice, never a silent simulation, never this profile on an unverified camera
+    > 233 |         expect(entry.step).not.toBe('show');
+          |                                ^
+      234 |         expect(entry.mode).not.toBe('MANUAL SIMULATION');
+      235 |         expect(entry.camCheck?.state).toBe('unverified');
+      236 |         expect(entry.camCheck?.reason).toBe(c.expect);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:233:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-47ec1-ntity-R28-unassigned-camera-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R28-—-col-47ec1-ntity-R28-unassigned-camera-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-47ec1-ntity-R28-unassigned-camera-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R28-—-col-47ec1-ntity-R28-unassigned-camera-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 changed-deviceId 
+
+    Error: Home status = stored availability
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      218 |       expect(home.camera).not.toBe('active');
+      219 |       expect(home.mode).not.toBe('LIVE CAMERA');
+    > 220 |       expect(home.calibrated, 'Home status = stored availability').toBe(c.home);
+          |                                                                    ^
+      221 |       expect(home.status?.startsWith('●'), home.status ?? '').toBe(c.home);
+      222 |       if (c.expect === 'live') {
+      223 |         expect(entry.builder.tracking?.disabled).toBe(false);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:220:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-7900f-entity-R28-changed-deviceId-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R28-—-col-7900f-entity-R28-changed-deviceId-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-7900f-entity-R28-changed-deviceId-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R28-—-col-7900f-entity-R28-changed-deviceId-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:242:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 valid profile after a PWA reload (service worker) — Journey B with the actual tracking mode 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      260 |     console.log('[R28 reload]', JSON.stringify(runs));
+      261 |     for (const r of runs as any[]) {
+    > 262 |       expect(r.home.calibrated).toBe(true);
+          |                                 ^
+      263 |       expect(r.entry.step).toBe('show');
+      264 |       expect(r.live && LIVE_OK(r.live), JSON.stringify(r.live)).toBe(true);
+      265 |       expect(r.back.step).toBe('home');
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:262:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-96c6e-th-the-actual-tracking-mode-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R28-—-col-96c6e-th-the-actual-tracking-mode-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-96c6e-th-the-actual-tracking-mode-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R28-—-col-96c6e-th-the-actual-tracking-mode-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:271:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 camera permission denied (WebKit, real NotAllowedError) 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      286 |     console.log('[R28 denied]', JSON.stringify(out));
+      287 |     await b.close();
+    > 288 |     expect(home.calibrated).toBe(true);
+          |                             ^
+      289 |     expect(entry.camCheck?.state).toBe('blocked');
+      290 |     expect(entry.camCheck?.reason).toBe('denied');
+      291 |     expect(entry.panel ?? '').toContain('權限');
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:288:29
+
+    Error Context: test-results/d07-consumer-D07-R28-—-col-41e47-ebKit-real-NotAllowedError--duo-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R28-—-col-41e47-ebKit-real-NotAllowedError--duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R28-—-col-41e47-ebKit-real-NotAllowedError--duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:326:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29a + R36: an upgraded (v2) profile recalibrated with the quick visual steps is calibrated in session and after reload; the record is minimal 
+
+    Error: AC-R29a in session
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      348 |     expect(before.home.calibrated).toBe(false);
+      349 |     expect(before.upgrade.flag).toBe(true);
+    > 350 |     expect(done.calibrated, 'AC-R29a in session').toBe(true);
+          |                                                   ^
+      351 |     expect(session.status?.startsWith('●')).toBe(true);
+      352 |     expect(reload.home.calibrated, 'AC-R29a after reload').toBe(true);
+      353 |     expect(reload.upgrade.flag).toBe(false);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:350:51
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-bb9ce-eload-the-record-is-minimal-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R29-R31-R-bb9ce-eload-the-record-is-minimal-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-bb9ce-eload-the-record-is-minimal-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R29-R31-R-bb9ce-eload-the-record-is-minimal-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:362:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29b: one old (v2) profile does not block a valid one 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      372 |     evidence('r29b', { home, upgrade, entry, live });
+      373 |     console.log('[R29b]', JSON.stringify({ home, upgrade, entry: { step: entry.step, mode: entry.mode }, live }));
+    > 374 |     expect(home.calibrated).toBe(true);
+          |                             ^
+      375 |     expect(upgrade.flag, 'the notice still knows the outer profile was invalidated').toBe(true);
+      376 |     expect(live && LIVE_OK(live), JSON.stringify(live)).toBe(true);
+      377 |   });
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:374:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-cda13--does-not-block-a-valid-one-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R29-R31-R-cda13--does-not-block-a-valid-one-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-cda13--does-not-block-a-valid-one-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R29-R31-R-cda13--does-not-block-a-valid-one-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:379:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29c + R31 + R36: cancel / rejection / estimate never clear the upgrade state; estimate then advanced success shows ONE consistent result 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "done"
+    Received: "position"
+
+    Call Log:
+    - Timeout 90000ms exceeded while waiting on the predicate
+
+      421 |     await tap(page, 'plane-ok');
+      422 |     await tap(page, 'plane-consistent', 30_000);
+    > 423 |     await expect.poll(() => state(page).then((s) => s.step), { timeout: 90_000 }).toBe('done');
+          |                                                                                   ^
+      424 |     out.advanced = { done: await doneOf(), calibrated: (await state(page)).calibrated };
+      425 |     await tap(page, 'done-home');
+      426 |     (out.advanced as any).home = await atHome(page);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:423:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-2d7d4-shows-ONE-consistent-result-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R29-R31-R-2d7d4-shows-ONE-consistent-result-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-2d7d4-shows-ONE-consistent-result-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R29-R31-R-2d7d4-shows-ONE-consistent-result-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  11) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:450:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R36: 清除資料 removes the diagnostic record; camera pairing survives the migration 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 2
+
+      459 |     const cleared = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('spatial-hologram.')));
+      460 |     evidence('r36-migrate-clear', { after, cleared });
+    > 461 |     expect(after.record?.version).toBe(3);
+          |                                   ^
+      462 |     expect(after.assignments).toEqual({ 'dev-inner-sim': { role: 'inner', label: 'simulated inner camera (test)' } });
+      463 |     expect(cleared).not.toContain(VCAL_KEY);
+      464 |   });
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:461:35
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-98750-ring-survives-the-migration-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R29-R31-R-98750-ring-survives-the-migration-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-98750-ring-survives-the-migration-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R29-R31-R-98750-ring-survives-the-migration-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  12) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:493:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→seed: the last choice wins 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "characters/seed-san.vrm"
+    Received: "characters/extra/mint.vrm"
+
+      514 |       evidence(`r32-${seq.join('-')}`, { start, mid, final });
+      515 |       console.log(`[R32 ${seq.join('→')}]`, JSON.stringify({ start, mid, final }));
+    > 516 |       expect(final.url).toBe(want);
+          |                         ^
+      517 |       expect(final.state).toBe('ready');
+      518 |       expect(final.loadingUrl).toBe('');
+      519 |       expect(final.models).toBe(1);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:516:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-4bdcd-t→seed-the-last-choice-wins-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R32-–-R35-4bdcd-t→seed-the-last-choice-wins-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-4bdcd-t→seed-the-last-choice-wins-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R32-–-R35-4bdcd-t→seed-the-last-choice-wins-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  13) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:493:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→leave: the last choice wins 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "characters/seed-san.vrm"
+    Received: "characters/extra/mint.vrm"
+
+      514 |       evidence(`r32-${seq.join('-')}`, { start, mid, final });
+      515 |       console.log(`[R32 ${seq.join('→')}]`, JSON.stringify({ start, mid, final }));
+    > 516 |       expect(final.url).toBe(want);
+          |                         ^
+      517 |       expect(final.state).toBe('ready');
+      518 |       expect(final.loadingUrl).toBe('');
+      519 |       expect(final.models).toBe(1);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:516:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-694e8-→leave-the-last-choice-wins-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R32-–-R35-694e8-→leave-the-last-choice-wins-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-694e8-→leave-the-last-choice-wins-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R32-–-R35-694e8-→leave-the-last-choice-wins-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  14) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:524:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R33: offline, an un-downloaded character fails visibly with a retry and the current character stays 
+
+    Error: expect(received).toContain(expected) // indexOf
+
+    Expected substring: "未能下載"
+    Received string:    ""
+
+      548 |     expect(failed.url, 'the current character stays on stage').toBe(before.url);
+      549 |     expect(failed.state).toBe('ready');
+    > 550 |     expect(ui.text ?? '').toContain('未能下載');
+          |                           ^
+      551 |     expect(ui.text ?? '').toContain('離線');
+      552 |     expect(ui.retry).toBe(true);
+      553 |     expect(ui.mintPressed).toBe('false');
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:550:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-e0d82-the-current-character-stays-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R32-–-R35-e0d82-the-current-character-stays-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-e0d82-the-current-character-stays-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R32-–-R35-e0d82-the-current-character-stays-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  15) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:559:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R34: an abandoned builder preview never replaces the last show 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "motion": "Wave",
+    -   "scene": "dots",
+    +   "motion": "Idle",
+    +   "scene": "meadow",
+        "url": "characters/seed-san.vrm",
+      }
+
+      589 |     evidence('r34', { shown, storedAfterPreview: prefs, resumed });
+      590 |     console.log('[R34]', JSON.stringify({ shown, prefs, resumed }));
+    > 591 |     expect(resumed).toEqual(shown);
+          |                     ^
+      592 |     expect(prefs.scene).toBe(shown.scene);
+      593 |     expect(prefs.motion).toBe(shown.motion);
+      594 |   });
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:591:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-7878e-ever-replaces-the-last-show-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R32-–-R35-7878e-ever-replaces-the-last-show-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-7878e-ever-replaces-the-last-show-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R32-–-R35-7878e-ever-replaces-the-last-show-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  16) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:596:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R35: Home export carries the last show's history without starting the camera; no history → reason 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 10
+    Received:   0
+
+      627 |     evidence('r35', { none, withHistory });
+      628 |     console.log('[R35]', JSON.stringify({ none, withHistory }));
+    > 629 |     expect(withHistory.recordingLength).toBeGreaterThan(10);
+          |                                         ^
+      630 |     expect(withHistory.source).toBe('last-show');
+      631 |     expect(withHistory.cameraEverActive).toBe(false);
+      632 |     expect(withHistory.loopEverRunning).toBe(false);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:629:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-55642--camera-no-history-→-reason-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R32-–-R35-55642--camera-no-history-→-reason-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R32-–-R35-55642--camera-no-history-→-reason-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R32-–-R35-55642--camera-no-history-→-reason-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  16 failed
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 outer-valid 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-bound 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-legacy-unbound 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 unassigned-camera 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:195:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 changed-deviceId 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:242:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 valid profile after a PWA reload (service worker) — Journey B with the actual tracking mode 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:271:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 camera permission denied (WebKit, real NotAllowedError) 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:326:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29a + R36: an upgraded (v2) profile recalibrated with the quick visual steps is calibrated in session and after reload; the record is minimal 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:362:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29b: one old (v2) profile does not block a valid one 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:379:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29c + R31 + R36: cancel / rejection / estimate never clear the upgrade state; estimate then advanced success shows ONE consistent result 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:450:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R36: 清除資料 removes the diagnostic record; camera pairing survives the migration 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:493:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→seed: the last choice wins 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:493:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→leave: the last choice wins 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:524:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R33: offline, an un-downloaded character fails visibly with a retry and the current character stays 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:559:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R34: an abandoned builder preview never replaces the last show 
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:596:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R35: Home export carries the last show's history without starting the camera; no history → reason 
+  3 passed (7.0m)

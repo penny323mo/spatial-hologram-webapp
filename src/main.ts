@@ -1,7 +1,7 @@
 import './ui/styles.css';
 import './ui/setup.css';
 import { App } from './app';
-import { buildSpatialReport, BUILD_SHA, downloadReport, SpatialRecorder } from './diagnostics/spatial-report';
+import { buildSpatialReport, BUILD_SHA, downloadReport, NO_HISTORY_NOTE, SpatialRecorder } from './diagnostics/spatial-report';
 import { SetupController } from './setup/setup-controller';
 import { AppUI } from './ui/app-ui';
 import { toast } from './ui/dom';
@@ -24,6 +24,14 @@ try {
   const show = new ShowControls(app, setup, { setHidden: (x) => ui.setHidden(x), toggleSettings: () => ui.toggleSettings(), closeSheets: () => ui.closeSheet(), openImport: () => ui.openImport(), recalibrate: () => setupUi.recalibrate() });
   const consumer = new ConsumerUI(app, setup, setupUi, show, ui);
   ui.onExportReport = () => {
+    // D07 R35: with the frame loop stopped (Home, still screens) the report carries the last show's history at once;
+    // the camera is never started for an export (T1 idle / thermal rules unchanged)
+    if (!app.running) {
+      recorder.useHistory();
+      toast(recorder.source === 'last-show' ? `已匯出最近一次展示嘅 ${recorder.samples.length} 個數據點（只存喺本機）。` : NO_HISTORY_NOTE, 'info', 6000);
+      downloadReport(buildSpatialReport(app, setup, recorder));
+      return;
+    }
     recorder.start(10);
     toast('正在記錄 10 秒空間數據（只存喺本機）…', 'info', 10500);
     setTimeout(() => downloadReport(buildSpatialReport(app, setup, recorder)), 10200);

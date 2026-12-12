@@ -1,0 +1,37 @@
+{
+ "home": {
+  "status": "● 已校準 · 頭部追蹤可用",
+  "calibrated": true,
+  "camera": "idle",
+  "mode": "STATIC VIEW"
+ },
+ "entry": {
+  "builder": {
+   "tracking": {
+    "disabled": false,
+    "on": "true"
+   },
+   "simLabel": false
+  },
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "denied",
+  "status": "error",
+  "frames": 0,
+  "role": "inner",
+  "deviceId": null,
+  "eyeX": 0,
+  "camCheck": {
+   "state": "blocked",
+   "reason": "denied"
+  },
+  "calibrated": true,
+  "running": true,
+  "panel": "鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。重試校準呢個鏡頭用模擬模式繼續",
+  "continued": false
+ },
+ "after": {
+  "step": "show",
+  "mode": "MANUAL SIMULATION"
+ }
+}

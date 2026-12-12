@@ -14,6 +14,15 @@ import { afterSkip } from '../setup/flow';
 import type { CheckStatus } from '../setup/readiness';
 import type { ProofScene } from '../scenes/proof-scene';
 import { h, toast } from './dom';
+import { availableRoles } from '../calibration/availability';
+
+/** D07 R28 (docs/DIRECTIVE_07_SPEC.md §2.1 rule 3): why the live camera cannot be used for the show */
+const CAM_CHECK_MSG: Record<'uncalibrated' | 'other-device' | 'denied' | 'error', string> = {
+  uncalibrated: '呢個鏡頭未校準。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
+  'other-device': '而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
+  denied: '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。',
+  error: '未能開啟鏡頭。可以重試，或者用模擬模式繼續（冇真實頭部追蹤）。',
+};
 
 const ICON = {
   tabletop: `<svg viewBox="0 0 120 80" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 66h92" stroke="#35e0ff" stroke-width="4"/><path d="M60 66 L44 16" stroke="#8dff6a" stroke-width="4"/><path d="M22 74h76" stroke="#ffffff22" stroke-width="2"/><text x="66" y="30" fill="#ffc14d" font-size="10" font-family="system-ui">θ</text></svg>`,
@@ -246,6 +255,16 @@ export class SetupUI {
   private hudProgress = h('div', { class: 'guide-progress' });
   private hudReady = h('div', { class: 'guide-ready' });
   private hudCamFix!: HTMLButtonElement;
+  private camVerify = h('div', { class: 'cam-verify', 'data-testid': 'cam-verify', role: 'alert' });
+  private camVerifyMsg = h('p', { class: 'guide-msg', 'data-testid': 'cam-verify-msg' });
+  /** D07 R28 用模擬模式繼續: the user's explicit choice — a labelled simulation show (never chosen silently) */
+  private async camSim(): Promise<void> {
+    this.setup.cancelSession();
+    this.setup.camCheck = null;
+    await this.app.setTrackingMode('MANUAL SIMULATION');
+    this.app.tracking.simAuto = true;
+    this.setup.go('show');
+  }
   private hudProblems = h('div', { class: 'hud-problems', 'data-testid': 'hud-problem-list' });
   private problemsOpen = false;
   // Directive 04.2A WP-00: crease-line overlay (created ONCE; a rebuilt node would drop the drag)
@@ -363,16 +382,15 @@ export class SetupUI {
     if (!c.deviceConfirmed) return this.setup.go('device');
     if (!c.setupComplete && this.setup.purpose === 'calibrate') return this.setup.go('placement');
     void this.app.setTrackingMode('LIVE CAMERA');
-    const cp = c.cameraProfiles[this.app.tracking.identity.role];
     if (this.app.calibration.axisInvalidatedByUpgrade && !this.upgradeNoticeShown) {
       this.upgradeNoticeShown = true;
       toast('校準方式已更新（螢幕中央校準）：舊嘅鏡頭校準已失效，請重新校準一次。其他設定已保留。', 'info', 7000);
     }
-    // returning user without a valid (current-method) calibration → straight to the camera step
-    const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
-    const calibrated = cp.axisCalibrated && cp.directionConfirmed && !centreMissing;
-    // Directive 06-C: a calibration run uses the quick visual steps (normal) or the full camera steps (advanced)
-    const next = this.setup.purpose === 'calibrate' || !calibrated ? (this.setup.mode === 'normal' ? 'vcal' : 'camera') : 'position';
+    // D07 R28: a show entry never decides from the DEFAULT camera identity — the live camera is verified first
+    // (setup.camCheck, in the viewing-position step); a calibration run uses the quick visual steps (normal) or the
+    // full camera steps (advanced) (Directive 06-C)
+    if (this.setup.purpose === 'show') this.setup.beginCamCheck();
+    const next = this.setup.purpose === 'calibrate' ? (this.setup.mode === 'normal' ? 'vcal' : 'camera') : 'position';
     // Directive 04.2A WP-00: earlier versions never measured the crease → returning users align it once
     if (this.setup.creaseNeeded) {
       this.setup.creaseNext = next;
@@ -593,13 +611,13 @@ export class SetupUI {
     }
   }
 
-  /** a valid, current-method calibration exists (Home status, builder 頭部追蹤, cold start → Home) */
+  /** D07 R28 / R29: a valid, current-method calibration is STORED for some camera (Home status, builder 頭部追蹤,
+   *  cold start → Home). No camera is needed; the live camera is verified when the show starts (setup.camCheck).
+   *  The upgrade notice is not part of it. */
   get calibrated(): boolean {
     const c = this.app.cal;
-    if (!this.app.layout || !c.deviceConfirmed || !c.setupComplete || this.setup.creaseNeeded) return false;
-    const cp = c.cameraProfiles[this.app.tracking.identity.role];
-    const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
-    return cp.axisCalibrated && cp.directionConfirmed && !centreMissing && !this.app.calibration.axisInvalidatedByUpgrade;
+    if (!this.app.layout || this.setup.creaseNeeded) return false;
+    return availableRoles(c, this.app.layout.mode === 'dual').length > 0;
   }
   /** applied when the show step is entered: start with the controls hidden (builder 顯示操作列 off) */
   hidePending = false;
@@ -775,9 +793,16 @@ export class SetupUI {
     const s = this.setup;
     this.hudProgress.append(this.hudBar);
     this.hudCamFix = h('button', { class: 'btn primary hud-camfix', 'data-testid': 'hud-camfix', onclick: () => s.redoCamera() }, '重新設定鏡頭位置') as HTMLButtonElement;
+    // D07 R28: the live camera could not be verified for the show → one panel, three explicit choices
+    this.camVerify.append(this.camVerifyMsg, h('div', { class: 'hud-actions' },
+      h('button', { class: 'btn primary hud-btn', 'data-testid': 'cam-retry', type: 'button', onclick: () => s.retryCamCheck() }, '重試'),
+      h('button', { class: 'btn hud-btn', 'data-testid': 'cam-recalibrate', type: 'button', onclick: () => { s.purpose = 'calibrate'; s.mode = 'normal'; s.redoCamera('vcal'); } }, '校準呢個鏡頭'),
+      h('button', { class: 'btn hud-btn', 'data-testid': 'cam-sim', type: 'button', onclick: () => void this.camSim() }, '用模擬模式繼續')));
+    this.camVerify.hidden = true;
     const btn = (id: string, label: string, fn: () => void, primary = false) => h('button', { class: `btn hud-btn${primary ? ' primary' : ''}`, 'data-testid': id, type: 'button', onclick: fn }, label);
     this.hudProblems.hidden = true;
     this.hud.append(
+      this.camVerify,
       this.hudMsg,
       this.hudCamFix,
       this.hudSub,
@@ -807,10 +832,19 @@ export class SetupUI {
     const v = s.volume;
     const app = this.app;
     this.setText(this.hudMsg, st?.instruction ?? '…');
+    // D07 R28: unverified / blocked camera → the panel replaces 繼續展示 (another camera's profile is never used)
+    const cc = s.purpose === 'show' ? s.camCheck : null;
+    const stop = !!cc && (cc.state === 'unverified' || cc.state === 'blocked');
+    this.camVerify.hidden = !stop;
+    if (stop) this.setText(this.camVerifyMsg, CAM_CHECK_MSG[cc!.reason ?? 'error']);
+    else if (cc?.state === 'checking') this.setText(this.hudMsg, '確認緊鏡頭…');
     // Directive 06: during a calibration run this button ends the session (back home, not calibrated); on the
     // way into the show it continues into the show
     const cont = this.hud.querySelector<HTMLElement>('[data-testid="hud-continue"]');
-    if (cont) this.setText(cont, s.purpose === 'show' ? '繼續展示' : '稍後再試，返主畫面');
+    if (cont) {
+      this.setText(cont, s.purpose === 'show' ? '繼續展示' : '稍後再試，返主畫面');
+      cont.hidden = !!cc && cc.state !== 'ok'; // no check started (developer / test entry): unchanged
+    }
     const camFail = !!st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
     this.hudCamFix.hidden = !camFail;
     const eye = app.eye;

@@ -1,0 +1,202 @@
+{
+ "cancel": {
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": true,
+   "roles": null
+  }
+ },
+ "sightRefusals": [],
+ "rejected": {
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": true,
+   "roles": null
+  },
+  "recordResult": "rejected",
+  "record": {
+   "version": 2,
+   "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+   "result": "rejected",
+   "confidence": "estimated",
+   "steps": {
+    "lines": "confirmed",
+    "ground": "confirmed",
+    "sight": "rejected"
+   },
+   "session": {
+    "role": "other",
+    "deviceId": "dev-x-sim",
+    "stream": 3
+   },
+   "resets": [],
+   "solve": {
+    "outcome": "rejected",
+    "code": "span",
+    "consistency": {
+     "bLeftMm": 70.07936760012295,
+     "bRightMm": -70.07534116915119,
+     "residLeftMm": 70.07735438463708,
+     "residRightMm": -70.07735438463708,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 19.89593780365425,
+     "spanExpectedMm": 160.0506465729284
+    },
+    "offsetMm": 0,
+    "sdOffsetMm": null,
+    "check": null,
+    "ipd": "estimate",
+    "fitScale": -3.308373896052335,
+    "sdScale": null,
+    "reason": "left / right disagree by 140.2 mm (tolerance 10.5 mm)"
+   },
+   "records": [
+    {
+     "side": "centre",
+     "role": "check",
+     "at": 1797100084470,
+     "raw": {
+      "eyeMid": {
+       "x": 0.4157781681026683,
+       "y": 0.5260929594259555
+      },
+      "ipd": 0.14302302394371497
+     },
+     "filtered": [
+      -0.0000015116279070137573,
+      0.250093100317883,
+      0.4199462485064083
+     ],
+     "expected": {
+      "nominal": [
+       0,
+       0.25,
+       0.42
+      ],
+      "x": 0,
+      "zFront": 0.04010750298718265,
+      "zBack": -0.09989249701281736
+     },
+     "truthX": 0,
+     "residualMm": 0.00018267162204933478,
+     "hold": {
+      "frames": 8,
+      "spreadMm": 0
+     },
+     "session": {
+      "role": "other",
+      "deviceId": "dev-x-sim",
+      "stream": 3,
+      "epoch": 5
+     }
+    },
+    {
+     "side": "left",
+     "role": "fit",
+     "at": 1797100086319,
+     "raw": {
+      "eyeMid": {
+       "x": 0.4328047185721582,
+       "y": 0.5260929594259555
+      },
+      "ipd": 0.1430230239437149
+     },
+     "filtered": [
+      -0.009945955686341247,
+      0.25009310031788307,
+      0.41994624850640866
+     ],
+     "expected": {
+      "nominal": [
+       -0.08,
+       0.25,
+       0.42
+      ],
+      "x": -0.012,
+      "zFront": 0.04010750298718265,
+      "zBack": -0.09989249701281736
+     },
+     "truthX": -0.0800253232864642,
+     "residualMm": -8.468692389382795,
+     "hold": {
+      "frames": 8,
+      "spreadMm": 0.11632890808744613
+     },
+     "session": {
+      "role": "other",
+      "deviceId": "dev-x-sim",
+      "stream": 3,
+      "epoch": 5
+     }
+    },
+    {
+     "side": "right",
+     "role": "fit",
+     "at": 1797100088170,
+     "raw": {
+      "eyeMid": {
+       "x": 0.39875161763317846,
+       "y": 0.5260929594259555
+      },
+      "ipd": 0.14302302394371483
+     },
+     "filtered": [
+      0.009949982117313001,
+      0.25009310031788307,
+      0.41994624850640866
+     ],
+     "expected": {
+      "nominal": [
+       0.08,
+       0.25,
+       0.42
+      ],
+      "x": 0.012,
+      "zFront": 0.04010750298718265,
+      "zBack": -0.09989249701281736
+     },
+     "truthX": 0.0800253232864642,
+     "residualMm": 8.468205818135159,
+     "hold": {
+      "frames": 8,
+      "spreadMm": 0.10265331204098276
+     },
+     "session": {
+      "role": "other",
+      "deviceId": "dev-x-sim",
+      "stream": 3,
+      "epoch": 5
+     }
+    }
+   ],
+   "at": 1797100088170
+  }
+ },
+ "estimate": {
+  "done": {
+   "mark": "≈",
+   "title": "用估算值繼續（未校準）",
+   "confidence": "校準可信程度：估算"
+  },
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": true,
+   "roles": null
+  }
+ }
+}
