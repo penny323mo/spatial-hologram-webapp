@@ -229,3 +229,20 @@ Prediction (bounded, cancel on stop / reversal) measured: ≈ 20 % less lag, 0.9
 R10 sensitivity (centre baseline applied, still at ±100 mm; all 0° at the centre): hinge 5° → 1.5° / 1.6° shin; HFOV 6° → 1.3° / 3.6°; lateral scale 10 % → 0.9° / 2.6°; head turned to the stage from +100 mm → 11 mm / 34 mm eye error, 0.3° / 0.8° (worse away from the lens); IPD 4 mm, from-fold 5 mm ≤ 0.04°; inset, screen ±3 % ≤ 0.05°. Calibration tilt keeps its sign per SIDE; lag tilt flips with the DIRECTION of motion.
 R12: old build (pixel-exact lower display, 1,076,720 px): blob = 512 (136,661 px of cast shadow vs the no-shadow reference; 148,737 after the light moved). New: blob vs reference 0 px; 512 → blob → 512 = 0 px; after the light moves 0 px residue; contact blob alone at blob tier 94 vs 116. One material recompile per map ↔ blob switch (cost not measured). Phase B note corrected: L1 ≤ 50 % of L7 is chromium only; Linux webkit 117 / 224 = 52.2 % recorded, not met.
 Status: TARGETED_TESTS_PASSED (unit 399; t1-quality 4/4; t1-viewpoint 2/2; affected 12 + 4 skipped; CI webkit 2/2) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED. OPEN: device check of the tilt while moving / reversing (DEVICE_VALIDATION_PENDING); real tracking noise level; estimator yaw correction (bearing term) pending the face-transform yaw sign on the device; Phase C.
+
+## 15. T1 Phase C + review follow-up R13 – R15 (2026-12-12, baseline `c6fb5e2`)
+PR #22 → `6a90190`, live 37/37; live bundle contains `frameIdSource` / `searching`. Spec § T1 Phase C (acceptance written before code; results there).
+| Item | Before | After |
+|---|---|---|
+| R13 normal start / identical first 3 samples / after reset (VGA, 30 fps, 1 px, x = +100, 20 seeds) | identical 0/20, reset 0/20 | 20/20 · 20/20 · 20/20 |
+| R13 noise 0.3 ↔ 2 px switch: 20-seed median deadband at 6 s vs steady median | — | within ± 30 %; jitter rule 20/20 from 6 s |
+| R13 one 50 mm outlier | — | deadband within 10 % ≤ 3 s |
+| R14 15 → 30 / 5 → 30 Hz, next processed frame | 66.7 / 200 ms | 33.3 / 33.3 ms, no burst |
+| R15 15 fps camera + 30 Hz timer, 4 s / frozen after 2 s | 120 / 120 inferences | 60 / 61 (= distinct frames) |
+| R09 render check lag (100 / 200 / reversal) | hand-copied 7.1 / 10.9 / 11.6 mm | from current filter 6.3 / 10.1 / 11.0 mm; IoU moving 0.80–0.90 (old 0.59–0.79) both engines |
+| No face (show stage) | 30 Hz always | 30 Hz for 1 s, then 5 Hz; found → next frame 33 ms |
+| Ladder level 0 (tracking 20 Hz) | present | removed (levels 1–7, 低 = 1) |
+| Camera opens on quality low / medium / high / auto + settings page | — | 1 open, same track id (e2e fake camera) |
+15 Hz still rule (Owner rule) — measured, FAIL on the pre-set acceptance, NOT enabled (`stillHz` = 30): still → move detect wait 200–333 ms @50 mm/s, 133–200 @100, 67–133 @200; extra wait 33 ms (pass); tilt 0.87–1.94 × always-30 Hz, 10/15 runs > 1.15 × + 0.05°; still σ 1.31 × (cutoff unscaled) or restart median 1.49 × (cutoff scaled). Time at 15 Hz while still 178/180 ≥ 95 %. Owner decision needed.
+Flagged acceptance interpretation: R13 noise-switch ± 30 % judged on the 20-seed median (per-seed spread of the steady value alone is 37–90 mm/s at 0.3 px); figure unchanged.
+Status: TARGETED_TESTS_PASSED (unit 426; e2e duo-chromium 8/8: t1-phase-c, t1-viewpoint, robustness LIVE CAMERA, T1-7 ×2, 退出展示 ×2, hinge-camera profiles; CI webkit t1-viewpoint 1/1) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED. DEVICE_VALIDATION_PENDING: heat, battery, real tracking accuracy / noise, binocular look, whether iOS Safari advances `totalVideoFrames` / `currentTime` per camera frame without rVFC (未確認). Next: Phase D (device acceptance).
