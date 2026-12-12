@@ -21,9 +21,10 @@ import { GOOD_SCORE, scoreEye } from './viewing-volume';
 import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessState } from './readiness';
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 import { afterReady, type Purpose } from './flow';
+import { loadPerceptual, perceptualKey, perceptualStatus, savePerceptual } from './perceptual';
 
 /** Directive 06: welcome (first launch), done (校準完成) and builder (content builder) join the steps */
-export type SetupStep = 'welcome' | 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'position' | 'done' | 'builder' | 'show';
+export type SetupStep = 'welcome' | 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'plane' | 'position' | 'done' | 'builder' | 'show';
 
 export class SetupController {
   step: SetupStep = 'home';
@@ -94,9 +95,67 @@ export class SetupController {
 
   go(step: SetupStep): void {
     if (step === 'crease' && this.step !== 'crease') this.beginCrease();
+    if (step === 'plane' && this.step !== 'plane') this.beginPlane();
     this.step = step;
     if (step === 'position') this.readiness.reset();
     this.emit();
+  }
+
+  // ---- Directive 06-S §S5: visual plane alignment (Stage B: lateral trim; Stage C: move left / right) ----------
+  plane: { stage: 'B' | 'C'; autoX: number; min: number; max: number } | null = null;
+  private get camRole() {
+    return this.app.tracking.identity.role;
+  }
+  planeKey(): string {
+    const app = this.app;
+    let o = 'unknown';
+    try {
+      o = screen.orientation?.type ?? 'unknown';
+    } catch { /* old Safari */ }
+    return perceptualKey({ profile: app.cal.deviceProfile, w: app.viewport.w, h: app.viewport.h, orientation: o, role: this.camRole, hingeSource: app.cal.hingeMode });
+  }
+  get planeStatus(): 'confirmed' | 'skipped' | 'stale' | 'none' {
+    return perceptualStatus(loadPerceptual(), this.planeKey());
+  }
+  get planeX(): number {
+    return this.app.cal.cameraProfiles[this.camRole].xCorrectionMm;
+  }
+  private beginPlane(): void {
+    this.plane = { stage: 'B', autoX: this.planeX, min: 0, max: 0 };
+  }
+  /** one ◀ / ▶ step: the camera's lateral correction (bounded ±10 mm around the automatic value) */
+  planeNudge(mm: number): void {
+    if (!this.plane) return;
+    const v = Math.max(this.plane.autoX - 10, Math.min(this.plane.autoX + 10, this.planeX + mm));
+    this.app.calibration.updateCamera(this.camRole, { xCorrectionMm: v }, false);
+    this.emit();
+  }
+  planeReset(): void {
+    if (!this.plane) return;
+    this.app.calibration.updateCamera(this.camRole, { xCorrectionMm: this.plane.autoX }, false);
+    this.emit();
+  }
+  planeToC(): void {
+    if (!this.plane) return;
+    const x = this.app.eye[0] * 1000;
+    this.plane = { ...this.plane, stage: 'C', min: x, max: x };
+    this.emit();
+  }
+  planeBackToB(): void {
+    if (this.plane) this.plane = { ...this.plane, stage: 'B' };
+    this.emit();
+  }
+  /** Stage C may be confirmed only after the viewer really moved both ways (≥ 40 mm each side of the start) */
+  get planeSwept(): boolean {
+    const p = this.plane;
+    if (!p || p.stage !== 'C') return false;
+    return p.max - p.min >= 80;
+  }
+  planeFinish(status: 'confirmed' | 'skipped'): void {
+    const p = this.plane;
+    savePerceptual({ status, xDeltaMm: p ? this.planeX - p.autoX : 0, sweepMm: p && p.stage === 'C' ? [Math.round(p.min), Math.round(p.max)] : null, key: this.planeKey() });
+    this.plane = null;
+    this.go('position');
   }
 
   // ---- Directive 04.2A WP-00: physical crease line (consumer; no engineering parameter) ----------
@@ -287,6 +346,10 @@ export class SetupController {
     this.emit();
   }
   private foldPrev: { hero: ProofScene['hero']; variant: ProofScene['variant'] } | null = null;
+  /** the fold-offset column is on stage (直線對齊) */
+  get foldAligning(): boolean {
+    return this.foldPrev !== null;
+  }
   /** show a straight vertical column crossing the crease while aligning (restored afterwards) */
   beginFoldAlign(): void {
     if (this.foldPrev) return;
@@ -473,6 +536,13 @@ export class SetupController {
         this.side = { ...this.side, collecting: false, inferred: this.side.xs.length >= 8 ? inferSideFromFace(m, Math.max(0.02, lensX * 0.6)) : 'unknown' };
         this.lastInferred = this.side.inferred;
         this.inferredPanel = app.layout.cameraMount?.panel ?? null;
+        this.emit();
+      }
+    }
+    if (this.step === 'plane' && this.plane?.stage === 'C') {
+      const x = app.eye[0] * 1000;
+      if (x < this.plane.min || x > this.plane.max) {
+        this.plane = { ...this.plane, min: Math.min(this.plane.min, x), max: Math.max(this.plane.max, x) };
         this.emit();
       }
     }

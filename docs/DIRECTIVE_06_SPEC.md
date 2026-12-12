@@ -354,6 +354,19 @@ scale):
 Only the controls the study shows observable AND safe ship; the others are documented and omitted. One
 parameter changes per tap; nothing is fitted jointly.
 
+**Study result (`tests/unit/perceptual-sensitivity.test.ts`, centre eye, 110°, left camera):**
+
+| Candidate | one step at the centre | at x ±100 mm | Ships? |
+|---|---|---|---|
+| hinge trim 1° / 2° | 0.042° / 0.087° (kink) | 0.15° / 0.31° | NO (below 0.1° at the centre) — a hinge error shows when moving; Stage C 「唔一致」 sends the user back to the hinge-angle step |
+| crease 1 px / 3 px | 0.019° / 0.058° | same | NO — the crease keeps its own direct physical alignment step (WP-00) |
+| lateral 1 mm (`xCorrectionMm`) | 0.219° (kink) | 0.21° | YES: ◀ / ▶ 1 mm, ±10 mm around the automatic value |
+
+Guide lines of Stage B run from `A.z + 30 mm` to `fold − 120 mm` (they end before the bottom bar and before the
+instruction card at the top of the upper display); concentric rings 10 / 20 / 30 mm at A; the character is
+hidden during Stage B / C. The fold-offset alignment (直線對齊) uses the same layout: instruction on the upper
+display, a compact control row at the bottom, a 隱藏介面 toggle.
+
 Stage B screen: black, Λ, three long front-to-back lines crossing the crease (centre, left, right), a
 concentric ring set at A; instruction 「請望住上下屏幕嘅點陣，調整至睇落係同一塊平坦舞台。」; controls in a
 compact translucent bar in the lower display's free band (below the lattice's reference lines' screen

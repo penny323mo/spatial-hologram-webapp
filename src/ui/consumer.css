@@ -146,3 +146,27 @@ body[data-setup="show"] .show-hint { bottom: calc(var(--dock-inset) + var(--bar-
 body.dock-compact[data-setup="show"] .show-hint { display: none; }
 body:not(.dev)[data-setup="show"] .restore { bottom: calc(var(--dock-inset) + 4px); }
 .char-card2 b { font-size: 12px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Directive 06-S: calibration references stay fully visible (SC-06, AC-SC-12) ---------- */
+.plane-ui { position: fixed; inset: 0; z-index: 59; pointer-events: none; }
+.plane-card { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--upper-top) + 8px); width: min(520px, calc(100vw - 24px)); padding: 8px 12px; font-size: 13px; pointer-events: auto; }
+.plane-card b { display: block; color: var(--cyan); font-size: 13px; }
+.plane-card p { margin: 3px 0 0; color: var(--ink); }
+.plane-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 6px); width: min(560px, calc(100vw - 12px)); height: 60px; padding: 6px; display: flex; gap: 6px; pointer-events: auto; }
+.plane-btn { flex: 1; min-width: 44px; min-height: 48px; padding: 4px 6px; font-size: 13px; }
+.plane-btn[hidden] { display: none; }
+/* 直線對齊: the instruction joins the upper display's top band; the sheet shrinks to one compact row */
+.setup-stage .overlay-text { display: flex; flex-direction: column; gap: 2px; max-width: min(520px, 92vw); padding: 8px 12px; border-radius: 14px; background: var(--panel-bg); text-shadow: 0 1px 2px rgba(0, 0, 0, .85); font-size: 13px; }
+.setup-stage .overlay-text b { color: var(--cyan); }
+.setup.compact { top: auto !important; padding: 8px 10px; }
+.setup.compact .setup-foot, .setup.compact h2, .setup.compact .checklist, .setup.compact .setup-progress { display: none; }
+.setup.compact .setup-body { overflow: visible; }
+.setup.compact .linklike { margin-top: 4px; min-height: 36px; }
+body:has(.setup.compact) .setup-stage { top: calc(var(--upper-top) + 6px); }
+.choice.four { grid-template-columns: repeat(4, 1fr); }
+.compact-row .choice-card { min-height: 48px; padding: 6px; }
+body.calib-hidden .plane-ui, body.calib-hidden .setup, body.calib-hidden .setup-stage { display: none !important; }
+.calib-restore { display: none; position: fixed; inset: 0; z-index: 61; background: transparent; border: 0; }
+body.calib-hidden .calib-restore { display: block; }
+body[data-setup="plane"] .dock { display: none; }
+body:not(.dev)[data-setup="plane"] .hud-top { display: none; }

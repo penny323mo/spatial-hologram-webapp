@@ -85,6 +85,54 @@ export class SetupUI {
   private stageBody = h('div', { class: 'setup-stage-body' });
   private stageLabel = h('div', { class: 'setup-progress', 'data-testid': 'setup-progress' });
   private lastStageHtml = '';
+  // ---- Directive 06-S §S5: Stage B / C plane alignment overlay (instruction on top, ≤ 64 px bar at the bottom) ----
+  private planeUi = h('div', { class: 'plane-ui', 'data-testid': 'plane-ui' });
+  private planeCard = h('div', { class: 'plane-card glass-panel', 'data-testid': 'plane-card' });
+  private planeBar = h('div', { class: 'plane-bar glass-panel', 'data-testid': 'plane-bar', role: 'toolbar' });
+  private planeBtns: Record<string, HTMLButtonElement> = {};
+  private calibRestore = h('button', { class: 'calib-restore', 'data-testid': 'calib-restore', type: 'button', 'aria-label': '顯示操作介面' });
+  private buildPlane(): void {
+    const s = this.setup;
+    const b = (id: string, label: string, run: () => void, cls = '') => {
+      const el = h('button', { class: `btn plane-btn ${cls}`, 'data-testid': id, type: 'button' }, label) as HTMLButtonElement;
+      el.addEventListener('click', run);
+      this.planeBtns[id] = el;
+      return el;
+    };
+    this.planeBar.append(
+      b('plane-left', '◀ 1 mm', () => s.planeNudge(-1)),
+      b('plane-right', '▶ 1 mm', () => s.planeNudge(1)),
+      b('plane-reset', '回復自動', () => s.planeReset()),
+      b('plane-ok', '平面連續', () => s.planeToC(), 'primary'),
+      b('plane-consistent', '保持一致', () => s.planeFinish('confirmed'), 'primary'),
+      b('plane-inconsistent', '唔一致', () => s.planeBackToB()),
+      b('plane-rehinge', '重新揀摺角', () => { s.plane = null; s.go('hinge'); }),
+      b('plane-hide', '隱藏', () => document.body.classList.add('calib-hidden')),
+      b('plane-skip', '略過', () => s.planeFinish('skipped')),
+    );
+    this.calibRestore.addEventListener('click', () => document.body.classList.remove('calib-hidden'));
+    this.planeUi.append(this.planeCard, this.planeBar);
+    document.body.append(this.calibRestore);
+  }
+  private renderPlane(): void {
+    const s = this.setup;
+    const p = s.plane;
+    if (!p) return;
+    const C = p.stage === 'C';
+    const x = s.planeX - p.autoX;
+    const text = C
+      ? `第 3/3 步 · 平面確認（多角度）\n請慢慢向左、再向右移動，然後返回中央。點陣仍然係同一塊平地、三條直線冇屈、圓環冇郁，就撳「保持一致」。${s.planeSwept ? '' : '\n（請先左右移動）'}`
+      : `第 3/3 步 · 平面確認\n請望住上下屏幕嘅點陣，調整至睇落係同一塊平坦舞台。三條直線喺摺位冇屈就撳「平面連續」。\n水平偏差：${x > 0 ? '+' : ''}${x} mm`;
+    if (this.planeCard.dataset.text !== text) {
+      this.planeCard.dataset.text = text;
+      this.planeCard.replaceChildren(...text.split('\n').map((t, i) => h(i ? 'p' : 'b', {}, t)));
+    }
+    const show = (id: string, on: boolean) => { const el = this.planeBtns[id]; if (el) el.hidden = !on; };
+    for (const id of ['plane-left', 'plane-right', 'plane-reset', 'plane-ok']) show(id, !C);
+    for (const id of ['plane-consistent', 'plane-inconsistent']) show(id, C);
+    show('plane-rehinge', C);
+    this.planeBtns['plane-consistent'].disabled = !s.planeSwept;
+  }
   /** Directive 06 AC-UX-09: skip / camera denied → the content builder in simulation (set by the consumer UI) */
   onSimulate: () => void = () => {};
   /** setup sheet = swapped body + PERSISTENT footer */
@@ -123,12 +171,13 @@ export class SetupUI {
     );
     this.buildHud();
     this.buildCrease();
+    this.buildPlane();
     this.showHint.addEventListener('click', () => {
       const t = this.showHint.textContent ?? '';
       if (t) this.dismissed.set(t, performance.now());
       this.showHint.classList.remove('on');
     });
-    document.body.append(this.stage, this.sheet, this.hud, this.showHint, this.crease);
+    document.body.append(this.planeUi, this.stage, this.sheet, this.hud, this.showHint, this.crease);
     setup.onChange(() => this.render());
     app.on((w) => {
       if (w === 'tracking' || w === 'hinge' || w === 'layout') this.render();
@@ -263,12 +312,17 @@ export class SetupUI {
     app.setLifecycle(step === 'home' || step === 'welcome' || step === 'done' ? 'home' : step === 'show' ? 'show' : 'setup');
     const sheetStep = ['device', 'placement', 'side', 'scale', 'hinge', 'camera'].includes(step);
     this.sheet.style.display = sheetStep ? '' : 'none';
+    this.sheet.classList.toggle('compact', step === 'camera' && s.foldAligning);
     this.stage.style.display = sheetStep ? '' : 'none';
     this.hud.style.display = step === 'position' ? '' : 'none';
     this.crease.style.display = step === 'crease' ? '' : 'none';
     if (step === 'crease') this.renderCrease();
     // fixed centre target on the stage centreline while the viewer is asked to sit at the centre
     (app.scenes.proof as ProofScene).setCentreTarget(step === 'camera' || step === 'position');
+    (app.scenes.proof as ProofScene).setPlaneCalibration(step === 'plane');
+    this.planeUi.style.display = step === 'plane' ? '' : 'none';
+    if (step === 'plane') this.renderPlane();
+    if (step !== 'plane' && !(step === 'camera' && s.foldAligning)) document.body.classList.remove('calib-hidden');
     if (step === 'show' && this.lastStep !== 'show') {
       // F-04: "ready" only when the readiness engine says so — never after skip / simulation
       // consumers see the state as a badge on the show bar (Directive 06: no toast over the character)
@@ -588,17 +642,19 @@ export class SetupUI {
     // (4) fold-offset alignment (F-07): the lens distance from the fold is only ESTIMATED (±25 mm)
     if (dual && app.cal.deviceProfile === 'iphone-duo-inner' && !app.cal.cameraFoldAligned && !s.foldStepDone) {
       s.beginFoldAlign();
+      // Directive 06-S SC-06: the column must stay visible top → bottom — the text goes to the upper display's
+      // top band, the controls to a compact row at the bottom, and 隱藏介面 clears both
       this.panel.append(
-        h('h3', {}, '直線對齊'),
-        h('p', {}, '舞台上會見到一條企直嘅柱。慢慢將個頭上下移動：如果柱喺摺位屈咗或者斷開，撳 ▲ 或 ▼ 直至無論你點移，條柱都係一條直線。'),
-        h('div', { class: 'choice three' },
+        h('div', { class: 'illus overlay-text' }, h('b', {}, '直線對齊'), h('span', {}, '慢慢將個頭上下移動。條柱喺摺位屈咗或者斷開，就撳 ▲ / ▼，直至點移都係一條直線。')),
+        h('div', { class: 'choice four compact-row' },
+          h('button', { class: 'choice-card', 'data-testid': 'calib-hide', onclick: () => document.body.classList.add('calib-hidden') }, '隱藏介面'),
           h('button', { class: 'choice-card', 'data-testid': 'fold-up', onclick: () => s.nudgeFold(+3) }, '▲'),
           h('button', { class: 'choice-card', 'data-testid': 'fold-down', onclick: () => s.nudgeFold(-3) }, '▼'),
           h('button', { class: 'choice-card suggest', 'data-testid': 'fold-ok', onclick: () => s.confirmFold(true) }, '已經係直線')),
         h('button', { class: 'linklike', 'data-testid': 'fold-skip', onclick: () => s.confirmFold(false) }, '略過（用估算值，效果可能較差）'));
       return;
     }
-    this.panel.append(h('p', { class: 'big-msg' }, '✓ 鏡頭設定完成'), h('button', { class: 'btn primary big', 'data-testid': 'to-position', onclick: () => s.go('position') }, '下一步：觀看位置'));
+    this.panel.append(h('p', { class: 'big-msg' }, '✓ 鏡頭設定完成'), h('button', { class: 'btn primary big', 'data-testid': 'to-position', onclick: () => s.go(dual ? 'plane' : 'position') }, dual ? '下一步：平面確認' : '下一步：觀看位置'));
   }
 
   /** show mode: if the viewer leaves the good region for > 2 s, fade in ONE instruction (tap to dismiss) */

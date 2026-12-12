@@ -586,6 +586,7 @@ export class ProofScene implements SpatialScene {
     this.catcher.position.y = 0.0004;
     this.foldClipZ = Math.max(0, ctx.layout.dual ? ctx.layout.dual.lower.pc[2] : -1);
     this.updateFloorClip();
+    if (this.planeCalibration) queueMicrotask(() => this.buildPlaneGuides());
     this.applyStageStyle();
     const L = ctx.layout;
     this.foldRelZ = (L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : 0) - a[2];
@@ -624,6 +625,60 @@ export class ProofScene implements SpatialScene {
   private updateFloorClip(): void {
     const continuous = this.backdrop === 'lattice' || this.presentation;
     this.floorClip.set(new THREE.Vector3(0, 0, 1), continuous ? 1e3 : -this.foldClipZ);
+  }
+  // ---- Directive 06-S §S5 Stage B / C: visual plane alignment (lattice + guide lines + rings, no character) ----
+  private planeGuides = new THREE.Group();
+  private planePrev: { backdrop: Backdrop; decorOff: boolean } | null = null;
+  planeCalibration = false;
+  /** world extent of the Stage B references (for the UI clearance check) */
+  planeRefPoints: Vec3[] = [];
+  setPlaneCalibration(on: boolean): void {
+    if (on === this.planeCalibration) return;
+    this.planeCalibration = on;
+    if (on) {
+      this.planePrev = { backdrop: this.backdrop, decorOff: this.decorOff };
+      this.decorOff = true;
+      this.backdrop = 'lattice';
+      this.dotsHidden = false;
+    } else if (this.planePrev) {
+      this.backdrop = this.planePrev.backdrop;
+      this.decorOff = this.planePrev.decorOff;
+      this.planePrev = null;
+    }
+    this.charHolder.visible = !on;
+    this.syncGarden();
+    this.applyBackdrop();
+    this.buildPlaneGuides();
+  }
+  private buildPlaneGuides(): void {
+    this.disposeGroup(this.planeGuides);
+    this.planeRefPoints = [];
+    if (!this.root.children.includes(this.planeGuides)) this.root.add(this.planeGuides);
+    const L = this.lastLayout;
+    this.planeGuides.visible = this.planeCalibration;
+    if (!this.planeCalibration || !L) return;
+    const A = L.stageAnchor;
+    const fold = L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : A[2] - 0.05;
+    const z0 = A[2] + 0.03, z1 = fold - 0.12;
+    const mat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.9, depthWrite: false });
+    for (const dx of [-0.02, 0, 0.02]) {
+      const g = new THREE.PlaneGeometry(0.0012, z0 - z1);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(A[0] + dx, A[1] + 0.0003, (z0 + z1) / 2);
+      m.name = 'plane-guide-line';
+      this.planeGuides.add(m);
+      this.planeRefPoints.push([A[0] + dx, A[1], z0], [A[0] + dx, A[1], z1]);
+    }
+    for (const r of [0.01, 0.02, 0.03]) {
+      const g = new THREE.RingGeometry(r - 0.0006, r + 0.0006, 96);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(A[0], A[1] + 0.0003, A[2]);
+      m.name = 'plane-guide-ring';
+      this.planeGuides.add(m);
+    }
+    this.planeRefPoints.push([A[0] - 0.03, A[1], A[2]], [A[0] + 0.03, A[1], A[2]], [A[0], A[1], A[2] + 0.03], [A[0], A[1], A[2] - 0.03]);
   }
   /** Directive 06-S: the dot stage shows no meadow decor */
   private decorOff = false;
