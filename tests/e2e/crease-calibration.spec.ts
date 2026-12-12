@@ -18,7 +18,7 @@ const st = (page: Page) => page.evaluate(() => { const w = (window as any).__spa
 
 test('returning user without a crease line: 開始 → 對準摺痕; drag + ▲/▼ move the split live; 對準咗 stores it with the viewport height', async ({ page }, info) => {
   await home(page);
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('home-cal-status').click();
   await expect.poll(async () => (await st(page)).step).toBe('crease');
   await expect(page.getByTestId('crease-overlay')).toBeVisible();
   const s0 = await st(page);
@@ -57,7 +57,7 @@ test('returning user without a crease line: 開始 → 對準摺痕; drag + ▲/
 
 test('略過 restores the previous state (nothing saved as aligned); a valid line is not asked again', async ({ page }) => {
   await home(page);
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('home-cal-status').click();
   await expect.poll(async () => (await st(page)).step).toBe('crease');
   await page.getByTestId('crease-up').click();
   await page.getByTestId('crease-skip').click();
@@ -65,7 +65,7 @@ test('略過 restores the previous state (nothing saved as aligned); a valid lin
   expect((await st(page)).step).not.toBe('crease');
   // aligned once → next start goes straight on
   await page.evaluate(() => { const w = (window as any).__spatial; w.setup.go('home'); w.app.calibration.update({ foldYCss: w.app.viewport.h / 2 + 4, foldBasisHCss: w.app.viewport.h }); });
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('home-cal-status').click();
   await page.waitForTimeout(300);
   expect((await st(page)).step).not.toBe('crease');
 });
@@ -77,12 +77,13 @@ test('a different viewport height invalidates the stored line → the user is as
   await page.setViewportSize({ width: vp.width, height: vp.height - 60 });
   await expect.poll(async () => (await st(page)).src, { timeout: 15_000 }).toBe('estimated'); // resize is debounced
   expect(await page.evaluate(() => (window as any).__spatial.setup.creaseNeeded)).toBe(true);
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('home-cal-status').click();
   await expect.poll(async () => (await st(page)).step).toBe('crease');
 });
 
 test('from the show: 場景 → 重新對準摺痕 → back to the show', async ({ page }) => {
-  await home(page, { ...RETURNING, foldYCss: 432, foldBasisHCss: 860 });
+  // Directive 06: 重新對準摺痕 from the show's scene panel is a developer-mode tool now
+  await home(page, { ...RETURNING, foldYCss: 432, foldBasisHCss: 860, developerMode: true });
   await page.evaluate(() => (window as any).__spatial.setup.go('show'));
   await page.getByTestId('show-scene').click();
   await page.getByTestId('crease-redo').click();
@@ -100,7 +101,7 @@ async function staleLine(page: Page) {
   const vp = page.viewportSize()!;
   await page.setViewportSize({ width: vp.width, height: vp.height - 60 });
   await expect.poll(async () => (await st(page)).src, { timeout: 15_000 }).toBe('estimated');
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('home-cal-status').click();
   await expect.poll(async () => (await st(page)).step).toBe('crease');
   const s = await st(page);
   // the drawn line IS the projection split (not the stale stored value)

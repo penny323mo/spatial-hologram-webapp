@@ -1,0 +1,362 @@
+[
+ {
+  "label": "high-0_250_420",
+  "fold": 415,
+  "W": 1252,
+  "H": 1720,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.39,
+   "gradRatio": 1.183
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.32,
+   "gradRatio": 1.199
+  },
+  "ground": {
+   "fold": 415,
+   "W": 1252,
+   "H": 1720,
+   "left": {
+    "upper": "#547e33",
+    "lower": "#557e34",
+    "dE": 0.13,
+    "gradRatio": 1.053
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.33,
+    "gradRatio": 1.115
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "high--100_250_420",
+  "fold": 415,
+  "W": 1252,
+  "H": 1720,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.45,
+   "gradRatio": 1.141
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.56,
+   "gradRatio": 1.107
+  },
+  "ground": {
+   "fold": 415,
+   "W": 1252,
+   "H": 1720,
+   "left": {
+    "upper": "#547e33",
+    "lower": "#557e34",
+    "dE": 0.4,
+    "gradRatio": 1.016
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.56,
+    "gradRatio": 0.974
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "high-100_250_420",
+  "fold": 415,
+  "W": 1252,
+  "H": 1720,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.12,
+   "gradRatio": 1.025
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.46,
+   "gradRatio": 2.022
+  },
+  "ground": {
+   "fold": 415,
+   "W": 1252,
+   "H": 1720,
+   "left": {
+    "upper": "#547e34",
+    "lower": "#557e34",
+    "dE": 0.02,
+    "gradRatio": 0.872
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.11,
+    "gradRatio": 1.098
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "high-0_320_420",
+  "fold": 415,
+  "W": 1252,
+  "H": 1720,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.44,
+   "gradRatio": 1.06
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0,
+   "gradRatio": 1.447
+  },
+  "ground": {
+   "fold": 415,
+   "W": 1252,
+   "H": 1720,
+   "left": {
+    "upper": "#547e33",
+    "lower": "#557e34",
+    "dE": 0.45,
+    "gradRatio": 1.074
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.06,
+    "gradRatio": 1.351
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "high-0_180_420",
+  "fold": 415,
+  "W": 1252,
+  "H": 1720,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e33",
+   "dE": 0.88,
+   "gradRatio": 1.018
+  },
+  "right": {
+   "upper": "#578035",
+   "lower": "#568135",
+   "dE": 0.52,
+   "gradRatio": 0.94
+  },
+  "ground": {
+   "fold": 415,
+   "W": 1252,
+   "H": 1720,
+   "left": {
+    "upper": "#547f34",
+    "lower": "#557e34",
+    "dE": 0.41,
+    "gradRatio": 1.246
+   },
+   "right": {
+    "upper": "#578035",
+    "lower": "#578135",
+    "dE": 0.52,
+    "gradRatio": 0.85
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "low-0_250_420",
+  "fold": 415,
+  "W": 626,
+  "H": 860,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.45,
+   "gradRatio": 1.096
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.4,
+   "gradRatio": 2.417
+  },
+  "ground": {
+   "fold": 415,
+   "W": 626,
+   "H": 860,
+   "left": {
+    "upper": "#547e33",
+    "lower": "#557e34",
+    "dE": 0.45,
+    "gradRatio": 1.105
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.1,
+    "gradRatio": 0.946
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "low--100_250_420",
+  "fold": 415,
+  "W": 626,
+  "H": 860,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.45,
+   "gradRatio": 0.965
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.17,
+   "gradRatio": 1.577
+  },
+  "ground": {
+   "fold": 415,
+   "W": 626,
+   "H": 860,
+   "left": {
+    "upper": "#547e33",
+    "lower": "#557e34",
+    "dE": 0.45,
+    "gradRatio": 0.967
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.1,
+    "gradRatio": 0.736
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "low-100_250_420",
+  "fold": 415,
+  "W": 626,
+  "H": 860,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.44,
+   "gradRatio": 0.947
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.4,
+   "gradRatio": 3.614
+  },
+  "ground": {
+   "fold": 415,
+   "W": 626,
+   "H": 860,
+   "left": {
+    "upper": "#547e33",
+    "lower": "#557e34",
+    "dE": 0.44,
+    "gradRatio": 0.93
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.26,
+    "gradRatio": 1.06
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "low-0_320_420",
+  "fold": 415,
+  "W": 626,
+  "H": 860,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e34",
+   "dE": 0.5,
+   "gradRatio": 1.086
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.13,
+   "gradRatio": 2.251
+  },
+  "ground": {
+   "fold": 415,
+   "W": 626,
+   "H": 860,
+   "left": {
+    "upper": "#547e33",
+    "lower": "#557e34",
+    "dE": 0.5,
+    "gradRatio": 0.938
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.39,
+    "gradRatio": 1.426
+   },
+   "hidden": 17
+  }
+ },
+ {
+  "label": "low-0_180_420",
+  "fold": 415,
+  "W": 626,
+  "H": 860,
+  "left": {
+   "upper": "#547e33",
+   "lower": "#557e33",
+   "dE": 0.52,
+   "gradRatio": 0.678
+  },
+  "right": {
+   "upper": "#568035",
+   "lower": "#568035",
+   "dE": 0.1,
+   "gradRatio": 0.777
+  },
+  "ground": {
+   "fold": 415,
+   "W": 626,
+   "H": 860,
+   "left": {
+    "upper": "#547e34",
+    "lower": "#557e34",
+    "dE": 0.44,
+    "gradRatio": 1.367
+   },
+   "right": {
+    "upper": "#568035",
+    "lower": "#568035",
+    "dE": 0.1,
+    "gradRatio": 0.801
+   },
+   "hidden": 17
+  }
+ }
+]

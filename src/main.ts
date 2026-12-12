@@ -7,6 +7,8 @@ import { AppUI } from './ui/app-ui';
 import { toast } from './ui/dom';
 import { SetupUI } from './ui/setup-ui';
 import { ShowControls } from './ui/show-controls';
+import { ConsumerUI } from './ui/consumer-ui';
+import './ui/consumer.css';
 
 const stage = document.getElementById('stage')!;
 try {
@@ -19,6 +21,7 @@ try {
   ui.onRecalibrate = () => setupUi.recalibrate();
   setupUi.onPreviewHide = () => ui.setHidden(true);
   const show = new ShowControls(app, setup, { setHidden: (x) => ui.setHidden(x), toggleSettings: () => ui.toggleSettings(), closeSheets: () => ui.closeSheet(), openImport: () => ui.openImport(), recalibrate: () => setupUi.recalibrate() });
+  const consumer = new ConsumerUI(app, setup, setupUi, show, ui);
   ui.onExportReport = () => {
     recorder.start(10);
     toast('正在記錄 10 秒空間數據（只存喺本機）…', 'info', 10500);
@@ -35,7 +38,7 @@ try {
   document.documentElement.dataset.build = BUILD_SHA;
   // test & debugging handle (no secrets, local only)
   (window as unknown as { __spatial: unknown }).__spatial = {
-    app, ui, setup, setupUi, recorder, show,
+    app, ui, setup, setupUi, recorder, show, consumer,
     report: () => buildSpatialReport(app, setup, recorder),
     // Virtual Observer is code-split and only loaded on demand (developer / test tooling)
     observer: async () => new (await import('./verify/virtual-observer')).VirtualObserver(app),

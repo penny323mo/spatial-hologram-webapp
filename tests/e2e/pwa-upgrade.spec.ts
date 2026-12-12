@@ -70,7 +70,7 @@ test('installed PWA: previous release → this build via the service worker; pre
   expect(after.sw).toBe(buildB.version);
   expect(after).toMatchObject({ invalidated: true, hinge: 120, side: 'left', faceLight: 'low', device: 'iphone-duo-inner', setupComplete: true, anyAxis: false, anyDir: false });
   // returning user: told once, sent to the camera step (never a silent HUD failure)
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('home-cal-status').click(); // Directive 06: 未校準 status → calibration
   await expect(page.locator('.toast, [role=status]').filter({ hasText: '校準方式已更新' }).first()).toBeVisible();
   expect(await page.evaluate(() => (window as any).__spatial.setup.step)).toBe('camera');
   test.info().annotations.push({ type: 'upgrade', description: `${buildA.sha.slice(0, 7)} (${buildA.version}) → ${buildB.sha} (${buildB.version})` });

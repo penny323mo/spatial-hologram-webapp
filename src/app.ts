@@ -283,7 +283,12 @@ export class App {
       if (c.cameraAssignments !== prevCal.cameraAssignments) this.tracking.resolveIdentity();
       // Directive 04 WP-02: any change of the camera→world mapping makes earlier samples stale
       if (mappingKey(c, this.tracking.identity.role) !== mappingKey(prevCal, this.tracking.identity.role)) this.tracking.invalidate('camera mapping changed');
-      if (c.developerMode !== prevCal.developerMode) (this.scenes.proof as ProofScene).setPresentation(!c.developerMode);
+      if (c.developerMode !== prevCal.developerMode) {
+        (this.scenes.proof as ProofScene).setPresentation(!c.developerMode);
+        if (!c.developerMode) (this.scenes.proof as ProofScene).leaveTest(); // an engineering test never outlives developer mode
+        // Directive 06-S SC-05: leaving developer mode never leaves an engineering scene (光球測試, lab) on stage
+        if (!c.developerMode && this.active.id !== 'proof') this.setScene('proof');
+      }
       prevCal = c;
       this.relayout();
     });

@@ -67,7 +67,7 @@ test('T1-1: render FPS never exceeds the target (30 default, 60 option); renders
 test('T1-6: paused + still viewer → no redraw; a head movement redraws at once with the new projection; animation stays frozen', async ({ page }) => {
   test.setTimeout(120_000);
   await toShow(page);
-  await page.getByTestId('show-pause').click();
+  await page.getByTestId('bar-play').click();
   await settled(page); // the 2 s settle window after the last change
   const r0 = await renders(page);
   await page.waitForTimeout(2000);
@@ -88,7 +88,7 @@ test('T1-6: paused + still viewer → no redraw; a head movement redraws at once
   await page.waitForTimeout(1500);
   expect((await renders(page)) - r1).toBe(0);
   // play again → animation and drawing resume
-  await page.getByTestId('show-pause').click();
+  await page.getByTestId('bar-play').click();
   await page.waitForTimeout(800);
   expect((await renders(page)) - r1).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as any).__spatial.app.sceneTime)).toBeGreaterThan(t0);
@@ -167,7 +167,7 @@ test('T1-9: diagnostic report carries target / actual FPS, frame time p50 / p95,
 test('T1-A-R04: paused + still → instant render FPS / projection-update Hz / tracking Hz read 0 at query time; the query draws nothing', async ({ page }) => {
   test.setTimeout(120_000);
   await toShow(page);
-  await page.getByTestId('show-pause').click();
+  await page.getByTestId('bar-play').click();
   await settled(page);
   await page.waitForTimeout(1500); // > the 1 s instant window since the last render
   const r0 = await renders(page);
@@ -201,7 +201,7 @@ test('T1-A-R01: settings + export never enter the active-show figures; history p
   test.setTimeout(120_000);
   await toShow(page);
   await page.waitForTimeout(3000);
-  await page.getByTestId('show-settings').click(); // the sheet covers the stage from this tap on
+  await page.getByTestId('bar-more').click(); // the sheet covers the stage from this tap on
   const before = await page.evaluate(() => (window as any).__spatial.app.thermalDiagnostics().history.active);
   await page.waitForTimeout(1500);
   const rep = await page.evaluate(() => (window as any).__spatial.report());
@@ -219,7 +219,7 @@ test('T1-A-R01: settings + export never enter the active-show figures; history p
 test('T1-A-OBS: idle savings with small tracking noise while paused (diagnostic — recorded, not asserted)', async ({ page }) => {
   test.setTimeout(180_000);
   await toShow(page);
-  await page.getByTestId('show-pause').click();
+  await page.getByTestId('bar-play').click();
   await settled(page);
   const rows: Record<string, number> = {};
   for (const mm of [0, 0.02, 0.05, 0.1, 0.5]) {
@@ -244,7 +244,7 @@ test('T1-A-OBS: idle savings with small tracking noise while paused (diagnostic 
 test('T1-A-R08: paused — 0.1 mm once a second → about 1 render / s, each drawn; 一直望住我 easing draws until converged, then stops', async ({ page }) => {
   test.setTimeout(180_000);
   await toShow(page);
-  await page.getByTestId('show-pause').click();
+  await page.getByTestId('bar-play').click();
   await settled(page);
   // low-frequency micro-motion: one 0.1 mm change per second for 6 s
   const micro = await page.evaluate(() => new Promise<{ perS: number; drawnAll: boolean }>((res) => {

@@ -8,9 +8,9 @@
  *  - persistent controls: the guidance HUD and the setup sheet footer are created ONCE; only text /
  *    progress / status update, so a tap can never be swallowed by a re-render (WP-04)
  */
-import { CHARACTERS, type App } from '../app';
-import { ACTION_MOTIONS, DANCE_MOTIONS, MOTION_LABEL, type ProceduralMotion } from '../character/procedural-motion';
-import type { SetupController } from '../setup/setup-controller';
+import type { App } from '../app';
+import type { SetupController, SetupStep } from '../setup/setup-controller';
+import { afterSkip } from '../setup/flow';
 import type { CheckStatus } from '../setup/readiness';
 import type { ProofScene } from '../scenes/proof-scene';
 import { h, toast } from './dom';
@@ -68,8 +68,73 @@ ${camX !== null ? `<circle cx="${camX}" cy="${44}" r="4.5" fill="#ff4fd8"/>${t(c
 </svg>`;
 }
 
+/** Directive 06 §2: the calibration steps grouped into three big steps (progress header) */
+const BIG_STEP: Partial<Record<SetupStep, [number, string]>> = {
+  device: [1, '擺放裝置'], placement: [1, '擺放裝置'], scale: [1, '擺放裝置'],
+  side: [2, '調整鏡頭'], hinge: [2, '調整鏡頭'], crease: [2, '調整鏡頭'],
+  camera: [3, '確認觀看位置'], position: [3, '確認觀看位置'],
+};
+export function progressLabel(step: SetupStep): string {
+  const b = BIG_STEP[step];
+  return b ? `第 ${b[0]}/3 步 · ${b[1]}` : '';
+}
+
 export class SetupUI {
-  private home = h('div', { class: 'home', role: 'dialog', 'aria-label': '開始' });
+  /** Directive 06: the upper display shows the step's illustration (visual), the lower one the text + actions */
+  private stage = h('div', { class: 'setup-stage', 'data-testid': 'setup-stage', 'aria-hidden': 'true' });
+  private stageBody = h('div', { class: 'setup-stage-body' });
+  private stageLabel = h('div', { class: 'setup-progress', 'data-testid': 'setup-progress' });
+  private lastStageHtml = '';
+  // ---- Directive 06-S §S5: Stage B / C plane alignment overlay (instruction on top, ≤ 64 px bar at the bottom) ----
+  private planeUi = h('div', { class: 'plane-ui', 'data-testid': 'plane-ui' });
+  private planeCard = h('div', { class: 'plane-card glass-panel', 'data-testid': 'plane-card' });
+  private planeBar = h('div', { class: 'plane-bar glass-panel', 'data-testid': 'plane-bar', role: 'toolbar' });
+  private planeBtns: Record<string, HTMLButtonElement> = {};
+  private calibRestore = h('button', { class: 'calib-restore', 'data-testid': 'calib-restore', type: 'button', 'aria-label': '顯示操作介面' });
+  private buildPlane(): void {
+    const s = this.setup;
+    const b = (id: string, label: string, run: () => void, cls = '') => {
+      const el = h('button', { class: `btn plane-btn ${cls}`, 'data-testid': id, type: 'button' }, label) as HTMLButtonElement;
+      el.addEventListener('click', run);
+      this.planeBtns[id] = el;
+      return el;
+    };
+    this.planeBar.append(
+      b('plane-left', '◀ 1 mm', () => s.planeNudge(-1)),
+      b('plane-right', '▶ 1 mm', () => s.planeNudge(1)),
+      b('plane-reset', '回復自動', () => s.planeReset()),
+      b('plane-ok', '平面連續', () => s.planeToC(), 'primary'),
+      b('plane-consistent', '保持一致', () => s.planeFinish('confirmed'), 'primary'),
+      b('plane-inconsistent', '唔一致', () => s.planeBackToB()),
+      b('plane-rehinge', '重新揀摺角', () => { s.plane = null; s.go('hinge'); }),
+      b('plane-hide', '隱藏', () => document.body.classList.add('calib-hidden')),
+      b('plane-skip', '略過', () => s.planeFinish('skipped')),
+    );
+    this.calibRestore.addEventListener('click', () => document.body.classList.remove('calib-hidden'));
+    this.planeUi.append(this.planeCard, this.planeBar);
+    document.body.append(this.calibRestore);
+  }
+  private renderPlane(): void {
+    const s = this.setup;
+    const p = s.plane;
+    if (!p) return;
+    const C = p.stage === 'C';
+    const x = s.planeX - p.autoX;
+    const text = C
+      ? `第 3/3 步 · 平面確認（多角度）\n請慢慢向左、再向右移動，然後返回中央。點陣仍然係同一塊平地、三條直線冇屈、圓環冇郁，就撳「保持一致」。${s.planeSwept ? '' : '\n（請先左右移動）'}`
+      : `第 3/3 步 · 平面確認\n請望住上下屏幕嘅點陣，調整至睇落係同一塊平坦舞台。三條直線喺摺位冇屈就撳「平面連續」。\n水平偏差：${x > 0 ? '+' : ''}${x} mm`;
+    if (this.planeCard.dataset.text !== text) {
+      this.planeCard.dataset.text = text;
+      this.planeCard.replaceChildren(...text.split('\n').map((t, i) => h(i ? 'p' : 'b', {}, t)));
+    }
+    const show = (id: string, on: boolean) => { const el = this.planeBtns[id]; if (el) el.hidden = !on; };
+    for (const id of ['plane-left', 'plane-right', 'plane-reset', 'plane-ok']) show(id, !C);
+    for (const id of ['plane-consistent', 'plane-inconsistent']) show(id, C);
+    show('plane-rehinge', C);
+    this.planeBtns['plane-consistent'].disabled = !s.planeSwept;
+  }
+  /** Directive 06 AC-UX-09: skip / camera denied → the content builder in simulation (set by the consumer UI) */
+  onSimulate: () => void = () => {};
   /** setup sheet = swapped body + PERSISTENT footer */
   private sheet = h('div', { class: 'setup', role: 'dialog', 'aria-label': '空間設定助手' });
   private panel = h('div', { class: 'setup-body' });
@@ -99,23 +164,23 @@ export class SetupUI {
 
   constructor(private app: App, private setup: SetupController, private onShow: () => void, private onExport: () => void = () => {}) {
     this.sheet.append(this.panel, this.foot);
+    this.stage.append(this.stageLabel, this.stageBody);
     this.foot.append(
-      h('button', { class: 'btn foot-btn', 'data-testid': 'setup-skip', onclick: () => this.skip() }, '略過設定，直接展示'),
+      h('button', { class: 'btn foot-btn', 'data-testid': 'setup-skip', onclick: () => this.skip() }, '略過，用模擬模式'),
       h('button', { class: 'btn foot-btn', 'data-testid': 'setup-export', onclick: () => this.onExport() }, '匯出診斷報告'),
     );
     this.buildHud();
     this.buildCrease();
+    this.buildPlane();
     this.showHint.addEventListener('click', () => {
       const t = this.showHint.textContent ?? '';
       if (t) this.dismissed.set(t, performance.now());
       this.showHint.classList.remove('on');
     });
-    document.body.append(this.home, this.sheet, this.hud, this.showHint, this.crease);
+    document.body.append(this.planeUi, this.stage, this.sheet, this.hud, this.showHint, this.crease);
     setup.onChange(() => this.render());
     app.on((w) => {
       if (w === 'tracking' || w === 'hinge' || w === 'layout') this.render();
-      // the character picker shows the download progress / the loaded state
-      else if ((w === 'character' || w === 'character-progress') && this.setup.step === 'home' && this.homeStage === 'character') this.renderHome();
     });
     this.render();
     // the camera step depends on time (no-face hint after 8 s) → refresh once per second
@@ -127,6 +192,7 @@ export class SetupUI {
   private buildCrease(): void {
     const s = this.setup;
     const card = h('div', { class: 'crease-card' },
+      h('div', { class: 'setup-progress' }, progressLabel('crease')),
       h('h3', {}, '對準摺痕'),
       h('p', {}, '用手指上下拖動條黃線，令佢正正壓住屏幕中間嘅摺痕（睇得到、摸得到嘅凹位）。對準咗，上下兩塊屏嘅畫面就會喺摺位接得順。'),
       h('div', { class: 'choice three' },
@@ -166,23 +232,44 @@ export class SetupUI {
     this.setup.go(step);
   }
 
-  /** leave setup safely from ANY state; never marks calibration as successful */
+  /** leave setup safely from ANY state; never marks calibration as successful.
+   *  Directive 06 AC-UX-09: → the content builder in simulation (never straight into the show) */
   private skip(): void {
     this.setup.cancelSession();
-    this.setup.go('show');
+    if (afterSkip() === 'builder') this.onSimulate();
   }
 
-  /** main-toolbar 重新校準: a real redo (same as the HUD button), side can be re-chosen (D04 F5) */
+  /** HUD 繼續展示 (show entry: into the show without READY, as before) / 稍後再試 (calibration run: back home, not calibrated) */
+  private continueAnyway(): void {
+    this.setup.cancelSession();
+    if (this.setup.purpose === 'show') this.setup.go('show');
+    else this.setup.go('home');
+  }
+
+  /** 重新校準 (Settings): a real redo (side can be re-chosen, D04 F5); ends on 校準完成 → Home (Directive 06 AC-UX-07) */
   recalibrate(): void {
+    this.setup.purpose = 'calibrate';
     if (!this.app.cal.deviceConfirmed) return this.setup.go('device');
     this.setup.redoCamera();
+  }
+
+  /** Welcome 開始設定: the first-time calibration run (ends on 校準完成) */
+  startCalibration(): void {
+    this.setup.purpose = 'calibrate';
+    this.start();
+  }
+
+  /** Builder 開始展示 with head tracking: the D04 viewing-position check, then the show */
+  startShowEntry(): void {
+    this.setup.purpose = 'show';
+    this.start();
   }
 
   private start(): void {
     const c = this.app.cal;
     // returning users: skip what is already known; never repeat the full setup every launch
     if (!c.deviceConfirmed) return this.setup.go('device');
-    if (!c.setupComplete) return this.setup.go('placement');
+    if (!c.setupComplete && this.setup.purpose === 'calibrate') return this.setup.go('placement');
     void this.app.setTrackingMode('LIVE CAMERA');
     const cp = c.cameraProfiles[this.app.tracking.identity.role];
     if (this.app.calibration.axisInvalidatedByUpgrade && !this.upgradeNoticeShown) {
@@ -221,37 +308,43 @@ export class SetupUI {
     document.body.dataset.setup = step;
     // T1-A-R05: one lifecycle policy — home stops the loop after its first frame (cold start and 退出展示
     // alike); any other step resumes the ONE render loop (no-op when it is running)
-    app.setLifecycle(step === 'home' ? 'home' : step === 'show' ? 'show' : 'setup');
-    this.home.style.display = step === 'home' ? '' : 'none';
-    this.sheet.style.display = ['device', 'placement', 'side', 'scale', 'hinge', 'camera'].includes(step) ? '' : 'none';
+    // Directive 06: welcome / home / 校準完成 are still screens (home policy); the builder runs the loop on demand
+    app.setLifecycle(step === 'home' || step === 'welcome' || step === 'done' ? 'home' : step === 'show' ? 'show' : 'setup');
+    const sheetStep = ['device', 'placement', 'side', 'scale', 'hinge', 'camera'].includes(step);
+    this.sheet.style.display = sheetStep ? '' : 'none';
+    this.sheet.classList.toggle('compact', step === 'camera' && s.foldAligning);
+    this.stage.style.display = sheetStep ? '' : 'none';
     this.hud.style.display = step === 'position' ? '' : 'none';
     this.crease.style.display = step === 'crease' ? '' : 'none';
     if (step === 'crease') this.renderCrease();
     // fixed centre target on the stage centreline while the viewer is asked to sit at the centre
     (app.scenes.proof as ProofScene).setCentreTarget(step === 'camera' || step === 'position');
+    (app.scenes.proof as ProofScene).setPlaneCalibration(step === 'plane');
+    this.planeUi.style.display = step === 'plane' ? '' : 'none';
+    if (step === 'plane') this.renderPlane();
+    if (step !== 'plane' && !(step === 'camera' && s.foldAligning)) document.body.classList.remove('calib-hidden');
     if (step === 'show' && this.lastStep !== 'show') {
       // F-04: "ready" only when the readiness engine says so — never after skip / simulation
-      if (s.state?.ready && app.tracking.mode === 'LIVE CAMERA' && !app.tracking.synthetic) toast('準備好！而家可以自然咁望住手機上嘅立體物件。', 'info', 4000);
-      else toast(app.tracking.mode === 'LIVE CAMERA' ? '⚠ 未完成校準：立體效果未必正確。撳「重新校準」完成設定。' : '⚠ 模擬模式：冇真實頭部追蹤，冇真正視差。', 'info', 6000);
+      // consumers see the state as a badge on the show bar (Directive 06: no toast over the character)
+      if (app.cal.developerMode) {
+        if (s.state?.ready && app.tracking.mode === 'LIVE CAMERA' && !app.tracking.synthetic) toast('準備好！而家可以自然咁望住手機上嘅立體物件。', 'info', 4000);
+        else toast(app.tracking.mode === 'LIVE CAMERA' ? '⚠ 未完成校準：立體效果未必正確。撳「重新校準」完成設定。' : '⚠ 模擬模式：冇真實頭部追蹤，冇真正視差。', 'info', 6000);
+      }
       if (this.hidePending && this.onPreviewHide) this.onPreviewHide();
       else this.onShow();
       this.hidePending = false;
     }
     this.lastStep = step;
-    if (step === 'home') return this.renderHome();
     if (step === 'position') return this.renderHud();
     if (step === 'show') return this.renderShowHint();
     this.showHint.classList.remove('on');
-    if (step === 'crease') return;
+    if (!sheetStep) return;
     // build OFF-SCREEN and swap only when the content changed (Directive 03 fix); the footer is
     // outside the swapped body and never re-created (Directive 04 WP-04)
     const live = this.panel;
     const scratch = h('div', { class: 'setup-body' });
     this.panel = scratch;
     try {
-      const steps = ['device', 'placement', 'side', 'hinge', 'camera'];
-      const idx = steps.indexOf(step === 'scale' ? 'hinge' : step);
-      this.panel.append(h('div', { class: 'steps' }, ...steps.map((_x, i) => h('i', { class: i <= idx ? 'on' : '' }))));
       if (step === 'device') this.renderDevice();
       else if (step === 'placement') this.renderPlacement();
       else if (step === 'side') this.renderSide();
@@ -261,6 +354,16 @@ export class SetupUI {
     } finally {
       this.panel = live;
     }
+    // Directive 06 AC-UX-03: illustrations go to the upper display, text + actions stay on the lower one
+    const art = h('div', {});
+    scratch.querySelectorAll('.illus, .axis-anim, .dir-track').forEach((el) => art.append(el));
+    const stageHtml = progressLabel(step) + art.innerHTML;
+    if (stageHtml !== this.lastStageHtml) {
+      this.lastStageHtml = stageHtml;
+      this.stageLabel.textContent = progressLabel(step);
+      this.stageBody.replaceChildren(...art.childNodes);
+    }
+    scratch.prepend(h('div', { class: 'setup-progress', 'data-testid': 'setup-progress-lower' }, progressLabel(step)));
     const html = scratch.innerHTML;
     if (html !== this.lastPanelHtml || live.childNodes.length === 0) {
       this.lastPanelHtml = html;
@@ -393,115 +496,18 @@ export class SetupUI {
     }
   }
 
-  /**
-   * Directive 05.1 U1: once calibrated, 開始 opens a short picker (scene → character + motion →
-   * settings → 開始預覽) instead of jumping straight into the show. Until then (first launch, or a
-   * calibration that must be redone) 開始 goes to the calibration steps as before.
-   */
-  private homeStage: 'home' | 'scene' | 'character' | 'settings' = 'home';
-  private hideOnStart = false;
-  private useSim = false;
-  private get ready(): boolean {
+  /** a valid, current-method calibration exists (Home status, builder 頭部追蹤, cold start → Home) */
+  get calibrated(): boolean {
     const c = this.app.cal;
     if (!this.app.layout || !c.deviceConfirmed || !c.setupComplete || this.setup.creaseNeeded) return false;
     const cp = c.cameraProfiles[this.app.tracking.identity.role];
     const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
     return cp.axisCalibrated && cp.directionConfirmed && !centreMissing && !this.app.calibration.axisInvalidatedByUpgrade;
   }
-  private pickerStep(stage: 'scene' | 'character' | 'settings'): void {
-    this.homeStage = stage;
-    if (this.app.characterState === 'idle') this.app.loadPreferredCharacter();
-    this.renderHome();
-  }
-  private renderPicker(): HTMLElement {
-    const a = this.app;
-    const ps = a.scenes.proof as ProofScene;
-    const stage = this.homeStage as 'scene' | 'character' | 'settings';
-    const order = ['scene', 'character', 'settings'] as const;
-    const idx = order.indexOf(stage);
-    const card = (id: string, title: string, sub: string, on: boolean, run: () => void) =>
-      h('button', { class: `pick-card ${on ? 'on' : ''}`, 'data-testid': id, 'aria-pressed': String(on), onclick: () => { run(); this.renderHome(); } }, h('b', {}, title), h('span', {}, sub));
-    const chip = (id: string, label: string, on: boolean, run: () => void) =>
-      h('button', { class: 'show-choice', 'data-testid': id, 'aria-pressed': String(on), onclick: () => { run(); this.renderHome(); } }, label);
-    let body: HTMLElement;
-    if (stage === 'scene') {
-      body = h('div', { class: 'pick-cards' },
-        card('pick-scene-stage', '花園舞台', '角色企喺草地上，花、石燈籠、樹枝圍住佢', !ps.gardenActive, () => { if (a.active.id !== 'proof') a.setScene('proof'); ps.setGarden(false); }),
-        card('pick-scene-garden', '蝴蝶花園', '三隻蝴蝶喺花之間飛，可以輕觸佢哋', ps.gardenActive, () => { if (a.active.id !== 'proof') a.setScene('proof'); if (ps.backdrop === 'black' || ps.backdrop === 'surface') ps.setBackdrop('world'); ps.setGarden(true); }));
-    } else if (stage === 'character') {
-      const cur: ProceduralMotion = ps.hero === 'static' ? 'Static' : ps.charMotion;
-      const loading = a.characterState === 'loading';
-      body = h('div', {},
-        h('div', { class: 'char-grid' }, ...CHARACTERS.map((c) => {
-          const on = !a.importedCharacter && a.characterUrl === c.url && a.characterState === 'ready';
-          const busy = a.loadingUrl === c.url;
-          return h('button', {
-            class: `char-card ${on ? 'on' : ''} ${busy ? 'busy' : ''}`, 'data-testid': `pick-character-${c.id}`, 'aria-pressed': String(on),
-            onclick: () => {
-              if (a.loadingUrl !== c.url && (a.importedCharacter || a.characterUrl !== c.url || !a.character.loaded)) void a.loadCharacter(c.url, c.label);
-              this.renderHome();
-            },
-          },
-          h('img', { src: `${import.meta.env.BASE_URL}characters/thumbs/${c.id}.jpg`, alt: c.label, loading: 'lazy' }),
-          h('b', {}, c.label),
-          h('span', {}, busy ? `下載中 ${Math.round(a.characterProgress * 100)}%` : c.kind),
-          busy ? h('i', { class: 'char-progress', style: `width:${Math.round(a.characterProgress * 100)}%` }) : '');
-        })),
-        h('p', { class: 'note', 'data-testid': 'pick-character-state' }, loading ? '第一次揀要下載（約 10 MB），之後即開，離線都用得。' : a.characterState === 'error' ? `載入失敗：${a.characterError}` : ''),
-        h('h3', {}, '動作'),
-        h('div', { class: 'show-choices wrap' }, ...[...ACTION_MOTIONS, ...DANCE_MOTIONS].map((m) => chip(`pick-motion-${m.replace(/[^A-Za-z]/g, '')}`, m === 'Static' ? '自然站立' : MOTION_LABEL[m], cur === m, () => ps.playMotion(m)))),
-        h('p', { class: 'note' }, `${CHARACTERS.map((c) => c.credit).join('；')}。`));
-    } else {
-      const live = !this.useSim;
-      body = h('div', {},
-        h('h3', {}, '頭部追蹤'),
-        h('div', { class: 'show-choices wrap' },
-          chip('pick-track-camera', '前置鏡頭（建議）', live, () => { this.useSim = false; }),
-          chip('pick-track-sim', '冇鏡頭（模擬，冇真實視差）', !live, () => { this.useSim = true; })),
-        h('h3', {}, '角色眼神'),
-        h('div', { class: 'show-choices wrap' },
-          chip('pick-watch-on', '一直望住我（跟住你轉身）', ps.watchViewer, () => ps.setWatchViewer(true)),
-          chip('pick-watch-off', '自然（只係眼同頭跟）', !ps.watchViewer, () => ps.setWatchViewer(false))),
-        h('h3', {}, '開始後'),
-        h('div', { class: 'show-choices wrap' },
-          chip('pick-ui-show', '顯示操作列', !this.hideOnStart, () => { this.hideOnStart = false; }),
-          chip('pick-ui-hide', '隱藏介面（輕觸畫面再叫返出嚟）', this.hideOnStart, () => { this.hideOnStart = true; })),
-        h('button', { class: 'linklike', 'data-testid': 'pick-recalibrate', onclick: () => { this.homeStage = 'home'; this.recalibrate(); } }, '重新校準'));
-    }
-    const titles = { scene: '揀場景', character: '揀角色同動作', settings: '設定' };
-    return h('div', { class: 'home-inner picker', 'data-testid': `picker-${stage}` },
-      h('p', { class: 'pick-steps' }, ...order.map((_s, i) => h('span', { class: i === idx ? 'on' : i < idx ? 'done' : '' }, `${i + 1}`))),
-      h('h2', {}, titles[stage]),
-      body,
-      h('div', { class: 'pick-nav' },
-        h('button', { class: 'btn', 'data-testid': 'pick-back', onclick: () => { this.homeStage = idx === 0 ? 'home' : order[idx - 1]; this.renderHome(); } }, '上一步'),
-        idx < 2
-          ? h('button', { class: 'btn primary', 'data-testid': 'pick-next', onclick: () => this.pickerStep(order[idx + 1]) }, '下一步')
-          : h('button', { class: 'btn primary', 'data-testid': 'preview-go', onclick: () => this.startPreview() }, '開始預覽')));
-  }
-  private startPreview(): void {
-    this.homeStage = 'home';
-    this.hidePending = this.hideOnStart; // applied when the show step is entered
-    if (this.useSim) {
-      void this.app.setTrackingMode('MANUAL SIMULATION');
-      this.setup.go('show');
-    } else this.start();
-  }
-  private hidePending = false;
-  /** set by the app UI: hide the show controls when the preview starts */
+  /** applied when the show step is entered: start with the controls hidden (builder 顯示操作列 off) */
+  hidePending = false;
+  /** set by the app UI: hide the show controls when the show starts */
   onPreviewHide: (() => void) | null = null;
-
-  private renderHome(): void {
-    this.home.innerHTML = '';
-    if (this.homeStage !== 'home' && this.ready) return void this.home.append(this.renderPicker());
-    this.homeStage = 'home';
-    this.home.append(h('div', { class: 'home-inner' },
-      h('h1', { html: '口袋<em>空間舞台</em>' }),
-      h('p', {}, '將 iPhone Duo 半摺放喺枱面，跟住簡單提示調整，就會見到彷彿企喺手機上嘅立體物件。'),
-      h('button', { class: 'btn primary hero', 'data-testid': 'start-show', onclick: () => (this.ready ? this.pickerStep('scene') : this.start()) }, '開始'),
-      h('p', { class: 'note' }, '鏡頭影像只喺本機處理，唔會上載或儲存。呢個係單一觀看者嘅透視錯覺，唔係真正全息投影。'),
-      h('button', { class: 'linklike', 'data-testid': 'open-dev', onclick: () => { this.app.calibration.update({ developerMode: true }); this.setup.go(this.app.cal.deviceConfirmed ? 'show' : 'device'); } }, '開發者模式')));
-  }
 
   private centreText(): string {
     const side = this.app.layout.cameraMount?.side ?? 'unknown';
@@ -528,9 +534,11 @@ export class SetupUI {
     if (!live || t.camera.state !== 'active') {
       const err = t.camera.state === 'denied' || st.status === 'error';
       const parts: HTMLElement[] = [h('p', { class: 'note' }, '需要用前置鏡頭追蹤你嘅視點。影像只喺本機記憶體處理。')];
-      if (err) parts.push(h('p', { class: 'note warn' }, `未能開啟鏡頭：${st.statusDetail || t.camera.error}`));
-      parts.push(h('button', { class: 'btn primary big', 'data-testid': 'enable-camera', onclick: () => void app.setTrackingMode('LIVE CAMERA') }, '開啟鏡頭'));
-      if (err) parts.push(h('button', { class: 'btn', onclick: () => { void app.setTrackingMode('MANUAL SIMULATION'); s.go('show'); } }, '冇鏡頭：用模擬模式（冇真實視差）'));
+      const denied = t.camera.state === 'denied' || t.camera.state === 'revoked';
+      // Directive 06: a clear notice in plain Chinese (no engine text) and a way on without the camera (AC-UX-09)
+      if (err) parts.push(h('p', { class: 'note warn', 'data-testid': 'camera-denied' }, denied ? '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。' : '未能開啟鏡頭。可以再試一次，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。'));
+      parts.push(h('button', { class: 'btn primary big', 'data-testid': 'enable-camera', onclick: () => void app.setTrackingMode('LIVE CAMERA') }, err ? '再試一次' : '開啟鏡頭'));
+      if (err) parts.push(h('button', { class: 'btn big', 'data-testid': 'use-sim', onclick: () => { s.cancelSession(); this.onSimulate(); } }, '用模擬模式繼續'));
       this.panel.append(...parts);
       return;
     }
@@ -634,17 +642,19 @@ export class SetupUI {
     // (4) fold-offset alignment (F-07): the lens distance from the fold is only ESTIMATED (±25 mm)
     if (dual && app.cal.deviceProfile === 'iphone-duo-inner' && !app.cal.cameraFoldAligned && !s.foldStepDone) {
       s.beginFoldAlign();
+      // Directive 06-S SC-06: the column must stay visible top → bottom — the text goes to the upper display's
+      // top band, the controls to a compact row at the bottom, and 隱藏介面 clears both
       this.panel.append(
-        h('h3', {}, '直線對齊'),
-        h('p', {}, '舞台上會見到一條企直嘅柱。慢慢將個頭上下移動：如果柱喺摺位屈咗或者斷開，撳 ▲ 或 ▼ 直至無論你點移，條柱都係一條直線。'),
-        h('div', { class: 'choice three' },
+        h('div', { class: 'illus overlay-text' }, h('b', {}, '直線對齊'), h('span', {}, '慢慢將個頭上下移動。條柱喺摺位屈咗或者斷開，就撳 ▲ / ▼，直至點移都係一條直線。')),
+        h('div', { class: 'choice four compact-row' },
+          h('button', { class: 'choice-card', 'data-testid': 'calib-hide', onclick: () => document.body.classList.add('calib-hidden') }, '隱藏介面'),
           h('button', { class: 'choice-card', 'data-testid': 'fold-up', onclick: () => s.nudgeFold(+3) }, '▲'),
           h('button', { class: 'choice-card', 'data-testid': 'fold-down', onclick: () => s.nudgeFold(-3) }, '▼'),
           h('button', { class: 'choice-card suggest', 'data-testid': 'fold-ok', onclick: () => s.confirmFold(true) }, '已經係直線')),
         h('button', { class: 'linklike', 'data-testid': 'fold-skip', onclick: () => s.confirmFold(false) }, '略過（用估算值，效果可能較差）'));
       return;
     }
-    this.panel.append(h('p', { class: 'big-msg' }, '✓ 鏡頭設定完成'), h('button', { class: 'btn primary big', 'data-testid': 'to-position', onclick: () => s.go('position') }, '下一步：觀看位置'));
+    this.panel.append(h('p', { class: 'big-msg' }, '✓ 鏡頭設定完成'), h('button', { class: 'btn primary big', 'data-testid': 'to-position', onclick: () => s.go(dual ? 'plane' : 'position') }, dual ? '下一步：平面確認' : '下一步：觀看位置'));
   }
 
   /** show mode: if the viewer leaves the good region for > 2 s, fade in ONE instruction (tap to dismiss) */
@@ -679,7 +689,7 @@ export class SetupUI {
       this.hudReady,
       this.hudProblems,
       h('div', { class: 'hud-actions' },
-        btn('hud-continue', '繼續展示', () => this.skip(), true),
+        btn('hud-continue', '繼續展示', () => this.continueAnyway(), true),
         btn('hud-recalibrate', '重新校準', () => s.redoCamera()),
         btn('hud-problems', '查看問題', () => {
           this.problemsOpen = !this.problemsOpen;
@@ -700,6 +710,10 @@ export class SetupUI {
     const v = s.volume;
     const app = this.app;
     this.setText(this.hudMsg, st?.instruction ?? '…');
+    // Directive 06: during a calibration run this button ends the session (back home, not calibrated); on the
+    // way into the show it continues into the show
+    const cont = this.hud.querySelector<HTMLElement>('[data-testid="hud-continue"]');
+    if (cont) this.setText(cont, s.purpose === 'show' ? '繼續展示' : '稍後再試，返主畫面');
     const camFail = !!st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
     this.hudCamFix.hidden = !camFail;
     const eye = app.eye;

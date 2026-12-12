@@ -21,6 +21,7 @@
  */
 import * as THREE from 'three';
 import { SPHERE_RADIUS_H, sphereMinCentreY, spherePath } from './depth-paths';
+import { LATTICE_BACK_M, latticeBrightness, latticePoints } from '../world/ground-lattice';
 import { buildPost, REF_PRESETS, refPosts, type RefLayout, type RefOptions, type RefPreset } from './depth-refs';
 import { PERF_SPHERE_RADIUS, PERFORMANCE_DURATION, performanceState, REST_YAW, type PerformanceState } from './performance';
 import type { ProceduralMotion } from '../character/procedural-motion';
@@ -32,6 +33,7 @@ import type { QualitySettings } from '../perf/adaptive-performance';
 import type { SceneContext, SpatialScene } from './scene-types';
 
 const WATCH_KEY = 'spatial-hologram.watch-viewer';
+const EYE_KEY = 'spatial-hologram.eye-follow';
 export const PROOF_VARIANTS = ['P01 站立柱體', 'P02 立方體', 'P03 浮空球體', 'P04 站立人形'] as const;
 export type ProofVariant = (typeof PROOF_VARIANTS)[number];
 
@@ -43,10 +45,13 @@ export const PROOF_HEIGHT_FACTOR = 0.8;
 export const HEROES = ['static', 'dance', 'geometry'] as const;
 export type Hero = (typeof HEROES)[number];
 export const HERO_LABEL: Record<Hero, string> = { static: '靜止角色', dance: '跳舞角色', geometry: '幾何驗證物件' };
-export const BACKDROPS = ['surface', 'black', 'world', 'hybrid'] as const;
+export const BACKDROPS = ['surface', 'black', 'world', 'hybrid', 'lattice'] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 /** consumer labels (Directive 03 §5): 原片風格 = A surface, 純黑 = D, 空間點陣 = B, 混合點陣 = C */
-export const BACKDROP_LABEL: Record<Backdrop, string> = { surface: '原片風格', black: '純黑', world: '空間點陣', hybrid: '混合點陣' };
+export const BACKDROP_LABEL: Record<Backdrop, string> = { surface: '原片風格', black: '純黑', world: '空間點陣', hybrid: '混合點陣', lattice: '點陣舞台' };
+/** Directive 06-S: consumer scenes (the dot stage is also the engineering baseline) */
+export const CONSUMER_SCENES = ['dots', 'meadow', 'garden'] as const;
+export type ConsumerScene = (typeof CONSUMER_SCENES)[number];
 /** Directive 04 WP-06/08: stage style (thin luminous rings = default; the old solid base for A/B) */
 export const STAGE_STYLES = ['rings', 'pedestal'] as const;
 export type StageStyle = (typeof STAGE_STYLES)[number];
@@ -291,9 +296,9 @@ export class ProofScene implements SpatialScene {
   private sphereT = 0;
   private foldRelZ = -0.03;
   backdrop: Backdrop = 'hybrid';
-  private charHolder = new THREE.Group();
+  readonly charHolder = new THREE.Group();
   private charShown = false;
-  private dots: Record<'surface' | 'world' | 'hybrid', THREE.Group> = { surface: new THREE.Group(), world: new THREE.Group(), hybrid: new THREE.Group() };
+  private dots: Record<'surface' | 'world' | 'hybrid' | 'lattice', THREE.Group> = { surface: new THREE.Group(), world: new THREE.Group(), hybrid: new THREE.Group(), lattice: new THREE.Group() };
   private ring: THREE.Mesh;
   /** 原片風格: the lower display is a dark-grey floor (reference video, OBSERVED), not black */
   private lowerFill = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x24262d }));
@@ -314,7 +319,8 @@ export class ProofScene implements SpatialScene {
   variant: ProofVariant = 'P04 站立人形';
   /** world-space points used by the viewing-volume engine (feet … top) */
   proofPoints: Vec3[] = [];
-  private unit = 0.07;
+  /** character height on stage (m) — read by the consumer shell (D06 protected area) */
+  unit = 0.07;
   private pedH = 0.003;
   /** Directive 04.2A WP-01: butterfly garden living in this stage (shared lights / shadows / depth) */
   garden: Garden | null = null;
@@ -376,7 +382,7 @@ export class ProofScene implements SpatialScene {
     this.perfLight.name = 'performance-light';
     this.stage.add(this.pool, this.catcher, this.ring, this.thinRings, this.pedestal, this.object, this.charHolder, this.blobGroup, this.tests, this.perfSphere, this.perfLight, this.key, this.key.target, this.fill, this.fill.target, this.rim);
     this.lowerFill.renderOrder = -1;
-    this.root.add(this.lowerFill, this.stage, this.refs, this.markers, this.centreTarget, this.dots.surface, this.dots.world, this.dots.hybrid, new THREE.HemisphereLight(0xcfd8ff, 0x0a0a10, 0.18));
+    this.root.add(this.lowerFill, this.stage, this.refs, this.markers, this.centreTarget, this.dots.surface, this.dots.world, this.dots.hybrid, this.dots.lattice, new THREE.HemisphereLight(0xcfd8ff, 0x0a0a10, 0.18));
     this.applyBackdrop();
   }
 
@@ -389,6 +395,7 @@ export class ProofScene implements SpatialScene {
   setBackdrop(b: Backdrop): void {
     this.backdrop = b;
     // a manual backdrop choice leaves the controlled test (dots and reflection back to normal)
+    if (this.perceptualTest !== null) this.depthRefsOn = !this.presentation; // SC-05
     this.dotsHidden = false;
     this.reflectionOverride = null;
     this.perceptualTest = null;
@@ -409,6 +416,7 @@ export class ProofScene implements SpatialScene {
     this.perceptualTest = null;
     this.dotsHidden = false;
     this.reflectionOverride = null;
+    this.depthRefsOn = !this.presentation; // SC-05: a test's posts end with the test
     this.syncGarden();
   }
   setDepthRefs(on: boolean): void {
@@ -463,12 +471,15 @@ export class ProofScene implements SpatialScene {
     this.lowerFill.visible = !m && this.backdrop === 'surface';
     this.dots.world.visible = !m && !dh && this.backdrop === 'world';
     this.dots.hybrid.visible = !m && !dh && this.backdrop === 'hybrid';
+    this.dots.lattice.visible = !m && !dh && this.backdrop === 'lattice';
+    this.updateFloorClip();
     // glowing stage + reflection belong to the dot stages; the black control keeps the plain pool
     this.ring.visible = !m && this.backdrop !== 'black';
     this.thinRings.visible = !m && this.stageStyle === 'rings';
     this.blobGroup.visible = !m && this.shadowsOn;
     this.catcher.visible = !m && this.shadowsOn;
-    this.refs.visible = !m && this.depthRefsOn && this.backdrop !== 'black';
+    // Directive 06-S SC-05: engineering posts never in the consumer presentation (developer mode only)
+    this.refs.visible = !m && this.depthRefsOn && this.backdrop !== 'black' && !this.presentation;
     this.markers.visible = !m && this.id === 'depth';
     this.reflectOn = !m && (this.reflectionOverride ?? (this.backdrop === 'hybrid' || this.backdrop === 'world'));
     // the pool lets the mirrored pass show through only where a reflection is drawn
@@ -573,8 +584,9 @@ export class ProofScene implements SpatialScene {
     this.pool.position.y = 0.0002;
     this.catcher.scale.setScalar(r);
     this.catcher.position.y = 0.0004;
-    // world clip plane at the fold (pool/shadow only where the lower display is)
-    this.floorClip.set(new THREE.Vector3(0, 0, 1), -Math.max(0, ctx.layout.dual ? ctx.layout.dual.lower.pc[2] : -1));
+    this.foldClipZ = Math.max(0, ctx.layout.dual ? ctx.layout.dual.lower.pc[2] : -1);
+    this.updateFloorClip();
+    if (this.planeCalibration) queueMicrotask(() => this.buildPlaneGuides());
     this.applyStageStyle();
     const L = ctx.layout;
     this.foldRelZ = (L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : 0) - a[2];
@@ -604,6 +616,86 @@ export class ProofScene implements SpatialScene {
   }
 
   // ---- Directive 04.2A WP-01: butterfly garden ------------------------------------------------------
+  /**
+   * world clip plane at the fold. Engineering backdrops keep the pool / shadow / rings on the lower display only;
+   * Directive 06-S: on the continuous ground (dot stage, consumer presentation) the stage disc runs on behind the
+   * crease — a clip at the fold drew a hard edge exactly on the crease (SC-02 / IMG_0750).
+   */
+  private foldClipZ = 0;
+  private updateFloorClip(): void {
+    const continuous = this.backdrop === 'lattice' || this.presentation;
+    this.floorClip.set(new THREE.Vector3(0, 0, 1), continuous ? 1e3 : -this.foldClipZ);
+  }
+  // ---- Directive 06-S §S5 Stage B / C: visual plane alignment (lattice + guide lines + rings, no character) ----
+  private planeGuides = new THREE.Group();
+  private planePrev: { backdrop: Backdrop; decorOff: boolean } | null = null;
+  planeCalibration = false;
+  /** world extent of the Stage B references (for the UI clearance check) */
+  planeRefPoints: Vec3[] = [];
+  setPlaneCalibration(on: boolean): void {
+    if (on === this.planeCalibration) return;
+    this.planeCalibration = on;
+    if (on) {
+      this.planePrev = { backdrop: this.backdrop, decorOff: this.decorOff };
+      this.decorOff = true;
+      this.backdrop = 'lattice';
+      this.dotsHidden = false;
+    } else if (this.planePrev) {
+      this.backdrop = this.planePrev.backdrop;
+      this.decorOff = this.planePrev.decorOff;
+      this.planePrev = null;
+    }
+    this.charHolder.visible = !on;
+    this.syncGarden();
+    this.applyBackdrop();
+    this.buildPlaneGuides();
+  }
+  private buildPlaneGuides(): void {
+    this.disposeGroup(this.planeGuides);
+    this.planeRefPoints = [];
+    if (!this.root.children.includes(this.planeGuides)) this.root.add(this.planeGuides);
+    const L = this.lastLayout;
+    this.planeGuides.visible = this.planeCalibration;
+    if (!this.planeCalibration || !L) return;
+    const A = L.stageAnchor;
+    const fold = L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : A[2] - 0.05;
+    const z0 = A[2] + 0.03, z1 = fold - 0.12;
+    const mat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.9, depthWrite: false });
+    for (const dx of [-0.02, 0, 0.02]) {
+      const g = new THREE.PlaneGeometry(0.0012, z0 - z1);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(A[0] + dx, A[1] + 0.0003, (z0 + z1) / 2);
+      m.name = 'plane-guide-line';
+      this.planeGuides.add(m);
+      this.planeRefPoints.push([A[0] + dx, A[1], z0], [A[0] + dx, A[1], z1]);
+    }
+    for (const r of [0.01, 0.02, 0.03]) {
+      const g = new THREE.RingGeometry(r - 0.0006, r + 0.0006, 96);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(A[0], A[1] + 0.0003, A[2]);
+      m.name = 'plane-guide-ring';
+      this.planeGuides.add(m);
+    }
+    this.planeRefPoints.push([A[0] - 0.03, A[1], A[2]], [A[0] + 0.03, A[1], A[2]], [A[0], A[1], A[2] + 0.03], [A[0], A[1], A[2] - 0.03]);
+  }
+  /** Directive 06-S: the dot stage shows no meadow decor */
+  private decorOff = false;
+  get consumerScene(): ConsumerScene {
+    return this.gardenOn ? 'garden' : this.decorOff ? 'dots' : 'meadow';
+  }
+  /** consumer scene choice: 點陣舞台 / 花園舞台 / 蝴蝶花園 (all on the same y = 0 ground) */
+  setConsumerScene(id: ConsumerScene): void {
+    this.leaveTest();
+    this.decorOff = id === 'dots';
+    this.gardenOn = id === 'garden';
+    this.backdrop = id === 'dots' ? 'lattice' : 'black';
+    this.dotsHidden = false;
+    this.reflectionOverride = null;
+    this.syncGarden();
+    this.applyBackdrop();
+  }
   setGarden(on: boolean): void {
     // entering the garden ends a controlled A–F test (its hidden dots / reflection override must not stay,
     // and a replay must not re-apply the test, which would switch the garden off again)
@@ -620,7 +712,7 @@ export class ProofScene implements SpatialScene {
     this.syncGarden();
   }
   private syncGarden(): void {
-    const decor = this.presentation && !this.perceptualTest && this.hero !== 'geometry' && !this.calibrating;
+    const decor = this.presentation && !this.perceptualTest && this.hero !== 'geometry' && !this.calibrating && !this.decorOff;
     const want = this.gardenOn ? 3 : decor ? 0 : -1;
     const have = this.garden ? this.garden.butterflyCount : -1;
     if (want !== have) {
@@ -647,7 +739,7 @@ export class ProofScene implements SpatialScene {
     this.presentation = on;
     if (on) {
       this.depthRefsOn = false; // S1: no thin posts / coloured spheres
-      this.backdrop = 'black'; //  S1: no artificial dots (the decor gives the depth cues)
+      this.backdrop = this.decorOff ? 'lattice' : 'black'; //  S1 (D06-S: the chosen consumer scene is kept)
     } else {
       this.depthRefsOn = true;
       this.backdrop = 'hybrid';
@@ -687,6 +779,21 @@ export class ProofScene implements SpatialScene {
       return false;
     }
   })();
+  /** Directive 06: 眼神跟隨 — eyes and head follow the viewer (consumer option, remembered) */
+  eyeFollow = (() => {
+    try {
+      return localStorage.getItem(EYE_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  })();
+  setEyeFollow(on: boolean): void {
+    this.eyeFollow = on;
+    if (this.character && this.charShown) this.character.headFollow = on && this.live ? 0.8 : 0;
+    try {
+      localStorage.setItem(EYE_KEY, on ? '1' : '0');
+    } catch { /* storage blocked */ }
+  }
   setWatchViewer(on: boolean): void {
     this.watchViewer = on;
     this.yawGoal = null;
@@ -778,7 +885,8 @@ export class ProofScene implements SpatialScene {
     return {
       x0: (Math.min(up.pa[0], up.pb[0]) - a.x) / U, x1: (Math.max(up.pa[0], up.pb[0]) - a.x) / U,
       foldZ: (foldZ - a.z) / U, nearZ: (nearZ - a.z) / U, backZ: (foldZ - upH * 0.9 - a.z) / U,
-      topY: (topY - a.y) / U, groundY, floorY: groundY - FLOOR_SINK_U,
+      // Directive 06-S: ONE ground level front and back (the sunken back terrace of D04.2A O-2 is superseded)
+      topY: (topY - a.y) / U, groundY, floorY: groundY,
     };
   }
   private applyGardenLayout(): void {
@@ -1039,16 +1147,22 @@ export class ProofScene implements SpatialScene {
     const vrm = this.charShown ? this.character?.vrm : null;
     if (vrm) {
       const v = new THREE.Vector3();
+      const mid = [0, 0];
+      let nf = 0;
       const foot = (b: THREE.Mesh, name: 'leftFoot' | 'rightFoot') => {
         const n = vrm.humanoid.getRawBoneNode(name);
         if (!n) return;
         n.getWorldPosition(v);
         this.stage.worldToLocal(v);
         set(b, v.x, v.z, v.y - this.pedH, U * 0.16, 0.62);
+        mid[0] += v.x;
+        mid[1] += v.z;
+        nf++;
       };
       foot(fl, 'leftFoot');
       foot(fr, 'rightFoot');
-      set(body, 0, 0, 0, U * 0.36, 0.38);
+      // Directive 06-S AC-SC-02: the body's soft shadow stays under the feet (a dance step moves it with them)
+      set(body, nf ? mid[0] / nf : 0, nf ? mid[1] / nf : 0, 0, U * 0.36, 0.38);
     } else if (this.id !== 'depth' || this.depthTest === 'sphere') {
       set(body, 0, 0, 0, U * 0.36, 0.45);
     } else if (this.depthTest === 'cube' || this.depthTest === 'rod') {
@@ -1090,6 +1204,9 @@ export class ProofScene implements SpatialScene {
       add(this.dots.world, a, b, 'world-floor');
       add(this.dots.hybrid, a, b, 'hybrid-floor');
       add(this.dots.surface, a, b, 'surface-floor');
+      const lt = this.latticeDots(st, U, -w, w, st[2] + U * 1.5, st[2] - U * 6);
+      add(this.dots.lattice, lt.a, lt.b, 'lattice-ground', size * 0.9);
+      add(this.dots.lattice, lt.ma, lt.mb, 'lattice-motes', size * 0.8);
       return;
     }
     const up = L.dual.upper;
@@ -1170,6 +1287,12 @@ export class ProofScene implements SpatialScene {
       const f = this.foregroundDots(L, U, st, xs, W, nearZ);
       add(this.dots.world, f.a, f.b, 'world-foreground', size * 0.7);
     }
+    // ---- D (Directive 06-S): the reference lattice Λ on y = 0, front AND back, one origin, no jitter ----
+    {
+      const lt = this.latticeDots(st, U, xs[0] - W * 0.6, xs[1] + W * 0.6, nearZ, foldZ - LATTICE_BACK_M);
+      add(this.dots.lattice, lt.a, lt.b, 'lattice-ground', size * 0.9);
+      add(this.dots.lattice, lt.ma, lt.mb, 'lattice-motes', size * 0.8);
+    }
     // ---- C: hybrid — fixed stage dots on the lower display + world wall at moderate depth -------
     {
       const a: number[] = [];
@@ -1204,6 +1327,28 @@ export class ProofScene implements SpatialScene {
       add(this.dots.hybrid, f.a, f.b, 'hybrid-foreground', size * 0.7);
     }
     this.applyBackdrop();
+  }
+
+  /** Directive 06-S §S3/S4: Λ (world-space, y = anchor height) + sparse static light motes (natural parallax,
+   *  kept out of the character's column) */
+  private latticeDots(st: Vec3, U: number, x0: number, x1: number, zNear: number, zFar: number): { a: number[]; b: number[]; ma: number[]; mb: number[] } {
+    const a: number[] = [];
+    const b: number[] = [];
+    for (const q of latticePoints(st, { x0, x1, zNear, zFar })) {
+      a.push(q[0], st[1], q[2]);
+      b.push(latticeBrightness(q, st));
+    }
+    const ma: number[] = [];
+    const mb: number[] = [];
+    let r = 41;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 70; i++) {
+      const q: Vec3 = [x0 * 0.7 + rnd() * (x1 - x0) * 0.7, st[1] + U * (0.15 + rnd() * 1.2), zFar * 0.6 + rnd() * (st[2] + U * 0.6 - zFar * 0.6)];
+      if (Math.abs(q[0] - st[0]) < U * 0.35 && q[2] > st[2] - U * 0.6) continue; // never in front of / around the character
+      ma.push(...q);
+      mb.push(0.35 * latticeBrightness(q, st, 0.25));
+    }
+    return { a, b, ma, mb };
   }
 
   /** sparse, dim foreground reference points between the stage and the viewer (nearest parallax layer),
@@ -1246,7 +1391,7 @@ export class ProofScene implements SpatialScene {
         const live = this.live;
         ch.setStatic(this.hero === 'static' && !live);
         ch.setMotion(this.hero === 'static' ? (live ? 'Idle' : 'Static') : this.perfState?.motion ?? this.charMotion);
-        ch.headFollow = live ? 0.8 : 0;
+        ch.headFollow = live && this.eyeFollow ? 0.8 : 0;
         ch.smile = live ? 0.35 : 0;
         ch.root.position.set(0, 0, 0);
         ch.setHeight(H);
@@ -1324,6 +1469,7 @@ export class ProofScene implements SpatialScene {
       if (ctx) this.lastEyeW = ctx.eye;
       this.stepYaw();
       if (this.charShown && this.live && ctx) ch.setLookTarget(this.lookAtEye.set(ctx.eye[0], ctx.eye[1], ctx.eye[2]));
+      if (this.charShown) ch.setGazeFollow(this.eyeFollow && this.live);
       if (this.charShown) ch.update(this.hero === 'dance' || this.live || ch.reacting || ch.transitioning ? dt : 0);
     }
     if (this.sphere && !this.paused) {

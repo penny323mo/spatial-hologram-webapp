@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
+import { FootPlanter, type LegBones } from './foot-planter';
 import { blendPose, fadeShift, proceduralPose, PROCEDURAL_MOTIONS, type Pose, type ProceduralMotion } from './procedural-motion';
 
 export interface CharacterInfo {
@@ -45,7 +46,7 @@ export class Character {
       this.reaction = null;
     }
     if (this.vrm?.lookAt) {
-      this.vrm.lookAt.target = on ? null : this.lookTarget;
+      this.vrm.lookAt.target = on || !this.gaze ? null : this.lookTarget;
       if (on) this.vrm.lookAt.reset(); // eyes straight ahead (no gaze following)
     }
   }
@@ -151,6 +152,9 @@ export class Character {
     this.baseY = obj.position.y;
     this.root.add(obj);
     this.restFootY = this.footY() ?? 0;
+    this.legs = null;
+    this.restSole = { left: this.soleY('left') ?? this.restFootY, right: this.soleY('right') ?? this.restFootY };
+    this.planter.reset();
     const first = this.motions()[0];
     this.setMotion(this.motions().includes(this.motion) ? this.motion : first);
     return this.info;
@@ -254,6 +258,15 @@ export class Character {
     if (this.vrm) this.reaction = { name, t: 0 };
   }
 
+  /** Directive 06 眼神跟隨 off: the eyes look straight ahead (no gaze following); on: they follow the target */
+  private gaze = true;
+  setGazeFollow(on: boolean): void {
+    if (on === this.gaze) return;
+    this.gaze = on;
+    if (!this.vrm?.lookAt) return;
+    this.vrm.lookAt.target = on && !this.staticMode ? this.lookTarget : null;
+    if (!on) this.vrm.lookAt.reset();
+  }
   setLookTarget(world: THREE.Vector3): void {
     this.lookTarget.position.copy(world);
     this.lookTarget.updateMatrixWorld();
@@ -325,6 +338,48 @@ export class Character {
     }
     vrm.update(dt);
     if (this.groundLock) this.applyGroundLock();
+    this.plantFeet(dt);
+  }
+
+  // ---- Directive 06-S: foot planting (supporting foot fixed on the stage; legs follow by IK) ----
+  readonly planter = new FootPlanter();
+  private legs: Record<'left' | 'right', LegBones | null> | null = null;
+  private restSole = { left: 0, right: 0 };
+  /** one foot's sole (lowest of foot / toes) in the character root's frame */
+  private soleY(side: 'left' | 'right'): number | null {
+    const vrm = this.vrm;
+    if (!vrm) return null;
+    const v = new THREE.Vector3();
+    let min = Infinity;
+    for (const b of [`${side}Foot`, `${side}Toes`] as VRMHumanBoneName[]) {
+      const n = vrm.humanoid.getRawBoneNode(b);
+      if (!n) continue;
+      n.getWorldPosition(v);
+      this.root.worldToLocal(v);
+      min = Math.min(min, v.y);
+    }
+    return Number.isFinite(min) ? min : null;
+  }
+  private plantFeet(dt: number): void {
+    const vrm = this.vrm;
+    if (!vrm || !this.planter.enabled) return;
+    const h = vrm.humanoid;
+    const leg = (s: 'left' | 'right'): LegBones | null => {
+      const upper = h.getRawBoneNode(`${s}UpperLeg` as VRMHumanBoneName), lower = h.getRawBoneNode(`${s}LowerLeg` as VRMHumanBoneName), foot = h.getRawBoneNode(`${s}Foot` as VRMHumanBoneName);
+      return upper && lower && foot ? { upper, lower, foot, toes: h.getRawBoneNode(`${s}Toes` as VRMHumanBoneName) } : null;
+    };
+    this.legs ??= { left: leg('left'), right: leg('right') };
+    vrm.scene.updateMatrixWorld(true);
+    const ws = vrm.scene.getWorldScale(new THREE.Vector3()).y;
+    // root-local units are model metres scaled by the root: convert the sole height back to model metres
+    const rs = this.root.getWorldScale(new THREE.Vector3()).y || 1;
+    // knee pole: the feet's own forward (toes − ankle), else the root's +Z
+    const fwd = new THREE.Vector3();
+    for (const l of [this.legs.left, this.legs.right]) if (l?.toes) fwd.add(l.toes.getWorldPosition(new THREE.Vector3()).sub(l.foot.getWorldPosition(new THREE.Vector3())));
+    fwd.setY(0);
+    if (fwd.lengthSq() < 1e-12) fwd.set(0, 0, 1).applyQuaternion(this.root.getWorldQuaternion(new THREE.Quaternion())).setY(0);
+    fwd.normalize();
+    this.planter.update(dt, this.legs, (s) => ((this.soleY(s) ?? 0) - this.restSole[s]) * (rs / ws), ws, fwd);
   }
 
   /** lowest foot-bone height in the character root's (unscaled) frame */
@@ -387,7 +442,7 @@ export class Character {
     this.hfW += (inRange - this.hfW) * al;
     // eyes: follow only inside the range (otherwise straight ahead)
     if (vrm.lookAt) {
-      const want = inRange > 0.35 ? this.lookTarget : null;
+      const want = inRange > 0.35 && this.gaze ? this.lookTarget : null;
       if (vrm.lookAt.target !== want) {
         vrm.lookAt.target = want;
         if (!want) vrm.lookAt.reset();

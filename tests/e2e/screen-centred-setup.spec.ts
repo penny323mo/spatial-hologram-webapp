@@ -70,7 +70,7 @@ async function startSim(page: Page, trueSide: 'left' | 'right') {
 
 async function toCamera(page: Page) {
   await boot(page, { fresh: true });
-  await page.getByTestId('start-show').click();
+  await page.getByTestId('welcome-start').click();
   await page.getByTestId('choose-duo').click();
   await page.getByTestId('placement-done').click();
 }
@@ -212,7 +212,7 @@ test('D04 acceptance F2: global 略過 during the centre measurement stops it �
     return false;
   }, null, { timeout: 60_000, polling: 'raf' });
   await page.getByTestId('setup-skip').click();
-  expect(await page.evaluate(() => (window as any).__spatial.setup.step)).toBe('show');
+  expect(await page.evaluate(() => (window as any).__spatial.setup.step)).toBe('builder'); // Directive 06 AC-UX-09
   await startSim(page, 'left'); // the face keeps arriving after the skip…
   await page.evaluate(() => ((window as any).__sim.bias = 0.012));
   await page.waitForTimeout(3000);
@@ -228,8 +228,10 @@ test('D04 acceptance F2/F5: global 略過 during fold alignment restores the sce
   const prev = await page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; const p = { hero: ps.hero, variant: ps.variant }; (window as any).__spatial.setup.beginFoldAlign(); return p; });
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.hero)).toBe('geometry');
   await page.getByTestId('setup-skip').click();
-  const after = await page.evaluate(() => { const ps = (window as any).__spatial.app.scenes.proof; return { hero: ps.hero, variant: ps.variant }; });
-  expect(after).toEqual(prev);
+  // the fold-alignment column is removed again (variant restored, session ended); Directive 06: 略過 then opens the
+  // content builder, which applies the user's own motion choice to the preview (hero) — that is not a leftover
+  const after = await page.evaluate(() => { const w = (window as any).__spatial; const ps = w.app.scenes.proof; return { variant: ps.variant, aligning: w.setup.foldAligning, step: w.setup.step }; });
+  expect(after).toEqual({ variant: prev.variant, aligning: false, step: 'builder' });
   // everything done → the toolbar entry must not jump to "next" with the old result
   await page.evaluate(() => {
     const w = (window as any).__spatial;
@@ -237,9 +239,13 @@ test('D04 acceptance F2/F5: global 略過 during fold alignment restores the sce
     w.ui.setHidden(false);
   });
   await startSim(page, 'left'); // a face in view (the camera step asks for one first)
-  // consumers: the show bar's 重新校準 (the developer dock entry is covered by the same host.recalibrate)
-  await page.getByTestId(await page.getByTestId('show-recalibrate').isVisible() ? 'show-recalibrate' : 'recalibrate').click();
+  // Directive 06: 略過 → builder; 重新校準 lives in Settings (Home → 設定 → 重新校準)
+  await page.getByTestId('builder-back').click();
+  await page.getByTestId('home-settings').click();
+  await page.getByTestId('set-recalibrate').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('camera');
+  // Home released the camera (Directive 06: no camera on still screens); camera-less CI: present the stream as live again
+  await page.evaluate(() => { const w = (window as any).__spatial; w.app.tracking.mode = 'LIVE CAMERA'; w.app.tracking.camera.state = 'active'; w.setup.emit(); });
   const cp = await page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; });
   expect(cp).toEqual({ axis: false, dir: false, centre: false, corr: 0 });
   await expect(page.getByTestId('axis-test')).toBeVisible();
@@ -262,13 +268,15 @@ test('D04 acceptance F1/F3: after a restart an incomplete or stale centre compen
     }, patch);
     await page.reload();
     await page.waitForFunction(() => (window as any).__spatial?.app?.layout);
-    if (await page.getByTestId('start-show').isVisible().catch(() => false)) await page.getByTestId('start-show').click();
-    // Directive 05.1 U1: a valid calibration opens the picker first (scene → character → settings → 開始預覽)
-    if (await page.getByTestId('picker-scene').isVisible().catch(() => false)) {
-      await page.getByTestId('pick-next').click();
-      await page.getByTestId('pick-next').click();
-      await page.getByTestId('preview-go').click();
-    }
+    // Directive 06: calibrated → 開始體驗 → builder → 開始展示 (viewing-position check); not calibrated → the
+    // Home status 未校準 → the calibration (camera step) — never straight to position / READY
+    await page.getByTestId('home').waitFor();
+    if (await page.getByTestId('home-cal-status').evaluate((e) => e.classList.contains('ok'))) {
+      await page.getByTestId('home-start').click();
+      await page.getByTestId('builder-next').click();
+      await page.getByTestId('builder-next').click();
+      await page.getByTestId('builder-go').click();
+    } else await page.getByTestId('home-cal-status').click();
     await page.waitForTimeout(500);
     return page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { step: w.setup.step, centre: c.centreCalibrated, corr: c.xCorrectionMm, complete: w.app.cal.setupComplete }; });
   };

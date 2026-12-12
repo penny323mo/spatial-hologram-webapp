@@ -69,6 +69,8 @@ export class AppUI {
   onRecalibrate: () => void = () => {};
   /** set by main.ts: builds the spatial diagnostics report */
   onExportReport: () => void = () => {};
+  /** Directive 06: the consumer shell handles a tap on empty stage space (true = handled) */
+  onEmptyTap: (() => boolean) | null = null;
 
   private buildDock(): HTMLElement {
     const b = (name: string, label: string, run: () => void, testid?: string) =>
@@ -451,6 +453,11 @@ export class AppUI {
       lastTap = now;
       restoredByFirst = false;
       const hit = this.app.tap(e.clientX, e.clientY);
+      // Directive 06: in the consumer show one tap on empty space shows / hides the controls (and closes a sheet)
+      if (!hit && this.onEmptyTap?.()) {
+        restoredByFirst = true;
+        return;
+      }
       // immersive mode: one tap on empty space brings the controls back (Directive 04.2 WP-01)
       if (!hit && document.body.classList.contains('ui-hidden')) {
         this.setHidden(false);
@@ -532,7 +539,9 @@ export class AppUI {
     this.veil.style.display = a.characterState === 'loading' && a.active.id !== 'lab' ? '' : 'none';
     if (mode === 'LIVE CAMERA' && st.status === 'error' && !this.errShown) {
       this.errShown = true;
-      toast(st.statusDetail || 'Camera error', 'error', 6000, { label: 'Use simulation', run: () => void a.setTrackingMode('MANUAL SIMULATION') });
+      // Directive 06: no engine text for consumers; the setup steps explain a camera failure themselves
+      if (a.cal.developerMode) toast(st.statusDetail || 'Camera error', 'error', 6000, { label: 'Use simulation', run: () => void a.setTrackingMode('MANUAL SIMULATION') });
+      else if (document.body.dataset.setup === 'show') toast('鏡頭停咗（可能權限被拒絕，或者被其他 App 佔用）。', 'error', 8000, { label: '用模擬模式', run: () => void a.setTrackingMode('MANUAL SIMULATION') });
     }
     if (st.status !== 'error') this.errShown = false;
   }

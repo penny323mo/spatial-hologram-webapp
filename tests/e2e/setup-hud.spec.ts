@@ -10,6 +10,7 @@ async function toPosition(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
     const w = (window as any).__spatial;
     w.app.calibration.update({ setupComplete: false });
+    w.setup.purpose = 'show'; // Directive 06: the viewing-position check on the way into the show (繼續展示)
     w.setup.go('position');
   });
   await expect(page.getByTestId('hud-continue')).toBeVisible();
@@ -106,7 +107,8 @@ test('every setup step has a persistent exit: footer 略過 from a failed calibr
   expect(bb.y + bb.height).toBeLessThanOrEqual(vp.height);
   expect(bb.y).toBeGreaterThanOrEqual(0);
   await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
-  await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('show');
+  // Directive 06 AC-UX-09: skip → the content builder in simulation, never straight into the show
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('builder');
   const r = await page.evaluate(() => { const w = (window as any).__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { done: w.app.cal.setupComplete, axis: cp.axisCalibrated, dir: cp.directionConfirmed }; });
   expect(r).toEqual({ done: false, axis: false, dir: false });
 });

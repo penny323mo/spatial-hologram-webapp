@@ -24,6 +24,9 @@ const P: Record<string, string> = {
   hide: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6A17 17 0 002 12s3.6 7 10 7a9.7 9.7 0 005.4-1.6"/>',
   show: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   diag: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
 };
 
 export function icon(name: keyof typeof P | string): SVGSVGElement {
