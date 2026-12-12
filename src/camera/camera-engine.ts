@@ -75,6 +75,9 @@ export class CameraEngine {
       .then((st) => {
         st.onchange = () => {
           if (st.state === 'denied' && (this.state === 'active' || this.state === 'interrupted' || this.state === 'requesting')) {
+            // T1-A-R06: also voids a start in progress (it re-checks the generation before "active")
+            this.startGen++;
+            this.wantActive = false;
             this.stopTracks();
             this.set('revoked', 'Camera permission was revoked.');
           }
@@ -123,6 +126,7 @@ export class CameraEngine {
     }
     this.set('requesting');
     const rp = RESOLUTION_PROFILES[profile];
+    let acquired: MediaStream | null = null;
     try {
       this.stopTracks();
       const video: MediaTrackConstraints = {
@@ -133,6 +137,7 @@ export class CameraEngine {
       };
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
       // T1-A-R02: re-check after EVERY async boundary — superseded, stopped or released (page hidden)
+      acquired = stream;
       if (this.stale(gen)) {
         // superseded or stopped while the permission prompt / device start was pending:
         // release the camera immediately (privacy: never leave a camera running unused)
@@ -141,18 +146,20 @@ export class CameraEngine {
       }
       this.stream = stream;
       const track = this.stream.getVideoTracks()[0];
+      // T1-A-R06: events of a track this engine no longer owns (an old start) never touch a newer stream
+      const owns = () => this.stream === stream;
       track.addEventListener('ended', () => {
-        if (this.state === 'active' || this.state === 'interrupted') this.set('ended', 'Camera stopped (another app, system interruption, or device change).');
+        if (owns() && (this.state === 'active' || this.state === 'interrupted')) this.set('ended', 'Camera stopped (another app, system interruption, or device change).');
       });
       // iOS mutes the track while another app/call holds the camera, then unmutes it
       track.addEventListener('mute', () => {
-        if (this.state === 'active') {
+        if (owns() && this.state === 'active') {
           this.interruptions++;
           this.set('interrupted', 'Camera interrupted (in use elsewhere or suspended by the system).');
         }
       });
       track.addEventListener('unmute', () => {
-        if (this.state === 'interrupted') this.set('active');
+        if (owns() && this.state === 'interrupted') this.set('active');
       });
       this.video.srcObject = this.stream;
       await this.video.play();
@@ -160,8 +167,16 @@ export class CameraEngine {
       this.readSettings();
       await this.refreshDevices();
       if (this.stale(gen)) return this.dropStale(stream);
+      // T1-A-R06: the track may have ended while starting (device lost / taken) → never "active" with 0 tracks
+      if (track.readyState !== 'live') {
+        this.dropStale(stream);
+        this.set('ended', 'Camera stopped while starting (another app, system interruption, or device change).');
+        return this.state;
+      }
       this.set('active');
     } catch (e) {
+      // T1-A-R06: a failed start releases the stream IT acquired (never a newer one)
+      if (acquired) this.dropStale(acquired);
       if (this.stale(gen)) return this.state; // a newer start / a release owns the state now
       const name = (e as DOMException)?.name ?? '';
       if (name === 'NotAllowedError' || name === 'SecurityError') {

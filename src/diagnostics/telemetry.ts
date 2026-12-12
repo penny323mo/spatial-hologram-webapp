@@ -30,6 +30,9 @@ class PhaseAcc {
   projectionUpdates = 0;
   cameraSamples = 0;
   workMs = 0;
+  /** frames that passed the frame cap, and those of them not drawn (nothing changed) */
+  evaluated = 0;
+  idle = 0;
   hist = new Uint32Array(BINS + 1);
   intervals = 0;
   qualityMs: Record<number, number> = {};
@@ -58,6 +61,7 @@ class PhaseAcc {
       frameIntervalsCounted: this.intervals,
       frameWorkMsAvg: this.renders ? +(this.workMs / this.renders).toFixed(2) : 0,
       projectionUpdates: this.projectionUpdates,
+      idleRatio: this.evaluated ? +(this.idle / this.evaluated).toFixed(3) : 0,
       projectionUpdateHz: s > 0 ? +(this.projectionUpdates / s).toFixed(2) : 0,
       trackingHz: s > 0 ? +(this.cameraSamples / s).toFixed(2) : 0,
       qualityLevelSeconds: Object.fromEntries(Object.entries(this.qualityMs).map(([l, ms]) => [l, +(ms / 1000).toFixed(1)])),
@@ -72,7 +76,10 @@ class PhaseAcc {
  */
 export class PhaseStats {
   readonly acc = Object.fromEntries(PHASES.map((p) => [p, new PhaseAcc()])) as Record<PhaseId, PhaseAcc>;
+  /** T1-A-R07: active / paused also kept per target FPS (30 / 60) — a switch never mixes the two */
+  readonly byFps = new Map<string, PhaseAcc>();
   phase: PhaseId = 'setup';
+  targetFps = 30;
   private since = -1;
   private quality = -1;
   private lastRenderAt = -1;
@@ -82,27 +89,49 @@ export class PhaseStats {
     this.startedAt = now;
   }
   /** attribute time (and new camera samples) up to `now` to the current state, then switch */
-  update(now: number, phase: PhaseId, quality: number, cameraSamplesTotal: number): void {
-    const a = this.acc[this.phase];
-    if (this.since >= 0 && now > this.since) {
-      a.durationMs += now - this.since;
-      if (this.quality >= 0) a.qualityMs[this.quality] = (a.qualityMs[this.quality] ?? 0) + (now - this.since);
+  /** the per-FPS group of the current state (active / paused only) */
+  private fpsAcc(): PhaseAcc | null {
+    if (this.phase !== 'active' && this.phase !== 'paused') return null;
+    const k = `${this.phase}@${this.targetFps}`;
+    let a = this.byFps.get(k);
+    if (!a) this.byFps.set(k, (a = new PhaseAcc()));
+    return a;
+  }
+  update(now: number, phase: PhaseId, quality: number, cameraSamplesTotal: number, targetFps = this.targetFps): void {
+    for (const a of [this.acc[this.phase], this.fpsAcc()]) {
+      if (!a) continue;
+      if (this.since >= 0 && now > this.since) {
+        a.durationMs += now - this.since;
+        if (this.quality >= 0) a.qualityMs[this.quality] = (a.qualityMs[this.quality] ?? 0) + (now - this.since);
+      }
+      if (this.lastSamples >= 0 && cameraSamplesTotal > this.lastSamples) a.cameraSamples += cameraSamplesTotal - this.lastSamples;
     }
-    if (this.lastSamples >= 0 && cameraSamplesTotal > this.lastSamples) a.cameraSamples += cameraSamplesTotal - this.lastSamples;
     this.lastSamples = cameraSamplesTotal;
-    if (phase !== this.phase) this.lastRenderAt = -1; // an interval never spans two states
+    if (phase !== this.phase || targetFps !== this.targetFps) this.lastRenderAt = -1; // an interval never spans two states / targets
     this.phase = phase;
+    this.targetFps = targetFps;
     this.since = now;
     this.quality = quality;
   }
   /** a render; `counted` = consecutive wanted renders (no idle / hidden / forced frame in between) */
   render(now: number, counted: boolean, workMs: number, projectionUpdate: boolean): void {
-    const a = this.acc[this.phase];
-    a.renders++;
-    a.workMs += workMs;
-    if (projectionUpdate) a.projectionUpdates++;
-    if (counted && this.lastRenderAt >= 0) a.addInterval(now - this.lastRenderAt);
+    const interval = counted && this.lastRenderAt >= 0 ? now - this.lastRenderAt : -1;
+    for (const a of [this.acc[this.phase], this.fpsAcc()]) {
+      if (!a) continue;
+      a.renders++;
+      a.workMs += workMs;
+      if (projectionUpdate) a.projectionUpdates++;
+      if (interval >= 0) a.addInterval(interval);
+    }
     this.lastRenderAt = now;
+  }
+  /** a frame that passed the frame cap; `idle` = nothing changed, not drawn (T1-A-R08 idle ratio) */
+  evaluated(idle: boolean): void {
+    for (const a of [this.acc[this.phase], this.fpsAcc()]) {
+      if (!a) continue;
+      a.evaluated++;
+      if (idle) a.idle++;
+    }
   }
   /** a gap (idle / hidden / skipped): the next render does not form an interval with the previous */
   gap(): void {
@@ -110,11 +139,50 @@ export class PhaseStats {
   }
   summary(now: number, quality: number, cameraSamplesTotal: number): Record<string, unknown> {
     this.update(now, this.phase, quality, cameraSamplesTotal);
-    return { sinceStartS: +((now - this.startedAt) / 1000).toFixed(1), current: this.phase, ...Object.fromEntries(PHASES.map((p) => [p, this.acc[p].summary()])) };
+    const byTargetFps: Record<string, Record<string, unknown>> = {};
+    for (const [k, a] of this.byFps) {
+      const [ph, fps] = k.split('@');
+      (byTargetFps[fps] ??= { targetFps: +fps })[ph] = a.summary();
+    }
+    return { sinceStartS: +((now - this.startedAt) / 1000).toFixed(1), current: this.phase, targetFps: this.targetFps, ...Object.fromEntries(PHASES.map((p) => [p, this.acc[p].summary()])), byTargetFps };
+  }
+}
+
+/**
+ * T1-A-R08: frame-to-frame displacement of the FILTERED eye (mm), per input source and show state — fixed
+ * histograms (0.01 mm bins to 10 mm), numbers only: no image, no landmark is kept.
+ */
+export class EyeMotionStats {
+  static readonly BIN_MM = 0.01;
+  static readonly BINS = 1000;
+  private h = new Map<string, Uint32Array>();
+  add(source: 'live' | 'synthetic' | 'simulation', phase: PhaseId, mm: number): void {
+    if (phase !== 'active' && phase !== 'paused') return;
+    const k = `${source}:${phase}`;
+    let a = this.h.get(k);
+    if (!a) this.h.set(k, (a = new Uint32Array(EyeMotionStats.BINS + 1)));
+    a[Math.min(EyeMotionStats.BINS, Math.floor(mm / EyeMotionStats.BIN_MM))]++;
+  }
+  summary(): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [k, a] of this.h) {
+      const n = a.reduce((x, y) => x + y, 0);
+      const pct = (p: number) => {
+        const want = Math.min(n - 1, Math.floor(n * p));
+        let c = 0;
+        for (let i = 0; i <= EyeMotionStats.BINS; i++) if ((c += a[i]) > want) return +(i * EyeMotionStats.BIN_MM).toFixed(2);
+        return 0;
+      };
+      // fraction of frames whose eye moved ≥ the 0.05 mm projection-update threshold
+      const over = n ? a.slice(5).reduce((x, y) => x + y, 0) / n : 0;
+      out[k] = { frames: n, p50Mm: pct(0.5), p95Mm: pct(0.95), atOrAboveThreshold: +over.toFixed(3) };
+    }
+    return out;
   }
 }
 
 export class Telemetry {
+  readonly eyeMotion = new EyeMotionStats();
   readonly startedAt = performance.now();
   /** T1-A-R01: per-lifecycle-state statistics for the whole session */
   readonly phases = new PhaseStats(this.startedAt);

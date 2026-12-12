@@ -236,6 +236,43 @@ test('T1-A-OBS: idle savings with small tracking noise while paused (diagnostic 
     await page.evaluate(() => { (window as any).__spatial.app.tracking.simEye = [0, 0.25, 0.42]; });
     await settled(page);
   }
-  console.log(`T1-JITTER ${test.info().project.name} paused renders/s by alternating noise: ${JSON.stringify(rows)}`);
+  const d = await page.evaluate(() => (window as any).__spatial.app.thermalDiagnostics());
+  console.log(`T1-JITTER ${test.info().project.name} paused renders/s by alternating noise: ${JSON.stringify(rows)} · paused idleRatio ${d.history.paused.idleRatio} · projHz ${d.history.paused.projectionUpdateHz} · eyeMotion ${JSON.stringify(d.eyeMotion)}`);
   test.info().annotations.push({ type: 'jitter', description: JSON.stringify(rows) });
+});
+
+test('T1-A-R08: paused — 0.1 mm once a second → about 1 render / s, each drawn; 一直望住我 easing draws until converged, then stops', async ({ page }) => {
+  test.setTimeout(180_000);
+  await toShow(page);
+  await page.getByTestId('show-pause').click();
+  await settled(page);
+  // low-frequency micro-motion: one 0.1 mm change per second for 6 s
+  const micro = await page.evaluate(() => new Promise<{ perS: number; drawnAll: boolean }>((res) => {
+    const a = (window as any).__spatial.app;
+    const r0 = a.loopStats.renders;
+    let k = 0;
+    let drawnAll = true;
+    const id = setInterval(() => {
+      // the previous change must be on screen by now (it is drawn on the next render frame)
+      if (k > 0 && a.snapshot.eye[0] !== a.tracking.simEye[0]) drawnAll = false;
+      k++;
+      a.tracking.simEye = [k % 2 ? 0.0001 : 0, 0.25, 0.42];
+      if (k === 7) { clearInterval(id); res({ perS: (a.loopStats.renders - r0) / 6, drawnAll }); }
+    }, 1000);
+  }));
+  test.info().annotations.push({ type: 'micro', description: JSON.stringify(micro) });
+  expect(micro.drawnAll).toBe(true);
+  expect(micro.perS).toBeLessThanOrEqual(3);
+  // 一直望住我 while paused: one eye move → the body turns (wall-clock easing) to the end, then drawing stops
+  await page.evaluate(() => { const a = (window as any).__spatial.app; a.tracking.simEye = [0, 0.25, 0.42]; a.scenes.proof.setWatchViewer(true); });
+  await settled(page);
+  const y0 = await page.evaluate(() => (window as any).__spatial.app.scenes.proof.charHolder.rotation.y);
+  const r1 = await renders(page);
+  await page.evaluate(() => { (window as any).__spatial.app.tracking.simEye = [0.15, 0.25, 0.42]; });
+  await page.waitForTimeout(3000);
+  const turned = await page.evaluate(() => (window as any).__spatial.app.scenes.proof.charHolder.rotation.y);
+  expect(Math.abs(turned - y0)).toBeGreaterThan(0.1); // the body turned towards the viewer
+  expect((await renders(page)) - r1).toBeGreaterThan(10); // drawn through the easing, not one frame
+  await settled(page); // converged → drawing stops again
+  await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setWatchViewer(false));
 });
