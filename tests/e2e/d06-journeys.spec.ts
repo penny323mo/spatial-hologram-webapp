@@ -178,6 +178,9 @@ test('Journey A: first launch → setup → left camera → calibrate → 校準
   await expect(page.getByTestId('welcome')).toBeVisible();
   expect(await zoneViolations(), 'welcome: controls avoid the possible fold (AC-UX-01)').toEqual([]);
   await shot('01-welcome');
+  // Directive 06-C: these D06 journeys walk the full camera steps = ADVANCED mode (the normal-mode quick visual
+  // calibration has its own first-launch / recalibration journeys in d06c-calibration.spec.ts)
+  await page.evaluate(() => { (window as any).__spatial.setup.mode = 'advanced'; });
   await tap('welcome-start');
   expect(await zoneViolations(), 'device step').toEqual([]);
   await calibrate('welcome');
@@ -274,7 +277,7 @@ test('Journey C: show → 更多 → 重新校準 → 校準完成 → Home (sel
   await expect.poll(step, { timeout: 60_000 }).toBe('show');
   const before = await page.evaluate(() => { const a = (window as any).__spatial.app; return { scene: a.scenes.proof.consumerScene, url: a.characterUrl, motion: a.scenes.proof.charMotion }; });
   await tap('bar-more');
-  await tap('set-recalibrate');
+  await tap('set-advanced'); // Directive 06-C: the full camera redo (重新校準 = the quick visual steps, d06c R21)
   await calibrate('settings');
   await expect(page.getByTestId('cal-done')).toBeVisible(); // AC-UX-07
   await tap('done-home');
@@ -308,11 +311,12 @@ test('Journey D: camera denied → clear notice → 用模擬模式繼續 → bu
     if (await page.getByTestId('scale-full').isVisible().catch(() => false)) await tap('scale-full');
     await page.getByTestId('angle-115').or(page.locator('.setup .choice-card.suggest')).first().click();
     if ((await step()) === 'crease') await tap('crease-ok');
-    await tap('enable-camera');
+    // Directive 06-C: the consumer (normal mode) asks for the camera on STEP 1 of the quick visual calibration
+    await tap('vc-camera');
     await expect(page.getByTestId('camera-denied')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('camera-denied')).toContainText('鏡頭權限被拒絕');
     await shot('d-camera-denied');
-    await tap('use-sim');
+    await tap('vc-sim');
     await expect(page.getByTestId('builder')).toBeVisible();
     await expect(page.getByTestId('builder-sim')).toBeVisible();
     expect(await step()).toBe('builder');

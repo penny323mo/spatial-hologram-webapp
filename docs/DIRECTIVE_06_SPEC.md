@@ -664,3 +664,26 @@ production code first. Rules below are fixed before the fixes are written and be
 Tests: `tests/unit/vcal-review.test.ts` (R19 – R22, production `solveVisual` + `CalibrationStore` write / reload),
 `tests/e2e/d06c-calibration.spec.ts` (R18, R20, R21, R23, R24 through the real UI, local GPU). Linux CI keeps unit,
 typecheck, build and light UI smoke; heavy GPU journeys stay local (Owner decision, C11 period).
+
+### C11.4 Findings during the fix (disclosed; the C11.3 acceptance rules were NOT changed)
+
+1. **The scale gate was not enough → STEP 4 never writes the IPD.** As first written (§C11.2), s could change when
+   |s − 1| > 2 SD. AC-R19c then failed on the real product path: viewer IPD 69 mm with aim +2 / −2 mm → s = 0.80 judged
+   significant, the held-out centre check passed, and the 3-D eye error went 43.6 → 69.6 mm. Cause: a scale error's main
+   effect is the viewing DISTANCE, and every sight target is distance-independent by design (§C6), so no alignment —
+   including the held-out one — can check a scale change. The design lever is 32.5 mm (the two sight planes at the
+   camera's height), SD(s) = 0.087 at σh = 2 mm: an IPD change of ≈ 13 mm would be needed to be significant. Fix: s
+   stays 1, IPD is always reported as an estimate (the done screen shows 觀看距離：估算). Product made stricter; the
+   AC-R19c rule is unchanged.
+2. **`straightX` exact-root bug** (production, used by `sightPlane`): a bisection midpoint with break exactly 0 moved
+   the bracket the wrong way. The side targets never hit it; the new centre target (N directly above its line) does
+   on the first midpoint → plane a = 0.2 m. Fixed (an exact zero is returned).
+3. **Camera identity before the camera starts**: after a reload the role is a default until the stream starts, so
+   "valid previous setting" and the automatic lateral value must be read at STEP 1 → 2 (camera live), not on entry.
+4. **Regressions of `5a0ff6b` found by the targeted runs** (control run on the 5a0ff6b build fails identically):
+   `ui-layout` first launch / Round-2 N1, `screen-centred-setup` F1/F3 and F2/F5, D06 Journeys A / C / D expected the
+   camera step; since D06-C a normal-mode calibration goes to the quick visual steps. The tests now say which mode they
+   test (advanced keeps every original assertion; normal mode asserts 'vcal'). Journey D exposed a product defect of
+   5a0ff6b: STEP 1 had no 「鏡頭權限被拒絕」 notice (AC-UX-09) — restored with the camera step's wording.
+5. AC-VC-6 / 7 on the production path: covered by AC-R19c (no viewpoint worse, 3 faults × 9 aim cases) and AC-R19d
+   (a failed check leaves the stored setting byte-identical); the `acceptFit` helper tests stay as helper tests only.

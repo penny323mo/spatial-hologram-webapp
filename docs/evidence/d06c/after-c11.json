@@ -1,0 +1,289 @@
+{
+ "R23": {
+  "calibrationTaps": 8,
+  "totalTaps": 13,
+  "setupTapsBefore": 5,
+  "headMoves": 2,
+  "secondsSimulatedViewer": 10,
+  "totalSeconds": 11,
+  "outcome": "unchanged",
+  "confidence": "high",
+  "xCorrectionMm": 0,
+  "solve": {
+   "outcome": "unchanged",
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": 0.495700062444239,
+    "residChosenMm": 0.495700062444239,
+    "pass": true
+   },
+   "ipd": "estimate",
+   "fitScale": 0.9369578142030515,
+   "sdScale": 0.08694621606473162,
+   "reason": "the current setting agrees within the aim tolerance"
+  }
+ },
+ "R18": {
+  "rounds": [
+   {
+    "round": 0,
+    "cands": [
+     -6,
+     0,
+     6
+    ],
+    "xCorrectionMm": [
+     -6,
+     0,
+     6
+    ],
+    "camX_mm": [
+     -55.467,
+     -49.467,
+     -43.467
+    ],
+    "refShiftAtoC_px": 12.689
+   },
+   {
+    "round": 1,
+    "cands": [
+     -3,
+     0,
+     3
+    ],
+    "xCorrectionMm": [
+     -3,
+     0,
+     3
+    ],
+    "camX_mm": [
+     -52.467,
+     -49.467,
+     -46.467
+    ],
+    "refShiftAtoC_px": 6.34
+   },
+   {
+    "round": 2,
+    "cands": [
+     -1.5,
+     0,
+     1.5
+    ],
+    "xCorrectionMm": [
+     -1.5,
+     0,
+     1.5
+    ],
+    "camX_mm": [
+     -50.967,
+     -49.467,
+     -47.967
+    ],
+    "refShiftAtoC_px": 3.17
+   }
+  ],
+  "nudge": {
+   "start": 0,
+   "afterRight": 1,
+   "afterLeftLeft": -1,
+   "refShiftRight_px": 75.848
+  }
+ },
+ "R20": {
+  "review": {
+   "live": {
+    "xCorrectionMm": 0,
+    "axisCalibrated": false,
+    "directionConfirmed": false,
+    "centreCalibrated": false,
+    "setupComplete": false,
+    "ipdMm": 63
+   },
+   "stored": {
+    "role": "other",
+    "xCorrectionMm": 0,
+    "axisCalibrated": false,
+    "directionConfirmed": false,
+    "centreCalibrated": false,
+    "axisVersion": 0,
+    "setupComplete": false,
+    "ipdMm": 63
+   }
+  },
+  "afterEstimate": {
+   "stored": {
+    "role": "other",
+    "xCorrectionMm": 0,
+    "axisCalibrated": false,
+    "directionConfirmed": false,
+    "centreCalibrated": false,
+    "axisVersion": 3,
+    "setupComplete": false,
+    "ipdMm": 63
+   },
+   "record": "estimated"
+  },
+  "reviewButtons": [
+   "vc-estimate",
+   "vc-cancel",
+   "vc-retry-main",
+   "vc-advanced"
+  ],
+  "homeStatus": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）"
+ },
+ "R21": {
+  "valid": {
+   "role": "other",
+   "xCorrectionMm": 4,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "axisVersion": 3,
+   "setupComplete": true,
+   "ipdMm": 63
+  },
+  "storedAtRecalibrationStart": {
+   "role": "other",
+   "xCorrectionMm": 4,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "axisVersion": 3,
+   "setupComplete": true,
+   "ipdMm": 63
+  },
+  "draftWhileShowingC": {
+   "xCorrectionMm": 10,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "setupComplete": true,
+   "ipdMm": 63
+  },
+  "afterReload": {
+   "xCorrectionMm": 4,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "setupComplete": true,
+   "ipdMm": 63
+  },
+  "afterCancel": {
+   "live": {
+    "xCorrectionMm": 4,
+    "axisCalibrated": true,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "setupComplete": true,
+    "ipdMm": 63
+   },
+   "stored": {
+    "role": "other",
+    "xCorrectionMm": 4,
+    "axisCalibrated": true,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "axisVersion": 3,
+    "setupComplete": true,
+    "ipdMm": 63
+   }
+  },
+  "afterFailedRunKeep": {
+   "role": "other",
+   "xCorrectionMm": 4,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "axisVersion": 3,
+   "setupComplete": true,
+   "ipdMm": 63
+  },
+  "success": {
+   "role": "other",
+   "xCorrectionMm": -0.0003205973952109531,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "axisVersion": 3,
+   "setupComplete": true,
+   "ipdMm": 63
+  },
+  "successAfterReload": {
+   "xCorrectionMm": -0.0003205973952109531,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "setupComplete": true,
+   "ipdMm": 63
+  }
+ },
+ "R24": {
+  "visibleButtonsPerStage": {
+   "natural": [
+    "vc-cancel",
+    "vc-next",
+    "vc-advanced"
+   ],
+   "lines": [
+    "vc-back",
+    "vc-cancel",
+    "vc-lines-ok",
+    "vc-compare"
+   ],
+   "ground": [
+    "vc-back",
+    "vc-retry",
+    "vc-cancel",
+    "vc-flat",
+    "vc-bulge",
+    "vc-dip",
+    "vc-lr",
+    "vc-unsure"
+   ],
+   "sight": [
+    "vc-back",
+    "vc-retry",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  }
+ },
+ "R19inApp": {
+  "injected": {
+   "cameraOffsetMm": 5,
+   "aimMm": {
+    "centre": 0.5,
+    "left": 1,
+    "right": -1
+   }
+  },
+  "result": "applied",
+  "solve": {
+   "outcome": "applied",
+   "offsetMm": -4.999686095795937,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": -4.496858695218056,
+    "residChosenMm": 0.5028274005778808,
+    "pass": true
+   },
+   "ipd": "estimate",
+   "fitScale": 0.9367927650398408,
+   "sdScale": 0.08694621606473162,
+   "reason": "offset significant"
+  },
+  "errBeforeMm": [
+   5,
+   5,
+   5
+  ],
+  "errAfterMm": [
+   0.11,
+   0.11,
+   0.11
+  ]
+ }
+}

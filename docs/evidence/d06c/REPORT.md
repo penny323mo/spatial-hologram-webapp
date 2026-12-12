@@ -68,3 +68,38 @@ screen, not the viewer's perspective: the STEP 4 line looks bent in them because
   the old overlap check had passed vacuously — now asserts the pattern is on stage.
 * STEP 3's contact shadow was invisible on black — lit floor patch added.
 * No sub-progress inside step 3/3 — now (1/4 … 4/4).
+
+---
+
+## 9. Independent review R18 – R24 (spec §C11) — Before / After
+
+Before = the reviewed head `5a0ff6b` (unmodified build, `D06_BEFORE=1`, `before-repro.json`; R19 / R22 through a
+replica of its `vcalFinish`, `review-r19-r22.json`). After = the fixed build (`after-c11.json`, `review-r19-r22.json`).
+All numbers are simulated-viewer measurements (local GPU, Chromium); device and Owner acceptance are still pending.
+
+| ID | Before (5a0ff6b) | After |
+|---|---|---|
+| R18 | fresh user: candidates [−6,0,6] / [−3,0,3] / [−1.5,0,1.5] → `xCorrectionMm` [0,0,0] every round, camera x −49.467 mm every candidate, ◀ ▶ → 0 | `xCorrectionMm` = the candidate exactly, camera x −55.467 / −49.467 / −43.467 (round 1), drawn reference A↔C 12.7 / 6.3 / 3.2 px, ◀ ▶ = ±1 mm |
+| R19 | aim 1 mm short both sides → IPD 67.13, 3-D error 32.47 / 32.08 / 32.54 mm, HIGH; 2 mm short → IPD 71.85, 69.44 / 68.67 / 69.72 mm, HIGH | 25 aim cases (±2 mm): all `unchanged`, error 0 at x −80 / 0 / +80; inset +5 mm: 5 → 0 – 2 mm (in-app ±1 mm aim: 5.0 → 0.11 mm); IPD 69: never worse (IPD stays an estimate); centre check 6 mm off → rejected, storage byte-identical |
+| R20 | first use, unreliable fit (s 0.076) → `kept` but axis / direction / centre = true, `setupComplete` = true | review screen; flags false, `setupComplete` false; 用估算值繼續 → 「用估算值繼續（未校準）」, record `estimated`, Home 未校準 |
+| R21 | valid 4 mm → 重新校準 → stored 0 immediately; reload → 0, flags false | draft: stored 4 mm during the run (live 10 mm while candidate C shows); reload → 4 mm + flags; 取消 → 4 mm; failed run + 保留原有設定 → 4 mm; success → −0.0003 mm stored and after reload |
+| R22 | offset `−b` (exact alignments, app IPD 69 / inset −5): after reload 0.48 mm at every view | `−b/s`: 0.00 mm after reload |
+| R23 | 24 taps (19 in the calibration) | 13 taps (8 in the calibration: 開啟鏡頭, 下一步, 直嘅, 平坦, 3 × 已經係直線, 返回主畫面); 2 head moves; 10 s simulated |
+| R24 | exits per stage: none (natural: 開啟鏡頭 only) | every stage: 返回 + 取消; 重試 on STEP 2 (compare) – 4; 用估算值繼續 only without a valid setting |
+
+Flow now: STEP 1 natural → STEP 2 automatic value, one question (「唔直，幫我揀」 opens the A / B / C rounds) →
+STEP 3 ground → STEP 4 centre (held-out check) · left · right → 校準完成 or the review screen.
+
+**Superseded claims of §1 – §8**: the "IPD recovered 69.1 mm / 0.86 – 0.99 mm" result needed a perfect viewer and is
+withdrawn — STEP 4 cannot measure the IPD at a 2 mm human tolerance (§C11.4); the IPD / viewing distance remains an
+estimate and is shown as such.
+
+Evidence: `c11-new-1-natural.jpg` … `c11-new-5-done.jpg`, `c11-new-4-sight-centre|left|right.jpg`,
+`c11-r20-r20-review.jpg`, `c11-r20-r20-estimate-done.jpg`, `c11-r21-r21-review-keep.jpg`, `c11-r21-r24-sight-exits.jpg`,
+`c11-mirror-mirror-advanced.jpg`, recording `first-use-c11-quick-calibration.mp4` (13.5 s), `flow-metrics-c11.json`.
+
+Targeted runs (G1, local): unit `vcal-review` 8/8 + `star-ring-solver`, `calibration-identifiability`,
+`setup-flow`, `calibration-layout` (52/52 total); e2e `d06c-calibration` AFTER 6/6 + old flow 1/1, D06 Journeys A–D 4/4,
+`screen-centred-setup` 6/6, `setup-hud` 6/6 (Chromium) + 6/6 (WebKit), `ui-layout` 7/7 (Chromium), WebKit S1 / C2 and
+AC-07 2/2, AC-SC-12 + AC-UX-14 2/2. Linux CI: not run for this change (layered plan: unit / typecheck / build / smoke on
+Linux, GPU journeys local).

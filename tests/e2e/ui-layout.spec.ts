@@ -34,7 +34,10 @@ test('consumer first launch: home → device → placement → camera side → h
     await page.screenshot({ path: evidence(`consumer-3c-crease-${info.project.name}`) });
     await page.getByTestId('crease-ok').click();
   }
-  await expect(page.getByTestId('enable-camera')).toBeVisible();
+  // Directive 06-C: the consumer (normal mode) calibration continues with the quick visual steps — STEP 1 asks for the
+  // camera there (the full camera step is the advanced mode)
+  await expect(page.getByTestId('vcal-ui')).toBeVisible();
+  await expect(page.getByTestId('vc-camera')).toBeVisible();
   await page.screenshot({ path: evidence(`consumer-4-camera-${info.project.name}`) });
   // no technical slider anywhere in the consumer flow
   expect(await page.locator('.setup input[type=range], .home input[type=range]').count()).toBe(0);
@@ -89,7 +92,7 @@ test('Round-2 N1 regression: camera setup always has an exit (redo + opposite-si
     const storedBefore = w.app.cal.cameraSideWhenUp;
     w.setup.confirmSide('right', true);
     const storedAfter = w.app.cal.cameraSideWhenUp;
-    w.setup.redoCamera();
+    w.setup.redoCamera('camera'); // the full camera redo (advanced); normal mode's redo is covered in d06c-calibration
     return { pending, storedBefore, storedAfter, side: w.app.cal.cameraSideWhenUp, axis: w.app.cal.cameraProfiles.inner.axisCalibrated, step: w.setup.step };
   });
   // Directive 04: the camera SIDE is a physical fact chosen up front → kept by 「重新校準」 (changed on

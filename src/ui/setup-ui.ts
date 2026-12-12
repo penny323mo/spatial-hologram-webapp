@@ -137,6 +137,8 @@ export class SetupUI {
   private vcalUi = h('div', { class: 'plane-ui vcal-ui', 'data-testid': 'vcal-ui' });
   private vcalCard = h('div', { class: 'plane-card glass-panel', 'data-testid': 'vcal-card' });
   private vcalBar = h('div', { class: 'plane-bar glass-panel', 'data-testid': 'vcal-bar', role: 'toolbar' });
+  /** R24: the ordinary exits (返回 / 取消 / 重試 / 用估算值繼續) — a slim row in the lower band, above the main bar */
+  private vcalExits = h('div', { class: 'vcal-exits', 'data-testid': 'vcal-exits', role: 'toolbar' });
   private vcalBtns: Record<string, HTMLButtonElement> = {};
   private buildVcal(): void {
     const s = this.setup;
@@ -149,8 +151,10 @@ export class SetupUI {
     };
     this.vcalBar.append(
       b('vc-camera', '開啟鏡頭', () => void app.setTrackingMode('LIVE CAMERA'), 'primary'),
-      b('vc-sim', '用模擬模式', () => { s.cancelSession(); this.onSimulate(); }),
+      b('vc-sim', '用模擬模式繼續', () => { s.cancelSession(); this.onSimulate(); }),
       b('vc-next', '坐好咗，下一步', () => s.vcalNext(), 'primary'),
+      b('vc-lines-ok', '直嘅，下一步', () => s.vcalConfirmLines(), 'primary'),
+      b('vc-compare', '唔直，幫我揀', () => s.vcalCompare()),
       b('vc-a', 'A', () => s.vcalShow(0)), b('vc-b', 'B', () => s.vcalShow(1)), b('vc-c', 'C', () => s.vcalShow(2)),
       b('vc-pick', '揀呢個', () => s.vcalPick(), 'primary'),
       b('vc-left', '◀', () => s.vcalNudge(-1)), b('vc-right', '▶', () => s.vcalNudge(1)),
@@ -161,9 +165,17 @@ export class SetupUI {
       b('vc-lr', '左右唔同', () => s.vcalGround('lr')), b('vc-unsure', '睇唔出', () => s.vcalGround('unsure')),
       b('vc-aligned', '已經係直線', () => s.vcalAligned(), 'primary'),
       b('vc-hide', '隱藏', () => document.body.classList.add('calib-hidden')),
+      b('vc-retry-main', '重試', () => s.vcalRetry(), 'primary'),
       b('vc-advanced', '進階校準', () => { s.mode = 'advanced'; s.redoCamera('camera'); }),
+      b('vc-keep', '保留原有設定', () => s.vcalCancel()),
     );
-    this.vcalUi.append(this.vcalCard, this.vcalBar);
+    this.vcalExits.append(
+      b('vc-back', '‹ 返回', () => s.vcalBack(), 'ghost'),
+      b('vc-retry', '重試', () => s.vcalRetry(), 'ghost'),
+      b('vc-estimate', '用估算值繼續', () => s.vcalEstimate(), 'ghost'),
+      b('vc-cancel', '取消', () => s.vcalCancel(), 'ghost'),
+    );
+    this.vcalUi.append(this.vcalCard, this.vcalExits, this.vcalBar);
   }
   private renderVcal(): void {
     const s = this.setup;
@@ -173,29 +185,39 @@ export class SetupUI {
     const live = app.tracking.mode === 'LIVE CAMERA' && app.tracking.camera.state === 'active';
     const err = app.tracking.camera.state === 'denied' || app.tracking.stats.status === 'error';
     const tracking = live && app.tracking.stats.status === 'tracking';
-    const fine = v.round >= 3;
+    const fine = v.compare && v.round >= 3;
     const dist = app.trackedEye ? Math.round(Math.hypot(...(app.trackedEye as [number, number, number]).map((x, i) => x - app.layout.stageAnchor[i])) * 100) : null;
     const lines: Record<string, string[]> = {
-      natural: ['自然觀看位置', !live ? (err ? '未能開啟鏡頭。可以再試，或者用模擬模式繼續（冇真實頭部追蹤）。' : '需要用前置鏡頭跟住你嘅視點。影像只喺本機處理。') : tracking ? `請坐喺螢幕正中，自然咁望住舞台（唔使坐喺鏡頭前面）。估計距離約 ${dist ?? '?'} 厘米。` : '請望向手機，等鏡頭搵到你個樣。'],
-      lines: ['直線對齊', fine ? '用 ◀ ▶ 微調，直至幾條光線、斜線同圓環都連續、唔屈，然後撳「確認」。' : `撳 A、B、C 比較，揀幾條光線最直、最連續嗰個，然後撳「揀呢個」。（第 ${v.round + 1}/3 輪）`],
+      natural: ['自然觀看位置', !live ? (err ? (app.tracking.camera.state === 'denied' ? '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。' : '未能開啟鏡頭。可以再試一次，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。') : '需要用前置鏡頭跟住你嘅視點。影像只喺本機處理。') : tracking ? `請坐喺螢幕正中，自然咁望住舞台（唔使坐喺鏡頭前面）。估計距離約 ${dist ?? '?'} 厘米。` : '請望向手機，等鏡頭搵到你個樣。'],
+      lines: ['直線對齊', !v.compare ? '睇吓幾條光線、斜線同圓環過摺位嗰度係咪連續、唔屈？' : fine ? '用 ◀ ▶ 微調，直至幾條光線、斜線同圓環都連續、唔屈，然後撳「確認」。' : `撳 A、B、C 比較，揀最直、最連續嗰個，然後撳「揀呢個」。已經直就撳「確認」。（第 ${v.round + 1}/3 輪）`],
       ground: ['虛擬地面', v.note || '睇吓個地面同個球：成塊地係咪一塊平地？'],
-      'sight-left': ['多視點確認 · 左', v.note || '試吓慢慢向左移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。'],
+      'sight-centre': ['多視點確認 · 中', v.note || '坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。'],
+      'sight-left': ['多視點確認 · 左', v.note || '試吓慢慢向左移，直至條光線再變成一條直線，然後撳「已經係直線」。'],
       'sight-right': ['多視點確認 · 右', v.note || '而家慢慢向右移，直至條光線再變成一條直線，然後撳「已經係直線」。'],
+      review: ['未能確認', v.note],
     };
     const [title, text] = lines[v.stage];
-    const key = `${v.stage}|${text}|${v.showing}|${v.round}`;
+    const key = `${v.stage}|${text}|${v.showing}|${v.round}|${v.compare}`;
     if (this.vcalCard.dataset.key !== key) {
       this.vcalCard.dataset.key = key;
-      const sub = { natural: 1, lines: 2, ground: 3, 'sight-left': 4, 'sight-right': 4 }[v.stage];
-      this.vcalCard.replaceChildren(h('b', { 'data-testid': 'vcal-progress' }, `第 3/3 步 · ${title}（${sub}/4）`), h('p', {}, text));
+      const sub = { natural: 1, lines: 2, ground: 3, 'sight-centre': 4, 'sight-left': 4, 'sight-right': 4, review: 4 }[v.stage];
+      // AC-UX-09: a camera that cannot start gets the same clear notice as the camera step
+      this.vcalCard.replaceChildren(h('b', { 'data-testid': 'vcal-progress' }, `第 3/3 步 · ${title}（${sub}/4）`), h('p', v.stage === 'natural' && err ? { class: 'warn', 'data-testid': 'camera-denied' } : {}, text));
     }
+    const lns = v.stage === 'lines', sight = v.stage.startsWith('sight-'), rev = v.stage === 'review';
     const vis: Record<string, boolean> = {
       'vc-camera': v.stage === 'natural' && !live, 'vc-sim': v.stage === 'natural' && err,
-      'vc-next': v.stage === 'natural' && live, 'vc-advanced': v.stage === 'natural' && live,
-      'vc-a': v.stage === 'lines' && !fine, 'vc-b': v.stage === 'lines' && !fine, 'vc-c': v.stage === 'lines' && !fine, 'vc-pick': v.stage === 'lines' && !fine,
-      'vc-left': v.stage === 'lines' && fine, 'vc-right': v.stage === 'lines' && fine, 'vc-undo': v.stage === 'lines' && fine, 'vc-auto': v.stage === 'lines' && fine, 'vc-ok': v.stage === 'lines' && fine,
+      'vc-next': v.stage === 'natural' && live, 'vc-advanced': (v.stage === 'natural' && live) || rev,
+      'vc-lines-ok': lns && !v.compare, 'vc-compare': lns && !v.compare,
+      'vc-a': lns && v.compare && !fine, 'vc-b': lns && v.compare && !fine, 'vc-c': lns && v.compare && !fine, 'vc-pick': lns && v.compare && !fine,
+      'vc-left': lns && fine, 'vc-right': lns && fine, 'vc-undo': lns && fine, 'vc-auto': lns && fine, 'vc-ok': lns && v.compare && (fine || v.round > 0),
       'vc-flat': v.stage === 'ground', 'vc-bulge': v.stage === 'ground', 'vc-dip': v.stage === 'ground', 'vc-lr': v.stage === 'ground', 'vc-unsure': v.stage === 'ground',
-      'vc-aligned': v.stage.startsWith('sight'), 'vc-hide': v.stage.startsWith('sight') || v.stage === 'lines' && fine,
+      'vc-aligned': sight, 'vc-hide': sight || (lns && fine),
+      'vc-retry-main': rev, 'vc-keep': rev && v.hadValid,
+      // R24 exits
+      'vc-back': v.stage !== 'natural' && !rev, 'vc-cancel': !(rev && v.hadValid),
+      'vc-retry': (lns && v.compare) || v.stage === 'ground' || sight,
+      'vc-estimate': s.canEstimate && (v.stage === 'ground' || sight || rev),
     };
     for (const [id, el] of Object.entries(this.vcalBtns)) el.hidden = !vis[id];
     this.vcalBtns['vc-next'].disabled = !tracking;

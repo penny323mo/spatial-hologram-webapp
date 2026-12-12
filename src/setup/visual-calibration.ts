@@ -31,6 +31,19 @@ export function sightTarget(side: SightTarget['side'], nominal: Vec3, x: number,
   return { side, nominal, x, zFront, zBack, fold };
 }
 
+/**
+ * The STEP 4 targets from the app's display layout only (no tracking quantity): drawn for a fixed viewpoint N
+ * (±80 mm, 250 mm up, 420 mm out); the ground line 12 mm off the stage anchor. 'centre' (§C11): the held-out
+ * validation target straight in front of the stage.
+ */
+export function sightTargetFor(L: { stageAnchor: readonly number[]; dual: { lower: { pa: readonly number[]; pc: readonly number[] } } | null }, side: 'left' | 'right' | 'centre'): SightTarget {
+  const A = L.stageAnchor;
+  const fold = L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : A[2] - 0.05;
+  const off = side === 'left' ? -1 : side === 'right' ? 1 : 0;
+  const N: Vec3 = [side === 'centre' ? A[0] : off * 0.08, 0.25, 0.42];
+  return sightTarget(side, N, A[0] + off * 0.012, fold);
+}
+
 /** the ground line's points (front → back) */
 export function sightPoints(t: SightTarget, step = 0.005): Vec3[] {
   const out: Vec3[] = [];
@@ -82,9 +95,12 @@ export function straightX(t: SightTarget, y: number, z: number, planes: readonly
   const f = (x: number) => sightBreak(t, [x, y, z], planes);
   let lo = t.nominal[0] - 0.2, hi = t.nominal[0] + 0.2, flo = f(lo);
   const fhi = f(hi);
+  if (flo === 0) return lo;
+  if (fhi === 0) return hi;
   if (!(flo * fhi < 0)) return null;
   for (let i = 0; i < 60; i++) {
     const m = (lo + hi) / 2, fm = f(m);
+    if (fm === 0) return m; // an exact root (e.g. the centre target, whose first midpoint IS the straight position)
     if (fm * flo < 0) hi = m;
     else { lo = m; flo = fm; }
   }
@@ -171,6 +187,7 @@ export interface ScaleFit {
   rmsBefore: number;
   n: number;
 }
+export interface SightObs { tracked: readonly number[]; plane: { a: number; k: number } }
 /** least squares over the alignments: each says "the true eye lies on its plane x = a + k·y" */
 export function fitScaleOffset(obs: readonly { tracked: readonly number[]; plane: { a: number; k: number } }[], cam: readonly number[]): ScaleFit | null {
   if (obs.length < 2) return null;
@@ -192,7 +209,97 @@ export function fitScaleOffset(obs: readonly { tracked: readonly number[]; plane
 export function trueFrom(tracked: readonly number[], cam: readonly number[], s: number, b: number): Vec3 {
   return [cam[0] + (tracked[0] - b - cam[0]) / s, cam[1] + (tracked[1] - cam[1]) / s, cam[2] + (tracked[2] - cam[2]) / s];
 }
-/** as calibration updates: the IPD assumption scales every estimate (ipd / s); the mount absorbs b */
+/**
+ * As calibration updates (R22). The app's camera is C = C_true + δ (δ = mount error) and its estimate scales with the
+ * IPD assumption: tracked = C + s·(true − C_true) = C + s·(true − C) + s·δ  ⇒  b = s·δ.
+ * So the IPD becomes ipd / s and the camera moves by −δ = −b / s (not −b).
+ */
 export function scaleOffsetUpdate(fit: Pick<ScaleFit, 's' | 'b'>, current: { ipdMm: number; xCorrectionMm: number }): { ipdMm: number; xCorrectionMm: number } {
-  return { ipdMm: current.ipdMm / fit.s, xCorrectionMm: current.xCorrectionMm - fit.b * 1000 };
+  return { ipdMm: current.ipdMm / fit.s, xCorrectionMm: current.xCorrectionMm - (fit.b / fit.s) * 1000 };
+}
+
+// ---- §C11 R19: the STEP 4 decision with a human aim tolerance and a held-out check ---------------------------------
+/** a person's lateral aim error per alignment (1 σ, m) — an assumption; the device value is 未確認 */
+export const AIM_SIGMA_M = 0.002;
+/** a parameter changes only when its change exceeds this many standard deviations at AIM_SIGMA_M */
+export const SIGNIFICANCE_K = 2;
+/** the held-out centre alignment must agree with the chosen model within this (2.5 σ) */
+export const VALIDATE_TOL_M = 0.005;
+export const S_RANGE = [0.75, 1.3] as const;
+export const B_MAX_M = 0.025;
+
+export interface VisualSolve {
+  /** applied: a significant change passed the held-out check · unchanged: the current setting agrees with every
+   *  alignment within the tolerance and passed the check · rejected: implausible or the check failed (nothing is
+   *  changed) · mirrored: the tracked motion runs against the person's · insufficient: too few alignments */
+  outcome: 'applied' | 'unchanged' | 'rejected' | 'mirrored' | 'insufficient';
+  s: number;
+  b: number;
+  sdS: number | null;
+  sdB: number | null;
+  /** IPD: always the estimate (§C11.4 — STEP 4 cannot check a distance change) */
+  ipd: 'measured' | 'estimate';
+  full: ScaleFit | null;
+  validation: { residCurrentMm: number; residChosenMm: number; pass: boolean } | null;
+  update: { ipdMm: number; xCorrectionMm: number } | null;
+  reason: string;
+}
+/** the plane residual (m) of one alignment under the model (s, b) */
+export function sightResidual(o: SightObs, cam: readonly number[], s: number, b: number): number {
+  const e = trueFrom(o.tracked, cam, s, b);
+  return e[0] - (o.plane.a + o.plane.k * e[1]);
+}
+/**
+ * fitObs: [left, right] (the fit) · check: the centre alignment (held out — never used in the fit).
+ * Two alignments determine (s, b) exactly, so their own residual says nothing about trust (R19). Trust comes from
+ * (1) the design: SD(s), SD(b) at AIM_SIGMA_M — a change smaller than SIGNIFICANCE_K · SD is indistinguishable from
+ * aim error and is not applied; (2) the independent check.
+ */
+export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null, cam: readonly number[], current: { ipdMm: number; xCorrectionMm: number }): VisualSolve {
+  const none = (outcome: VisualSolve['outcome'], reason: string, full: ScaleFit | null = null): VisualSolve => ({ outcome, s: 1, b: 0, sdS: null, sdB: null, ipd: 'estimate', full, validation: null, update: null, reason });
+  if (fitObs.length < 2 || !check) return none('insufficient', 'need left, right and the centre check');
+  if (fitObs[fitObs.length - 1].tracked[0] - fitObs[0].tracked[0] <= 0) return none('mirrored', 'tracked motion against the person\'s');
+  const full = fitScaleOffset(fitObs, cam);
+  // design matrix rows [c1, −1]: s·c1 − b = rhs (see fitScaleOffset); covariance σ²(AᵀA)⁻¹
+  let s11 = 0, s12 = 0;
+  for (const o of fitObs) {
+    const c1 = cam[0] - o.plane.a - o.plane.k * cam[1];
+    s11 += c1 * c1;
+    s12 -= c1;
+  }
+  const s22 = fitObs.length, det = s11 * s22 - s12 * s12;
+  const sdFullS = det > 1e-12 ? AIM_SIGMA_M * Math.sqrt(s22 / det) : Infinity;
+  const sdFullB = det > 1e-12 ? AIM_SIGMA_M * Math.sqrt(s11 / det) : Infinity;
+  // §C11.4: the scale (IPD) is NEVER written from STEP 4. Its main effect is the viewing DISTANCE, and every sight
+  // target is distance-independent by design, so no alignment — not even the held-out one — can check a scale change.
+  // With σh = 2 mm a 13 mm IPD change would be needed to be significant, and a gated scale still produced false
+  // positives (aim error + a real scale error → 69 mm instead of 43 mm). s stays 1; the fit is reported only.
+  const s = 1, sdS: number | null = sdFullS;
+  const sSig = false;
+  // s = 1: each alignment gives b directly; their mean
+  let b = fitObs.reduce((acc, o) => acc + (o.tracked[0] - o.plane.a - o.plane.k * o.tracked[1]), 0) / fitObs.length;
+  const sdB = AIM_SIGMA_M / Math.sqrt(fitObs.length);
+  void sdFullB;
+  if (Math.abs(b) > B_MAX_M) return none('rejected', `offset ${(b * 1000).toFixed(1)} mm beyond ${B_MAX_M * 1000} mm`, full);
+  const bSig = Math.abs(b) > SIGNIFICANCE_K * sdB;
+  if (!bSig) b = 0;
+  const rc = sightResidual(check, cam, 1, 0), rn = sightResidual(check, cam, s, b);
+  const pass = Math.abs(rn) <= VALIDATE_TOL_M && Math.abs(rn) <= Math.abs(rc) + AIM_SIGMA_M;
+  const validation = { residCurrentMm: rc * 1000, residChosenMm: rn * 1000, pass };
+  const base = { s, b, sdS, sdB, ipd: 'estimate' as VisualSolve['ipd'], full, validation };
+  if (!pass) return { ...base, outcome: 'rejected', update: null, reason: `centre check ${(rn * 1000).toFixed(1)} mm (current ${(rc * 1000).toFixed(1)} mm)` };
+  if (!bSig || sSig) return { ...base, outcome: 'unchanged', update: null, reason: 'the current setting agrees within the aim tolerance' };
+  return { ...base, outcome: 'applied', update: scaleOffsetUpdate({ s, b }, current), reason: 'offset significant' };
+}
+
+/**
+ * The ONE write path of a STEP 4 result (production vcalFinish and the tests): applied → IPD + mount correction and
+ * the calibrated flags; unchanged → the flags only (the current values passed every alignment and the held-out check);
+ * anything else writes nothing (R20: a rejected result never marks anything calibrated).
+ */
+export function writeVisual(store: { update(p: { ipdMm: number }): void; updateCamera(role: never, p: Record<string, unknown>, mark: boolean): void }, role: string, r: VisualSolve, axisVersion: number, centreBasisWmm: number): boolean {
+  if (r.outcome !== 'applied' && r.outcome !== 'unchanged') return false;
+  if (r.update) store.update({ ipdMm: r.update.ipdMm });
+  store.updateCamera(role as never, { ...(r.update ? { xCorrectionMm: r.update.xCorrectionMm } : {}), axisCalibrated: true, axisVersion, directionConfirmed: true, centreCalibrated: true, centreBasisWmm }, false);
+  return true;
 }

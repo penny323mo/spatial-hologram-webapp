@@ -382,6 +382,33 @@ export class CalibrationStore {
   }
   /** true when this launch invalidated an older-method axis calibration (shown once to the user) */
   axisInvalidatedByUpgrade = false;
+  /**
+   * D06-C §C11 R21 — a calibration run is a DRAFT: every change is live in memory but NOT written to storage until
+   * commitDraft(); rollbackDraft() (cancel / failure / leaving setup) restores the committed value, and a reload reads
+   * the committed value because nothing else was stored.
+   */
+  private draftBase: Calibration | null = null;
+  get drafting(): boolean {
+    return this.draftBase !== null;
+  }
+  /** the setting that is stored (the draft's base while a draft is open) */
+  get committed(): Calibration {
+    return this.draftBase ?? this.value;
+  }
+  beginDraft(): void {
+    if (!this.draftBase) this.draftBase = this.value;
+  }
+  commitDraft(): void {
+    if (!this.draftBase) return;
+    this.draftBase = null;
+    this.save();
+  }
+  rollbackDraft(): void {
+    if (!this.draftBase) return;
+    this.value = this.draftBase;
+    this.draftBase = null;
+    this.listeners.forEach((l) => l(this.value));
+  }
   update(patch: Partial<Calibration>): void {
     // switching the device profile brings that profile's PHYSICAL model (scale, bend, lens mount)
     // unless the same patch sets those fields explicitly
@@ -404,6 +431,7 @@ export class CalibrationStore {
     this.update({ cameraProfiles: { ...this.value.cameraProfiles, [role]: next } });
   }
   reset(profile?: DeviceProfileId): void {
+    this.draftBase = null;
     this.value = defaultCalibration(profile ?? this.value.deviceProfile);
     this.save();
     this.listeners.forEach((l) => l(this.value));
@@ -413,6 +441,7 @@ export class CalibrationStore {
     return () => this.listeners.delete(l);
   }
   private save(): void {
+    if (this.draftBase) return; // R21: a draft is never stored
     try {
       localStorage.setItem(KEY, JSON.stringify(this.value));
     } catch {

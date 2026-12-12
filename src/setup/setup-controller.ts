@@ -22,7 +22,7 @@ import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessSt
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 import { afterReady, type Purpose } from './flow';
 import { loadPerceptual, perceptualKey, perceptualStatus, savePerceptual } from './perceptual';
-import { fitScaleOffset, HINGE_STEP_FOR_ANSWER, HINGE_TRIM_MAX, scaleOffsetUpdate, sightBreak, sightPlane, sightTarget, trueFrom, type ScaleFit, type SightTarget } from './visual-calibration';
+import { HINGE_STEP_FOR_ANSWER, HINGE_TRIM_MAX, sightBreak, sightPlane, sightTargetFor, solveVisual, trueFrom, writeVisual, type SightObs, type SightTarget, type VisualSolve } from './visual-calibration';
 
 /** Directive 06: welcome (first launch), done (校準完成) and builder (content builder) join the steps */
 export type SetupStep = 'welcome' | 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'vcal' | 'plane' | 'position' | 'done' | 'builder' | 'show';
@@ -30,9 +30,12 @@ export type SetupStep = 'welcome' | 'home' | 'device' | 'placement' | 'side' | '
 export const VCAL_KEY = 'spatial-hologram.visual-calibration';
 /** STEP 2 rounds: candidate spacing (mm) of the combined lateral offset (spec §C4, from the §C9 study) */
 export const VCAL_SPACING_MM = [6, 3, 1.5];
-type Vec3 = [number, number, number];
+export type VcalStage = 'natural' | 'lines' | 'ground' | 'sight-centre' | 'sight-left' | 'sight-right' | 'review';
+export type SightSide = 'centre' | 'left' | 'right';
 export interface VcalState {
-  stage: 'natural' | 'lines' | 'ground' | 'sight-left' | 'sight-right';
+  stage: VcalStage;
+  /** STEP 2: false = the automatic value is shown with one question (R23); true = the A / B / C rounds */
+  compare: boolean;
   round: number;
   cands: number[];
   showing: 0 | 1 | 2;
@@ -40,12 +43,21 @@ export interface VcalState {
   autoX: number;
   hingeBase: number;
   groundRounds: number;
-  obs: { tracked: number[]; plane: { a: number; k: number } }[];
-  records: { side: 'left' | 'right'; at: number; raw: { eyeMid: { x: number; y: number }; ipd: number } | null; filtered: number[]; expected: { nominal: number[]; x: number; zFront: number; zBack: number }; truthX: number; residualMm: number }[];
+  /** STEP 4 fit alignments (left, right) and the held-out centre check (§C11 R19) */
+  obs: (SightObs & { side: 'left' | 'right' })[];
+  check: SightObs | null;
+  records: { side: SightSide; role: 'check' | 'fit'; at: number; raw: { eyeMid: { x: number; y: number }; ipd: number } | null; filtered: number[]; expected: { nominal: number[]; x: number; zFront: number; zBack: number }; truthX: number; residualMm: number }[];
   confidence: { lines: string; ground: string; sight: string };
+  /** a valid calibration was stored when this run started (R20 / R21: it is what a failure / cancel keeps) */
+  hadValid: boolean;
+  /** the user chose 用估算值繼續 (first use only) */
+  estimated: boolean;
+  solve: VisualSolve | null;
   note: string;
   since: number;
 }
+/** where a calibration run ends without success: the draft is rolled back (R21) */
+const LEAVE_STEPS: readonly SetupStep[] = ['home', 'welcome', 'show', 'builder'];
 
 export class SetupController {
   step: SetupStep = 'home';
@@ -115,6 +127,8 @@ export class SetupController {
   }
 
   go(step: SetupStep): void {
+    // R21: leaving setup without a committed result restores the stored setting (cancel / skip / 稍後再試 / exit)
+    if (LEAVE_STEPS.includes(step) && this.app.calibration.drafting) this.app.calibration.rollbackDraft();
     if (step === 'crease' && this.step !== 'crease') this.beginCrease();
     if (step === 'plane' && this.step !== 'plane') this.beginPlane();
     if (step === 'vcal' && this.step !== 'vcal') this.beginVcal();
@@ -128,9 +142,19 @@ export class SetupController {
   /** normal = quick visual calibration; advanced = the full axis test / direction / fold / plane steps */
   mode: 'normal' | 'advanced' = 'normal';
   vcal: VcalState | null = null;
+  /** the STORED (committed) calibration is a valid, current-method one for this camera */
+  private validCommitted(): boolean {
+    const c = this.app.calibration.committed;
+    const cp = c.cameraProfiles[this.camRole];
+    return c.setupComplete && cp.axisCalibrated && cp.axisVersion === AXIS_CAL_VERSION && cp.directionConfirmed && (cp.centreCalibrated || cp.mount === 'custom');
+  }
   private beginVcal(): void {
+    const store = this.app.calibration;
+    const hadValid = this.validCommitted();
+    // R21: the whole run is a draft — nothing is stored until it succeeds
+    store.beginDraft();
     const cp = this.app.cal.cameraProfiles[this.camRole];
-    this.vcal = { stage: 'natural', round: 0, cands: [], showing: 1, history: [], autoX: cp.xCorrectionMm, hingeBase: this.app.cal.hingeAngleDeg, groundRounds: 0, obs: [], records: [], confidence: { lines: 'none', ground: 'none', sight: 'none' }, note: '', since: performance.now() };
+    this.vcal = { stage: 'natural', compare: false, round: 0, cands: [], showing: 1, history: [], autoX: cp.xCorrectionMm, hingeBase: this.app.cal.hingeAngleDeg, groundRounds: 0, obs: [], check: null, records: [], confidence: { lines: 'none', ground: 'none', sight: 'none' }, hadValid, estimated: false, solve: null, note: '', since: performance.now() };
     (this.app.scenes.proof as ProofScene).setCalibView('lines');
     // no emit here: go() emits once the step is 'vcal' (an emit now would re-render the PREVIOUS step, whose
     // render switches the calibration view off again)
@@ -139,14 +163,40 @@ export class SetupController {
     this.app.eyeOverride = null;
     (this.app.scenes.proof as ProofScene).setCalibView('');
   }
-  /** STEP 1 → STEP 2: three rounds of A / B / C around the current lateral offset (spacing 6 → 3 → 1.5 mm) */
+  /** STEP 1 → STEP 2: the automatic value first, one question (R23) */
   vcalNext(): void {
     const v = this.vcal;
-    if (!v) return;
-    if (v.stage === 'natural') {
-      v.stage = 'lines';
-      this.vcalRound(0);
-    }
+    if (!v || v.stage !== 'natural') return;
+    // the camera is live from here on, so its identity (and the profile the calibration belongs to) is known
+    const role = this.camRole;
+    v.hadValid = this.validCommitted();
+    v.autoX = this.app.cal.cameraProfiles[role].xCorrectionMm;
+    v.hingeBase = this.app.cal.hingeAngleDeg;
+    // R18: the visual steps write the lateral correction in the CURRENT method's coordinates. A fresh profile
+    // (axisVersion 0) would have every change wiped by the load-time rule. No calibrated state is claimed:
+    // axis / direction / centre flags are left as they are (false on first use).
+    if (this.app.cal.cameraProfiles[role].axisVersion !== AXIS_CAL_VERSION) this.app.calibration.updateCamera(role, { axisVersion: AXIS_CAL_VERSION }, false);
+    this.vcalToLines();
+    this.emit();
+  }
+  private vcalToLines(): void {
+    const v = this.vcal!;
+    v.stage = 'lines';
+    v.compare = false;
+    v.round = 0;
+    v.cands = [];
+    v.history = [];
+    v.note = '';
+    this.app.eyeOverride = null;
+    this.setLateral(v.autoX);
+    (this.app.scenes.proof as ProofScene).setCalibView('lines');
+  }
+  /** 「唔直，幫我揀」: three rounds of A / B / C around the current lateral offset (spacing 6 → 3 → 1.5 mm) */
+  vcalCompare(): void {
+    const v = this.vcal;
+    if (!v || v.stage !== 'lines') return;
+    v.compare = true;
+    this.vcalRound(0);
     this.emit();
   }
   private vcalRound(r: number): void {
@@ -170,7 +220,7 @@ export class SetupController {
   /** show candidate A / B / C (a real lateral offset rendered through the projection) */
   vcalShow(i: 0 | 1 | 2): void {
     const v = this.vcal;
-    if (!v || v.stage !== 'lines' || v.round >= VCAL_SPACING_MM.length) return;
+    if (!v || v.stage !== 'lines' || !v.compare || v.round >= VCAL_SPACING_MM.length) return;
     v.showing = i;
     this.setLateral(v.cands[i]);
     this.emit();
@@ -178,7 +228,7 @@ export class SetupController {
   /** keep the shown candidate; the next round narrows around it, then fine adjust */
   vcalPick(): void {
     const v = this.vcal;
-    if (!v || v.stage !== 'lines') return;
+    if (!v || v.stage !== 'lines' || !v.compare) return;
     v.history.push(this.planeXNow);
     if (v.round + 1 < VCAL_SPACING_MM.length) this.vcalRound(v.round + 1);
     else v.round = VCAL_SPACING_MM.length; // fine-adjust phase
@@ -204,14 +254,20 @@ export class SetupController {
     this.setLateral(v.autoX);
     this.emit();
   }
-  /** STEP 2 confirmed → STEP 3 ground */
+  /** STEP 2 confirmed (the automatic value, or after any A / B / C round) → STEP 3 ground */
   vcalConfirmLines(): void {
     const v = this.vcal;
     if (!v || v.stage !== 'lines') return;
-    v.confidence.lines = v.round >= VCAL_SPACING_MM.length ? 'confirmed' : 'partial';
-    v.stage = 'ground';
-    (this.app.scenes.proof as ProofScene).setCalibView('ground');
+    v.confidence.lines = 'confirmed';
+    this.vcalToGround();
     this.emit();
+  }
+  private vcalToGround(): void {
+    const v = this.vcal!;
+    v.stage = 'ground';
+    v.note = '';
+    this.app.eyeOverride = null;
+    (this.app.scenes.proof as ProofScene).setCalibView('ground');
   }
   /** STEP 3 answers: bulge / dip move the hinge angle (bounded); flat / unsure / left-right go on */
   vcalGround(answer: 'flat' | 'bulge' | 'dip' | 'lr' | 'unsure'): void {
@@ -226,20 +282,23 @@ export class SetupController {
       v.confidence.ground = 'partial';
     } else v.confidence.ground = answer === 'flat' ? 'confirmed' : answer === 'lr' ? 'flagged' : 'unsure';
     v.note = '';
-    this.vcalSight('left');
+    this.vcalSight('centre');
   }
-  /** the gun-sight targets: drawn for a fixed viewpoint N on each side (spec §C6) */
-  sightFor(side: 'left' | 'right'): SightTarget {
-    const L = this.app.layout;
-    const A = L.stageAnchor;
-    const fold = L.dual ? Math.min(L.dual.lower.pa[2], L.dual.lower.pc[2]) : A[2] - 0.05;
-    const N: Vec3 = [side === 'left' ? -0.08 : 0.08, 0.25, 0.42];
-    return sightTarget(side, N, A[0] + (side === 'left' ? -0.012 : 0.012), fold);
+  /** the gun-sight targets: drawn for a fixed viewpoint N (spec §C6); 'centre' = the held-out check (§C11) */
+  sightFor(side: SightSide): SightTarget {
+    return sightTargetFor(this.app.layout, side);
   }
-  private vcalSight(side: 'left' | 'right'): void {
+  private vcalSight(side: SightSide): void {
     const v = this.vcal!;
-    v.stage = side === 'left' ? 'sight-left' : 'sight-right';
+    v.stage = `sight-${side}`;
     v.since = performance.now();
+    v.note = '';
+    // entering a STEP 4 target (also via 返回): what was recorded for it and later targets is discarded
+    const order: SightSide[] = ['centre', 'left', 'right'];
+    const later = new Set(order.slice(order.indexOf(side)));
+    v.records = v.records.filter((r) => !later.has(r.side));
+    v.obs = v.obs.filter((o) => !later.has(o.side));
+    if (side === 'centre') v.check = null;
     const t = this.sightFor(side);
     this.app.eyeOverride = t.nominal;
     (this.app.scenes.proof as ProofScene).setCalibView('sight', t.x);
@@ -248,7 +307,7 @@ export class SetupController {
   /** 「已經係直線」: record the tracker against the geometric line of sight (no tracking quantity in the target) */
   vcalAligned(): void {
     const v = this.vcal;
-    if (!v || (v.stage !== 'sight-left' && v.stage !== 'sight-right')) return;
+    if (!v || !v.stage.startsWith('sight-')) return;
     const app = this.app;
     const Ek = app.trackedEye;
     const live = app.tracking.stats.status === 'tracking';
@@ -256,7 +315,7 @@ export class SetupController {
       v.note = '搵唔到你個樣，請望住手機再試一次。';
       return this.emit();
     }
-    const side = v.stage === 'sight-left' ? 'left' : 'right';
+    const side = v.stage.slice(6) as SightSide;
     const t = this.sightFor(side);
     const plane = sightPlane(t, app.layout.planes);
     const truthX = plane ? plane.a + plane.k * Ek[1] : null;
@@ -266,53 +325,111 @@ export class SetupController {
     }
     const rf = app.tracking.rawFace;
     v.records.push({
-      side, at: Date.now(),
+      side, role: side === 'centre' ? 'check' : 'fit', at: Date.now(),
       raw: rf ? { eyeMid: rf.eyeMid, ipd: rf.ipd } : null,
       filtered: [Ek[0], Ek[1], Ek[2]],
       expected: { nominal: [...t.nominal], x: t.x, zFront: t.zFront, zBack: t.zBack },
       truthX,
       residualMm: sightBreak(t, [Ek[0], Ek[1], Ek[2]], app.layout.planes) * 1000,
     });
-    v.obs.push({ tracked: [Ek[0], Ek[1], Ek[2]], plane });
+    const o = { tracked: [Ek[0], Ek[1], Ek[2]], plane };
+    if (side === 'centre') v.check = o;
+    else v.obs.push({ ...o, side });
     v.note = '';
+    if (side === 'centre') return this.vcalSight('left');
     if (side === 'left') return this.vcalSight('right');
     this.vcalFinish();
   }
   /**
-   * Solve (spec §C6): tracked = cam + s·(true − cam) + (b, 0, 0) — s is the distance scale (the IPD assumption),
-   * b the lateral mount offset. Guards: a reversed motion (mirror / wrong side) → advanced steps; a fit outside the
-   * plausible range (s 0.75–1.3, |b| ≤ 25 mm) or not better than the current setting → kept (AC-VC-6 / 7).
+   * §C11: the production decision is solveVisual (left / right fit, the centre held out, aim tolerance) and the
+   * production write is writeVisual — the same functions the tests run. Outcomes:
+   *  · applied / unchanged → written, flags set, the draft committed → 校準完成;
+   *  · mirrored → advanced camera steps (still inside the draft: nothing stored until they succeed);
+   *  · rejected / insufficient → nothing written; the review screen offers 重試 / 進階校準 / keep (valid setting) or
+   *    用估算值繼續 (first use) — R20: never marked calibrated.
    */
   private vcalFinish(): void {
     const v = this.vcal!;
     const app = this.app;
     const cam = app.layout.camera.position;
-    const motion = v.records.length === 2 ? v.records[1].filtered[0] - v.records[0].filtered[0] : 0;
-    const fit = fitScaleOffset(v.obs, cam);
-    if (!fit || motion <= 0 || fit.s <= 0) {
+    const fitObs = ['left', 'right'].map((sd) => v.obs.find((o) => o.side === sd)).filter((o): o is NonNullable<typeof o> => !!o);
+    const r = solveVisual(fitObs, v.check, cam, { ipdMm: app.cal.ipdMm, xCorrectionMm: app.cal.cameraProfiles[this.camRole].xCorrectionMm });
+    v.solve = r;
+    app.eyeOverride = null;
+    if (r.outcome === 'mirrored') {
       v.note = '鏡頭方向同你嘅移動唔一致，要用進階校準檢查鏡頭。';
       v.confidence.sight = 'failed';
-      this.saveVisual('failed', fit);
-      app.eyeOverride = null;
+      this.saveVisual('failed');
       this.mode = 'advanced';
       this.redoCamera('camera');
       return;
     }
-    const plausible = fit.s >= 0.75 && fit.s <= 1.3 && Math.abs(fit.b) <= 0.025;
-    const better = fit.rms <= fit.rmsBefore + 1e-6;
-    if (plausible && better) {
-      const upd = scaleOffsetUpdate(fit, { ipdMm: app.cal.ipdMm, xCorrectionMm: app.cal.cameraProfiles[this.camRole].xCorrectionMm });
-      app.calibration.update({ ipdMm: upd.ipdMm });
-      app.calibration.updateCamera(this.camRole, { xCorrectionMm: upd.xCorrectionMm, axisCalibrated: true, axisVersion: AXIS_CAL_VERSION, directionConfirmed: true, centreCalibrated: true, centreBasisWmm: app.layout.viewportM.w * 1000 }, false);
+    if (writeVisual(app.calibration, this.camRole, r, AXIS_CAL_VERSION, app.layout.viewportM.w * 1000)) {
       v.confidence.sight = 'confirmed';
-    } else {
-      v.confidence.sight = 'kept';
-      v.note = '量度結果唔可靠，保留現有設定。';
-      app.calibration.updateCamera(this.camRole, { axisCalibrated: true, axisVersion: AXIS_CAL_VERSION, directionConfirmed: true, centreCalibrated: true, centreBasisWmm: app.layout.viewportM.w * 1000 }, false);
+      app.calibration.update({ setupComplete: true });
+      app.calibration.commitDraft();
+      this.saveVisual(r.outcome as 'applied' | 'unchanged');
+      this.go('done');
+      return;
     }
-    app.eyeOverride = null;
-    this.saveVisual(plausible && better ? 'applied' : 'kept', fit);
-    app.calibration.update({ setupComplete: true });
+    v.confidence.sight = 'rejected';
+    v.note = v.hadValid ? '今次量度同中央檢查唔一致，原有設定會保留。可以重試，或者用進階校準。' : '今次量度同中央檢查唔一致。可以重試、用進階校準，或者先用估算值繼續（會標示為未校準）。';
+    this.saveVisual('rejected');
+    v.stage = 'review';
+    (this.app.scenes.proof as ProofScene).setCalibView('lines');
+    this.emit();
+  }
+  // ---- R24: the ordinary exits of every calibration screen ----
+  /** 返回: one step back (STEP 1 → 取消) */
+  vcalBack(): void {
+    const v = this.vcal;
+    if (!v) return;
+    const back: Partial<Record<VcalStage, () => void>> = {
+      lines: () => { v.stage = 'natural'; this.setLateral(v.autoX); },
+      ground: () => this.vcalToLines(),
+      'sight-centre': () => this.vcalToGround(),
+      'sight-left': () => this.vcalSight('centre'),
+      'sight-right': () => this.vcalSight('left'),
+    };
+    if (v.stage === 'natural') return this.vcalCancel();
+    back[v.stage]?.();
+    this.emit();
+  }
+  /** 重試: restart the current step (STEP 4 / the review screen: all three targets) */
+  vcalRetry(): void {
+    const v = this.vcal;
+    if (!v) return;
+    if (v.stage === 'lines') this.vcalToLines();
+    else if (v.stage === 'ground') {
+      this.app.calibration.update({ hingeAngleDeg: v.hingeBase });
+      v.groundRounds = 0;
+      v.note = '';
+    } else if (v.stage.startsWith('sight-') || v.stage === 'review') {
+      v.solve = null;
+      v.confidence.sight = 'none';
+      return this.vcalSight('centre');
+    }
+    this.emit();
+  }
+  /** 取消 / 保留原有設定: nothing of this run is kept (R21) → Home */
+  vcalCancel(): void {
+    this.cancelSession();
+    this.app.calibration.rollbackDraft();
+    this.go('home');
+  }
+  /** 用估算值繼續 — first use only: the values chosen so far are kept as an ESTIMATE; nothing is marked calibrated (R20) */
+  get canEstimate(): boolean {
+    return !!this.vcal && !this.vcal.hadValid;
+  }
+  vcalEstimate(): void {
+    const v = this.vcal;
+    if (!v || v.hadValid) return;
+    v.estimated = true;
+    const cp = this.app.cal.cameraProfiles[this.camRole];
+    if (cp.axisCalibrated || cp.directionConfirmed || cp.centreCalibrated) this.app.calibration.updateCamera(this.camRole, { axisCalibrated: false, directionConfirmed: false, centreCalibrated: false }, false);
+    this.app.calibration.commitDraft();
+    this.app.eyeOverride = null;
+    this.saveVisual('estimated');
     this.go('done');
   }
   /** test / diagnostics: the true eye a tracked one stands for under the stored fit */
@@ -320,15 +437,21 @@ export class SetupController {
   /** the stored record: what was measured and how much to trust it (numbers only — no image, no landmarks set) */
   visualConfidence(): 'high' | 'medium' | 'estimated' {
     if (this.mode === 'advanced') return this.app.cal.setupComplete ? 'high' : 'estimated'; // full axis / direction / READY path
-    const c = this.vcal?.confidence;
-    if (!c) return 'estimated';
+    const v = this.vcal;
+    if (!v || v.estimated) return 'estimated';
+    const c = v.confidence;
     const ok = [c.lines, c.ground, c.sight].filter((x) => x === 'confirmed').length;
     return ok === 3 ? 'high' : c.sight === 'confirmed' ? 'medium' : 'estimated';
   }
-  private saveVisual(result: 'applied' | 'kept' | 'failed', fit: ScaleFit | null): void {
+  private saveVisual(result: 'applied' | 'unchanged' | 'rejected' | 'failed' | 'estimated'): void {
     const v = this.vcal!;
+    const r = v.solve;
     try {
-      localStorage.setItem(VCAL_KEY, JSON.stringify({ version: 1, key: this.planeKey(), result, confidence: this.visualConfidence(), steps: v.confidence, fit: fit && { scale: fit.s, offsetMm: fit.b * 1000, rmsMm: fit.rms * 1000, rmsBeforeMm: fit.rmsBefore * 1000 }, records: v.records, at: Date.now() }));
+      localStorage.setItem(VCAL_KEY, JSON.stringify({
+        version: 2, key: this.planeKey(), result, confidence: this.visualConfidence(), steps: v.confidence,
+        solve: r && { outcome: r.outcome, offsetMm: r.b * 1000, sdOffsetMm: r.sdB === null ? null : r.sdB * 1000, check: r.validation, ipd: r.ipd, fitScale: r.full?.s ?? null, sdScale: r.sdS, reason: r.reason },
+        records: v.records, at: Date.now(),
+      }));
     } catch { /* private mode */ }
   }
 
@@ -655,11 +778,16 @@ export class SetupController {
   /** start the camera step over (axis + side) — the escape from any camera-position FAIL */
   redoCamera(next: 'camera' | 'vcal' = this.mode === 'normal' ? 'vcal' : 'camera'): void {
     const app = this.app;
-    // reset EVERY camera profile: whichever camera is used next must redo the axis test
-    const cps = app.cal.cameraProfiles;
-    const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, centreBasisWmm: null, xCorrectionMm: 0, xGain: 1, axisPanel: null });
-    // the camera SIDE is a physical fact chosen up front (Directive 04): kept; changed on the side step
-    app.calibration.update({ cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
+    // R21: a recalibration is a DRAFT — the stored setting stays until the new one succeeds (cancel / failure /
+    // reload keep it). The quick visual steps start from the current values; the advanced axis test starts clean
+    // (inside the draft) because whichever camera is used next must redo it.
+    app.calibration.beginDraft();
+    if (next === 'camera') {
+      const cps = app.cal.cameraProfiles;
+      const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, centreBasisWmm: null, xCorrectionMm: 0, xGain: 1, axisPanel: null });
+      // the camera SIDE is a physical fact chosen up front (Directive 04): kept; changed on the side step
+      app.calibration.update({ cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
+    }
     this.cancelSession();
     this.lastInferred = 'unknown';
     this.inferredPanel = null;
@@ -784,6 +912,7 @@ export class SetupController {
     this.state = this.readiness.evaluate(now, this.guidanceInput());
     if (this.step === 'position' && this.state.ready) {
       app.calibration.update({ setupComplete: true });
+      app.calibration.commitDraft(); // R21: the advanced run succeeded → stored
       // Directive 06 AC-UX-06 / 07: calibration success → 校準完成 → Home (never straight into the show)
       this.go(afterReady(this.purpose));
     }

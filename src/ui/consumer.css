@@ -185,4 +185,7 @@ html[data-blur="fallback"] * { backdrop-filter: none !important; }
 body[data-setup="vcal"] .dock { display: none; }
 body:not(.dev)[data-setup="vcal"] .hud-top { display: none; }
 body.calib-hidden .vcal-ui { display: none !important; }
+/* §C11 R24: the exits — a slim row in the lower band above the main bar (never across the crease, never over a pattern) */
+.vcal-exits { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 70px); width: min(560px, calc(100vw - 12px)); display: flex; gap: 6px; justify-content: space-between; pointer-events: none; }
+.vcal-exits .plane-btn { flex: 0 1 auto; min-height: 36px; padding: 2px 12px; font-size: 12px; pointer-events: auto; background: rgba(10, 14, 22, .55); }
 .vcal-ui .plane-btn[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .12); }
