@@ -101,13 +101,17 @@ if (atCrease) {
   const c3 = await crease();
   await checkD('crease: 對準咗 stores the shown split with the viewport height; no longer needed', c3.y === c0.layoutY && c3.basis === c3.H && c3.src === 'calibrated' && c3.layoutY === c0.layoutY && !c3.needed, JSON.stringify(c3));
 }
-const atCamera = await page.waitForFunction(() => window.__spatial.setup.step === 'camera', null, { timeout: 10000 }).then(() => true).catch(() => false);
-await checkD('consumer flow: device → placement → side → scale → hinge → crease → camera step by taps', atCamera);
-if (!atCamera) throw new Error('camera step not reached — the remaining checks depend on it');
-await page.getByTestId('enable-camera').click();
+// D06-C: after the crease the quick INTERACTIVE VISUAL CALIBRATION (step 'vcal') opens the camera itself
+// (STEP 1 「開啟鏡頭」); the separate 'camera' step only remains for the advanced mode.
+const atCamera = await page.waitForFunction(() => window.__spatial.setup.step === 'vcal', null, { timeout: 10000 }).then(() => true).catch(() => false);
+await checkD('consumer flow: device → placement → side → scale → hinge → crease → visual calibration (camera step) by taps', atCamera && await page.getByTestId('vc-camera').isVisible());
+if (!atCamera) throw new Error('visual calibration (camera step) not reached — the remaining checks depend on it');
+await page.getByTestId('vc-camera').click();
 await page.waitForTimeout(3000);
-const flow = await page.evaluate(() => { const w = window.__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { mode: w.app.layout.mode, setupComplete: w.app.cal.setupComplete, axis: cp.axisCalibrated, dir: cp.directionConfirmed, ready: w.setup.state?.ready === true, panel: document.querySelector('.setup')?.textContent?.slice(0, 120) }; });
-check('synthetic camera (no face): calibration NOT completed, NOT ready (no fake calibration)', !flow.setupComplete && !flow.axis && !flow.dir && !flow.ready, JSON.stringify(flow));
+const vcalStep1 = await page.evaluate(() => { const t = document.querySelector('[data-testid=vcal-card]')?.textContent ?? ''; return { stage: window.__spatial.setup.vcal?.stage ?? null, bothEyes: t.includes('用雙眼自然觀看就得'), text: t.slice(0, 120) }; });
+check('D06-C: interactive visual calibration STEP 1 is served (camera on, both-eyes line)', vcalStep1.stage === 'natural' && vcalStep1.bothEyes, JSON.stringify(vcalStep1));
+const flow = await page.evaluate(() => { const w = window.__spatial; const cp = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { mode: w.app.layout.mode, setupComplete: w.app.cal.setupComplete, axis: cp.axisCalibrated, dir: cp.directionConfirmed, ready: w.setup.state?.ready === true, nextDisabled: document.querySelector('[data-testid=vc-next]')?.disabled ?? null, panel: document.querySelector('[data-testid=vcal-card]')?.textContent?.slice(0, 120) }; });
+check('synthetic camera (no face): calibration NOT completed, NOT ready, cannot advance (no fake calibration)', !flow.setupComplete && !flow.axis && !flow.dir && !flow.ready && flow.nextDisabled !== false, JSON.stringify(flow));
 await page.waitForTimeout(500);
 const vs = await viewportStats();
 check('dual-plane layout active', (await page.evaluate(() => window.__spatial.app.layout.mode)) === 'dual');
