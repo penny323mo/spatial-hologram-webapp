@@ -337,9 +337,11 @@ export class ConsumerUI {
     );
   }
   private doneSummary = h('ul', { class: 'cs-summary', 'data-testid': 'cal-summary' });
+  private doneMark = h('div', { class: 'done-mark', 'aria-hidden': 'true' }, '✓');
+  private doneTitle = h('h1', { class: 'cs-title', 'data-testid': 'done-title' }, '校準完成');
   private buildDone(): void {
     this.done.append(
-      h('div', { class: 'cs-upper' }, h('div', { class: 'done-mark', 'aria-hidden': 'true' }, '✓'), h('h1', { class: 'cs-title' }, '校準完成'), this.doneSummary),
+      h('div', { class: 'cs-upper' }, this.doneMark, this.doneTitle, this.doneSummary),
       h('div', { class: 'cs-lower' },
         h('p', { class: 'cs-text' }, '下一步：揀場景、角色同動作，再開始展示。'),
         h('button', { class: 'btn primary cs-primary', 'data-testid': 'done-home', type: 'button', onclick: () => this.setup.go('home') }, '返回主畫面')),
@@ -349,10 +351,19 @@ export class ConsumerUI {
     const c = this.app.cal;
     const L = this.app.layout;
     const side = L.cameraMount?.side;
+    // §C11 R20: an estimate (用估算值繼續) is never presented as a completed calibration
+    const est = !!this.setup.vcal?.estimated;
+    this.doneMark.textContent = est ? '≈' : '✓';
+    this.doneTitle.textContent = est ? '用估算值繼續（未校準）' : '校準完成';
     this.doneSummary.replaceChildren(
       h('li', {}, `鏡頭：${side === 'left' ? '左側' : side === 'right' ? '右側' : '已確認'}`),
       h('li', {}, `摺角：約 ${Math.round(this.app.angle?.angleDegrees ?? c.hingeAngleDeg)}°`),
       h('li', {}, L.foldSource === 'calibrated' ? '摺痕：已對準' : L.foldSource === 'viewport-segments' ? '摺痕：系統提供' : '摺痕：估算'),
+      h('li', { 'data-testid': 'cal-confidence' }, `校準可信程度：${{ high: '高', medium: '中', estimated: '估算' }[this.setup.visualConfidence()]}${this.setup.mode === 'advanced' ? '（進階校準）' : ''}`),
+      // IPD / viewing distance cannot be checked by any visual target (§C11.4): always shown as an estimate
+      ...(this.setup.mode === 'normal' ? [h('li', { 'data-testid': 'cal-distance' }, `觀看距離：估算（眼距假設 ${Math.round(c.ipdMm)} mm）`)] : []),
+      // §C12 UX: a hint only — no monocular mode, nothing written (never half the IPD into the camera offset)
+      h('li', { class: 'note', 'data-testid': 'one-eye-hint' }, '提示：閉上一隻眼睇，有時更容易感受到空間效果。'),
     );
   }
   private homeCover = h('div', { class: 'cover-slot' });
@@ -618,7 +629,9 @@ export class ConsumerUI {
         h('h3', {}, '人面補光（暗環境用）'), seg('set-light', [['off', '關'], ['low', '低'], ['medium', '中'], ['auto', '自動']], a.cal.faceLight, (v) => a.calibration.update({ faceLight: v as FaceLightMode })),
         h('h3', {}, '校準'),
         h('p', { class: 'b-note', 'data-testid': 'set-cal-status' }, this.setupUi.calibrated ? '已校準。鏡頭位置、摺角或者擺位改變咗就要重新校準。' : '未校準：而家只可以用模擬模式。'),
-        h('button', { class: 'btn', 'data-testid': 'set-recalibrate', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setupUi.recalibrate(); } }, this.setupUi.calibrated ? '重新校準' : '開始校準'),
+        h('div', { class: 'cs-row' },
+          h('button', { class: 'btn', 'data-testid': 'set-recalibrate', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setup.mode = 'normal'; this.setupUi.recalibrate(); } }, this.setupUi.calibrated ? '重新校準' : '開始校準'),
+          h('button', { class: 'btn', 'data-testid': 'set-advanced', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setup.mode = 'advanced'; this.setupUi.recalibrate(); } }, '進階校準')),
         h('h3', {}, '資料'),
         h('div', { class: 'cs-row' },
           h('button', { class: 'btn', 'data-testid': 'export-report', type: 'button', onclick: () => this.appUi.onExportReport() }, '匯出診斷報告'),

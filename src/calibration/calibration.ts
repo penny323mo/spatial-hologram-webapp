@@ -38,6 +38,8 @@ export interface CameraProfile {
   axisCalibrated: boolean;
   /** lateral correction from the centring step, mm (added to the model x) */
   xCorrectionMm: number;
+  /** Directive 06-C: lateral tracking gain (camera-space x multiplier) from the STEP 4 two-viewpoint alignment */
+  xGain: number;
   /** panel ('upper'|'lower') the axis test was run on; rotation/mirror are only valid there */
   axisPanel: 'upper' | 'lower' | null;
   /** true ONLY after a known-distance capture (enables centimetre wording) */
@@ -163,7 +165,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, xGain: 1, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, version: 1,
   };
 }
 
@@ -237,6 +239,7 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     axisCalibrated: r.axisCalibrated === true && r.axisVersion === AXIS_CAL_VERSION,
     // the centre correction belongs to a current-method calibration only
     xCorrectionMm: r.axisVersion === AXIS_CAL_VERSION ? num(r.xCorrectionMm, -60, 60, 0) : 0,
+    xGain: r.axisVersion === AXIS_CAL_VERSION ? num(r.xGain, 0.5, 1.5, 1) : 1,
     axisPanel: r.axisPanel === 'upper' || r.axisPanel === 'lower' ? r.axisPanel : null,
     distanceCalibrated: r.distanceCalibrated === true,
     axisVersion: r.axisVersion === AXIS_CAL_VERSION ? AXIS_CAL_VERSION : 0,
@@ -355,6 +358,9 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
 
 const KEY = 'spatial-hologram.calibration';
 
+/** §C12 R27: settings that move EVERY camera's lens model (a change here legitimately invalidates other profiles) */
+export const SHARED_LENS_KEYS = ['cameraSideWhenUp', 'mmPerCssPx', 'scaleMode', 'rulerMmPerCssPx', 'fullPanelConfirmed', 'deviceProfile'] as const;
+
 export class CalibrationStore {
   private listeners = new Set<(c: Calibration) => void>();
   value: Calibration;
@@ -379,6 +385,49 @@ export class CalibrationStore {
   }
   /** true when this launch invalidated an older-method axis calibration (shown once to the user) */
   axisInvalidatedByUpgrade = false;
+  /**
+   * D06-C §C11 R21 — a calibration run is a DRAFT: every change is live in memory but NOT written to storage until
+   * commitDraft(); rollbackDraft() (cancel / failure / leaving setup) restores the committed value, and a reload reads
+   * the committed value because nothing else was stored.
+   */
+  private draftBase: Calibration | null = null;
+  get drafting(): boolean {
+    return this.draftBase !== null;
+  }
+  /** the setting that is stored (the draft's base while a draft is open) */
+  get committed(): Calibration {
+    return this.draftBase ?? this.value;
+  }
+  beginDraft(): void {
+    if (!this.draftBase) this.draftBase = this.value;
+  }
+  /**
+   * §C12 R27: `target` = the ONE camera this run calibrated — every other camera profile returns to its committed
+   * value, unless a shared lens-model dependency changed in this draft (the physical camera side or scale: every
+   * camera's lens position moves, and invalidateCentre already invalidated every profile for it — spec §C12.2).
+   */
+  commitDraft(target?: CameraRole): void {
+    const base = this.draftBase;
+    if (!base) return;
+    if (target && !SHARED_LENS_KEYS.some((k) => base[k] !== this.value[k])) {
+      const cps = { ...this.value.cameraProfiles };
+      let changed = false;
+      for (const k of Object.keys(cps) as CameraRole[]) {
+        if (k === target || cps[k] === base.cameraProfiles[k]) continue;
+        cps[k] = base.cameraProfiles[k];
+        changed = true;
+      }
+      if (changed) this.update({ cameraProfiles: cps });
+    }
+    this.draftBase = null;
+    this.save();
+  }
+  rollbackDraft(): void {
+    if (!this.draftBase) return;
+    this.value = this.draftBase;
+    this.draftBase = null;
+    this.listeners.forEach((l) => l(this.value));
+  }
   update(patch: Partial<Calibration>): void {
     // switching the device profile brings that profile's PHYSICAL model (scale, bend, lens mount)
     // unless the same patch sets those fields explicitly
@@ -401,6 +450,7 @@ export class CalibrationStore {
     this.update({ cameraProfiles: { ...this.value.cameraProfiles, [role]: next } });
   }
   reset(profile?: DeviceProfileId): void {
+    this.draftBase = null;
     this.value = defaultCalibration(profile ?? this.value.deviceProfile);
     this.save();
     this.listeners.forEach((l) => l(this.value));
@@ -410,6 +460,7 @@ export class CalibrationStore {
     return () => this.listeners.delete(l);
   }
   private save(): void {
+    if (this.draftBase) return; // R21: a draft is never stored
     try {
       localStorage.setItem(KEY, JSON.stringify(this.value));
     } catch {

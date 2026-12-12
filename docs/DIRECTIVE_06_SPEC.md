@@ -442,3 +442,367 @@ blurring); the fallback covers every glass surface of the page
 (`data-blur="fallback"`, reported in `consumer.state.blurFallback`); alpha, stroke and text shadow stay. AC-UX-14's
 6–12 px applies where the compositor sustains it; the fallback is reported, never hidden. Device behaviour on the
 iPhone (GPU compositing) stays DEVICE_VALIDATION_PENDING.
+
+---------------------------------------------------------------------------------------------------------
+
+# D06-C — Interactive Visual Calibration & Consumer Calibration UX (Addendum, P0)
+
+Written before any change for this addendum; every decision rule below is fixed here and the numbers that
+fill the tables come from the tests named in C8.
+
+## C1. Research basis (what was read)
+
+* Ponto, Gleicher, Radwin, Shin, *Perceptual Calibration for Immersive Display Environments*, IEEE TVCG 2013
+  (PMC3671588) — read (page partly truncated). Transferable: one aligned feature cannot separate two coupled
+  parameters (their eye-offset / disparity line); a second, motion-based judgement picks the point on it; a fit
+  quality gate (R²) decides whether a calibration is trusted. Not transferable: CAVE walls, shutter-glasses stereo.
+* *Interactive Visual Calibration of Volumetric Head-Tracked 3D Displays*, CHI 2017 (DOI 10.1145/3025453.3025685)
+  — **full text not accessible** (ACM 403; thesis PDF 403). Only the abstract was read: viewpoint calibration by
+  visually aligning rendered patterns, more accurate than manual tuning, within about one degree; patterns and
+  display shapes compared. Used only as the principle "two features at different depths coincide along one line
+  of sight — a geometric reference independent of the tracker". No numbers from it are relied on.
+* Neither study used a folded two-plane phone with a monocular face tracker; nothing is assumed to carry over.
+
+## C2. Parameter inventory and identifiability (method fixed here)
+
+Parameters: camera side · camera orientation / mirror · eye position X Y Z · viewing distance · horizontal FOV ·
+physical screen scale · hinge (crease) position · hinge angle · camera offset (inset / distance from the fold /
+lateral correction) · tracking gain · projection alignment.
+
+Injected reference errors: hinge 5° · crease 3 px · screen scale 2 % · camera inset 5 mm · camera fold distance
+5 mm · HFOV 5° · IPD 5 mm (distance scale) · lateral tracking gain 10 % · lateral eye correction 5 mm · mirror
+flip · side swap. Production eyes come from the REAL estimator path (`viewer-sim.estimate`) for tracking errors
+and from the faulty layout for display errors.
+
+Patterns (all on the true world geometry): **A** centre line (front→back across the crease) · **B** side lines
+x = ±20 mm · **C** diagonals · **D** ring r = 30 mm + cross at the stage centre · **E** full lattice · **F** star –
+ring depth pair (star 40 mm above the ground 60 mm behind the crease, ring on the lower glass).
+Viewpoints: centre (0, 0.25, 0.42) · x ±100 mm · y 0.18 / 0.32 · z 0.35 / 0.50.
+Metric per (error, pattern, viewpoint): max perceived angular displacement of the pattern's points and the
+cross-crease kink of its lines (observer reconstruction, D06-S §S6).
+
+Decision rules:
+* **visible** at a viewpoint: metric ≥ 0.1° for the reference error (same rule as S5).
+* **single-view**: visible at the centre with at least one pattern.
+* **multi-view**: not visible at the centre, visible at x ±100 mm.
+* **estimate only**: visible nowhere.
+* **confounded pair (a, b)**: correcting b alone (best scalar fit) removes ≥ 70 % of a's displacement field at
+  EVERY viewpoint → they cannot be told apart and only their combined effect is calibrated.
+* **automatic**: obtained without user judgement (sensor / profile / estimator) — listed separately.
+A single centre view may never be reported as calibrating multi-view parameters.
+
+## C3. Consumer flow (normal mode — 快速視覺校準)
+
+1. **自然觀看位置** — sit at the screen centre, look at the stage; the eye position and distance are estimated
+   automatically; camera side confirmed (picture choice, never "sit in front of the camera").
+2. **視覺直線對齊** — lattice + centre / side / diagonal lines + ring + cross; an eye-test style A / B / C choice
+   between candidates of the single-view parameter(s) (C4), then live fine adjust, 復原, 自動估算, 確認.
+3. **虛擬地面確認** — lattice ground, glowing ring, a real 3-D sphere with contact shadow, a few reference lines;
+   answers 地面平坦 / 摺位向上凸起 / 摺位向下凹陷 / 左右高低不一致 / 未能判斷 map only to parameters C2 marks as
+   correctable that way; corrections bounded, previewed live; circles are never forced round.
+4. **多視點驗證** — 「試吓由左邊望過去，令星星落入圓環中央」 and the same from the right (C6); replaces the
+   axis test + RETURN_TO_CENTRE + direction check in normal mode when its checks pass.
+5. **完成** — store settings with a confidence level, a short completion view, back to Home (never the show).
+
+**Advanced mode** (進階校準 / 故障排除) keeps the full AxisCalibrator, direction check, fold alignment and fine
+controls; entered only on insufficient data, unknown direction, a failed check, a user request or visible
+distortion. Estimated / skipped states are labelled as such and never stored as precise.
+
+## C4. STEP 2 candidates
+
+Candidates are REAL parameter values rendered through the projection with the same eye and the same scene (never a
+warped image). Round 1: three candidates spaced s around the automatic value; the pick becomes the centre of round 2
+with s/2; three rounds. Then ◀ / ▶ fine steps, 復原 (previous), 自動估算 (automatic value), 確認. Which parameter(s)
+STEP 2 offers is decided by C2 (single-view and correctable).
+
+## C5. STEP 3 answers
+
+Each answer maps to the multi- or single-view parameter C2 shows produces that appearance (bulge / dip ↔ the
+parameter whose error tilts the back lattice; left-right height ↔ the one that rolls it). Bounded steps, live
+preview, at most three rounds; 未能判斷 keeps the estimate and lowers the confidence.
+
+## C6. STEP 4 star – ring alignment (independent geometric reference)
+
+The ring R is drawn ON the lower glass (zero parallax: its screen position does not depend on any eye estimate);
+the star S is a world point at depth. They coincide for the viewer exactly when the TRUE eye lies on the line S–R
+(through the true display geometry). At the user's confirmation the app records: raw face landmarks summary (eye
+pixel positions only, no image), the filtered eye, the expected geometric line, the confirmed tracked eye, the
+projection residual (angle between the true line and the rendered star), and the motion direction / ratio since
+the start. Two lines (left, right) give a least-squares solve for lateral offset and lateral gain; the sign of the
+motion checks mirror / side. Rules: the star position, the ring and the line are computed from the display geometry
+only (no tracking quantity), so the target cannot be "made" by the parameters being estimated.
+
+## C7. Acceptance (fixed)
+
+| ID | Rule |
+|---|---|
+| AC-VC-1 … 3 | the C2 table is produced from injected hinge, crease, scale, camera offset, FOV, eye / distance and gain errors, with the classification above |
+| AC-VC-4 | a pattern × error detection matrix (visible / not, per viewpoint) |
+| AC-VC-5 | after the STEP 4 solve on injected lateral offset (±10 mm) and gain (±20 %): recovered within 1.0 mm / 3 %; the max error over centre and x ±100 mm drops ≥ 50 % and no viewpoint gets worse by > 0.01° |
+| AC-VC-6 | a correction that would improve the centre but worsen any side viewpoint by > 0.02° is rejected by the solver guard |
+| AC-VC-7 | a new calibration replaces a stored valid one only if its residual on the same alignment data is ≤ the stored one's; otherwise the stored one is kept and the user is told |
+| AC-VC-8 | mirror flip → detected by STEP 4 (motion against the expected side) → advanced mode; tracking lost during STEP 4 → nothing recorded, retry; camera switch → calibration marked stale |
+| AC-VC-9 | flow metrics (old vs new): head movements required, taps, time to complete — measured with the simulated viewer through the real UI |
+| AC-VC-10 | UI: one question per screen, progress shown, controls in the lower safe band, never across the crease, never over a calibration pattern (projected extents vs UI rects = ∅), all adjustments live |
+
+## C8. Tests (G1)
+
+`tests/unit/calibration-identifiability.test.ts` (C2 table, AC-VC-1…4) · `tests/unit/star-ring-solver.test.ts`
+(AC-VC-5…8) · `tests/e2e/d06c-calibration.spec.ts` (journey through the new flow, AC-VC-9 / 10, screenshots,
+recording). Reported: old vs new flow comparison, head moves, taps, time, per-step screenshots, first-use recording,
+before / after geometric errors per viewpoint, parameters that remain estimates.
+
+## C9. Results — identifiability (`tests/unit/calibration-identifiability.test.ts`, `docs/evidence/d06c/identifiability.json`)
+
+Reference error → class (centre max / side max of the most sensitive pattern, observer reconstruction):
+
+| Parameter (reference error) | Class | Centre | x ±100 mm | Patterns that show it at the centre |
+|---|---|---|---|---|
+| hinge angle (5°) | single-view | 3.14° | 3.40° | A, B, C, E, F (the camera rides the upper panel, so a hinge error also moves the eye estimate) |
+| crease position (3 px) | multi-view | 0.087° | 0.14° | none at the centre; B, C from the sides |
+| screen scale (2 %) | single-view | 0.34° | 0.39° | A, B, C, E, F |
+| camera inset (5 mm) | single-view | 1.11° | 1.03° | A, B, C |
+| camera distance from the fold (5 mm) | single-view (weak) | 0.37° | 0.41° | C only (diagonals) |
+| HFOV (5°) | single-view | 0.74° | 1.52° | B, C (side lines / diagonals) |
+| IPD / distance scale (5 mm) | single-view | 1.09° | 1.11° | A, B, C |
+| lateral tracking gain (10 %) | single-view at the centre (camera is off-centre), separable from offset only with ≥ 2 viewpoints | 1.09° | 2.96° | A, B, C |
+| lateral eye correction (5 mm) | single-view | 1.11° | 1.03° | A, B, C |
+| mirror flip | **multi-view** | 0.064° | 41° | none at the centre |
+| camera side swap | single-view (gross) | 21° | 21° | all |
+
+Confounded (one correction removes ≥ 70 % of the other everywhere): camera inset ⇄ lateral eye correction
+(identical, k = −1.00) · hinge angle ⇄ camera distance from the fold (5° ≈ 38 mm) · camera side swap ⇄ ~99 mm of
+lateral offset (a gross error the side step / motion sign must catch; the fine lateral range cannot).
+
+Consequences for the flow:
+* **automatic / estimate**: eye position (estimator), screen scale (device profile; ruler in advanced), IPD (population
+  63 mm — estimate only, it scales distance), HFOV (profile; estimate), camera distance from the fold (profile — not
+  separable from the hinge angle by eye), crease (segments or the crease step).
+* **STEP 2 (single view)**: the combined lateral offset (inset ⇄ lateral correction) — lines A / B / C show it at the
+  centre (≈ 0.22°/mm).
+* **STEP 3 (single view)**: hinge angle — the back lattice tilts (bulge / dip).
+* **STEP 4 (two viewpoints)**: lateral gain separated from the offset; mirror flip (invisible at the centre) and the
+  tracking direction.
+
+## C10. STEP 4 design history (exposed by the tests, rules unchanged)
+
+1. Star floating above a ring, both drawn on the lower glass for the TRACKED eye — **circular**: two images on one
+   physical plane coincide whenever the tracker says so; no head position reveals anything (all AC-VC-5 cases failed).
+2. Ring centred on the crease, drawn for a fixed viewpoint N — non-circular but **insensitive**: 0.018 mm of break on
+   the ground per mm of eye offset.
+3. **Adopted**: a gun-sight ground line (ring on the lower glass near the viewer → star 100 mm behind the crease, seen
+   through the upper display) drawn for a fixed N. It looks straight only from N's lateral line of sight: 0.134 mm of
+   bend per mm, AC-VC-5 recovers offset ±10 mm and gain 0.8–1.2 exactly (after: 0.000° at centre and ±100 mm; with a
+   ±2 mm aim error 0.03°), AC-VC-6 rejects a centre-only fix that worsens a side, AC-VC-8 flags a mirror (gain −1).
+
+## C11. Independent review R18 – R24 (registered before any fix; rules fixed here, before re-measurement)
+
+Reviewed head: `5a0ff6b` (PR #25). The reviewer's findings are taken as defects to reproduce with the unmodified
+production code first. Rules below are fixed before the fixes are written and before any after-measurement.
+
+### C11.1 Findings
+
+| ID | Finding (reviewer) | Suspected cause (to be confirmed by a failing test) |
+|---|---|---|
+| R18 | First use: STEP 2 candidates [−6, 0, 6] / [−3, 0, 3] / [−1.5, 0, 1.5] and ◀ ▶ all render the same picture (`xCorrectionMm` stays 0) | `sanitizeCamera` (calibration.ts:241) keeps `xCorrectionMm` only for `axisVersion === AXIS_CAL_VERSION`; a fresh profile has `axisVersion = 0`, and every `update()` re-sanitizes. The e2e tapped A / C / B but never checked that they differ |
+| R19 | Correct calibration, human aim ±1 / ±2 mm short at targets ±80 mm (669 × 951, hinge 120°, left camera, IPD 63 / 63, eye y 250 z 420) → IPD 67.13 / 71.83 mm, centre 3-D eye error 32.03 / 68.54 mm, confidence HIGH | two alignments solve two unknowns (s, b) exactly — the residual on the same samples is always 0, so `rms ≤ rmsBefore` always passes; the scale lever (separation of the two sight planes at the camera's height) is small, so 1 – 2 mm of aim error becomes a large scale error |
+| R20 | `vcalFinish` "kept" branch still writes `axisCalibrated / directionConfirmed / centreCalibrated / setupComplete = true` — also on first use with no valid previous setting | branch copies the applied branch's flags |
+| R21 | `redoCamera()` clears the stored setting at the START of a recalibration (valid 4 mm → 0); cancel / failure / reload lose it | profiles reset and persisted before anything is measured |
+| R22 | `scaleOffsetUpdate` offset: `xCorrection − b` | model `tracked = C + s·(true − C) + b` with the app's camera `C = C_true + δ` gives `b = s·δ` ⇒ the mount correction is `δ = b / s`; tests applied the fit in memory (`trueFrom`) and never wrote / reloaded the profile |
+| R22b | AC-VC-6 / 7 tested `acceptFit`, production `vcalFinish` used other logic | — |
+| R23 | Normal mode forces all three A / B / C rounds (24 taps on the whole journey) | — |
+| R24 | No back / retry / cancel / continue-with-estimate during the visual calibration (the dock is hidden) | — |
+
+### C11.2 Fixes (design)
+
+* **R18**: the visual calibration writes its corrections in the current method's coordinates: entering STEP 1 marks
+  the (draft) profile `axisVersion = AXIS_CAL_VERSION` with `axisCalibrated / directionConfirmed / centreCalibrated`
+  unchanged (false on first use) — no calibrated state is claimed. The load-time rule (an older-method correction is
+  dropped) is unchanged.
+* **R21 — draft calibration**: `CalibrationStore.beginDraft / commitDraft / rollbackDraft`. While a draft is open every
+  change is live in memory and NOT written to storage, so a reload restores the committed setting. A recalibration
+  (normal or advanced) opens a draft and does not reset anything persistent; success commits; cancel / skip / leaving
+  setup without success / a rejected result roll back.
+* **R19 — STEP 4 solve with human tolerance and an independent check** (`solveVisual`, the ONE function production
+  calls and the tests call):
+  * human aim tolerance σh = **2 mm** lateral per alignment (assumption; device value 未確認);
+  * order: centre → left → right. Left / right are the fit; the **centre alignment is held out** (never used in the fit);
+  * significance: from the design matrix, SD(s) and SD(b) at σh; a parameter changes only if |change| > **2 SD** and it
+    is plausible (s 0.75 – 1.3, |b| ≤ 25 mm). If s is not significant it stays 1 (IPD unchanged, recorded as an
+    estimate) and b is refitted with s = 1; if b is not significant it stays 0;
+  * independent validation: the held-out centre residual under the chosen model must be ≤ **5 mm** (2.5 σh) and not
+    worse than under the current setting by more than σh. Fail → nothing is applied, the previous valid setting is
+    kept (R20 / R21), the user gets 重試 / 進階校準 / keep-or-estimate;
+  * confidence HIGH only if the validation passed and STEP 2 and STEP 3 were confirmed; MEDIUM if only the validation
+    passed; otherwise ESTIMATED. IPD is reported separately as measured (significant) or estimate.
+* **R20**: kept / rejected with a valid previous setting → roll back to it; on first use (no valid previous setting) →
+  never mark axis / direction / centre calibrated and never `setupComplete`; the user may continue with the estimate
+  (recorded `estimated`, Home shows not calibrated).
+* **R22**: `xCorrection ← xCorrection − (b / s)·1000`, `ipd ← ipd / s`.
+* **R23**: STEP 2 first shows the automatic value and asks once: 「直嘅」 → STEP 3 (one tap); 「唔直，幫我揀」 → the A / B / C
+  rounds, which can be confirmed after any round.
+* **R24**: every visual-calibration screen has 返回 (previous step; STEP 1 → 取消) and 取消 (roll back, Home); STEP 2 – 4
+  have 重試 (restart that step); on first use STEP 3 – 4 and the failure screen offer 用估算值繼續.
+
+### C11.3 Acceptance (fixed)
+
+| ID | Rule |
+|---|---|
+| AC-R18 | fresh user (new browser context, no stored state, nothing pre-set), real taps: for every round the three candidates give `xCorrectionMm` = the shown candidate (±0.01), `layout.camera.position[0]` moves by the candidate difference (±0.01 mm), and the projected reference points of A and C differ (max ≥ 0.5 CSS px); ◀ / ▶ change `xCorrectionMm` by ∓1 / ±1 |
+| AC-R19a | correct calibration, aim errors eL, eR ∈ {−2, −1, 0, 1, 2} mm (25 cases), centre aim error 0: after write + reload, the 3-D eye error at x = −80 / 0 / +80 mm (y 250, z 420) ≤ 5 mm in every case |
+| AC-R19b | the reviewer's ±79 / ±78 cases are reported before (old code) and after; after must satisfy AC-R19a |
+| AC-R19c | faults (inset +5 mm; IPD 69 mm; both) with eL, eR ∈ {−2, 0, 2} mm: after write + reload, no viewpoint's 3-D error exceeds its before-value by > 1 mm; inset-only: centre 3-D error after ≤ 3 mm |
+| AC-R19d | the held-out centre alignment 6 mm off (beyond 5 mm) → nothing applied, the stored setting is unchanged byte-for-byte |
+| AC-R19e | n = 2, two unknowns: the old residual test (`rms ≤ rmsBefore`) passes for every aim error (documented as the defect) |
+| AC-R20 | first use + rejected / kept → `axisCalibrated`, `directionConfirmed`, `centreCalibrated`, `setupComplete` all false, confidence 估算 |
+| AC-R21 | stored valid setting (4 mm, calibrated) → recalibrate → (a) reload mid-flow, (b) 取消, (c) rejected result + keep → 4 mm and the flags unchanged; (d) success → the new value is stored and survives a reload |
+| AC-R22 | exact alignments (no aim error) under IPD +6 mm and inset −5 mm, ungated update: after write + reload ≤ 1 mm at the three viewpoints with `−b/s`; the old `−b` result is reported |
+| AC-R22b | AC-VC-6 / 7 / R19 / R20 tests call `solveVisual` — the function `vcalFinish` calls |
+| AC-R23 | normal mode, automatic value correct: taps from entering the visual calibration to Home ≤ 12 |
+| AC-R24 | each stage shows 返回 and 取消; 取消 restores the stored setting and opens Home; 返回 goes one step back; 重試 restarts the step; 用估算值繼續 only without a valid previous setting |
+
+Tests: `tests/unit/vcal-review.test.ts` (R19 – R22, production `solveVisual` + `CalibrationStore` write / reload),
+`tests/e2e/d06c-calibration.spec.ts` (R18, R20, R21, R23, R24 through the real UI, local GPU). Linux CI keeps unit,
+typecheck, build and light UI smoke; heavy GPU journeys stay local (Owner decision, C11 period).
+
+### C11.4 Findings during the fix (disclosed; the C11.3 acceptance rules were NOT changed)
+
+1. **The scale gate was not enough → STEP 4 never writes the IPD.** As first written (§C11.2), s could change when
+   |s − 1| > 2 SD. AC-R19c then failed on the real product path: viewer IPD 69 mm with aim +2 / −2 mm → s = 0.80 judged
+   significant, the held-out centre check passed, and the 3-D eye error went 43.6 → 69.6 mm. Cause: a scale error's main
+   effect is the viewing DISTANCE, and every sight target is distance-independent by design (§C6), so no alignment —
+   including the held-out one — can check a scale change. The design lever is 32.5 mm (the two sight planes at the
+   camera's height), SD(s) = 0.087 at σh = 2 mm: an IPD change of ≈ 13 mm would be needed to be significant. Fix: s
+   stays 1, IPD is always reported as an estimate (the done screen shows 觀看距離：估算). Product made stricter; the
+   AC-R19c rule is unchanged.
+2. **`straightX` exact-root bug** (production, used by `sightPlane`): a bisection midpoint with break exactly 0 moved
+   the bracket the wrong way. The side targets never hit it; the new centre target (N directly above its line) does
+   on the first midpoint → plane a = 0.2 m. Fixed (an exact zero is returned).
+3. **Camera identity before the camera starts**: after a reload the role is a default until the stream starts, so
+   "valid previous setting" and the automatic lateral value must be read at STEP 1 → 2 (camera live), not on entry.
+4. **Regressions of `5a0ff6b` found by the targeted runs** (control run on the 5a0ff6b build fails identically):
+   `ui-layout` first launch / Round-2 N1, `screen-centred-setup` F1/F3 and F2/F5, D06 Journeys A / C / D expected the
+   camera step; since D06-C a normal-mode calibration goes to the quick visual steps. The tests now say which mode they
+   test (advanced keeps every original assertion; normal mode asserts 'vcal'). Journey D exposed a product defect of
+   5a0ff6b: STEP 1 had no 「鏡頭權限被拒絕」 notice (AC-UX-09) — restored with the camera step's wording.
+5. AC-VC-6 / 7 on the production path: covered by AC-R19c (no viewpoint worse, 3 faults × 9 aim cases) and AC-R19d
+   (a failed check leaves the stored setting byte-identical); the `acceptFit` helper tests stay as helper tests only.
+
+## C12. Independent review R25 – R27 (registered before any fix; rules fixed here, before re-measurement)
+
+Review target: PR #25 HEAD `88fad57`. Verdict REQUEST CHANGES. R18 – R24 results are kept; this round fixes only
+R25 – R27 and the necessary regressions. Unchanged constraints: STEP 4 never changes the IPD (§C11.4-1), the viewing
+distance stays an estimate, no extra calibration step for the normal user, PR stays Draft.
+
+### C12.1 Findings (reproduced on `88fad57` before any fix)
+
+| ID | Sev | Finding | Reproduction (production code, before) |
+|---|---|---|---|
+| R25 | HIGH | a wrong left / right alignment gets HIGH and can overwrite a valid setting: `solveVisual` only checks the order of left / right, then averages the two per-alignment offsets, so opposite errors cancel; the centre hold-out cannot see a wrong span | 669 × 951, hinge 120°, left camera, tracked eye (y 250, z 420), x mm centre / left / right: [0, −1, 1], [0, −5, 5], [0, −40, 40], [0, −150, 150], [0, −5, 7] → `unchanged` (HIGH); stored valid 4 mm + [2, −10, 20] → `applied`, 4 → −1 mm, −1 mm after reload |
+| R26 | HIGH | STEP 4 samples of different cameras / tracking sessions are mixed: the role is read at finish time, nothing binds the samples to the camera, the stream or the projection geometry they were taken with | centre + left on `inner`, right on `outer`, [0, −80, 80] → done, HIGH, `outer.axisCalibrated = true` |
+| R27 | MED | the advanced recalibration (`redoCamera('camera')`) resets ALL camera profiles; `commitDraft()` then stores that | inner 4 mm valid + outer 9 mm valid → inner advanced recalibration succeeds → outer 0 mm, invalid |
+| UX-5 | — | R23 tap count: the angle fallback in `d06c-calibration.spec.ts` used `.click()` (not counted) | — |
+| UX-6 | — | the report said "localStorage unchanged" for a rejected run: true for the calibration profile (`spatial-hologram.calibration`); the diagnostic record `spatial-hologram.visual-calibration` IS written (`result: 'rejected'`) | — |
+
+### C12.2 Fix design
+
+**R25 — every alignment must agree with the geometry on its own (no cancelling).** With s = 1 (§C11.4-1), alignment
+i says b_i = tracked_i.x − (a_i + k_i · tracked_i.y): its expected position comes from the target's own sight plane at
+the tracked eye height (true geometry from the app layout — no ±80 mm constant). Model: b_i = δ + e_i + (1 − s)·c_i,
+δ = the common mount offset, e_i = aim error (σ = `AIM_SIGMA_M` = 2 mm), (1 − s)·c_i = the bias of an unknown IPD
+(c_i = cam.x − a_i − k_i · cam.y, |1 − s| ≤ `IPD_REL_TOL` = 0.15, the ±15 % IPD span already stated in `ScaleFit`).
+
+- **Left / right consistency** (the cancelling defect): b_L − b_R = e_L − e_R + (1 − s)(c_L − c_R) ⇒
+  T_LR = `SIGNIFICANCE_K` · σ · √2 + `IPD_REL_TOL` · |c_L − c_R| (K = 2, the existing significance constant). Reject
+  when |b_L − b_R| > T_LR. Reported per side as the residual r_L = −r_R = (b_L − b_R)/2 against ±T_LR/2. Reviewer
+  geometry: |c_L − c_R| = 32.5 mm → T_LR = 5.66 + 4.87 = 10.5 mm. Computed per run (other heights, distances, hinge
+  angles, camera sides give other c_i).
+- **Span**: the tracked left → right span vs the span the geometry expects at the tracked heights; under s = 1 their
+  difference is b_R − b_L (the same test), reported in mm. A span ≤ −½ · expected is a mirror (→ advanced); any other
+  span that fails T_LR is rejected (not called a mirror: a person who did not move is not a mirrored camera).
+- **Target plausibility**: every alignment's tracked eye is finite and in front of the display (z > 0); |b̂| ≤
+  `B_MAX_M` (existing) with every |b_i| then within B_MAX + T_LR / 2 of its own expected position.
+- **Centre** (held out, unchanged rule): |r_C| ≤ `VALIDATE_TOL_M` and |r_C| ≤ |r_C(current)| + σ.
+- Each rejection carries a **reason code** → its own message: `span` 「左右觀看位置未能確認，請重新對準。」,
+  `centre` 「中間位置同左右唔一致，請重新對準。」, `offset` 「鏡頭位置偏差太大…建議用進階校準。」, `mirrored`
+  (existing), `session` (R26). Retry / cancel always; a valid previous setting is kept; first use may continue with
+  the estimate, labelled 未校準 (R20 rules unchanged).
+
+**R25-D — fresh, valid, stable samples (no frozen / repeated / reused sample).** An alignment is not a single
+read of `trackedEye` at the tap: the controller collects one sample per NEW camera frame (unique `frameTs`, current
+epoch, status `tracking`) while a STEP 4 target is shown. A tap is accepted only when
+- the newest sample is ≤ `FRESH_MS` = 300 ms old (the existing "fresh" rule of the per-frame tick) — a frozen tracker
+  delivers no new frames;
+- the hold window = the samples of the last `HOLD_MS` = 400 ms, all captured AFTER the target appeared and after the
+  last tracking loss (no held / re-acquisition-blended eye), holds ≥ `HOLD_MIN_FRAMES` = 4 frames (≥ 10 Hz) — this
+  also refuses rapid repeated taps (a tap < 400 ms after the target appeared cannot be accepted);
+- the window's lateral peak-to-peak ≤ `SIGNIFICANCE_K` · σ = 4 mm (a head moving more than the aim tolerance during
+  the hold is not one alignment);
+- no frame is used by two alignments (the window starts after the previous target's accepted frames).
+The alignment's value is the window mean. A refused tap changes nothing and says why (「請對準之後停一停再撳」 /
+「追蹤中斷咗，請望住手機再試」).
+
+**R26 — the run is bound to one camera session.** At STEP 1 → 2 (camera live) the run binds {camera role, deviceId,
+stream generation}. Entering the STEP 4 centre target binds {tracking epoch, projection geometry: the three targets'
+straight positions at 250 mm height and the camera position}. Checked every frame and again at each tap and before
+the commit:
+- role or deviceId changed → the previous camera's profile is restored to its committed value inside the draft,
+  every sample is dropped and the run restarts at STEP 2 for the new camera (「轉咗鏡頭…」);
+- stream generation (a camera restart, same camera) or epoch (a mapping change) changed during STEP 4 → the STEP 4
+  samples are dropped, back to the centre target (「鏡頭重新啟動咗…」);
+- geometry: a change that moves any target's straight position or the camera by > σ / 2 = 1 mm → samples dropped,
+  back to the centre target; smaller changes (sensor jitter) do not reset (no endless resets);
+- the flow's own draft writes (STEP 2 lateral, STEP 3 hinge, R18 axisVersion) happen before the STEP 4 binding, so
+  they never reset it; going back to STEP 2 / 3 drops STEP 4 samples anyway (§C11);
+- a face loss alone (same camera, stream, epoch, geometry) does not change the mapping: earlier alignments stay; the
+  next tap needs a complete hold window after the re-acquisition.
+- the write uses the BOUND role; writeVisual refuses when the live role differs.
+
+**R27 — a single-camera recalibration changes only that camera's profile.** `redoCamera('camera')` resets only the
+profile of the camera in use (inside the draft); every commit of a calibration run (`commitRun(role)`: quick visual
+success, 用估算值繼續, advanced READY) restores every OTHER camera profile to its committed value. The one documented
+shared dependency: a change of the physical camera side (`cameraSideWhenUp`) or the physical scale (`mmPerCssPx`,
+`scaleMode`, `rulerMmPerCssPx`, `fullPanelConfirmed`, `deviceProfile`) moves every camera's lens model, and
+`invalidateCentre` (Directive 04 H-1) already invalidates every profile's lateral correction for it — in that case the
+other profiles keep the invalidated draft state. Nothing else clears another profile.
+
+**UX.** STEP 1 adds one short line 「用雙眼自然觀看就得。」; the done screen adds 「提示：閉上一隻眼睇，有時更容易感受到
+空間效果。」 (a hint only: no monocular mode, nothing written — never half the IPD into the camera offset). Rejection
+reasons get their own messages (above). Every tap in the e2e journeys goes through the counted `tap()`.
+
+### C12.3 Acceptance (fixed)
+
+| ID | Rule |
+|---|---|
+| AC-R25a | reviewer geometry, production `solveVisual` + `writeVisual` + reload: [0, −1, 1], [0, −5, 5], [0, −40, 40], [0, −150, 150], [0, −5, 7] → not `applied` / `unchanged` (no HIGH), profile + flags unchanged; [0, −80, 80] → `unchanged` |
+| AC-R25b | stored valid 4 mm + [2, −10, 20] → rejected; after reload xCorrection 4 mm and flags unchanged (profile key byte-identical) |
+| AC-R25c | AC-R19a (25 cases), AC-R19c (inset +5 → centre ≤ 3 mm, no view worse) still pass unchanged |
+| AC-R25d | eye height 200 / 250 / 300 mm × distance 350 / 420 / 550 mm × hinge 100 / 120 / 140° × camera left / right: the correct alignment (aim ∈ {−2, 0, 2} mm) completes (`applied` / `unchanged`, 3-D error ≤ 5 mm at −80 / 0 / +80 after reload); the reviewer's wrong patterns scaled to each geometry's own expected positions are all rejected |
+| AC-R25e | sample gate (unit, production `SightSampler`): rapid repeated tap (< 400 ms), frozen tracker (no new frame), tracking loss inside the window, a moving head (> 4 mm), reuse of the previous alignment's frames → refused; a still head ≥ 400 ms → accepted with the window mean |
+| AC-R25f | in-app (real UI, simulated viewer): a wrong left / right alignment → review screen with the left / right message, nothing calibrated, a valid setting kept after reload; rapid taps do not complete STEP 4 |
+| AC-R26 | real UI: inner → outer, outer → inner during STEP 4, same role + stream restart, tracking loss between left and right, geometry change before the finish → no sample mixed (records all from one binding), no profile of another camera written, valid profiles unchanged after reload; normal STEP 2 tweaks + STEP 4 still complete |
+| AC-R27 | real UI: inner 4 mm valid + outer 9 mm valid (labelled set-up), inner advanced recalibration: cancel, failure (abort), reload, success → outer stays 9 mm valid in every case (live and after reload); unit: `commitRun` keeps other profiles, the shared-side dependency invalidates them |
+| AC-UX-C12 | STEP 1 shows the both-eyes line; done screen the one-eye hint; different rejection reasons → different messages; R23 taps (all counted) ≤ 12 |
+
+Tests: `tests/unit/vcal-r25-r27.test.ts` (new), `tests/unit/vcal-review.test.ts` (unchanged rules),
+`tests/e2e/d06c-calibration.spec.ts` (R25f, R26, R27, R23 re-count; local GPU). Typecheck + build. No full regression.
+
+### C12.4 Findings during the fix (disclosed; the C12.3 acceptance rules were NOT changed)
+
+1. **`redoCamera('camera')` must not guess the camera.** First fix: reset the profile of the current identity. The
+   R27 journey then showed that after a reload the identity is a default until the stream starts, so the reset hit
+   the wrong profile and the camera actually used still looked calibrated (no axis test offered). Fix: when the camera
+   is not live the redo is PENDING and is applied, once, inside the draft, to the camera that becomes live; a run that
+   ends first clears it. The commit (`commitDraft(role)`) restores every other profile in any case.
+2. **A tap while tracking is lost cannot happen through the UI**: 「已經係直線」 is already disabled while not tracking
+   (existing guard). The journey checks the disabled button and that centre + left are kept; a frozen tracker that
+   still reports `tracking` is covered by the sample gate (unit: `stale`).
+3. **Test harness**: Chromium's fake camera gets a new deviceId on every page load, so an assignment by its id does
+   not survive a reload. The camera-switch and R27 journeys pin labelled simulated ids (`dev-inner-sim`,
+   `dev-outer-sim`) through the camera's `readSettings` seam and use the app's real devicechange re-check path.
+4. **Report correction (UX-6)**: the R19d / §9 statement "storage byte-identical" holds for the calibration profile
+   (`spatial-hologram.calibration`); a rejected run DOES write the diagnostic record
+   (`spatial-hologram.visual-calibration`, `result: 'rejected'`, numbers only). Reported separately from now on.
+5. **`screen-centred-setup` F2/F5 regression from finding 1**: the test presents the stream as live by assigning
+   `camera.state` and read the profile in the same instant; the pending redo applies on the next frame. The test now
+   polls (≤ 2 s) for the SAME expected values (axis / direction / centre false, correction 0) — no rule changed.

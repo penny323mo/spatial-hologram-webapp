@@ -48,7 +48,7 @@ export const CHARACTERS: readonly CharacterEntry[] = [
 /** everything that changes how a camera observation maps to world space */
 export function mappingKey(c: Calibration, role: keyof Calibration['cameraProfiles']): string {
   const p = c.cameraProfiles[role];
-  return [p.rotation, p.mirrorX, p.xCorrectionMm, p.hfovDeg, p.depthScale, p.k1, p.mount, p.xMm, p.yMm, p.plane, p.pitchDeg, c.cameraSideWhenUp, c.cameraRefOrientation, c.cameraPanelMode, c.cameraEdgeInsetMm, c.cameraFromFoldMm, c.ipdMm, c.mmPerCssPx, c.scaleMode, c.rulerMmPerCssPx, c.fullPanelConfirmed].join('|');
+  return [p.rotation, p.mirrorX, p.xCorrectionMm, p.xGain, p.hfovDeg, p.depthScale, p.k1, p.mount, p.xMm, p.yMm, p.plane, p.pitchDeg, c.cameraSideWhenUp, c.cameraRefOrientation, c.cameraPanelMode, c.cameraEdgeInsetMm, c.cameraFromFoldMm, c.ipdMm, c.mmPerCssPx, c.scaleMode, c.rulerMmPerCssPx, c.fullPanelConfirmed].join('|');
 }
 
 export class App {
@@ -100,6 +100,10 @@ export class App {
       return 30;
     }
   })();
+  /** the filtered tracked eye of the last frame (kept when rendering for eyeOverride) */
+  trackedEye: readonly [number, number, number] | null = null;
+  /** Directive 06-C: render for this fixed eye instead of the tracked one (visual calibration targets) */
+  eyeOverride: readonly [number, number, number] | null = null;
   /** a full sheet covers the stage (state C): render at ≤ 20 fps, tracking untouched */
   covered = false;
   private lastRenderAt = -Infinity;
@@ -646,10 +650,13 @@ export class App {
     }
     // 2) ONE eye snapshot for this frame
     const s = this.tracking.sample(now, this.layout);
+    this.trackedEye = s.world;
     // diagnostic monocular viewpoint (Directive 04 WP-08): ∓IPD/2 along world X — an approximation
     // assuming the face is parallel to the display; normal viewing is the two-eye centre
     const off = this.viewpoint === 'centre' ? 0 : ((this.viewpoint === 'left' ? -1 : 1) * this.cal.ipdMm) / 2000;
-    const w = off ? ([s.world[0] + off, s.world[1], s.world[2]] as typeof s.world) : s.world;
+    let w = off ? ([s.world[0] + off, s.world[1], s.world[2]] as typeof s.world) : s.world;
+    // Directive 06-C STEP 4: the alignment target is drawn for a FIXED viewpoint (tracking keeps running and is recorded)
+    if (this.eyeOverride) w = this.eyeOverride as typeof s.world;
     // a projection update = the eye really moved (≥ 0.05 mm) or the geometry changed; the same eye re-used is not one
     const eyeChanged = !this.eye || Math.hypot(this.eye[0] - w[0], this.eye[1] - w[1], this.eye[2] - w[2]) >= 5e-5;
     // T1-A-R08: filtered eye displacement since the previous evaluated frame (numbers only; no image / landmark)

@@ -242,12 +242,13 @@ test('D04 acceptance F2/F5: global 略過 during fold alignment restores the sce
   // Directive 06: 略過 → builder; 重新校準 lives in Settings (Home → 設定 → 重新校準)
   await page.getByTestId('builder-back').click();
   await page.getByTestId('home-settings').click();
-  await page.getByTestId('set-recalibrate').click();
+  // Directive 06-C: Settings 進階校準 is the full camera redo (重新校準 = the quick visual steps, d06c-calibration)
+  await page.getByTestId('set-advanced').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('camera');
   // Home released the camera (Directive 06: no camera on still screens); camera-less CI: present the stream as live again
   await page.evaluate(() => { const w = (window as any).__spatial; w.app.tracking.mode = 'LIVE CAMERA'; w.app.tracking.camera.state = 'active'; w.setup.emit(); });
-  const cp = await page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; });
-  expect(cp).toEqual({ axis: false, dir: false, centre: false, corr: 0 });
+  // §C12 R27: the redo applies to the camera that is live — on the next frame once the stream is (presented as) live
+  await expect.poll(() => page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; }), { timeout: 2_000 }).toEqual({ axis: false, dir: false, centre: false, corr: 0 });
   await expect(page.getByTestId('axis-test')).toBeVisible();
   await expect(page.getByTestId('change-side').first()).toBeVisible(); // the side can be re-chosen
 });
@@ -282,8 +283,9 @@ test('D04 acceptance F1/F3: after a restart an incomplete or stale centre compen
   };
   // positive control: complete compensation measured at THIS physical width → viewing position
   expect(await relaunch({ centreCalibrated: true, xCorrectionMm: -12, centreBasisWmm: W })).toMatchObject({ step: 'position', centre: true, corr: -12 });
-  // F1: compensation skipped (centreCalibrated false) → camera step, never straight to position / READY
-  expect(await relaunch({ centreCalibrated: false, xCorrectionMm: 0, centreBasisWmm: null })).toMatchObject({ step: 'camera', centre: false });
+  // F1: compensation skipped (centreCalibrated false) → the calibration, never straight to position / READY
+  // (Directive 06-C: normal mode calibrates with the quick visual steps 'vcal'; advanced mode with 'camera')
+  expect(await relaunch({ centreCalibrated: false, xCorrectionMm: 0, centreBasisWmm: null })).toMatchObject({ step: 'vcal', centre: false });
   // F3: measured under another physical width (e.g. an old ruler scale) → stale after the restart
-  expect(await relaunch({ centreCalibrated: true, xCorrectionMm: -12, centreBasisWmm: 100.35 })).toMatchObject({ step: 'camera', centre: false, corr: 0 });
+  expect(await relaunch({ centreCalibrated: true, xCorrectionMm: -12, centreBasisWmm: 100.35 })).toMatchObject({ step: 'vcal', centre: false, corr: 0 });
 });

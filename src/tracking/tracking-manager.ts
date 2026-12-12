@@ -99,6 +99,8 @@ export class TrackingManager {
   private running = false;
   /** generation token: a restart must not leave an older rVFC/timer chain alive (double loop) */
   private loopGen = 0;
+  /** §C12 R26: incremented on every camera (re)start — samples of different streams are never mixed */
+  streamGeneration = 0;
   private timer = 0;
   private lumCanvas: HTMLCanvasElement | null = null;
   private lastLumAt = 0;
@@ -269,6 +271,7 @@ export class TrackingManager {
     const cal = this.getCal();
     this.running = false;
     this.loopGen++; // invalidate any pending chain from the previous stream
+    this.streamGeneration++; // §C12 R26: a calibration run's samples belong to ONE stream
     this.captureWindow = [];
     this.lastPresented = null;
     this.hzWindow = [];
@@ -498,7 +501,7 @@ export class TrackingManager {
     const cp = cal.cameraProfiles[this.identity.role];
     const est =
       idx >= 0
-        ? estimateEye(res.faces[idx], vw, vh, { hfovDeg: cp.hfovDeg, ipdM: cal.ipdMm / 1000, depthScale: cp.depthScale, mirrorX: cp.mirrorX, rotationDeg: cp.rotation, k1: cp.k1 }, yawFromMatrix(res.matrices[idx] as never))
+        ? estimateEye(res.faces[idx], vw, vh, { hfovDeg: cp.hfovDeg, ipdM: cal.ipdMm / 1000, depthScale: cp.depthScale, mirrorX: cp.mirrorX, rotationDeg: cp.rotation, k1: cp.k1, xGain: cp.xGain }, yawFromMatrix(res.matrices[idx] as never))
         : null;
     const found = !!est;
     this.detWindow.push(found);

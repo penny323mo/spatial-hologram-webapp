@@ -133,6 +133,97 @@ export class SetupUI {
     show('plane-rehinge', C);
     this.planeBtns['plane-consistent'].disabled = !s.planeSwept;
   }
+  // ---- Directive 06-C: quick visual calibration (STEP 1–4) — one question per screen, controls in the lower band ----
+  private vcalUi = h('div', { class: 'plane-ui vcal-ui', 'data-testid': 'vcal-ui' });
+  private vcalCard = h('div', { class: 'plane-card glass-panel', 'data-testid': 'vcal-card' });
+  private vcalBar = h('div', { class: 'plane-bar glass-panel', 'data-testid': 'vcal-bar', role: 'toolbar' });
+  /** R24: the ordinary exits (返回 / 取消 / 重試 / 用估算值繼續) — a slim row in the lower band, above the main bar */
+  private vcalExits = h('div', { class: 'vcal-exits', 'data-testid': 'vcal-exits', role: 'toolbar' });
+  private vcalBtns: Record<string, HTMLButtonElement> = {};
+  private buildVcal(): void {
+    const s = this.setup;
+    const app = this.app;
+    const b = (id: string, label: string, run: () => void, cls = '') => {
+      const el = h('button', { class: `btn plane-btn ${cls}`, 'data-testid': id, type: 'button' }, label) as HTMLButtonElement;
+      el.addEventListener('click', run);
+      this.vcalBtns[id] = el;
+      return el;
+    };
+    this.vcalBar.append(
+      b('vc-camera', '開啟鏡頭', () => void app.setTrackingMode('LIVE CAMERA'), 'primary'),
+      b('vc-sim', '用模擬模式繼續', () => { s.cancelSession(); this.onSimulate(); }),
+      b('vc-next', '坐好咗，下一步', () => s.vcalNext(), 'primary'),
+      b('vc-lines-ok', '直嘅，下一步', () => s.vcalConfirmLines(), 'primary'),
+      b('vc-compare', '唔直，幫我揀', () => s.vcalCompare()),
+      b('vc-a', 'A', () => s.vcalShow(0)), b('vc-b', 'B', () => s.vcalShow(1)), b('vc-c', 'C', () => s.vcalShow(2)),
+      b('vc-pick', '揀呢個', () => s.vcalPick(), 'primary'),
+      b('vc-left', '◀', () => s.vcalNudge(-1)), b('vc-right', '▶', () => s.vcalNudge(1)),
+      b('vc-undo', '復原', () => s.vcalUndo()), b('vc-auto', '自動', () => s.vcalAuto()),
+      b('vc-ok', '確認', () => s.vcalConfirmLines(), 'primary'),
+      b('vc-flat', '平坦', () => s.vcalGround('flat'), 'primary'),
+      b('vc-bulge', '摺位凸起', () => s.vcalGround('bulge')), b('vc-dip', '摺位凹陷', () => s.vcalGround('dip')),
+      b('vc-lr', '左右唔同', () => s.vcalGround('lr')), b('vc-unsure', '睇唔出', () => s.vcalGround('unsure')),
+      b('vc-aligned', '已經係直線', () => s.vcalAligned(), 'primary'),
+      b('vc-hide', '隱藏', () => document.body.classList.add('calib-hidden')),
+      b('vc-retry-main', '重試', () => s.vcalRetry(), 'primary'),
+      b('vc-advanced', '進階校準', () => { s.mode = 'advanced'; s.redoCamera('camera'); }),
+      b('vc-keep', '保留原有設定', () => s.vcalCancel()),
+    );
+    this.vcalExits.append(
+      b('vc-back', '‹ 返回', () => s.vcalBack(), 'ghost'),
+      b('vc-retry', '重試', () => s.vcalRetry(), 'ghost'),
+      b('vc-estimate', '用估算值繼續', () => s.vcalEstimate(), 'ghost'),
+      b('vc-cancel', '取消', () => s.vcalCancel(), 'ghost'),
+    );
+    this.vcalUi.append(this.vcalCard, this.vcalExits, this.vcalBar);
+  }
+  private renderVcal(): void {
+    const s = this.setup;
+    const v = s.vcal;
+    if (!v) return;
+    const app = this.app;
+    const live = app.tracking.mode === 'LIVE CAMERA' && app.tracking.camera.state === 'active';
+    const err = app.tracking.camera.state === 'denied' || app.tracking.stats.status === 'error';
+    const tracking = live && app.tracking.stats.status === 'tracking';
+    const fine = v.compare && v.round >= 3;
+    const dist = app.trackedEye ? Math.round(Math.hypot(...(app.trackedEye as [number, number, number]).map((x, i) => x - app.layout.stageAnchor[i])) * 100) : null;
+    const lines: Record<string, string[]> = {
+      natural: ['自然觀看位置', !live ? (err ? (app.tracking.camera.state === 'denied' ? '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。' : '未能開啟鏡頭。可以再試一次，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。') : '需要用前置鏡頭跟住你嘅視點。影像只喺本機處理。') : tracking ? `用雙眼自然觀看就得。請坐喺螢幕正中，自然咁望住舞台（唔使坐喺鏡頭前面）。估計距離約 ${dist ?? '?'} 厘米。` : '用雙眼自然觀看就得。請望向手機，等鏡頭搵到你個樣。'],
+      lines: ['直線對齊', v.note ? v.note : !v.compare ? '睇吓幾條光線、斜線同圓環過摺位嗰度係咪連續、唔屈？' : fine ? '用 ◀ ▶ 微調，直至幾條光線、斜線同圓環都連續、唔屈，然後撳「確認」。' : `撳 A、B、C 比較，揀最直、最連續嗰個，然後撳「揀呢個」。已經直就撳「確認」。（第 ${v.round + 1}/3 輪）`],
+      ground: ['虛擬地面', v.note || '睇吓個地面同個球：成塊地係咪一塊平地？'],
+      'sight-centre': ['多視點確認 · 中', v.note || '坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。'],
+      'sight-left': ['多視點確認 · 左', v.note || '試吓慢慢向左移，直至條光線再變成一條直線，然後撳「已經係直線」。'],
+      'sight-right': ['多視點確認 · 右', v.note || '而家慢慢向右移，直至條光線再變成一條直線，然後撳「已經係直線」。'],
+      review: ['未能確認', v.note],
+    };
+    const [title, text] = lines[v.stage];
+    const key = `${v.stage}|${text}|${v.showing}|${v.round}|${v.compare}`;
+    if (this.vcalCard.dataset.key !== key) {
+      this.vcalCard.dataset.key = key;
+      const sub = { natural: 1, lines: 2, ground: 3, 'sight-centre': 4, 'sight-left': 4, 'sight-right': 4, review: 4 }[v.stage];
+      // AC-UX-09: a camera that cannot start gets the same clear notice as the camera step
+      this.vcalCard.replaceChildren(h('b', { 'data-testid': 'vcal-progress' }, `第 3/3 步 · ${title}（${sub}/4）`), h('p', v.stage === 'natural' && err ? { class: 'warn', 'data-testid': 'camera-denied' } : {}, text));
+    }
+    const lns = v.stage === 'lines', sight = v.stage.startsWith('sight-'), rev = v.stage === 'review';
+    const vis: Record<string, boolean> = {
+      'vc-camera': v.stage === 'natural' && !live, 'vc-sim': v.stage === 'natural' && err,
+      'vc-next': v.stage === 'natural' && live, 'vc-advanced': (v.stage === 'natural' && live) || rev,
+      'vc-lines-ok': lns && !v.compare, 'vc-compare': lns && !v.compare,
+      'vc-a': lns && v.compare && !fine, 'vc-b': lns && v.compare && !fine, 'vc-c': lns && v.compare && !fine, 'vc-pick': lns && v.compare && !fine,
+      'vc-left': lns && fine, 'vc-right': lns && fine, 'vc-undo': lns && fine, 'vc-auto': lns && fine, 'vc-ok': lns && v.compare && (fine || v.round > 0),
+      'vc-flat': v.stage === 'ground', 'vc-bulge': v.stage === 'ground', 'vc-dip': v.stage === 'ground', 'vc-lr': v.stage === 'ground', 'vc-unsure': v.stage === 'ground',
+      'vc-aligned': sight, 'vc-hide': sight || (lns && fine),
+      'vc-retry-main': rev, 'vc-keep': rev && v.hadValid,
+      // R24 exits
+      'vc-back': v.stage !== 'natural' && !rev, 'vc-cancel': !(rev && v.hadValid),
+      'vc-retry': (lns && v.compare) || v.stage === 'ground' || sight,
+      'vc-estimate': s.canEstimate && (v.stage === 'ground' || sight || rev),
+    };
+    for (const [id, el] of Object.entries(this.vcalBtns)) el.hidden = !vis[id];
+    this.vcalBtns['vc-next'].disabled = !tracking;
+    for (const [i, id] of (['vc-a', 'vc-b', 'vc-c'] as const).entries()) this.vcalBtns[id].setAttribute('aria-pressed', String(v.showing === i));
+    this.vcalBtns['vc-aligned'].disabled = !tracking;
+  }
   /** Directive 06 AC-UX-09: skip / camera denied → the content builder in simulation (set by the consumer UI) */
   onSimulate: () => void = () => {};
   /** setup sheet = swapped body + PERSISTENT footer */
@@ -172,12 +263,13 @@ export class SetupUI {
     this.buildHud();
     this.buildCrease();
     this.buildPlane();
+    this.buildVcal();
     this.showHint.addEventListener('click', () => {
       const t = this.showHint.textContent ?? '';
       if (t) this.dismissed.set(t, performance.now());
       this.showHint.classList.remove('on');
     });
-    document.body.append(this.planeUi, this.stage, this.sheet, this.hud, this.showHint, this.crease);
+    document.body.append(this.planeUi, this.vcalUi, this.stage, this.sheet, this.hud, this.showHint, this.crease);
     setup.onChange(() => this.render());
     app.on((w) => {
       if (w === 'tracking' || w === 'hinge' || w === 'layout') this.render();
@@ -278,7 +370,9 @@ export class SetupUI {
     }
     // returning user without a valid (current-method) calibration → straight to the camera step
     const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
-    const next = cp.axisCalibrated && cp.directionConfirmed && !centreMissing ? 'position' : 'camera';
+    const calibrated = cp.axisCalibrated && cp.directionConfirmed && !centreMissing;
+    // Directive 06-C: a calibration run uses the quick visual steps (normal) or the full camera steps (advanced)
+    const next = this.setup.purpose === 'calibrate' || !calibrated ? (this.setup.mode === 'normal' ? 'vcal' : 'camera') : 'position';
     // Directive 04.2A WP-00: earlier versions never measured the crease → returning users align it once
     if (this.setup.creaseNeeded) {
       this.setup.creaseNext = next;
@@ -289,11 +383,12 @@ export class SetupUI {
 
   /** after the hinge angle: the crease line first when the browser cannot report the fold position */
   private afterHinge(): void {
+    const next = this.setup.mode === 'normal' ? 'vcal' : 'camera';
     if (this.setup.creaseNeeded) {
-      this.setup.creaseNext = 'camera';
+      this.setup.creaseNext = next;
       return this.setup.go('crease');
     }
-    this.setup.go('camera');
+    this.setup.go(next);
   }
 
   /** after the side is known: the physical-scale step only when the scale is unresolved */
@@ -319,10 +414,12 @@ export class SetupUI {
     if (step === 'crease') this.renderCrease();
     // fixed centre target on the stage centreline while the viewer is asked to sit at the centre
     (app.scenes.proof as ProofScene).setCentreTarget(step === 'camera' || step === 'position');
-    (app.scenes.proof as ProofScene).setPlaneCalibration(step === 'plane');
+    if (step !== 'vcal') (app.scenes.proof as ProofScene).setPlaneCalibration(step === 'plane');
+    this.vcalUi.style.display = step === 'vcal' ? '' : 'none';
+    if (step === 'vcal') this.renderVcal();
     this.planeUi.style.display = step === 'plane' ? '' : 'none';
     if (step === 'plane') this.renderPlane();
-    if (step !== 'plane' && !(step === 'camera' && s.foldAligning)) document.body.classList.remove('calib-hidden');
+    if (step !== 'plane' && step !== 'vcal' && !(step === 'camera' && s.foldAligning)) document.body.classList.remove('calib-hidden');
     if (step === 'show' && this.lastStep !== 'show') {
       // F-04: "ready" only when the readiness engine says so — never after skip / simulation
       // consumers see the state as a badge on the show bar (Directive 06: no toast over the character)

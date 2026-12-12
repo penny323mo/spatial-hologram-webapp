@@ -1,0 +1,155 @@
+{
+ "R18": {
+  "rounds": [
+   {
+    "round": 0,
+    "cands": [
+     -6,
+     0,
+     6
+    ],
+    "xCorrectionMm": [
+     0,
+     0,
+     0
+    ],
+    "camX_mm": [
+     -49.467,
+     -49.467,
+     -49.467
+    ],
+    "axisVersion": 0,
+    "refShiftAtoC_px": 7.473
+   },
+   {
+    "round": 1,
+    "cands": [
+     -3,
+     0,
+     3
+    ],
+    "xCorrectionMm": [
+     0,
+     0,
+     0
+    ],
+    "camX_mm": [
+     -49.467,
+     -49.467,
+     -49.467
+    ],
+    "axisVersion": 0,
+    "refShiftAtoC_px": 0
+   },
+   {
+    "round": 2,
+    "cands": [
+     -1.5,
+     0,
+     1.5
+    ],
+    "xCorrectionMm": [
+     0,
+     0,
+     0
+    ],
+    "camX_mm": [
+     -49.467,
+     -49.467,
+     -49.467
+    ],
+    "axisVersion": 0,
+    "refShiftAtoC_px": 0
+   }
+  ],
+  "nudge": {
+   "start": 0,
+   "afterRight": 0,
+   "afterLeftLeft": 0,
+   "refShiftRight_px": 0
+  }
+ },
+ "R24": {
+  "visibleButtonsPerStage": {
+   "natural": [
+    "vc-camera"
+   ],
+   "lines": [
+    "vc-a",
+    "vc-b",
+    "vc-c",
+    "vc-pick"
+   ],
+   "fine": [
+    "vc-left",
+    "vc-right",
+    "vc-undo",
+    "vc-auto",
+    "vc-ok",
+    "vc-hide"
+   ],
+   "ground": [
+    "vc-flat",
+    "vc-bulge",
+    "vc-dip",
+    "vc-lr",
+    "vc-unsure"
+   ],
+   "sight": [
+    "vc-aligned",
+    "vc-hide"
+   ]
+  }
+ },
+ "R20": {
+  "step": "done",
+  "result": "kept",
+  "confidence": "estimated",
+  "fit": {
+   "scale": 0.07591714417495138,
+   "offsetMm": 60.71326636160666,
+   "rmsMm": 5.266250202865052e-13,
+   "rmsBeforeMm": 21.23631641716763
+  },
+  "stored": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "axisVersion": 3,
+   "setupComplete": true,
+   "ipdMm": 63
+  }
+ },
+ "R21": {
+  "valid": {
+   "role": "other",
+   "xCorrectionMm": 4,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "axisVersion": 3,
+   "setupComplete": true,
+   "ipdMm": 63.10886065815537
+  },
+  "storedAtRecalibrationStart": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "axisCalibrated": false,
+   "directionConfirmed": false,
+   "centreCalibrated": false,
+   "axisVersion": 3,
+   "setupComplete": true,
+   "ipdMm": 63.10886065815537
+  },
+  "afterReload": {
+   "xCorrectionMm": 0,
+   "axisCalibrated": false,
+   "directionConfirmed": false,
+   "centreCalibrated": false,
+   "setupComplete": true,
+   "ipdMm": 63.10886065815537
+  }
+ }
+}

@@ -24,6 +24,8 @@ export interface EstimatorConfig {
   depthScale: number;
   /** true if raw video frames are NOT mirrored (typical getUserMedia front camera) */
   mirrorX: boolean;
+  /** Directive 06-C: lateral (camera-space x) gain from the visual two-viewpoint calibration; 1 = none */
+  xGain?: number;
   /** clockwise rotation (deg) to bring the raw frame upright relative to the display */
   rotationDeg: 0 | 90 | 180 | 270;
   /** radial distortion k1 (normalised by half-width); 0 = ideal pinhole */
@@ -119,7 +121,7 @@ export function estimateEye(
   const cx = (a.x + b.x) / 2;
   const cy = (a.y + b.y) / 2;
   const sx = cfg.mirrorX ? -1 : 1;
-  const x = (sx * (cx - W / 2) * z) / f;
+  const x = ((cfg.xGain ?? 1) * sx * (cx - W / 2) * z) / f;
   const y = (-(cy - H / 2) * z) / f;
   return { position: [x, y, z], ipdPx, centre: [cx / W, cy / H] };
 }

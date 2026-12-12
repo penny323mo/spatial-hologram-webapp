@@ -1,0 +1,314 @@
+{
+ "R25a": {
+  "[0,-80,80]": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "bMm": 0,
+   "check": 0,
+   "consistency": {
+    "bLeftMm": -5.551115123125783e-14,
+    "bRightMm": 5.551115123125783e-14,
+    "residLeftMm": -5.551115123125783e-14,
+    "residRightMm": 5.551115123125783e-14,
+    "tolLRMm": 10.528872362570999,
+    "spanTrackedMm": 160,
+    "spanExpectedMm": 159.9999999999999
+   }
+  },
+  "[0,-1,1]": {
+   "outcome": "rejected",
+   "code": "span",
+   "bMm": 0,
+   "check": null,
+   "consistency": {
+    "bLeftMm": 78.99999999999994,
+    "bRightMm": -78.99999999999994,
+    "residLeftMm": 78.99999999999994,
+    "residRightMm": -78.99999999999994,
+    "tolLRMm": 10.528872362570999,
+    "spanTrackedMm": 2,
+    "spanExpectedMm": 159.9999999999999
+   },
+   "profileAfterReload": {
+    "xCorrectionMm": 0,
+    "axisCalibrated": true,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "setupComplete": true
+   },
+   "keyUnchanged": true
+  },
+  "[0,-5,5]": {
+   "outcome": "rejected",
+   "code": "span",
+   "bMm": 0,
+   "check": null,
+   "consistency": {
+    "bLeftMm": 74.99999999999994,
+    "bRightMm": -74.99999999999994,
+    "residLeftMm": 74.99999999999994,
+    "residRightMm": -74.99999999999994,
+    "tolLRMm": 10.528872362570999,
+    "spanTrackedMm": 10,
+    "spanExpectedMm": 159.9999999999999
+   },
+   "profileAfterReload": {
+    "xCorrectionMm": 0,
+    "axisCalibrated": true,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "setupComplete": true
+   },
+   "keyUnchanged": true
+  },
+  "[0,-40,40]": {
+   "outcome": "rejected",
+   "code": "span",
+   "bMm": 0,
+   "check": null,
+   "consistency": {
+    "bLeftMm": 39.99999999999994,
+    "bRightMm": -39.99999999999994,
+    "residLeftMm": 39.99999999999994,
+    "residRightMm": -39.99999999999994,
+    "tolLRMm": 10.528872362570999,
+    "spanTrackedMm": 80,
+    "spanExpectedMm": 159.9999999999999
+   },
+   "profileAfterReload": {
+    "xCorrectionMm": 0,
+    "axisCalibrated": true,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "setupComplete": true
+   },
+   "keyUnchanged": true
+  },
+  "[0,-150,150]": {
+   "outcome": "rejected",
+   "code": "span",
+   "bMm": 0,
+   "check": null,
+   "consistency": {
+    "bLeftMm": -70.00000000000004,
+    "bRightMm": 70.00000000000004,
+    "residLeftMm": -70.00000000000004,
+    "residRightMm": 70.00000000000004,
+    "tolLRMm": 10.528872362570999,
+    "spanTrackedMm": 300,
+    "spanExpectedMm": 159.9999999999999
+   },
+   "profileAfterReload": {
+    "xCorrectionMm": 0,
+    "axisCalibrated": true,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "setupComplete": true
+   },
+   "keyUnchanged": true
+  },
+  "[0,-5,7]": {
+   "outcome": "rejected",
+   "code": "span",
+   "bMm": 0,
+   "check": null,
+   "consistency": {
+    "bLeftMm": 74.99999999999994,
+    "bRightMm": -72.99999999999994,
+    "residLeftMm": 73.99999999999994,
+    "residRightMm": -73.99999999999994,
+    "tolLRMm": 10.528872362570999,
+    "spanTrackedMm": 12,
+    "spanExpectedMm": 159.9999999999999
+   },
+   "profileAfterReload": {
+    "xCorrectionMm": 0,
+    "axisCalibrated": true,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "setupComplete": true
+   },
+   "keyUnchanged": true
+  }
+ },
+ "R25b": {
+  "outcome": "rejected",
+  "code": "span",
+  "bMm": 0,
+  "check": null,
+  "consistency": {
+   "bLeftMm": 69.99999999999996,
+   "bRightMm": -59.99999999999994,
+   "residLeftMm": 64.99999999999994,
+   "residRightMm": -64.99999999999994,
+   "tolLRMm": 10.528872362571002,
+   "spanTrackedMm": 30,
+   "spanExpectedMm": 159.9999999999999
+  },
+  "afterReload": {
+   "xCorrectionMm": 4,
+   "axisCalibrated": true,
+   "directionConfirmed": true,
+   "centreCalibrated": true,
+   "setupComplete": true
+  },
+  "keyUnchanged": true
+ },
+ "R25_codes": {
+  "span": "span",
+  "centre": "centre",
+  "offset": "offset",
+  "mirrored": "mirrored"
+ },
+ "R25d": {
+  "cases": 162,
+  "failures": [],
+  "sample": [
+   {
+    "side": "left",
+    "hinge": 100,
+    "y": 0.2,
+    "z": 0.35,
+    "eL": -2,
+    "eR": 2,
+    "outcome": "unchanged",
+    "maxErrMm": 0
+   },
+   {
+    "side": "left",
+    "hinge": 100,
+    "y": 0.2,
+    "z": 0.35,
+    "eL": 2,
+    "eR": -2,
+    "outcome": "unchanged",
+    "maxErrMm": 0
+   },
+   {
+    "side": "left",
+    "hinge": 100,
+    "y": 0.2,
+    "z": 0.35,
+    "eL": 0,
+    "eR": 0,
+    "outcome": "unchanged",
+    "maxErrMm": 0
+   },
+   {
+    "side": "left",
+    "hinge": 100,
+    "y": 0.2,
+    "z": 0.42,
+    "eL": -2,
+    "eR": 2,
+    "outcome": "unchanged",
+    "maxErrMm": 0
+   },
+   {
+    "side": "left",
+    "hinge": 100,
+    "y": 0.2,
+    "z": 0.42,
+    "eL": 2,
+    "eR": -2,
+    "outcome": "unchanged",
+    "maxErrMm": 0
+   },
+   {
+    "side": "left",
+    "hinge": 100,
+    "y": 0.2,
+    "z": 0.42,
+    "eL": 0,
+    "eR": 0,
+    "outcome": "unchanged",
+    "maxErrMm": 0
+   }
+  ]
+ },
+ "R25e": {
+  "still": {
+   "ok": true,
+   "eye": [
+    -0.07999999999999999,
+    0.25,
+    0.42
+   ],
+   "frames": 12,
+   "spreadMm": 0
+  },
+  "rapidTap": {
+   "ok": false,
+   "reason": "short",
+   "frames": 5
+  },
+  "frozen": {
+   "ok": false,
+   "reason": "stale",
+   "frames": 0
+  },
+  "lossInWindow": {
+   "ok": false,
+   "reason": "short",
+   "frames": 8
+  },
+  "moving": {
+   "ok": false,
+   "reason": "moving",
+   "frames": 12
+  },
+  "reuse": {
+   "ok": false,
+   "reason": "stale",
+   "frames": 0
+  }
+ },
+ "R26_geometryDriftMm": {
+  "tolMm": 1,
+  "hinge +0°": 0,
+  "hinge +0.1°": 0.031,
+  "hinge +0.3°": 0.094,
+  "hinge +1°": 0.314,
+  "hinge +3°": 0.942,
+  "hinge +8°": 2.511,
+  "camera x +2 mm": 2
+ },
+ "R27_before": {
+  "inner": {
+   "x": 2,
+   "valid": true
+  },
+  "outer": {
+   "x": 0,
+   "valid": false
+  }
+ },
+ "R27_after": {
+  "live": {
+   "inner": {
+    "x": 2,
+    "valid": true
+   },
+   "outer": {
+    "x": 9,
+    "valid": true
+   }
+  },
+  "reload": {
+   "inner": {
+    "x": 2,
+    "valid": true
+   },
+   "outer": {
+    "x": 9,
+    "valid": true
+   }
+  }
+ },
+ "R27_sharedSide": {
+  "outer": {
+   "x": 0,
+   "valid": false
+  }
+ }
+}
