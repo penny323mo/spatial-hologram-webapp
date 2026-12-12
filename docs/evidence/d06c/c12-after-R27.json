@@ -1,0 +1,349 @@
+{
+ "R27": {
+  "committed": {
+   "inner": {
+    "x": 4,
+    "valid": true
+   },
+   "outer": {
+    "x": 9,
+    "valid": true
+   },
+   "other": {
+    "x": 0,
+    "valid": true
+   },
+   "setupComplete": true
+  },
+  "reloadMid": {
+   "live": {
+    "role": "other",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "cancel": {
+   "live": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterCancel": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "failure": {
+   "live": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterLeave": {
+    "role": "other",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "success": {
+   "live": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "successRole": "inner",
+  "seconds": 31
+ }
+}

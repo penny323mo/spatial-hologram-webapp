@@ -1,0 +1,105 @@
+{
+ "R26same": {
+  "afterTweaks": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "left",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    }
+   ],
+   "resets": null
+  },
+  "geometry": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "left",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    }
+   ],
+   "resets": null
+  },
+  "stream": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "left",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    }
+   ],
+   "resets": null
+  },
+  "tapWhileLost": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "left",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    }
+   ],
+   "resets": null,
+   "alignedButtonDisabled": true
+  },
+  "finish": {
+   "step": "done",
+   "result": "unchanged",
+   "records": [
+    {
+     "side": "centre",
+     "session": null
+    },
+    {
+     "side": "left",
+     "session": null
+    },
+    {
+     "side": "right",
+     "session": null
+    }
+   ],
+   "resets": null,
+   "seconds": 8
+  }
+ }
+}

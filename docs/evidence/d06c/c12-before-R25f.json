@@ -1,0 +1,171 @@
+{
+ "R25f": {
+  "validBefore": {
+   "role": "other",
+   "live": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    }
+   },
+   "stored": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    },
+    "setupComplete": true
+   }
+  },
+  "wrongAlignment": {
+   "step": "done",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "left",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "right",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    }
+   ],
+   "resets": null,
+   "record": {
+    "outcome": "unchanged",
+    "offsetMm": 0,
+    "sdOffsetMm": 1.414213562373095,
+    "check": {
+     "residCurrentMm": -0.0015116279070137573,
+     "residChosenMm": -0.0015116279070137573,
+     "pass": true
+    },
+    "ipd": "estimate",
+    "fitScale": -3.6137893409895656,
+    "sdScale": 0.08694621606473162,
+    "reason": "the current setting agrees within the aim tolerance"
+   },
+   "result": "unchanged",
+   "confidence": "high",
+   "profiles": {
+    "role": "other",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "afterReload": {
+   "role": "inner",
+   "live": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    }
+   },
+   "stored": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    },
+    "setupComplete": true
+   }
+  },
+  "calibrationKeyByteIdentical": true,
+  "diagnosticRecordWritten": "unchanged",
+  "rapidTaps": {
+   "step": "camera",
+   "stage": "sight-right",
+   "note": "鏡頭方向同你嘅移動唔一致，要用進階校準檢查鏡頭。",
+   "records": [
+    {
+     "side": "centre",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "left",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    },
+    {
+     "side": "right",
+     "role": null,
+     "stream": null,
+     "epoch": null
+    }
+   ],
+   "resets": null
+  },
+  "seconds": 14
+ }
+}

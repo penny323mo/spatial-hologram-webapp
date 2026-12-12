@@ -1,0 +1,243 @@
+{
+ "R26switch": {
+  "setUp": {
+   "deviceId": "43ceef273334c132388113fa492e9af0498f105a17082d092e83f36496e16fa6",
+   "role": "other",
+   "roleWhenLive": "inner"
+  },
+  "committed": {
+   "inner": {
+    "x": 0,
+    "valid": true
+   },
+   "outer": {
+    "x": 0,
+    "valid": false
+   },
+   "other": {
+    "x": 0,
+    "valid": true
+   },
+   "setupComplete": true
+  },
+  "innerToOuter": {
+   "roleNow": "outer",
+   "at": {
+    "step": "vcal",
+    "stage": "lines",
+    "note": "轉咗鏡頭，之前嘅量度已經清除，請由第 2 步用而家個鏡頭再對一次。",
+    "records": [],
+    "resets": [
+     "camera"
+    ]
+   },
+   "profiles": {
+    "role": "outer",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "roleAtSecondRun": "outer"
+  },
+  "outerToInner": {
+   "roleNow": "inner",
+   "at": {
+    "step": "vcal",
+    "stage": "lines",
+    "note": "轉咗鏡頭，之前嘅量度已經清除，請由第 2 步用而家個鏡頭再對一次。",
+    "records": [],
+    "resets": [
+     "camera"
+    ]
+   },
+   "profiles": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "finish": {
+    "step": "done",
+    "result": "unchanged",
+    "records": [
+     {
+      "side": "centre",
+      "session": {
+       "role": "inner",
+       "deviceId": "dev-inner-sim",
+       "stream": 1,
+       "epoch": 4
+      }
+     },
+     {
+      "side": "left",
+      "session": {
+       "role": "inner",
+       "deviceId": "dev-inner-sim",
+       "stream": 1,
+       "epoch": 4
+      }
+     },
+     {
+      "side": "right",
+      "session": {
+       "role": "inner",
+       "deviceId": "dev-inner-sim",
+       "stream": 1,
+       "epoch": 4
+      }
+     }
+    ],
+    "profiles": {
+     "role": "inner",
+     "live": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": false
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      }
+     },
+     "stored": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": false
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      },
+      "setupComplete": true
+     }
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "seconds": 21
+ }
+}

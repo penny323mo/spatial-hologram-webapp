@@ -1,0 +1,301 @@
+{
+ "R26switch": {
+  "setUp": {
+   "deviceId": "0d385e0681c9669bd9deddde0cc1b99c48e78a9910035304126665c70a188264",
+   "role": "other",
+   "roleWhenLive": "inner"
+  },
+  "committed": {
+   "inner": {
+    "x": 0,
+    "valid": true
+   },
+   "outer": {
+    "x": 0,
+    "valid": false
+   },
+   "other": {
+    "x": 0,
+    "valid": true
+   },
+   "setupComplete": true
+  },
+  "innerToOuter": {
+   "roleNow": "outer",
+   "at": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "note": "",
+    "records": [
+     {
+      "side": "centre",
+      "role": null,
+      "stream": null,
+      "epoch": null
+     },
+     {
+      "side": "left",
+      "role": null,
+      "stream": null,
+      "epoch": null
+     }
+    ],
+    "resets": null
+   },
+   "profiles": {
+    "role": "outer",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "finish": {
+    "step": "done",
+    "result": "unchanged",
+    "confidence": "high",
+    "records": [
+     {
+      "side": "centre",
+      "session": null
+     },
+     {
+      "side": "left",
+      "session": null
+     },
+     {
+      "side": "right",
+      "session": null
+     }
+    ],
+    "profiles": {
+     "role": "outer",
+     "live": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": true
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      }
+     },
+     "stored": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": true
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      },
+      "setupComplete": true
+     }
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "roleAtSecondRun": "outer"
+  },
+  "outerToInner": {
+   "roleNow": "inner",
+   "at": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "note": "",
+    "records": [
+     {
+      "side": "centre",
+      "role": null,
+      "stream": null,
+      "epoch": null
+     },
+     {
+      "side": "left",
+      "role": null,
+      "stream": null,
+      "epoch": null
+     }
+    ],
+    "resets": null
+   },
+   "profiles": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "finish": {
+    "step": "done",
+    "result": "unchanged",
+    "records": [
+     {
+      "side": "centre",
+      "session": null
+     },
+     {
+      "side": "left",
+      "session": null
+     },
+     {
+      "side": "right",
+      "session": null
+     }
+    ],
+    "profiles": {
+     "role": "inner",
+     "live": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": true
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      }
+     },
+     "stored": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": true
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      },
+      "setupComplete": true
+     }
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "seconds": 17
+ }
+}

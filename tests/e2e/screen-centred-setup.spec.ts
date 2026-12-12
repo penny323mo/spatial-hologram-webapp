@@ -247,8 +247,8 @@ test('D04 acceptance F2/F5: global 略過 during fold alignment restores the sce
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.step)).toBe('camera');
   // Home released the camera (Directive 06: no camera on still screens); camera-less CI: present the stream as live again
   await page.evaluate(() => { const w = (window as any).__spatial; w.app.tracking.mode = 'LIVE CAMERA'; w.app.tracking.camera.state = 'active'; w.setup.emit(); });
-  const cp = await page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; });
-  expect(cp).toEqual({ axis: false, dir: false, centre: false, corr: 0 });
+  // §C12 R27: the redo applies to the camera that is live — on the next frame once the stream is (presented as) live
+  await expect.poll(() => page.evaluate(() => { const w = (window as any).__spatial; const c = w.app.cal.cameraProfiles[w.app.tracking.identity.role]; return { axis: c.axisCalibrated, dir: c.directionConfirmed, centre: c.centreCalibrated, corr: c.xCorrectionMm }; }), { timeout: 2_000 }).toEqual({ axis: false, dir: false, centre: false, corr: 0 });
   await expect(page.getByTestId('axis-test')).toBeVisible();
   await expect(page.getByTestId('change-side').first()).toBeVisible(); // the side can be re-chosen
 });

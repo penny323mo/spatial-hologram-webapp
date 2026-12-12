@@ -103,3 +103,29 @@ Targeted runs (G1, local): unit `vcal-review` 8/8 + `star-ring-solver`, `calibra
 `screen-centred-setup` 6/6, `setup-hud` 6/6 (Chromium) + 6/6 (WebKit), `ui-layout` 7/7 (Chromium), WebKit S1 / C2 and
 AC-07 2/2, AC-SC-12 + AC-UX-14 2/2. Linux CI: not run for this change (layered plan: unit / typecheck / build / smoke on
 Linux, GPU journeys local).
+
+## 10. Independent review R25 – R27 (spec §C12) — Before / After
+
+Same spec, same inputs: Before = the `88fad57` build, After = the fixed build. Simulated viewer + labelled sensor seams
+(local GPU, Chromium); NOT a device result. Evidence: `review-r25-r27-before.json` / `review-r25-r27.json` (unit),
+`c12-before-*.json` / `c12-after-*.json` (real UI).
+
+| | Before (`88fad57`) | After |
+|---|---|---|
+| R25 (unit, reviewer inputs) | [0,−1,1], [0,−5,5], [0,−40,40], [0,−150,150], [0,−5,7] → `unchanged` (HIGH); valid 4 mm + [2,−10,20] → `applied`, −1 mm after reload | all `rejected` (`span`: left/right disagree by 80 – 158 mm, tolerance 10.5 mm), profile byte-identical; 4 mm kept after reload; [0,−80,80] `unchanged` |
+| R25 other geometries | — | 54 geometries (eye 200/250/300 mm × 350/420/550 mm × hinge 100/120/140° × camera L/R): 162 correct cases complete (≤ 5 mm), 324 wrong cases rejected |
+| R25 in-app | wrong alignment (±5 mm instead of ±80) → 校準完成, HIGH; 3 rapid taps → all three recorded → mirrored → advanced | review screen 「左右觀看位置未能確認」, confidence 估算, calibration key byte-identical, same after reload (the diagnostic record IS written: `rejected`); rapid taps → still the centre target, 0 records |
+| R26 same camera | hinge +8° / stream restart mid-STEP 4 → nothing reset, done with mixed samples | geometry → back to centre (0 records), stream → back to centre; tracking loss keeps centre + left (button disabled while lost); done with 3 records of ONE binding, resets `geometry, stream` |
+| R26 camera switch | inner → outer → done, HIGH, fresh outer marked calibrated | → STEP 2 for the new camera, 0 records, inner restored, nothing stored; outer → inner → restarted, completed on inner only, outer unchanged after reload |
+| R27 | advanced redo: every profile reset in the live draft; success → outer 9 mm valid → 0 mm invalid (also after reload) | reload / cancel / axis-test failure / success: outer 9 mm valid in every case (live + reload); inner recalibrated |
+
+Corrections: §9 "storage byte-identical" = the calibration profile key only (spec §C12.4-4).
+
+R23 re-count (UX-5): every tap is now counted (the angle card fallback used an uncounted `.click()`): calibration
+8 taps (unchanged), whole first launch 14 taps (6 before the visual calibration; the earlier "13" missed that tap).
+
+G1 runs this round (local, Chromium + Metal GPU unless noted): unit 7 files 70 / 70 (≈ 2 s, incl. 10 new R25 – R27
+tests); C12 journeys after 4 / 4 (16 / 17 / 22 / 33 s), before on `88fad57` 4 / 4 reproduced (all fail the after
+rules); d06c §C11 after 6 + old flow 1: 7 / 7 (103 s); Journeys A, C 2 / 2 (62 s); ui-layout N1 / M-4 / D03 3 / 3
+(4 s); screen-centred F2/F5 1 / 1 (9 s, after the poll fix §C12.4-5); WebKit S1/C2 + AC-07 2 / 2 (17 s). No full
+regression; Linux CI not run (layered plan).

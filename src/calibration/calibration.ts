@@ -358,6 +358,9 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
 
 const KEY = 'spatial-hologram.calibration';
 
+/** §C12 R27: settings that move EVERY camera's lens model (a change here legitimately invalidates other profiles) */
+export const SHARED_LENS_KEYS = ['cameraSideWhenUp', 'mmPerCssPx', 'scaleMode', 'rulerMmPerCssPx', 'fullPanelConfirmed', 'deviceProfile'] as const;
+
 export class CalibrationStore {
   private listeners = new Set<(c: Calibration) => void>();
   value: Calibration;
@@ -398,8 +401,24 @@ export class CalibrationStore {
   beginDraft(): void {
     if (!this.draftBase) this.draftBase = this.value;
   }
-  commitDraft(): void {
-    if (!this.draftBase) return;
+  /**
+   * §C12 R27: `target` = the ONE camera this run calibrated — every other camera profile returns to its committed
+   * value, unless a shared lens-model dependency changed in this draft (the physical camera side or scale: every
+   * camera's lens position moves, and invalidateCentre already invalidated every profile for it — spec §C12.2).
+   */
+  commitDraft(target?: CameraRole): void {
+    const base = this.draftBase;
+    if (!base) return;
+    if (target && !SHARED_LENS_KEYS.some((k) => base[k] !== this.value[k])) {
+      const cps = { ...this.value.cameraProfiles };
+      let changed = false;
+      for (const k of Object.keys(cps) as CameraRole[]) {
+        if (k === target || cps[k] === base.cameraProfiles[k]) continue;
+        cps[k] = base.cameraProfiles[k];
+        changed = true;
+      }
+      if (changed) this.update({ cameraProfiles: cps });
+    }
     this.draftBase = null;
     this.save();
   }

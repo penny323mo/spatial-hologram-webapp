@@ -22,7 +22,7 @@ import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessSt
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 import { afterReady, type Purpose } from './flow';
 import { loadPerceptual, perceptualKey, perceptualStatus, savePerceptual } from './perceptual';
-import { HINGE_STEP_FOR_ANSWER, HINGE_TRIM_MAX, sightBreak, sightPlane, sightTargetFor, solveVisual, trueFrom, writeVisual, type SightObs, type SightTarget, type VisualSolve } from './visual-calibration';
+import { GEOMETRY_TOL_M, geometryDriftM, HINGE_STEP_FOR_ANSWER, HINGE_TRIM_MAX, sightBreak, sightGeometry, sightPlane, SightSampler, sightTargetFor, solveVisual, trueFrom, writeVisual, type SightGeometry, type SightObs, type SightTarget, type VisualCode, type VisualSolve } from './visual-calibration';
 
 /** Directive 06: welcome (first launch), done (校準完成) and builder (content builder) join the steps */
 export type SetupStep = 'welcome' | 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'vcal' | 'plane' | 'position' | 'done' | 'builder' | 'show';
@@ -46,7 +46,7 @@ export interface VcalState {
   /** STEP 4 fit alignments (left, right) and the held-out centre check (§C11 R19) */
   obs: (SightObs & { side: 'left' | 'right' })[];
   check: SightObs | null;
-  records: { side: SightSide; role: 'check' | 'fit'; at: number; raw: { eyeMid: { x: number; y: number }; ipd: number } | null; filtered: number[]; expected: { nominal: number[]; x: number; zFront: number; zBack: number }; truthX: number; residualMm: number }[];
+  records: { side: SightSide; role: 'check' | 'fit'; at: number; raw: { eyeMid: { x: number; y: number }; ipd: number } | null; filtered: number[]; expected: { nominal: number[]; x: number; zFront: number; zBack: number }; truthX: number; residualMm: number; hold?: { frames: number; spreadMm: number }; session?: VcalBinding & { epoch: number } }[];
   confidence: { lines: string; ground: string; sight: string };
   /** a valid calibration was stored when this run started (R20 / R21: it is what a failure / cancel keeps) */
   hadValid: boolean;
@@ -55,7 +55,23 @@ export interface VcalState {
   solve: VisualSolve | null;
   note: string;
   since: number;
+  /** §C12 R26: the camera session the run belongs to (bound at STEP 1 → 2, camera live) */
+  bind: VcalBinding | null;
+  /** §C12 R26: the tracking epoch + projection geometry the STEP 4 samples belong to (bound at the centre target) */
+  sightBind: { epoch: number; geo: SightGeometry; layout: object } | null;
+  /** why STEP 4 samples were dropped during this run (diagnostics) */
+  resets: string[];
 }
+export interface VcalBinding { role: CameraRole; deviceId: string | null; stream: number }
+type CameraRole = 'inner' | 'outer' | 'other';
+/** §C12: each STEP 4 rejection reason has its own message */
+const VCAL_REJECT_MSG: Partial<Record<VisualCode, string>> = {
+  span: '左右觀看位置未能確認，請重新對準。',
+  centre: '中間位置同左右唔一致，請重新對準。',
+  offset: '鏡頭位置同預計差得太遠，可能揀錯咗鏡頭位置，建議用進階校準。',
+  implausible: '量度唔完整，請重新對準。',
+  insufficient: '量度唔完整，請重新對準。',
+};
 /** where a calibration run ends without success: the draft is rolled back (R21) */
 const LEAVE_STEPS: readonly SetupStep[] = ['home', 'welcome', 'show', 'builder'];
 
@@ -154,7 +170,7 @@ export class SetupController {
     // R21: the whole run is a draft — nothing is stored until it succeeds
     store.beginDraft();
     const cp = this.app.cal.cameraProfiles[this.camRole];
-    this.vcal = { stage: 'natural', compare: false, round: 0, cands: [], showing: 1, history: [], autoX: cp.xCorrectionMm, hingeBase: this.app.cal.hingeAngleDeg, groundRounds: 0, obs: [], check: null, records: [], confidence: { lines: 'none', ground: 'none', sight: 'none' }, hadValid, estimated: false, solve: null, note: '', since: performance.now() };
+    this.vcal = { stage: 'natural', compare: false, round: 0, cands: [], showing: 1, history: [], autoX: cp.xCorrectionMm, hingeBase: this.app.cal.hingeAngleDeg, groundRounds: 0, obs: [], check: null, records: [], confidence: { lines: 'none', ground: 'none', sight: 'none' }, hadValid, estimated: false, solve: null, note: '', since: performance.now(), bind: null, sightBind: null, resets: [] };
     (this.app.scenes.proof as ProofScene).setCalibView('lines');
     // no emit here: go() emits once the step is 'vcal' (an emit now would re-render the PREVIOUS step, whose
     // render switches the calibration view off again)
@@ -168,16 +184,86 @@ export class SetupController {
     const v = this.vcal;
     if (!v || v.stage !== 'natural') return;
     // the camera is live from here on, so its identity (and the profile the calibration belongs to) is known
+    v.hingeBase = this.app.cal.hingeAngleDeg;
+    this.vcalBindRun();
+    this.vcalToLines();
+    this.emit();
+  }
+  /** §C12 R26: bind the run to the camera in use (role, device, stream) and read its starting values */
+  private vcalBindRun(): void {
+    const v = this.vcal!;
+    const t = this.app.tracking;
     const role = this.camRole;
+    v.bind = { role, deviceId: t.identity.deviceId, stream: t.streamGeneration };
     v.hadValid = this.validCommitted();
     v.autoX = this.app.cal.cameraProfiles[role].xCorrectionMm;
-    v.hingeBase = this.app.cal.hingeAngleDeg;
     // R18: the visual steps write the lateral correction in the CURRENT method's coordinates. A fresh profile
     // (axisVersion 0) would have every change wiped by the load-time rule. No calibrated state is claimed:
     // axis / direction / centre flags are left as they are (false on first use).
     if (this.app.cal.cameraProfiles[role].axisVersion !== AXIS_CAL_VERSION) this.app.calibration.updateCamera(role, { axisVersion: AXIS_CAL_VERSION }, false);
-    this.vcalToLines();
+  }
+  /** STEP 4 samples of THIS run (R25-D gate) */
+  private readonly sampler = new SightSampler();
+  /** §C12 R26: what no longer matches the binding (null = the samples are still valid) */
+  private vcalDrift(): 'camera' | 'stream' | 'tracking' | 'geometry' | null {
+    const v = this.vcal;
+    if (!v?.bind) return null;
+    const t = this.app.tracking;
+    if (t.identity.role !== v.bind.role || t.identity.deviceId !== v.bind.deviceId) return 'camera';
+    const sight = v.stage.startsWith('sight-');
+    if (t.streamGeneration !== v.bind.stream) {
+      if (!sight) {
+        v.bind.stream = t.streamGeneration; // nothing measured yet in this stream: STEP 2 / 3 values are mount properties
+        return null;
+      }
+      return 'stream';
+    }
+    if (!sight || !v.sightBind) return null;
+    if (t.epoch !== v.sightBind.epoch) return 'tracking';
+    if (this.app.layout !== v.sightBind.layout) {
+      // sensor-size changes (hinge jitter) must not reset forever: only a change > σ / 2 on any target or the camera
+      if (geometryDriftM(v.sightBind.geo, sightGeometry(this.app.layout)) > GEOMETRY_TOL_M) return 'geometry';
+      v.sightBind.layout = this.app.layout;
+    }
+    return null;
+  }
+  /** §C12 R26: the binding broke → drop the affected samples, never mix them */
+  private vcalOnDrift(kind: 'camera' | 'stream' | 'tracking' | 'geometry'): void {
+    const v = this.vcal!;
+    const store = this.app.calibration;
+    v.resets.push(kind);
+    v.records = [];
+    v.obs = [];
+    v.check = null;
+    v.solve = null;
+    v.sightBind = null;
+    if (kind === 'camera') {
+      // the previous camera's profile goes back to its committed value (this run's STEP 2 changes belonged to it)
+      const old = v.bind!.role;
+      const keep = store.committed.cameraProfiles[old];
+      if (this.app.cal.cameraProfiles[old] !== keep) store.update({ cameraProfiles: { ...this.app.cal.cameraProfiles, [old]: keep } });
+      this.vcalBindRun();
+      this.vcalToLines();
+      v.note = '轉咗鏡頭，之前嘅量度已經清除，請由第 2 步用而家個鏡頭再對一次。';
+      return this.emit();
+    }
+    v.bind!.stream = this.app.tracking.streamGeneration;
+    this.vcalSight('centre');
+    v.note = { stream: '鏡頭重新啟動咗，之前嘅對準已經清除，請由中間重新對準。', tracking: '追蹤設定改變咗，之前嘅對準已經清除，請由中間重新對準。', geometry: '手機摺角或者畫面改變咗，之前嘅對準已經清除，請由中間重新對準。' }[kind];
     this.emit();
+  }
+  /** per frame while the quick calibration runs: the R26 binding and the R25-D samples */
+  private vcalTick(now: number): void {
+    const v = this.vcal;
+    if (!v || v.stage === 'natural' || v.stage === 'review') return;
+    const drift = this.vcalDrift();
+    if (drift) return this.vcalOnDrift(drift);
+    if (!v.stage.startsWith('sight-')) return;
+    const t = this.app.tracking;
+    const rw = t.rawWorld;
+    const Ek = this.app.trackedEye;
+    if (t.stats.status !== 'tracking' || !rw || !Ek) return this.sampler.lost(now);
+    if (rw.epoch === t.epoch) this.sampler.push({ t: now, frameTs: rw.frameTs, eye: [Ek[0], Ek[1], Ek[2]] });
   }
   private vcalToLines(): void {
     const v = this.vcal!;
@@ -298,7 +384,11 @@ export class SetupController {
     const later = new Set(order.slice(order.indexOf(side)));
     v.records = v.records.filter((r) => !later.has(r.side));
     v.obs = v.obs.filter((o) => !later.has(o.side));
-    if (side === 'centre') v.check = null;
+    if (side === 'centre') {
+      v.check = null;
+      v.sightBind = { epoch: this.app.tracking.epoch, geo: sightGeometry(this.app.layout), layout: this.app.layout };
+    }
+    this.sampler.restart(performance.now()); // only frames after this target appeared count (R25-D)
     const t = this.sightFor(side);
     this.app.eyeOverride = t.nominal;
     (this.app.scenes.proof as ProofScene).setCalibView('sight', t.x);
@@ -309,12 +399,17 @@ export class SetupController {
     const v = this.vcal;
     if (!v || !v.stage.startsWith('sight-')) return;
     const app = this.app;
-    const Ek = app.trackedEye;
-    const live = app.tracking.stats.status === 'tracking';
-    if (!Ek || !live) {
-      v.note = '搵唔到你個樣，請望住手機再試一次。';
+    const drift = this.vcalDrift();
+    if (drift) return this.vcalOnDrift(drift);
+    if (!v.sightBind) return this.vcalSight('centre');
+    // R25-D: a fresh, stable hold of new frames taken after this target appeared — never a single (possibly frozen,
+    // held or re-used) read of the eye at the tap
+    const take = this.sampler.take(performance.now());
+    if (!take.ok) {
+      v.note = take.reason === 'stale' ? '追蹤中斷咗，請望住手機再試一次。' : take.reason === 'moving' ? '請對準之後停定唔郁，再撳「已經係直線」。' : '請對準之後停一停（大約半秒），再撳「已經係直線」。';
       return this.emit();
     }
+    const Ek = take.eye;
     const side = v.stage.slice(6) as SightSide;
     const t = this.sightFor(side);
     const plane = sightPlane(t, app.layout.planes);
@@ -331,6 +426,7 @@ export class SetupController {
       expected: { nominal: [...t.nominal], x: t.x, zFront: t.zFront, zBack: t.zBack },
       truthX,
       residualMm: sightBreak(t, [Ek[0], Ek[1], Ek[2]], app.layout.planes) * 1000,
+      hold: { frames: take.frames, spreadMm: take.spreadMm }, session: { ...v.bind!, epoch: v.sightBind.epoch },
     });
     const o = { tracked: [Ek[0], Ek[1], Ek[2]], plane };
     if (side === 'centre') v.check = o;
@@ -351,9 +447,13 @@ export class SetupController {
   private vcalFinish(): void {
     const v = this.vcal!;
     const app = this.app;
+    // R26: verified again right before the write; the write goes to the BOUND camera only
+    const drift = this.vcalDrift();
+    if (drift) return this.vcalOnDrift(drift);
+    const role = v.bind!.role;
     const cam = app.layout.camera.position;
     const fitObs = ['left', 'right'].map((sd) => v.obs.find((o) => o.side === sd)).filter((o): o is NonNullable<typeof o> => !!o);
-    const r = solveVisual(fitObs, v.check, cam, { ipdMm: app.cal.ipdMm, xCorrectionMm: app.cal.cameraProfiles[this.camRole].xCorrectionMm });
+    const r = solveVisual(fitObs, v.check, cam, { ipdMm: app.cal.ipdMm, xCorrectionMm: app.cal.cameraProfiles[role].xCorrectionMm });
     v.solve = r;
     app.eyeOverride = null;
     if (r.outcome === 'mirrored') {
@@ -364,16 +464,16 @@ export class SetupController {
       this.redoCamera('camera');
       return;
     }
-    if (writeVisual(app.calibration, this.camRole, r, AXIS_CAL_VERSION, app.layout.viewportM.w * 1000)) {
+    if (writeVisual(app.calibration, role, r, AXIS_CAL_VERSION, app.layout.viewportM.w * 1000)) {
       v.confidence.sight = 'confirmed';
       app.calibration.update({ setupComplete: true });
-      app.calibration.commitDraft();
+      app.calibration.commitDraft(role); // R27: only this camera's profile
       this.saveVisual(r.outcome as 'applied' | 'unchanged');
       this.go('done');
       return;
     }
     v.confidence.sight = 'rejected';
-    v.note = v.hadValid ? '今次量度同中央檢查唔一致，原有設定會保留。可以重試，或者用進階校準。' : '今次量度同中央檢查唔一致。可以重試、用進階校準，或者先用估算值繼續（會標示為未校準）。';
+    v.note = `${VCAL_REJECT_MSG[r.code] ?? VCAL_REJECT_MSG.insufficient}${v.hadValid ? '原有設定會保留。可以重試，或者用進階校準。' : '可以重試、用進階校準，或者先用估算值繼續（會標示為未校準）。'}`;
     this.saveVisual('rejected');
     v.stage = 'review';
     (this.app.scenes.proof as ProofScene).setCalibView('lines');
@@ -425,9 +525,10 @@ export class SetupController {
     const v = this.vcal;
     if (!v || v.hadValid) return;
     v.estimated = true;
-    const cp = this.app.cal.cameraProfiles[this.camRole];
-    if (cp.axisCalibrated || cp.directionConfirmed || cp.centreCalibrated) this.app.calibration.updateCamera(this.camRole, { axisCalibrated: false, directionConfirmed: false, centreCalibrated: false }, false);
-    this.app.calibration.commitDraft();
+    const er = v.bind?.role ?? this.camRole;
+    const cp = this.app.cal.cameraProfiles[er];
+    if (cp.axisCalibrated || cp.directionConfirmed || cp.centreCalibrated) this.app.calibration.updateCamera(er, { axisCalibrated: false, directionConfirmed: false, centreCalibrated: false }, false);
+    this.app.calibration.commitDraft(v.bind?.role ?? this.camRole);
     this.app.eyeOverride = null;
     this.saveVisual('estimated');
     this.go('done');
@@ -449,7 +550,8 @@ export class SetupController {
     try {
       localStorage.setItem(VCAL_KEY, JSON.stringify({
         version: 2, key: this.planeKey(), result, confidence: this.visualConfidence(), steps: v.confidence,
-        solve: r && { outcome: r.outcome, offsetMm: r.b * 1000, sdOffsetMm: r.sdB === null ? null : r.sdB * 1000, check: r.validation, ipd: r.ipd, fitScale: r.full?.s ?? null, sdScale: r.sdS, reason: r.reason },
+        session: v.bind, resets: v.resets,
+        solve: r && { outcome: r.outcome, code: r.code, consistency: r.consistency, offsetMm: r.b * 1000, sdOffsetMm: r.sdB === null ? null : r.sdB * 1000, check: r.validation, ipd: r.ipd, fitScale: r.full?.s ?? null, sdScale: r.sdS, reason: r.reason },
         records: v.records, at: Date.now(),
       }));
     } catch { /* private mode */ }
@@ -775,6 +877,13 @@ export class SetupController {
     }
   }
 
+  /** §C12 R27: an advanced redo waiting for the camera in use to be known (the camera is not live yet) */
+  private redoPending = false;
+  private applyPendingRedo(): void {
+    if (!this.redoPending || this.app.tracking.camera.state !== 'active') return;
+    this.redoPending = false;
+    this.app.calibration.updateCamera(this.camRole, { axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, centreBasisWmm: null, xCorrectionMm: 0, xGain: 1, axisPanel: null }, false);
+  }
   /** start the camera step over (axis + side) — the escape from any camera-position FAIL */
   redoCamera(next: 'camera' | 'vcal' = this.mode === 'normal' ? 'vcal' : 'camera'): void {
     const app = this.app;
@@ -783,10 +892,13 @@ export class SetupController {
     // (inside the draft) because whichever camera is used next must redo it.
     app.calibration.beginDraft();
     if (next === 'camera') {
-      const cps = app.cal.cameraProfiles;
-      const reset = (k: keyof typeof cps) => ({ ...cps[k], axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, centreBasisWmm: null, xCorrectionMm: 0, xGain: 1, axisPanel: null });
-      // the camera SIDE is a physical fact chosen up front (Directive 04): kept; changed on the side step
-      app.calibration.update({ cameraProfiles: { inner: reset('inner'), outer: reset('outer'), other: reset('other') } });
+      // §C12 R27: only the camera in use is recalibrated — other cameras' profiles are never touched (the commit
+      // restores them too, see CalibrationStore.commitDraft(role)). The camera SIDE is a physical fact chosen up front
+      // (Directive 04): kept; changed on the side step.
+      // The role is only known while the camera is live (after a reload it is a default until the stream starts):
+      // a redo of a camera that is not live yet is applied to the camera that becomes live (tick).
+      this.redoPending = true;
+      this.applyPendingRedo();
     }
     this.cancelSession();
     this.lastInferred = 'unknown';
@@ -802,6 +914,11 @@ export class SetupController {
   tick(now: number): void {
     const app = this.app;
     const t = app.tracking;
+    if (this.step === 'vcal') this.vcalTick(now);
+    if (this.redoPending) {
+      if (!this.app.calibration.drafting) this.redoPending = false; // the run ended (cancel / leave) before the camera was live
+      else this.applyPendingRedo();
+    }
     const rf = t.rawFace;
     const fresh = rf && now - rf.t < 300;
     // axis calibration: one sample per CAMERA FRAME (frameTs), never per render tick
@@ -912,7 +1029,7 @@ export class SetupController {
     this.state = this.readiness.evaluate(now, this.guidanceInput());
     if (this.step === 'position' && this.state.ready) {
       app.calibration.update({ setupComplete: true });
-      app.calibration.commitDraft(); // R21: the advanced run succeeded → stored
+      app.calibration.commitDraft(t.identity.role); // R21: the advanced run succeeded → stored; R27: this camera only
       // Directive 06 AC-UX-06 / 07: calibration success → 校準完成 → Home (never straight into the show)
       this.go(afterReady(this.purpose));
     }

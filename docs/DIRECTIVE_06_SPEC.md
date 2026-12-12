@@ -786,3 +786,23 @@ reasons get their own messages (above). Every tap in the e2e journeys goes throu
 
 Tests: `tests/unit/vcal-r25-r27.test.ts` (new), `tests/unit/vcal-review.test.ts` (unchanged rules),
 `tests/e2e/d06c-calibration.spec.ts` (R25f, R26, R27, R23 re-count; local GPU). Typecheck + build. No full regression.
+
+### C12.4 Findings during the fix (disclosed; the C12.3 acceptance rules were NOT changed)
+
+1. **`redoCamera('camera')` must not guess the camera.** First fix: reset the profile of the current identity. The
+   R27 journey then showed that after a reload the identity is a default until the stream starts, so the reset hit
+   the wrong profile and the camera actually used still looked calibrated (no axis test offered). Fix: when the camera
+   is not live the redo is PENDING and is applied, once, inside the draft, to the camera that becomes live; a run that
+   ends first clears it. The commit (`commitDraft(role)`) restores every other profile in any case.
+2. **A tap while tracking is lost cannot happen through the UI**: 「已經係直線」 is already disabled while not tracking
+   (existing guard). The journey checks the disabled button and that centre + left are kept; a frozen tracker that
+   still reports `tracking` is covered by the sample gate (unit: `stale`).
+3. **Test harness**: Chromium's fake camera gets a new deviceId on every page load, so an assignment by its id does
+   not survive a reload. The camera-switch and R27 journeys pin labelled simulated ids (`dev-inner-sim`,
+   `dev-outer-sim`) through the camera's `readSettings` seam and use the app's real devicechange re-check path.
+4. **Report correction (UX-6)**: the R19d / §9 statement "storage byte-identical" holds for the calibration profile
+   (`spatial-hologram.calibration`); a rejected run DOES write the diagnostic record
+   (`spatial-hologram.visual-calibration`, `result: 'rejected'`, numbers only). Reported separately from now on.
+5. **`screen-centred-setup` F2/F5 regression from finding 1**: the test presents the stream as live by assigning
+   `camera.state` and read the profile in the same instant; the pending redo applies on the next frame. The test now
+   polls (≤ 2 s) for the SAME expected values (axis / direction / centre false, correction 0) — no rule changed.

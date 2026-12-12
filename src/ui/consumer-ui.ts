@@ -362,6 +362,8 @@ export class ConsumerUI {
       h('li', { 'data-testid': 'cal-confidence' }, `校準可信程度：${{ high: '高', medium: '中', estimated: '估算' }[this.setup.visualConfidence()]}${this.setup.mode === 'advanced' ? '（進階校準）' : ''}`),
       // IPD / viewing distance cannot be checked by any visual target (§C11.4): always shown as an estimate
       ...(this.setup.mode === 'normal' ? [h('li', { 'data-testid': 'cal-distance' }, `觀看距離：估算（眼距假設 ${Math.round(c.ipdMm)} mm）`)] : []),
+      // §C12 UX: a hint only — no monocular mode, nothing written (never half the IPD into the camera offset)
+      h('li', { class: 'note', 'data-testid': 'one-eye-hint' }, '提示：閉上一隻眼睇，有時更容易感受到空間效果。'),
     );
   }
   private homeCover = h('div', { class: 'cover-slot' });

@@ -1,0 +1,105 @@
+{
+ "R26same": {
+  "afterTweaks": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": "other",
+     "stream": 1,
+     "epoch": 11
+    },
+    {
+     "side": "left",
+     "role": "other",
+     "stream": 1,
+     "epoch": 11
+    }
+   ],
+   "resets": []
+  },
+  "geometry": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "note": "手機摺角或者畫面改變咗，之前嘅對準已經清除，請由中間重新對準。",
+   "records": [],
+   "resets": [
+    "geometry"
+   ]
+  },
+  "stream": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "note": "鏡頭重新啟動咗，之前嘅對準已經清除，請由中間重新對準。",
+   "records": [],
+   "resets": [
+    "geometry",
+    "stream"
+   ]
+  },
+  "tapWhileLost": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": "other",
+     "stream": 2,
+     "epoch": 12
+    },
+    {
+     "side": "left",
+     "role": "other",
+     "stream": 2,
+     "epoch": 12
+    }
+   ],
+   "resets": [
+    "geometry",
+    "stream"
+   ],
+   "alignedButtonDisabled": true
+  },
+  "finish": {
+   "step": "done",
+   "result": "unchanged",
+   "records": [
+    {
+     "side": "centre",
+     "session": {
+      "role": "other",
+      "deviceId": "cf08405afb67787d230289e31380180558cf9fd669c02a3659b630c4c966cd34",
+      "stream": 2,
+      "epoch": 12
+     }
+    },
+    {
+     "side": "left",
+     "session": {
+      "role": "other",
+      "deviceId": "cf08405afb67787d230289e31380180558cf9fd669c02a3659b630c4c966cd34",
+      "stream": 2,
+      "epoch": 12
+     }
+    },
+    {
+     "side": "right",
+     "session": {
+      "role": "other",
+      "deviceId": "cf08405afb67787d230289e31380180558cf9fd669c02a3659b630c4c966cd34",
+      "stream": 2,
+      "epoch": 12
+     }
+    }
+   ],
+   "resets": [
+    "geometry",
+    "stream"
+   ],
+   "seconds": 15
+  }
+ }
+}

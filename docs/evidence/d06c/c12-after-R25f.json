@@ -1,0 +1,158 @@
+{
+ "R25f": {
+  "validBefore": {
+   "role": "other",
+   "live": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    }
+   },
+   "stored": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    },
+    "setupComplete": true
+   }
+  },
+  "wrongAlignment": {
+   "step": "vcal",
+   "stage": "review",
+   "note": "左右觀看位置未能確認，請重新對準。原有設定會保留。可以重試，或者用進階校準。",
+   "records": [
+    {
+     "side": "centre",
+     "role": "other",
+     "stream": 2,
+     "epoch": 8
+    },
+    {
+     "side": "left",
+     "role": "other",
+     "stream": 2,
+     "epoch": 8
+    },
+    {
+     "side": "right",
+     "role": "other",
+     "stream": 2,
+     "epoch": 8
+    }
+   ],
+   "resets": [],
+   "record": {
+    "outcome": "rejected",
+    "code": "span",
+    "consistency": {
+     "bLeftMm": 75.10351966430912,
+     "bRightMm": -75.10302407708599,
+     "residLeftMm": 75.10327187069755,
+     "residRightMm": -75.10327187069755,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 9.84410283153328,
+     "spanExpectedMm": 160.0506465729284
+    },
+    "offsetMm": 0,
+    "sdOffsetMm": null,
+    "check": null,
+    "ipd": "estimate",
+    "fitScale": -3.6173686046968028,
+    "sdScale": null,
+    "reason": "left / right disagree by 150.2 mm (tolerance 10.5 mm)"
+   },
+   "result": "rejected",
+   "confidence": "estimated",
+   "profiles": {
+    "role": "other",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "afterReload": {
+   "role": "inner",
+   "live": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    }
+   },
+   "stored": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    },
+    "setupComplete": true
+   }
+  },
+  "calibrationKeyByteIdentical": true,
+  "diagnosticRecordWritten": "rejected",
+  "rapidTaps": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "note": "請對準之後停一停（大約半秒），再撳「已經係直線」。",
+   "records": [],
+   "resets": []
+  },
+  "seconds": 14
+ }
+}

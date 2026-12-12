@@ -19,7 +19,7 @@ let browser: Browser;
 const metrics: Record<string, unknown> = {};
 
 /** aim: the person's lateral aim error (m) per STEP 4 target — real people stop short / overshoot (R19) */
-async function installViewer(p: Page, fault: { mirror?: boolean; ipdM?: number; insetMm?: number; aim?: Record<string, number> } = {}) {
+async function installViewer(p: Page, fault: { mirror?: boolean; ipdM?: number; insetMm?: number; aim?: Record<string, number>; axisSameSide?: boolean } = {}) {
   await p.evaluate((fault) => {
     const w = (window as any).__spatial;
     const IPD = fault.ipdM ?? 0.063, HFOV = 62, PANEL_W = 110.93, INSET = 6 + (fault.insetMm ?? 0), FROM_FOLD = 18; // the viewer's REAL IPD / the camera's REAL position
@@ -37,7 +37,7 @@ async function installViewer(p: Page, fault: { mirror?: boolean; ipdM?: number; 
       }
       if (s.axisActive) {
         const st = s.axisStatus?.state ?? 'CENTRE';
-        return [st, ({ CENTRE: 0, LEFT: -0.08, RETURN_1: 0, RIGHT: 0.08, RETURN_2: 0, VALIDATE: -0.04 } as Record<string, number>)[st] ?? 0];
+        return [st, ({ CENTRE: 0, LEFT: -0.08, RETURN_1: 0, RIGHT: fault.axisSameSide ? -0.08 : 0.08, RETURN_2: 0, VALIDATE: -0.04 } as Record<string, number>)[st] ?? 0];
       }
       if (s.centre && (s.centre.state === 'SETTLING' || s.centre.state === 'COLLECTING')) return ['CENTRE_HOLD', 0];
       if (s.direction && !s.direction.explored) {
@@ -54,6 +54,7 @@ async function installViewer(p: Page, fault: { mirror?: boolean; ipdM?: number; 
     };
     w.app.tracking.tracker.detect = (video: HTMLVideoElement) => {
       if (!video || video.readyState < 2) return null;
+      if ((sim as any).noFace) return { faces: [], matrices: [], inferenceMs: 4 }; // tracking interruption (R26)
       const now = performance.now();
       const [k, tg] = targetFor(now);
       if (k !== sim.key || Math.abs(tg - sim.target) > 0.0005) {
@@ -89,7 +90,7 @@ async function installViewer(p: Page, fault: { mirror?: boolean; ipdM?: number; 
   }, fault);
 }
 
-async function session(name: string, video = false): Promise<{ ctx: BrowserContext; page: Page; tap: (id: string, t?: number) => Promise<void>; taps: () => number; shot: (n: string) => Promise<void> }> {
+async function session(name: string, video = false): Promise<{ ctx: BrowserContext; page: Page; tap: (id: string, t?: number) => Promise<void>; tapEl: (loc: ReturnType<Page['locator']>, t?: number) => Promise<void>; taps: () => number; shot: (n: string) => Promise<void> }> {
   const ctx = await browser.newContext({ viewport: VIEW, hasTouch: true, permissions: ['camera'], baseURL: test.info().project.use.baseURL, ...(video ? { recordVideo: { dir: `${EV}/video-${name}`, size: VIEW } } : {}) });
   const page = await ctx.newPage();
   let n = 0;
@@ -102,8 +103,16 @@ async function session(name: string, video = false): Promise<{ ctx: BrowserConte
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     n++;
   };
+  // §C12 UX-5: EVERY tap of a journey is counted (also the ones found by a locator, not a test id)
+  const tapEl = async (loc: ReturnType<Page['locator']>, timeout = 30_000) => {
+    await loc.waitFor({ state: 'visible', timeout });
+    await loc.scrollIntoViewIfNeeded();
+    const b = (await loc.boundingBox())!;
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    n++;
+  };
   const shot = async (s: string) => { mkdirSync(EV, { recursive: true }); await page.waitForTimeout(400); await page.screenshot({ path: `${EV}/${name}-${s}.png` }); };
-  return { ctx, page, tap, taps: () => n, shot };
+  return { ctx, page, tap, tapEl, taps: () => n, shot };
 }
 const step = (p: Page) => p.evaluate(() => (window as any).__spatial.setup.step as string);
 
@@ -134,7 +143,7 @@ async function firstSteps(s: Awaited<ReturnType<typeof session>>) {
   if (await s.page.getByTestId('scale-full').isVisible().catch(() => false)) await s.tap('scale-full');
   const angle = (await s.page.getByTestId('angle-115').isVisible().catch(() => false)) ? 'angle-115' : null;
   if (angle) await s.tap(angle);
-  else { await s.page.locator('.setup .choice-card.suggest').first().click(); }
+  else await s.tapEl(s.page.locator('.setup .choice-card.suggest').first());
   if ((await step(s.page)) === 'crease') await s.tap('crease-ok');
 }
 
@@ -416,7 +425,7 @@ test('OLD flow (advanced mode) for comparison: taps, head movements, time', asyn
   await s.tap('side-left');
   if (await s.page.getByTestId('scale-full').isVisible().catch(() => false)) await s.tap('scale-full');
   if (await s.page.getByTestId('angle-115').isVisible().catch(() => false)) await s.tap('angle-115');
-  else await s.page.locator('.setup .choice-card.suggest').first().click();
+  else await s.tapEl(s.page.locator('.setup .choice-card.suggest').first());
   if ((await step(s.page)) === 'crease') await s.tap('crease-ok');
   await installViewer(s.page);
   await s.tap('enable-camera');
@@ -552,5 +561,301 @@ test.describe('BEFORE — reproduce R18 / R20 / R21 / R24 on the unmodified 5a0f
     before.R21 = { valid, storedAtRecalibrationStart: atStart, afterReload: await live(s.page) };
     console.log('[BEFORE R21]', JSON.stringify(before.R21));
     await s.ctx.close();
+  });
+});
+
+// ---- §C12 review findings R25 – R27 (real UI, simulated viewer, local GPU) ------------------------------------------
+// The same spec runs on the 88fad57 build (C12_PHASE=before: the observations are recorded first, then the AFTER
+// assertions fail) and on the fixed build (C12_PHASE=after).
+const C12 = process.env.C12_PHASE ?? 'after';
+const c12: Record<string, unknown> = {};
+const profs = (p: Page) => p.evaluate(() => {
+  const a = (window as any).__spatial.app;
+  const pick = (cp: any) => cp && { x: +cp.xCorrectionMm.toFixed(3), valid: !!(cp.axisCalibrated && cp.directionConfirmed && cp.centreCalibrated) };
+  const c = JSON.parse(localStorage.getItem('spatial-hologram.calibration') || 'null');
+  return { role: a.tracking.identity.role as string, live: { inner: pick(a.cal.cameraProfiles.inner), outer: pick(a.cal.cameraProfiles.outer), other: pick(a.cal.cameraProfiles.other) }, stored: c && { inner: pick(c.cameraProfiles.inner), outer: pick(c.cameraProfiles.outer), other: pick(c.cameraProfiles.other), setupComplete: c.setupComplete as boolean } };
+});
+const vcalInfo = (p: Page) => p.evaluate(() => { const w = (window as any).__spatial; const v = w.setup.vcal; return { step: w.setup.step as string, stage: v?.stage as string | undefined, note: v?.note as string | undefined, records: (v?.records ?? []).map((r: any) => ({ side: r.side, role: r.session?.role ?? null, stream: r.session?.stream ?? null, epoch: r.session?.epoch ?? null })), resets: v?.resets ?? null }; });
+const vcalRecord = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem('spatial-hologram.visual-calibration') || 'null'));
+/** one STEP 4 target like a person (wait for it, move until straight, hold, tap) */
+async function alignOne(s: Awaited<ReturnType<typeof session>>, side: string) {
+  await expect.poll(() => stage(s.page), { timeout: 15_000 }).toBe(`sight-${side}`);
+  await s.page.waitForFunction((side) => { const v = (window as any).__viewer; return v.key === `sight-${side}` && Math.abs(v.x - v.target) < 0.0005; }, side, { timeout: 30_000 });
+  await s.page.waitForTimeout(600);
+  await s.tap('vc-aligned');
+}
+/** first launch → quick calibration completed (a VALID setting for the fake camera) */
+async function firstRun(s: Awaited<ReturnType<typeof session>>) {
+  await toVcal(s);
+  await s.tap('vc-next'); await s.tap('vc-lines-ok'); await s.tap('vc-flat');
+  await alignAll(s);
+  await expect.poll(() => step(s.page), { timeout: 30_000 }).toBe('done');
+}
+/** MEASUREMENT SET-UP (labelled): the fake camera is assigned to `inner`, a second (simulated) device id to `outer`;
+ *  inner / outer get the just-measured valid profile with the given lateral correction, or stay fresh (null) */
+const assignProfiles = (p: Page, spec: { inner: number; outer: number | null }) => p.evaluate((spec) => {
+  const a = (window as any).__spatial.app;
+  const id = a.tracking.camera.settings?.deviceId ?? a.tracking.identity.deviceId; // the real fake device (its id changes per page load)
+  const cps = a.cal.cameraProfiles;
+  const valid = cps[a.tracking.identity.role];
+  a.calibration.update({
+    cameraAssignments: { ...a.cal.cameraAssignments, 'dev-inner-sim': { role: 'inner', label: 'simulated inner camera (test)' }, 'dev-outer-sim': { role: 'outer', label: 'simulated outer camera (test)' } },
+    cameraProfiles: { ...cps, inner: { ...valid, xCorrectionMm: spec.inner }, outer: spec.outer === null ? cps.outer : { ...valid, xCorrectionMm: spec.outer } },
+  });
+  return { deviceId: id, role: a.tracking.identity.role };
+}, spec);
+/** SENSOR SEAM (labelled): the browser reports the camera as device `dev-<to>-sim` (Chromium's fake device gets a new
+ *  id on every page load, so the test pins one). Live → the app's real devicechange re-check path; not live → the id
+ *  the next camera start reads. */
+const switchCamera = (p: Page, to: 'outer' | 'inner') => p.evaluate((to) => {
+  const t = (window as any).__spatial.app.tracking;
+  const cam = t.camera;
+  cam.__realRead ??= cam.readSettings.bind(cam);
+  const id = `dev-${to}-sim`;
+  cam.readSettings = () => { const prev = cam.settings?.deviceId ?? null; const r = cam.__realRead(); if (!cam.settings) return r; cam.settings = { ...cam.settings, deviceId: id }; return prev !== null && prev !== id; };
+  if (cam.state === 'active') t.recheckCamera('device list changed (test: simulated camera switch)');
+  return t.identity.role as string;
+}, to);
+async function recalNormal(s: Awaited<ReturnType<typeof session>>) {
+  await s.tap('home-settings'); await s.tap('set-recalibrate');
+  await expect.poll(() => step(s.page), { timeout: 30_000 }).toBe('vcal');
+  if (await s.page.getByTestId('vc-camera').isVisible()) await s.tap('vc-camera');
+  await expect(s.page.getByTestId('vc-next')).toBeEnabled({ timeout: 60_000 });
+}
+async function reloadHome(p: Page) {
+  await p.reload();
+  await p.waitForFunction(() => (window as any).__spatial?.consumer);
+}
+
+test.describe(`§C12 R25 – R27 through the real UI (${C12})`, () => {
+  test.skip(!!process.env.D06_BEFORE, 'the 5a0ff6b BEFORE run is a different build');
+  test.afterAll(() => { mkdirSync(EV, { recursive: true }); writeFileSync(`${EV}/c12-${C12}${process.env.C12_TAG ? `-${process.env.C12_TAG}` : ''}.json`, JSON.stringify(c12, null, 1)); });
+
+  test('R25f: a wrong left / right alignment never completes and keeps the valid setting; rapid taps do not complete STEP 4', async () => {
+    test.setTimeout(400_000);
+    const t0 = Date.now();
+    const s = await session(`c12-r25-${C12}`);
+    await firstRun(s);
+    const valid = await profs(s.page);
+    const stored0 = await s.page.evaluate(() => localStorage.getItem('spatial-hologram.calibration'));
+    await s.tap('done-home');
+    // (1) the person barely moves: stops 5 mm left / right of the centre instead of at the left / right targets
+    await installViewer(s.page, { aim: { left: 0.075, right: -0.075 } });
+    await recalNormal(s);
+    await s.tap('vc-next'); await s.tap('vc-lines-ok'); await s.tap('vc-flat');
+    await alignAll(s);
+    await s.page.waitForTimeout(800);
+    const wrong = { ...(await vcalInfo(s.page)), record: (await vcalRecord(s.page))?.solve ?? null, result: (await vcalRecord(s.page))?.result, confidence: await s.page.evaluate(() => (window as any).__spatial.setup.visualConfidence()), profiles: await profs(s.page) };
+    if (wrong.step === 'done') await s.tap('done-home'); else if (wrong.stage === 'review') await s.tap('vc-keep');
+    await reloadHome(s.page);
+    const afterReload = await profs(s.page);
+    const storedSame = (await s.page.evaluate(() => localStorage.getItem('spatial-hologram.calibration'))) === stored0;
+    // (2) rapid taps: three taps on 「已經係直線」 the moment the centre target appears
+    await installViewer(s.page);
+    await recalNormal(s);
+    await s.tap('vc-next'); await s.tap('vc-lines-ok'); await s.tap('vc-flat');
+    await expect.poll(() => stage(s.page), { timeout: 10_000 }).toBe('sight-centre');
+    for (let i = 0; i < 3; i++) await s.tap('vc-aligned');
+    await s.page.waitForTimeout(500);
+    const rapid = await vcalInfo(s.page);
+    c12.R25f = { validBefore: valid, wrongAlignment: wrong, afterReload, calibrationKeyByteIdentical: storedSame, diagnosticRecordWritten: wrong.result ?? null, rapidTaps: rapid, seconds: Math.round((Date.now() - t0) / 1000) };
+    console.log('[C12 R25f]', JSON.stringify(c12.R25f));
+    await s.ctx.close();
+    expect(wrong.step).toBe('vcal');
+    expect(wrong.stage).toBe('review');
+    expect(wrong.note).toContain('左右觀看位置未能確認');
+    expect(wrong.result).toBe('rejected');
+    expect(afterReload.stored).toEqual(valid.stored);
+    expect(storedSame, 'calibration profile key unchanged (the diagnostic record is a separate key)').toBe(true);
+    expect(rapid.step).toBe('vcal');
+    expect(rapid.stage, 'rapid taps do not move past the centre target').toBe('sight-centre');
+    expect(rapid.records).toHaveLength(0);
+  });
+
+  test('R26 same camera: STEP 2 tweaks, a geometry change, a stream restart and a tracking loss — never mixed', async () => {
+    test.setTimeout(400_000);
+    const t0 = Date.now();
+    const s = await session(`c12-r26-same-${C12}`);
+    await toVcal(s);
+    await s.tap('vc-next');
+    // normal STEP 2 tweaks (the flow's own draft writes) must not reset anything later
+    await s.tap('vc-compare'); await s.tap('vc-c'); await s.tap('vc-b'); await s.tap('vc-pick'); await s.tap('vc-pick'); await s.tap('vc-pick');
+    await s.tap('vc-right'); await s.tap('vc-left'); await s.tap('vc-ok');
+    await s.tap('vc-flat');
+    await alignOne(s, 'centre'); await alignOne(s, 'left');
+    const obs: Record<string, unknown> = { afterTweaks: await vcalInfo(s.page) };
+    // (a) projection geometry changes before the finish (hinge +8° → targets move ≈ 2.5 mm)
+    await s.page.evaluate(() => { const a = (window as any).__spatial.app; a.calibration.update({ hingeAngleDeg: a.cal.hingeAngleDeg + 8, manualAngleSet: true, hingeMode: 'manual' }); });
+    await s.page.waitForTimeout(800);
+    obs.geometry = await vcalInfo(s.page);
+    if ((obs.geometry as { stage: string }).stage === 'sight-centre') { await alignOne(s, 'centre'); await alignOne(s, 'left'); }
+    // (b) the same camera's stream restarts
+    await s.page.evaluate(() => (window as any).__spatial.app.tracking.startCamera());
+    await s.page.waitForFunction(() => (window as any).__spatial.app.tracking.stats.status === 'tracking', null, { timeout: 30_000 });
+    await s.page.waitForTimeout(500);
+    obs.stream = await vcalInfo(s.page);
+    if ((obs.stream as { stage: string }).stage === 'sight-centre') { await alignOne(s, 'centre'); await alignOne(s, 'left'); }
+    // (c) tracking lost between the left and the right target; a tap while lost is refused
+    await expect.poll(() => stage(s.page), { timeout: 10_000 }).toBe('sight-right');
+    await s.page.evaluate(() => { (window as any).__viewer.noFace = true; });
+    await s.page.waitForFunction(() => (window as any).__spatial.app.tracking.stats.status !== 'tracking', null, { timeout: 10_000 });
+    await s.page.waitForTimeout(1000);
+    obs.tapWhileLost = { ...(await vcalInfo(s.page)), alignedButtonDisabled: await s.page.getByTestId('vc-aligned').isDisabled() };
+    await s.page.evaluate(() => { (window as any).__viewer.noFace = false; });
+    await s.page.waitForFunction(() => (window as any).__spatial.app.tracking.stats.status === 'tracking', null, { timeout: 30_000 });
+    if ((await vcalInfo(s.page)).stage === 'sight-right') await alignOne(s, 'right');
+    await expect.poll(() => step(s.page), { timeout: 30_000 }).not.toBe('vcal');
+    const end = await vcalRecord(s.page);
+    obs.finish = { step: await step(s.page), result: end?.result, records: (end?.records ?? []).map((r: any) => ({ side: r.side, session: r.session ?? null })), resets: end?.resets ?? null, seconds: Math.round((Date.now() - t0) / 1000) };
+    c12.R26same = obs;
+    console.log('[C12 R26 same camera]', JSON.stringify(obs));
+    await s.ctx.close();
+    expect((obs.afterTweaks as { records: unknown[] }).records).toHaveLength(2);
+    expect((obs.geometry as { stage: string; records: unknown[] }).stage).toBe('sight-centre');
+    expect((obs.geometry as { records: unknown[] }).records).toHaveLength(0);
+    expect((obs.stream as { stage: string; records: unknown[] }).stage).toBe('sight-centre');
+    expect((obs.stream as { records: unknown[] }).records).toHaveLength(0);
+    expect((obs.tapWhileLost as { stage: string }).stage).toBe('sight-right');
+    expect((obs.tapWhileLost as { alignedButtonDisabled: boolean }).alignedButtonDisabled, 'no alignment can be confirmed while tracking is lost').toBe(true);
+    expect((obs.tapWhileLost as { records: unknown[] }).records, 'centre + left kept (same camera / stream / epoch / geometry)').toHaveLength(2);
+    const fin = obs.finish as { step: string; records: { session: { role: string; stream: number; epoch: number } }[]; resets: string[] };
+    expect(fin.step).toBe('done');
+    expect(fin.records).toHaveLength(3);
+    expect(new Set(fin.records.map((r) => JSON.stringify(r.session))).size, 'all three alignments from ONE binding').toBe(1);
+    expect(fin.resets).toEqual(['geometry', 'stream']);
+  });
+
+  test('R26 camera switch during STEP 4: inner → outer and outer → inner — no mixed samples, no other profile written', async () => {
+    test.setTimeout(500_000);
+    const t0 = Date.now();
+    const s = await session(`c12-r26-switch-${C12}`);
+    await firstRun(s);
+    const set = await assignProfiles(s.page, { inner: 0, outer: null }); // inner valid, outer never calibrated
+    const committed = (await profs(s.page)).stored;
+    await s.tap('done-home');
+    await installViewer(s.page);
+    await switchCamera(s.page, 'inner'); // the next camera start is the (simulated) inner camera
+    // (1) inner → outer between the left and the right target
+    await recalNormal(s);
+    (set as any).roleWhenLive = (await profs(s.page)).role;
+    expect((set as any).roleWhenLive, 'the fake camera is the assigned inner camera').toBe('inner');
+    await s.tap('vc-next'); await s.tap('vc-lines-ok'); await s.tap('vc-flat');
+    await alignOne(s, 'centre'); await alignOne(s, 'left');
+    const roleNow = await switchCamera(s.page, 'outer');
+    await s.page.waitForTimeout(800);
+    const sw1: Record<string, unknown> = { roleNow, at: await vcalInfo(s.page), profiles: await profs(s.page) };
+    if ((sw1.at as { stage: string }).stage === 'sight-right') { // 88fad57: the run just continues on the other camera
+      await alignOne(s, 'right');
+      await expect.poll(() => step(s.page), { timeout: 30_000 }).not.toBe('vcal');
+      const rec = await vcalRecord(s.page);
+      sw1.finish = { step: await step(s.page), result: rec?.result, confidence: rec?.confidence, records: rec?.records?.map((r: any) => ({ side: r.side, session: r.session ?? null })), profiles: await profs(s.page) };
+    } else await s.tap('vc-cancel');
+    await reloadHome(s.page);
+    sw1.afterReload = await profs(s.page);
+    // (2) outer → inner: the run starts on the (simulated) outer camera, the inner camera returns before the finish
+    await installViewer(s.page);
+    await switchCamera(s.page, 'outer');
+    await recalNormal(s);
+    (sw1 as any).roleAtSecondRun = (await profs(s.page)).role;
+    await expect(s.page.getByTestId('vc-next')).toBeEnabled({ timeout: 60_000 });
+    await s.tap('vc-next'); await s.tap('vc-lines-ok'); await s.tap('vc-flat');
+    await alignOne(s, 'centre'); await alignOne(s, 'left');
+    const back = await switchCamera(s.page, 'inner');
+    await s.page.waitForTimeout(800);
+    const sw2: Record<string, unknown> = { roleNow: back, at: await vcalInfo(s.page), profiles: await profs(s.page) };
+    if ((sw2.at as { stage: string }).stage === 'sight-right') await alignOne(s, 'right');
+    else { await s.tap('vc-lines-ok'); await s.tap('vc-flat'); await alignAll(s); }
+    await expect.poll(() => step(s.page), { timeout: 30_000 }).not.toBe('vcal');
+    const rec2 = await vcalRecord(s.page);
+    sw2.finish = { step: await step(s.page), result: rec2?.result, records: rec2?.records?.map((r: any) => ({ side: r.side, session: r.session ?? null })), profiles: await profs(s.page) };
+    await reloadHome(s.page);
+    sw2.afterReload = await profs(s.page);
+    c12.R26switch = { setUp: set, committed, innerToOuter: sw1, outerToInner: sw2, seconds: Math.round((Date.now() - t0) / 1000) };
+    console.log('[C12 R26 switch]', JSON.stringify(c12.R26switch));
+    await s.ctx.close();
+    // inner → outer: back to STEP 2 for the new camera, nothing of the old samples kept, nothing stored
+    expect(sw1.at).toMatchObject({ stage: 'lines', records: [] });
+    expect((sw1.at as { note: string }).note).toContain('轉咗鏡頭');
+    expect((sw1.profiles as any).live.inner, 'the previous camera is back at its stored value').toEqual(committed.inner);
+    expect((sw1.profiles as any).live.outer.valid).toBe(false);
+    expect((sw1.afterReload as any).stored).toEqual(committed);
+    // outer → inner: restarted on inner, completed on inner only; the outer profile is unchanged after reload
+    expect(sw2.at).toMatchObject({ stage: 'lines', records: [] });
+    expect((sw2.profiles as any).live.outer).toEqual(committed.outer);
+    const f2 = sw2.finish as { step: string; records: { session: { role: string } }[] };
+    expect(f2.step).toBe('done');
+    expect(f2.records.map((r) => r.session.role)).toEqual(['inner', 'inner', 'inner']);
+    expect((sw2.afterReload as any).stored.outer).toEqual(committed.outer);
+    expect((sw2.afterReload as any).stored.inner.valid).toBe(true);
+  });
+
+  test('R27: advanced recalibration of inner — cancel / failure / reload / success never change the outer profile', async () => {
+    test.setTimeout(600_000);
+    const t0 = Date.now();
+    const s = await session(`c12-r27-${C12}`);
+    await firstRun(s);
+    await assignProfiles(s.page, { inner: 4, outer: 9 });
+    const committed = (await profs(s.page)).stored;
+    await s.tap('done-home');
+    const advRecal = async () => { await switchCamera(s.page, 'inner'); await s.tap('home-settings'); await s.tap('set-advanced'); await expect.poll(() => step(s.page), { timeout: 30_000 }).toBe('camera'); };
+    const camOn = async () => { if (await s.page.getByTestId('enable-camera').isVisible().catch(() => false)) await s.tap('enable-camera'); if (await s.page.getByTestId('side-left').isVisible().catch(() => false)) await s.tap('side-left'); };
+    const out: Record<string, unknown> = { committed };
+    // (a) reload in the middle
+    await advRecal();
+    out.reloadMid = { live: await profs(s.page) };
+    await reloadHome(s.page);
+    (out.reloadMid as any).afterReload = await profs(s.page);
+    // (b) cancel (略過) at the camera step
+    await advRecal();
+    out.cancel = { live: await profs(s.page) };
+    await s.tap('setup-skip');
+    await s.page.waitForTimeout(500);
+    (out.cancel as any).afterCancel = await profs(s.page);
+    await reloadHome(s.page);
+    (out.cancel as any).afterReload = await profs(s.page);
+    // (c) failure: the axis test fails (both moves to the same side), then the user leaves
+    await installViewer(s.page, { axisSameSide: true });
+    await advRecal();
+    await camOn();
+    await s.tap('axis-test', 60_000);
+    await expect(s.page.getByTestId('axis-failed')).toBeVisible({ timeout: 90_000 });
+    out.failure = { live: await profs(s.page) };
+    await s.tap('setup-skip');
+    await s.page.waitForTimeout(500);
+    (out.failure as any).afterLeave = await profs(s.page);
+    await reloadHome(s.page);
+    (out.failure as any).afterReload = await profs(s.page);
+    // (d) success: the full advanced camera calibration of inner
+    await installViewer(s.page);
+    await advRecal();
+    await camOn();
+    await s.tap('axis-test', 60_000);
+    await expect(s.page.getByTestId('dir-correct')).toBeEnabled({ timeout: 90_000 });
+    await s.tap('dir-correct');
+    if (await s.page.getByTestId('fold-ok').isVisible({ timeout: 5_000 }).catch(() => false)) await s.tap('fold-ok');
+    await s.tap('to-position', 30_000);
+    await s.tap('plane-ok');
+    await s.tap('plane-consistent', 30_000);
+    await expect.poll(() => step(s.page), { timeout: 90_000 }).toBe('done');
+    out.success = { live: await profs(s.page) };
+    (out as any).successRole = await s.page.evaluate(() => (window as any).__spatial.app.tracking.identity.role);
+    await reloadHome(s.page);
+    (out.success as any).afterReload = await profs(s.page);
+    out.seconds = Math.round((Date.now() - t0) / 1000);
+    c12.R27 = out;
+    console.log('[C12 R27]', JSON.stringify(out));
+    await s.ctx.close();
+    const o9 = committed.outer;
+    expect(o9).toEqual({ x: 9, valid: true });
+    for (const [k, v] of Object.entries(out)) {
+      if (k === 'committed' || k === 'seconds' || k === 'successRole') continue;
+      for (const [when, p] of Object.entries(v as Record<string, any>)) {
+        expect(p.live.outer, `${k} / ${when}: outer (live)`).toEqual(o9);
+        expect(p.stored.outer, `${k} / ${when}: outer (stored)`).toEqual(o9);
+      }
+    }
+    expect((out.success as any).afterReload.stored.inner.valid).toBe(true);
+    expect((out.cancel as any).afterReload.stored.inner).toEqual(committed.inner);
+    expect((out.failure as any).afterReload.stored.inner).toEqual(committed.inner);
   });
 });

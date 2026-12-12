@@ -228,11 +228,17 @@ export const VALIDATE_TOL_M = 0.005;
 export const S_RANGE = [0.75, 1.3] as const;
 export const B_MAX_M = 0.025;
 
+/** §C12 R25: |1 − s| an unknown IPD may cause (the ±15 % IPD span stated in ScaleFit) — a bias of (1 − s)·c_i per alignment */
+export const IPD_REL_TOL = 0.15;
+
+export type VisualCode = 'ok' | 'insufficient' | 'mirrored' | 'span' | 'offset' | 'centre' | 'implausible';
 export interface VisualSolve {
-  /** applied: a significant change passed the held-out check · unchanged: the current setting agrees with every
-   *  alignment within the tolerance and passed the check · rejected: implausible or the check failed (nothing is
-   *  changed) · mirrored: the tracked motion runs against the person's · insufficient: too few alignments */
+  /** applied: a significant change passed every check · unchanged: the current setting agrees with every alignment
+   *  within the tolerance · rejected: a check failed (nothing is changed) · mirrored: the tracked motion runs against
+   *  the person's · insufficient: too few alignments */
   outcome: 'applied' | 'unchanged' | 'rejected' | 'mirrored' | 'insufficient';
+  /** why (§C12: each rejection reason has its own message) */
+  code: VisualCode;
   s: number;
   b: number;
   sdS: number | null;
@@ -241,6 +247,8 @@ export interface VisualSolve {
   ipd: 'measured' | 'estimate';
   full: ScaleFit | null;
   validation: { residCurrentMm: number; residChosenMm: number; pass: boolean } | null;
+  /** §C12 R25: every alignment against its OWN geometric expectation (mm) */
+  consistency: { bLeftMm: number; bRightMm: number; residLeftMm: number; residRightMm: number; tolLRMm: number; spanTrackedMm: number; spanExpectedMm: number } | null;
   update: { ipdMm: number; xCorrectionMm: number } | null;
   reason: string;
 }
@@ -249,47 +257,118 @@ export function sightResidual(o: SightObs, cam: readonly number[], s: number, b:
   const e = trueFrom(o.tracked, cam, s, b);
   return e[0] - (o.plane.a + o.plane.k * e[1]);
 }
+/** where the geometry expects the eye at the tracked height (the target's own sight plane) */
+const expectedX = (o: SightObs) => o.plane.a + o.plane.k * o.tracked[1];
 /**
  * fitObs: [left, right] (the fit) · check: the centre alignment (held out — never used in the fit).
  * Two alignments determine (s, b) exactly, so their own residual says nothing about trust (R19). Trust comes from
- * (1) the design: SD(s), SD(b) at AIM_SIGMA_M — a change smaller than SIGNIFICANCE_K · SD is indistinguishable from
- * aim error and is not applied; (2) the independent check.
+ * (1) the design: a change smaller than SIGNIFICANCE_K · SD at AIM_SIGMA_M is not applied; (2) §C12 R25: EACH
+ * alignment must agree with its own geometric expectation — left and right are compared with each other before they
+ * are averaged, so opposite errors cannot cancel; (3) the independent centre check.
  */
 export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null, cam: readonly number[], current: { ipdMm: number; xCorrectionMm: number }): VisualSolve {
-  const none = (outcome: VisualSolve['outcome'], reason: string, full: ScaleFit | null = null): VisualSolve => ({ outcome, s: 1, b: 0, sdS: null, sdB: null, ipd: 'estimate', full, validation: null, update: null, reason });
-  if (fitObs.length < 2 || !check) return none('insufficient', 'need left, right and the centre check');
-  if (fitObs[fitObs.length - 1].tracked[0] - fitObs[0].tracked[0] <= 0) return none('mirrored', 'tracked motion against the person\'s');
+  const none = (outcome: VisualSolve['outcome'], code: VisualCode, reason: string, extra: Partial<VisualSolve> = {}): VisualSolve => ({ outcome, code, s: 1, b: 0, sdS: null, sdB: null, ipd: 'estimate', full: null, validation: null, consistency: null, update: null, reason, ...extra });
+  if (fitObs.length < 2 || !check) return none('insufficient', 'insufficient', 'need left, right and the centre check');
+  const [left, right] = [fitObs[0], fitObs[fitObs.length - 1]];
+  if (![...fitObs, check].every((o) => o.tracked.every(Number.isFinite) && o.tracked[2] > 0)) return none('rejected', 'implausible', 'an alignment without a usable eye position');
+  // per alignment (s = 1): b_i = tracked.x − expected.x
+  const bOf = (o: SightObs) => o.tracked[0] - expectedX(o);
+  const bL = bOf(left), bR = bOf(right);
+  const cOf = (o: SightObs) => cam[0] - o.plane.a - o.plane.k * cam[1];
+  const tolLR = SIGNIFICANCE_K * AIM_SIGMA_M * Math.SQRT2 + IPD_REL_TOL * Math.abs(cOf(left) - cOf(right));
+  const spanT = right.tracked[0] - left.tracked[0], spanE = expectedX(right) - expectedX(left);
+  const consistency = { bLeftMm: bL * 1000, bRightMm: bR * 1000, residLeftMm: ((bL - bR) / 2) * 1000, residRightMm: ((bR - bL) / 2) * 1000, tolLRMm: tolLR * 1000, spanTrackedMm: spanT * 1000, spanExpectedMm: spanE * 1000 };
   const full = fitScaleOffset(fitObs, cam);
-  // design matrix rows [c1, −1]: s·c1 − b = rhs (see fitScaleOffset); covariance σ²(AᵀA)⁻¹
+  // a clearly reversed motion (at least half the expected span the wrong way) = mirrored; a person who did not move
+  // (or moved the wrong amount) is not a mirrored camera → 'span' below
+  if (spanT <= -0.5 * Math.abs(spanE)) return none('mirrored', 'mirrored', 'tracked motion against the person\'s', { full, consistency });
+  if (Math.abs(bL - bR) > tolLR) return none('rejected', 'span', `left / right disagree by ${(Math.abs(bL - bR) * 1000).toFixed(1)} mm (tolerance ${(tolLR * 1000).toFixed(1)} mm)`, { full, consistency });
+  // design matrix rows [c1, −1]: s·c1 − b = rhs (see fitScaleOffset); covariance σ²(AᵀA)⁻¹ — reported only
   let s11 = 0, s12 = 0;
   for (const o of fitObs) {
-    const c1 = cam[0] - o.plane.a - o.plane.k * cam[1];
+    const c1 = cOf(o);
     s11 += c1 * c1;
     s12 -= c1;
   }
   const s22 = fitObs.length, det = s11 * s22 - s12 * s12;
-  const sdFullS = det > 1e-12 ? AIM_SIGMA_M * Math.sqrt(s22 / det) : Infinity;
-  const sdFullB = det > 1e-12 ? AIM_SIGMA_M * Math.sqrt(s11 / det) : Infinity;
-  // §C11.4: the scale (IPD) is NEVER written from STEP 4. Its main effect is the viewing DISTANCE, and every sight
-  // target is distance-independent by design, so no alignment — not even the held-out one — can check a scale change.
-  // With σh = 2 mm a 13 mm IPD change would be needed to be significant, and a gated scale still produced false
-  // positives (aim error + a real scale error → 69 mm instead of 43 mm). s stays 1; the fit is reported only.
-  const s = 1, sdS: number | null = sdFullS;
-  const sSig = false;
-  // s = 1: each alignment gives b directly; their mean
-  let b = fitObs.reduce((acc, o) => acc + (o.tracked[0] - o.plane.a - o.plane.k * o.tracked[1]), 0) / fitObs.length;
+  const sdS = det > 1e-12 ? AIM_SIGMA_M * Math.sqrt(s22 / det) : Infinity;
+  // §C11.4: the scale (IPD) is NEVER written from STEP 4 (no alignment can check a distance change). s stays 1.
+  const s = 1;
+  let b = (bL + bR) / 2;
   const sdB = AIM_SIGMA_M / Math.sqrt(fitObs.length);
-  void sdFullB;
-  if (Math.abs(b) > B_MAX_M) return none('rejected', `offset ${(b * 1000).toFixed(1)} mm beyond ${B_MAX_M * 1000} mm`, full);
+  if (Math.abs(b) > B_MAX_M) return none('rejected', 'offset', `offset ${(b * 1000).toFixed(1)} mm beyond ${B_MAX_M * 1000} mm`, { full, consistency });
   const bSig = Math.abs(b) > SIGNIFICANCE_K * sdB;
   if (!bSig) b = 0;
   const rc = sightResidual(check, cam, 1, 0), rn = sightResidual(check, cam, s, b);
   const pass = Math.abs(rn) <= VALIDATE_TOL_M && Math.abs(rn) <= Math.abs(rc) + AIM_SIGMA_M;
   const validation = { residCurrentMm: rc * 1000, residChosenMm: rn * 1000, pass };
-  const base = { s, b, sdS, sdB, ipd: 'estimate' as VisualSolve['ipd'], full, validation };
-  if (!pass) return { ...base, outcome: 'rejected', update: null, reason: `centre check ${(rn * 1000).toFixed(1)} mm (current ${(rc * 1000).toFixed(1)} mm)` };
-  if (!bSig || sSig) return { ...base, outcome: 'unchanged', update: null, reason: 'the current setting agrees within the aim tolerance' };
-  return { ...base, outcome: 'applied', update: scaleOffsetUpdate({ s, b }, current), reason: 'offset significant' };
+  const base = { s, b, sdS, sdB, ipd: 'estimate' as VisualSolve['ipd'], full, validation, consistency };
+  if (!pass) return { ...base, outcome: 'rejected', code: 'centre', update: null, reason: `centre check ${(rn * 1000).toFixed(1)} mm (current ${(rc * 1000).toFixed(1)} mm)` };
+  if (!bSig) return { ...base, outcome: 'unchanged', code: 'ok', update: null, reason: 'the current setting agrees within the aim tolerance' };
+  return { ...base, outcome: 'applied', code: 'ok', update: scaleOffsetUpdate({ s, b }, current), reason: 'offset significant' };
+}
+
+// ---- §C12 R25-D: the tap gate — fresh, stable, never reused samples ---------------------------------------------
+/** the newest sample must be this recent (the existing per-frame "fresh" rule) */
+export const FRESH_MS = 300;
+/** the hold window: every sample of the last HOLD_MS, all after the target appeared / the last tracking loss */
+export const HOLD_MS = 400;
+export const HOLD_MIN_FRAMES = 4;
+/** lateral peak-to-peak inside the hold window (a head moving more than the aim tolerance is not one alignment) */
+export const HOLD_SPREAD_M = SIGNIFICANCE_K * AIM_SIGMA_M;
+export interface SightSample { t: number; frameTs: number; eye: readonly number[] }
+export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number } | { ok: false; reason: 'stale' | 'short' | 'moving'; frames: number };
+export class SightSampler {
+  private buf: SightSample[] = [];
+  private since = 0;
+  private lastFrame = -Infinity;
+  /** a new target is shown (or an alignment was accepted): only later frames count */
+  restart(now: number): void {
+    this.buf = [];
+    this.since = now;
+  }
+  /** tracking lost / not live: the hold restarts after the re-acquisition (no held or blended eye) */
+  lost(now: number): void {
+    this.buf = [];
+    this.since = now;
+  }
+  /** one sample per NEW camera frame (a repeated frameTs is ignored) */
+  push(s: SightSample): void {
+    if (!(s.frameTs > this.lastFrame)) return;
+    this.lastFrame = s.frameTs;
+    if (s.t < this.since) return;
+    this.buf.push(s);
+    while (this.buf.length && this.buf[0].t < s.t - 2 * HOLD_MS) this.buf.shift();
+  }
+  take(now: number): SightTake {
+    const last = this.buf[this.buf.length - 1];
+    if (!last || now - last.t > FRESH_MS) return { ok: false, reason: 'stale', frames: 0 };
+    const win = this.buf.filter((x) => x.t >= now - HOLD_MS);
+    if (now - this.since < HOLD_MS || win.length < HOLD_MIN_FRAMES) return { ok: false, reason: 'short', frames: win.length };
+    const xs = win.map((x) => x.eye[0]);
+    const spread = Math.max(...xs) - Math.min(...xs);
+    if (spread > HOLD_SPREAD_M) return { ok: false, reason: 'moving', frames: win.length };
+    const m = (i: number) => win.reduce((a, x) => a + x.eye[i], 0) / win.length;
+    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000 };
+  }
+}
+
+// ---- §C12 R26: the projection geometry STEP 4 samples belong to --------------------------------------------------
+/** a geometry change that moves a target's straight position or the camera by more than σ / 2 drops the samples */
+export const GEOMETRY_TOL_M = AIM_SIGMA_M / 2;
+export interface SightGeometry { cam: number[]; xs: number[] }
+/** the three targets' straight positions at the nominal eye height + the camera position (app layout only) */
+export function sightGeometry(L: { stageAnchor: readonly number[]; dual: { lower: { pa: readonly number[]; pc: readonly number[] } } | null; planes: readonly Pick<RenderPlane, 'plane'>[]; camera: { position: readonly number[] } }): SightGeometry {
+  const xs = (['centre', 'left', 'right'] as const).map((side) => {
+    const t = sightTargetFor(L, side);
+    const p = sightPlane(t, L.planes);
+    return p ? p.a + p.k * t.nominal[1] : NaN;
+  });
+  return { cam: [...L.camera.position], xs };
+}
+export function geometryDriftM(a: SightGeometry, b: SightGeometry): number {
+  const d = [Math.hypot(a.cam[0] - b.cam[0], a.cam[1] - b.cam[1], a.cam[2] - b.cam[2]), ...a.xs.map((x, i) => Math.abs(x - b.xs[i]))];
+  return d.some((x) => !Number.isFinite(x)) ? Infinity : Math.max(...d);
 }
 
 /**
