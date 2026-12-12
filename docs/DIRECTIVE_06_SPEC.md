@@ -442,3 +442,112 @@ blurring); the fallback covers every glass surface of the page
 (`data-blur="fallback"`, reported in `consumer.state.blurFallback`); alpha, stroke and text shadow stay. AC-UX-14's
 6–12 px applies where the compositor sustains it; the fallback is reported, never hidden. Device behaviour on the
 iPhone (GPU compositing) stays DEVICE_VALIDATION_PENDING.
+
+---------------------------------------------------------------------------------------------------------
+
+# D06-C — Interactive Visual Calibration & Consumer Calibration UX (Addendum, P0)
+
+Written before any change for this addendum; every decision rule below is fixed here and the numbers that
+fill the tables come from the tests named in C8.
+
+## C1. Research basis (what was read)
+
+* Ponto, Gleicher, Radwin, Shin, *Perceptual Calibration for Immersive Display Environments*, IEEE TVCG 2013
+  (PMC3671588) — read (page partly truncated). Transferable: one aligned feature cannot separate two coupled
+  parameters (their eye-offset / disparity line); a second, motion-based judgement picks the point on it; a fit
+  quality gate (R²) decides whether a calibration is trusted. Not transferable: CAVE walls, shutter-glasses stereo.
+* *Interactive Visual Calibration of Volumetric Head-Tracked 3D Displays*, CHI 2017 (DOI 10.1145/3025453.3025685)
+  — **full text not accessible** (ACM 403; thesis PDF 403). Only the abstract was read: viewpoint calibration by
+  visually aligning rendered patterns, more accurate than manual tuning, within about one degree; patterns and
+  display shapes compared. Used only as the principle "two features at different depths coincide along one line
+  of sight — a geometric reference independent of the tracker". No numbers from it are relied on.
+* Neither study used a folded two-plane phone with a monocular face tracker; nothing is assumed to carry over.
+
+## C2. Parameter inventory and identifiability (method fixed here)
+
+Parameters: camera side · camera orientation / mirror · eye position X Y Z · viewing distance · horizontal FOV ·
+physical screen scale · hinge (crease) position · hinge angle · camera offset (inset / distance from the fold /
+lateral correction) · tracking gain · projection alignment.
+
+Injected reference errors: hinge 5° · crease 3 px · screen scale 2 % · camera inset 5 mm · camera fold distance
+5 mm · HFOV 5° · IPD 5 mm (distance scale) · lateral tracking gain 10 % · lateral eye correction 5 mm · mirror
+flip · side swap. Production eyes come from the REAL estimator path (`viewer-sim.estimate`) for tracking errors
+and from the faulty layout for display errors.
+
+Patterns (all on the true world geometry): **A** centre line (front→back across the crease) · **B** side lines
+x = ±20 mm · **C** diagonals · **D** ring r = 30 mm + cross at the stage centre · **E** full lattice · **F** star –
+ring depth pair (star 40 mm above the ground 60 mm behind the crease, ring on the lower glass).
+Viewpoints: centre (0, 0.25, 0.42) · x ±100 mm · y 0.18 / 0.32 · z 0.35 / 0.50.
+Metric per (error, pattern, viewpoint): max perceived angular displacement of the pattern's points and the
+cross-crease kink of its lines (observer reconstruction, D06-S §S6).
+
+Decision rules:
+* **visible** at a viewpoint: metric ≥ 0.1° for the reference error (same rule as S5).
+* **single-view**: visible at the centre with at least one pattern.
+* **multi-view**: not visible at the centre, visible at x ±100 mm.
+* **estimate only**: visible nowhere.
+* **confounded pair (a, b)**: correcting b alone (best scalar fit) removes ≥ 70 % of a's displacement field at
+  EVERY viewpoint → they cannot be told apart and only their combined effect is calibrated.
+* **automatic**: obtained without user judgement (sensor / profile / estimator) — listed separately.
+A single centre view may never be reported as calibrating multi-view parameters.
+
+## C3. Consumer flow (normal mode — 快速視覺校準)
+
+1. **自然觀看位置** — sit at the screen centre, look at the stage; the eye position and distance are estimated
+   automatically; camera side confirmed (picture choice, never "sit in front of the camera").
+2. **視覺直線對齊** — lattice + centre / side / diagonal lines + ring + cross; an eye-test style A / B / C choice
+   between candidates of the single-view parameter(s) (C4), then live fine adjust, 復原, 自動估算, 確認.
+3. **虛擬地面確認** — lattice ground, glowing ring, a real 3-D sphere with contact shadow, a few reference lines;
+   answers 地面平坦 / 摺位向上凸起 / 摺位向下凹陷 / 左右高低不一致 / 未能判斷 map only to parameters C2 marks as
+   correctable that way; corrections bounded, previewed live; circles are never forced round.
+4. **多視點驗證** — 「試吓由左邊望過去，令星星落入圓環中央」 and the same from the right (C6); replaces the
+   axis test + RETURN_TO_CENTRE + direction check in normal mode when its checks pass.
+5. **完成** — store settings with a confidence level, a short completion view, back to Home (never the show).
+
+**Advanced mode** (進階校準 / 故障排除) keeps the full AxisCalibrator, direction check, fold alignment and fine
+controls; entered only on insufficient data, unknown direction, a failed check, a user request or visible
+distortion. Estimated / skipped states are labelled as such and never stored as precise.
+
+## C4. STEP 2 candidates
+
+Candidates are REAL parameter values rendered through the projection with the same eye and the same scene (never a
+warped image). Round 1: three candidates spaced s around the automatic value; the pick becomes the centre of round 2
+with s/2; three rounds. Then ◀ / ▶ fine steps, 復原 (previous), 自動估算 (automatic value), 確認. Which parameter(s)
+STEP 2 offers is decided by C2 (single-view and correctable).
+
+## C5. STEP 3 answers
+
+Each answer maps to the multi- or single-view parameter C2 shows produces that appearance (bulge / dip ↔ the
+parameter whose error tilts the back lattice; left-right height ↔ the one that rolls it). Bounded steps, live
+preview, at most three rounds; 未能判斷 keeps the estimate and lowers the confidence.
+
+## C6. STEP 4 star – ring alignment (independent geometric reference)
+
+The ring R is drawn ON the lower glass (zero parallax: its screen position does not depend on any eye estimate);
+the star S is a world point at depth. They coincide for the viewer exactly when the TRUE eye lies on the line S–R
+(through the true display geometry). At the user's confirmation the app records: raw face landmarks summary (eye
+pixel positions only, no image), the filtered eye, the expected geometric line, the confirmed tracked eye, the
+projection residual (angle between the true line and the rendered star), and the motion direction / ratio since
+the start. Two lines (left, right) give a least-squares solve for lateral offset and lateral gain; the sign of the
+motion checks mirror / side. Rules: the star position, the ring and the line are computed from the display geometry
+only (no tracking quantity), so the target cannot be "made" by the parameters being estimated.
+
+## C7. Acceptance (fixed)
+
+| ID | Rule |
+|---|---|
+| AC-VC-1 … 3 | the C2 table is produced from injected hinge, crease, scale, camera offset, FOV, eye / distance and gain errors, with the classification above |
+| AC-VC-4 | a pattern × error detection matrix (visible / not, per viewpoint) |
+| AC-VC-5 | after the STEP 4 solve on injected lateral offset (±10 mm) and gain (±20 %): recovered within 1.0 mm / 3 %; the max error over centre and x ±100 mm drops ≥ 50 % and no viewpoint gets worse by > 0.01° |
+| AC-VC-6 | a correction that would improve the centre but worsen any side viewpoint by > 0.02° is rejected by the solver guard |
+| AC-VC-7 | a new calibration replaces a stored valid one only if its residual on the same alignment data is ≤ the stored one's; otherwise the stored one is kept and the user is told |
+| AC-VC-8 | mirror flip → detected by STEP 4 (motion against the expected side) → advanced mode; tracking lost during STEP 4 → nothing recorded, retry; camera switch → calibration marked stale |
+| AC-VC-9 | flow metrics (old vs new): head movements required, taps, time to complete — measured with the simulated viewer through the real UI |
+| AC-VC-10 | UI: one question per screen, progress shown, controls in the lower safe band, never across the crease, never over a calibration pattern (projected extents vs UI rects = ∅), all adjustments live |
+
+## C8. Tests (G1)
+
+`tests/unit/calibration-identifiability.test.ts` (C2 table, AC-VC-1…4) · `tests/unit/star-ring-solver.test.ts`
+(AC-VC-5…8) · `tests/e2e/d06c-calibration.spec.ts` (journey through the new flow, AC-VC-9 / 10, screenshots,
+recording). Reported: old vs new flow comparison, head moves, taps, time, per-step screenshots, first-use recording,
+before / after geometric errors per viewpoint, parameters that remain estimates.
