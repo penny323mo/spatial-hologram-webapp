@@ -108,8 +108,8 @@ function footMetrics(r: Awaited<ReturnType<typeof run>>) {
 
 const rows: Record<string, unknown>[] = [];
 test.afterAll(() => {
-  mkdirSync('test-results/evidence', { recursive: true });
-  writeFileSync(`test-results/evidence/d06s-feet-${RECORD ? 'record' : 'after'}.json`, JSON.stringify(rows, null, 1));
+  mkdirSync((process.env.D06_EV_DIR ?? 'test-results/evidence'), { recursive: true });
+  writeFileSync(`${process.env.D06_EV_DIR ?? 'test-results/evidence'}/d06s-feet-${RECORD ? 'record' : 'after'}.json`, JSON.stringify(rows, null, 1));
 });
 
 test('AC-SC-04 / 08: static character + fixed and moving eye — root, feet and ring do not move', async ({ page }) => {

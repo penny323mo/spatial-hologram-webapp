@@ -100,11 +100,11 @@ test('AC-SC-10: meadow colour + texture continuous across the crease (centre, ±
       const ground = await bands(page);
       await page.evaluate(() => { for (const o of (window as any).__hidden) o.visible = true; });
       const label = `${q}-${(eye as number[]).map((v) => Math.round(v * 1000)).join('_')}`;
-      await page.screenshot({ path: `test-results/evidence/d06s-meadow-${BEFORE ? 'before' : 'after'}-${label}.png` });
+      await page.screenshot({ path: `${process.env.D06_EV_DIR ?? 'test-results/evidence'}/d06s-meadow-${BEFORE ? 'before' : 'after'}-${label}.png` });
       rows.push({ label, ...m, ground: { ...ground, hidden: restore } });
     }
-  mkdirSync('test-results/evidence', { recursive: true });
-  writeFileSync(`test-results/evidence/d06s-bands-${BEFORE ? 'before' : 'after'}-${info.project.name}.json`, JSON.stringify(rows, null, 1));
+  mkdirSync((process.env.D06_EV_DIR ?? 'test-results/evidence'), { recursive: true });
+  writeFileSync(`${process.env.D06_EV_DIR ?? 'test-results/evidence'}/d06s-bands-${BEFORE ? 'before' : 'after'}-${info.project.name}.json`, JSON.stringify(rows, null, 1));
   const fmt = (r: any) => `L ${r.left.upper}/${r.left.lower} ΔE ${r.left.dE} g ${r.left.gradRatio} · R ${r.right.upper}/${r.right.lower} ΔE ${r.right.dE} g ${r.right.gradRatio}`;
   console.log(`[AC-SC-10 ${BEFORE ? 'BEFORE' : 'AFTER'}]`, rows.map((r: any) => `${r.label}: full ${fmt(r)} || ground ${fmt(r.ground)}`).join('\n'));
   if (BEFORE) return;

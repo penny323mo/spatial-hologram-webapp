@@ -16,7 +16,7 @@ test.skip(!process.env.D06_EVIDENCE, 'evidence generator: D06_EVIDENCE=1');
 test.skip(({ browserName }) => browserName !== 'chromium', 'one engine');
 
 const TAG = process.env.D06_BEFORE ? 'before' : 'after';
-const OUT = `test-results/evidence/d06s-video/${TAG}`;
+const OUT = `${process.env.D06_EV_OUT ?? 'test-results/evidence/d06s-video'}/${TAG}`; // frames are large: kept outside the repo
 const FPS = 12;
 type Path = { name: string; frames: { render: number[]; truth: number[] }[] };
 const still = (s: number): Path['frames'] => Array.from({ length: Math.round(s * FPS) }, () => ({ render: [0, 0.25, 0.42], truth: [0, 0.25, 0.42] }));
@@ -47,10 +47,19 @@ const SCENARIOS: { id: string; scene: 'dots' | 'meadow'; motion: string; frames:
 async function setScene(page: Page, scene: 'dots' | 'meadow', motion: string) {
   await page.evaluate(([scene, motion]) => {
     const ps = (window as any).__spatial.app.scenes.proof;
-    if (ps.setConsumerScene) ps.setConsumerScene(scene);
-    else if (scene === 'dots') { ps.applyPerceptualTest('B'); } // baseline's own consumer dot stage (空間點陣, static character, no decor)
-    else { ps.leaveTest?.(); ps.setGarden(false); ps.setBackdrop('black'); }
-    ps.playMotion(motion);
+    if (ps.setConsumerScene) {
+      ps.setConsumerScene(scene);
+      ps.playMotion(motion);
+    } else {
+      // baseline: its consumer dot stage = the 空間點陣 (world) backdrop without decor — decor removed through the
+      // baseline's own calibration-step switch (character stays alive); meadow = its default consumer decor
+      ps.leaveTest?.();
+      ps.setGarden(false);
+      ps.setBackdrop(scene === 'dots' ? 'world' : 'black');
+      ps.playMotion(motion);
+      // the baseline re-evaluates its calibration switch on every relayout: hold it (decor off, no centre target)
+      if (scene === 'dots') { ps.setCentreTarget = () => { ps.centreTarget.visible = false; }; ps.calibrating = true; ps.syncGarden(); ps.centreTarget.visible = false; }
+    }
   }, [scene, motion] as const);
 }
 

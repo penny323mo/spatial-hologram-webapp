@@ -14,7 +14,7 @@ test.skip(!process.env.D06_JOURNEYS, 'local evidence run with GPU + fake camera:
 test.skip(({ browserName }) => browserName !== 'chromium', 'one engine');
 test.describe.configure({ mode: 'serial' });
 
-const EV = 'test-results/evidence/d06';
+const EV = process.env.D06_EV_DIR ?? 'test-results/evidence/d06'; // durable copy: docs/evidence/d06 (test-results is emptied per run)
 const VIEW = { width: 669, height: 951 };
 let browser: Browser;
 let ctx: BrowserContext;

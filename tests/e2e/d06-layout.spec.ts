@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'layout geometry: one engine (WebKit covered by the journeys)');
 
-const EV = 'test-results/evidence/d06';
+const EV = process.env.D06_EV_DIR ?? 'test-results/evidence/d06';
 const CAL = (extra: Record<string, unknown> = {}) => ({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: false, cameraSideWhenUp: 'left', developerMode: false, ...extra });
 
 async function open(page: Page, cal: Record<string, unknown>, prefs?: Record<string, unknown>) {
@@ -325,4 +325,32 @@ test('AC-SC-12: the 直線對齊 column and the Stage B references are never cov
   await page.mouse.click(334, 470);
   await expect(page.getByTestId('plane-bar')).toBeVisible();
   await page.screenshot({ path: `${EV}/ac-sc-12-plane.png` });
+});
+
+test('AC-UX-Q3: selections never rebuild the builder (DOM identity), never reset, never download a character twice', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 669, height: 951 });
+  await open(page, CAL({ foldYCss: 476, foldBasisHCss: 951 }));
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__vrmFetches = 0;
+    const f = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => { const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url; if (u.includes('vivi.vrm')) w.__vrmFetches++; return f(input, init); };
+  });
+  await tap(page, 'home-start');
+  const ids = await page.evaluate(() => { const w = window as any; w.__nodes = ['builder', 'scene-card-dots', 'builder-next'].map((id) => document.querySelector(`[data-testid="${id}"]`)); return w.__nodes.length; });
+  expect(ids).toBe(3);
+  await tap(page, 'scene-card-meadow');
+  await tap(page, 'builder-next');
+  await tap(page, 'char-card-vivi');
+  await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.characterUrl), { timeout: 60_000 }).toBe('characters/extra/vivi.vrm');
+  const chip = await page.evaluate(() => { (window as any).__chip = document.querySelector('[data-testid="motion-Wave"]') ?? document.querySelector('[data-testid="motion-Idle"]'); return !!(window as any).__chip; });
+  expect(chip).toBe(true);
+  await tap(page, 'motion-cat-interact');
+  await tap(page, 'motion-Wave');
+  await tap(page, 'char-card-vivi'); // the same character again: no new download
+  await tap(page, 'builder-back');
+  await tap(page, 'builder-next');
+  const r = await page.evaluate(() => { const w = window as any; return { same: w.__nodes.every((n: Element) => n.isConnected && document.querySelector(`[data-testid="${n.getAttribute('data-testid')}"]`) === n), fetches: w.__vrmFetches, scene: w.__spatial.app.scenes.proof.consumerScene, motion: w.__spatial.app.scenes.proof.charMotion, url: w.__spatial.app.characterUrl }; });
+  expect(r).toEqual({ same: true, fetches: 1, scene: 'meadow', motion: 'Wave', url: 'characters/extra/vivi.vrm' });
 });
