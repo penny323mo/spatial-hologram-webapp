@@ -3,7 +3,7 @@
  * The old rule (`now − last ≥ 1000 / targetHz − 2`) is reproduced to show the systematic drop it caused.
  */
 import { describe, expect, it } from 'vitest';
-import { TrackGate, videoFrameId } from '../../src/tracking/track-gate';
+import { FrameIdentity, TrackGate, type FrameProbe } from '../../src/tracking/track-gate';
 
 /** frame times (ms) of a camera at `fps` over `sec`, callback jitter alternating ±jitterMs */
 const frames = (fps: number, sec: number, jitterMs = 0) => Array.from({ length: Math.floor(fps * sec) }, (_, i) => (i * 1000) / fps + (jitterMs ? (i % 2 ? jitterMs : -jitterMs) : 0) + 50);
@@ -113,12 +113,13 @@ describe('R15 duplicate frames without requestVideoFrameCallback (timer fallback
   /** 4 s: a 30 Hz timer (±2 ms) polls a camera that delivers `fps` frames; optional freeze after `freezeS` */
   function fallback(fps: number, freezeS = Infinity, useIdentity = true) {
     const g = new TrackGate();
+    const ident = new FrameIdentity();
     let inferences = 0;
     const seen = new Set<number>();
     for (let i = 0; i < 120; i++) {
       const now = 50 + i * (1000 / 30) + (i % 2 ? 2 : -2);
       const frame = Math.floor(Math.min(now / 1000, freezeS) * fps); // decoded frame counter of the video element
-      const id = videoFrameId({ getVideoPlaybackQuality: () => ({ totalVideoFrames: frame }), currentTime: frame / fps });
+      const id = ident.next({ counter: frame, mediaTime: frame / fps, content: () => frame + 1 });
       if (g.accept(now, 30, 1000 / 30, useIdentity ? id.id : undefined)) {
         inferences++;
         seen.add(frame);
@@ -134,10 +135,10 @@ describe('R15 duplicate frames without requestVideoFrameCallback (timer fallback
     expect(r.inferences).toBe(r.distinct);
     expect(r.inferences).toBeGreaterThanOrEqual(59);
   });
-  it('camera stops after 2 s: 61 → 61 (no inference on the frozen frame)', () => {
+  it('camera stops after 2 s (timer from 50 ms, frames 0 – 30): 31 distinct frames → 31 inferences (no inference on the frozen frame)', () => {
     const r = fallback(15, 2);
     expect(r.inferences).toBe(r.distinct);
-    expect(r.distinct).toBeLessThanOrEqual(31);
+    expect(r.distinct).toBe(31);
   });
   it('camera restart (counter back to 0) is a new timeline: accepted at once', () => {
     const g = new TrackGate();
@@ -146,9 +147,103 @@ describe('R15 duplicate frames without requestVideoFrameCallback (timer fallback
     expect(g.accept(1080, 30, 33.3, 0)).toBe(true);
     expect(g.accept(1120, 30, 33.3, 1)).toBe(true);
   });
-  it('identity source: playback quality counter, else currentTime, else none (wall clock; reported)', () => {
-    expect(videoFrameId({ getVideoPlaybackQuality: () => ({ totalVideoFrames: 7 }), currentTime: 1 })).toEqual({ id: 7, source: 'frames' });
-    expect(videoFrameId({ currentTime: 1.25 })).toEqual({ id: 1.25, source: 'mediaTime' });
-    expect(videoFrameId({})).toEqual({ id: undefined, source: 'none' });
+});
+
+describe('R16 timer-fallback frame identity reliability (15 fps camera, 30 Hz timer ± 2 ms, 4 s, no rVFC)', () => {
+  type Scn = { counter?: (f: number, t: number) => number | undefined; time?: (f: number, t: number) => number; content?: boolean; freezeS?: number };
+  /** the pre-R16 identity, reproduced: any finite counter wins */
+  const oldId = (p: FrameProbe) => (p.counter !== undefined && Number.isFinite(p.counter) ? p.counter : p.mediaTime);
+  function run(sc: Scn, useOld = false) {
+    const g = new TrackGate();
+    const ident = new FrameIdentity();
+    const seen = new Set<number>();
+    let inferences = 0;
+    let twice = 0;
+    let stallAt: number | null = null;
+    const sources: string[] = [];
+    for (let i = 0; i < 120; i++) {
+      const now = 50 + i * (1000 / 30) + (i % 2 ? 2 : -2);
+      const f = Math.floor(Math.min(now / 1000, sc.freezeS ?? Infinity) * 15); // the picture shown
+      const probe: FrameProbe = { counter: sc.counter ? sc.counter(f, now) : f, mediaTime: sc.time ? sc.time(f, now) : f / 15, content: sc.content === false ? undefined : () => 7919 * (f + 1) };
+      const id = useOld ? oldId(probe) : ident.next(probe).id;
+      if (!useOld) sources.push(ident.source);
+      if (!useOld && stallAt === null && ident.stalls > 0) stallAt = now;
+      if (g.accept(now, 30, 1000 / 30, id)) {
+        inferences++;
+        if (seen.has(f)) twice++;
+        seen.add(f);
+      }
+    }
+    return { inferences, distinct: seen.size, twice, stallAt, ident, sources };
+  }
+  const stuck0 = () => 0;
+  it('old identity reproduced: counter stuck at 0 with currentTime advancing → 1 inference in 4 s (tracking stops)', () => {
+    expect(run({ counter: stuck0 }, true).inferences).toBe(1);
+  });
+  it('A: counter advances → every distinct picture once (61 in this window: frames 0 – 60), source frames, no transition', () => {
+    const r = run({});
+    expect(r.distinct).toBe(61);
+    expect(r.inferences).toBe(61);
+    expect(r.twice).toBe(0);
+    expect(r.ident.source).toBe('frames');
+    expect(r.ident.transitions).toBe(0);
+  });
+  it('B: no counter, currentTime advances (content available) → every distinct picture once (61) on the content signature', () => {
+    const r = run({ counter: () => undefined });
+    expect(r.inferences).toBe(61);
+    expect(r.twice).toBe(0);
+    expect(r.ident.source).toBe('content');
+  });
+  it('C: counter stuck at 0, currentTime advances → stall detected ≤ 250 ms after the first frame, ≥ 54 inferences, no frame twice', () => {
+    const r = run({ counter: stuck0 });
+    expect(r.inferences).toBeGreaterThanOrEqual(54);
+    expect(r.twice).toBe(0);
+    expect(r.stallAt! - 50).toBeLessThanOrEqual(250);
+    expect(r.ident.stalls).toBe(1);
+    expect(r.ident.source).toBe('content');
+  });
+  it('D: counter and currentTime frozen, picture frozen → 1', () => {
+    expect(run({ counter: stuck0, time: () => 0, freezeS: 0 }).inferences).toBe(1);
+  });
+  it('frozen camera at 2 s, currentTime still advancing → no inference on the frozen picture (31 / 31)', () => {
+    const r = run({ counter: (f) => f, time: (_f, now) => now / 1000, freezeS: 2 });
+    expect(r.inferences).toBe(31);
+    expect(r.twice).toBe(0);
+  });
+  it('not every timer tick: content unchanged → no inference even though currentTime moves every tick', () => {
+    const r = run({ counter: stuck0, time: (_f, now) => now / 1000 });
+    expect(r.inferences).toBeLessThanOrEqual(60); // 120 ticks, 60 pictures
+    expect(r.twice).toBe(0);
+  });
+  it('counter recovery: stuck from 1 s to 2 s, then advancing → back on frames, ≥ 54, no frame twice; transitions counted', () => {
+    const r = run({ counter: (f, now) => (now >= 1000 && now < 2000 ? 15 : f) });
+    expect(r.inferences).toBeGreaterThanOrEqual(54);
+    expect(r.twice).toBe(0);
+    expect(r.ident.source).toBe('frames');
+    expect(r.ident.stalls).toBe(1);
+    expect(r.ident.transitions).toBe(2); // frames → content → frames
+  });
+  it('counter reset to 0 (camera restart) → a new frame at once; loop restart resets the identity', () => {
+    const id = new FrameIdentity();
+    const a = id.next({ counter: 500, mediaTime: 10, content: () => 1 }).id;
+    expect(id.next({ counter: 500, mediaTime: 10, content: () => 1 }).id).toBe(a);
+    expect(id.next({ counter: 0, mediaTime: 0, content: () => 2 }).id).not.toBe(a);
+    id.reset();
+    expect(id.source).toBe('none');
+    expect(id.transitions).toBe(0);
+    expect(id.stalls).toBe(0);
+  });
+  it('no content signature possible and counter stalled → mediaTime (limitation, reported); nothing at all → none (wall clock)', () => {
+    const r = run({ counter: stuck0, content: false });
+    expect(r.ident.source).toBe('mediaTime');
+    expect(r.inferences).toBeGreaterThanOrEqual(54);
+    const n = new FrameIdentity();
+    const x = n.next({}).id;
+    expect(n.source).toBe('none');
+    expect(n.next({}).id).not.toBe(x);
+  });
+  it('recorded figures (not an extra acceptance)', () => {
+    const fmt = (n: string, r: ReturnType<typeof run>) => `${n} ${r.inferences}/${r.distinct} twice ${r.twice} source ${r.ident.source} stalls ${r.ident.stalls} transitions ${r.ident.transitions}${r.stallAt !== null ? ` stall@${Math.round(r.stallAt - 50)}ms` : ''}`;
+    console.info(`R16 old-C ${run({ counter: stuck0 }, true).inferences} · ${[fmt('A', run({})), fmt('B', run({ counter: () => undefined })), fmt('C', run({ counter: stuck0 })), fmt('D', run({ counter: stuck0, time: () => 0, freezeS: 0 })), fmt('frozen@2s', run({ counter: (f) => f, time: (_f, now) => now / 1000, freezeS: 2 })), fmt('recovery', run({ counter: (f, now) => (now >= 1000 && now < 2000 ? 15 : f) })), fmt('noContent', run({ counter: stuck0, content: false }))].join(' · ')}`);
   });
 });

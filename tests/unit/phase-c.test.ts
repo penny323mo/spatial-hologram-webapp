@@ -93,19 +93,31 @@ describe('Phase C model, default policy (640×480 camera, render 30 Hz — the c
         expect(jitterOf(b, 0).sdXmm).toBeCloseTo(jitterOf(a, 0).sdXmm, 9);
       }
   });
-  it('face lost 2 → 5 s: 30 Hz for the first second, then 5 Hz; found → next processed frame ≤ 1 camera period after the detection', () => {
+  it('face lost from 2 s: 30 Hz for the first second, then 5 Hz; face back at 20 phases of the 200 ms search period — detect wait ≤ 200 + 33.4 ms, extra wait to the next processed frame ≤ 33.4 ms (reported separately)', () => {
     const p = withPolicy(() => [0.02, Y, Z], 7, { res: VGA, noisePx: 1, seed: 9, faceAt: (t) => t < 2 || t >= 5 });
     expect(timeAt(p.processed, 30, 2.05, 2.95)).toBeGreaterThanOrEqual(0.99);
     expect(timeAt(p.processed, 5, 3.3, 4.9)).toBeGreaterThanOrEqual(0.99);
-    const k = p.processed.findIndex((e) => e.t >= 5);
-    const found = p.processed[k].t;
-    expect((p.processed[k + 1].t - found) * 1000).toBeLessThanOrEqual(33.4);
-    console.info(`PHASE-C-REACQUIRE detectWaitMs=${Math.round((found - 5) * 1000)} extraWaitMs=${Math.round((p.processed[k + 1].t - found) * 1000)}`);
+    const detect: number[] = [];
+    const extra: number[] = [];
+    for (let k = 0; k < 20; k++) {
+      const back = 5 + k * 0.01; // 20 phases across one 5 Hz period
+      const r = withPolicy(() => [0.02, Y, Z], back + 1, { res: VGA, noisePx: 1, seed: 9, faceAt: (t) => t < 2 || t >= back });
+      const i = r.processed.findIndex((e) => e.t >= back);
+      detect.push((r.processed[i].t - back) * 1000);
+      extra.push((r.processed[i + 1].t - r.processed[i].t) * 1000);
+    }
+    const med = (a: number[]) => [...a].sort((x, y) => x - y)[10];
+    console.info(`PHASE-C-REACQUIRE detectWaitMs max ${Math.max(...detect).toFixed(0)} median ${med(detect).toFixed(0)} · extraWaitMs max ${Math.max(...extra).toFixed(0)} median ${med(extra).toFixed(0)}`);
+    expect(Math.max(...detect)).toBeLessThanOrEqual(200 + 33.4);
+    expect(Math.max(...extra)).toBeLessThanOrEqual(33.4);
   });
 });
 
-/** 15 Hz still option, measured against the spec acceptance (set BEFORE implementation; not changed after) */
-describe('Phase C model, 15 Hz still option (Owner decision — measured, NOT enabled)', () => {
+/**
+ * 15 Hz still option: DISABLED / ACCEPTANCE_FAILED / DEFERRED (Owner, 2026-12-12). These tests RECORD the failure
+ * against the acceptance set before implementation; a pass here is NOT an acceptance of the 15 Hz feature.
+ */
+describe('Phase C model, 15 Hz still option — DISABLED / ACCEPTANCE_FAILED / DEFERRED (failure record, not a feature acceptance)', () => {
   it('still: ≥ 95 % of the time at 15 Hz after 2.5 s (640×480 / 1280×960, render 30 / 60, 0.3 – 2 px, 20 seeds) — measured', () => {
     const bad: string[] = [];
     let n = 0;

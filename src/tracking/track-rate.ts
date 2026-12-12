@@ -8,8 +8,8 @@ export type RateState = 'moving' | 'suspect' | 'still' | 'lost' | 'searching';
  *  - moving → 30 Hz (the camera may deliver fewer);
  *  - still: the raw eye stays inside a noise-aware radius around the mean of the still samples — max(3 mm,
  *    2.5 σ) laterally (σ = x / y noise combined), 3 × that in depth — for more than 2 s → `stillHz`.
- *    DEFAULT stillHz = 30 (no reduction): 15 Hz measurably worsened the restart of motion (model: tilt 1.2 – 1.8 ×
- *    the 30 Hz chain for ≈ 0.3 s) or the still jitter (+ 31 %) — enabled only by an Owner decision;
+ *    stillHz = 30 (no reduction). 15 Hz is DISABLED / ACCEPTANCE_FAILED / DEFERRED (Owner, 2026-12-12): restart
+ *    tilt 10 / 15 over the limit (max 1.938 ×), still jitter 1.31 × — no further tuning before Phase D data;
  *  - ONE sample outside the radius → 30 Hz at once ('suspect'); a SECOND consecutive one confirms the move
  *    (the still timer restarts); a sample back inside → the still state continues (a noise spike costs one or
  *    two 30 Hz frames, not 2 s);

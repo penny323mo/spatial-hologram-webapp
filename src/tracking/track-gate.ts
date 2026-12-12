@@ -49,20 +49,102 @@ export class TrackGate {
   }
 }
 
-/** the parts of an HTMLVideoElement used to identify a decoded frame */
-export interface VideoLike {
-  getVideoPlaybackQuality?: () => { totalVideoFrames: number };
-  currentTime?: number;
+/** what the timer fallback can observe about the frame a <video> shows now (no rVFC) */
+export interface FrameProbe {
+  /** `getVideoPlaybackQuality().totalVideoFrames` */
+  counter?: number;
+  /** `currentTime` */
+  mediaTime?: number;
+  /** signature of the picture itself (small grey thumbnail); undefined when it cannot be taken */
+  content?: () => number | undefined;
 }
+export type FrameIdSource = 'frames' | 'content' | 'mediaTime' | 'none';
+
+const fin = (x: number | undefined): x is number => typeof x === 'number' && Number.isFinite(x);
 
 /**
- * R15: identity of the frame currently shown by a <video> (timer fallback, no rVFC): the decoded-frame counter
- * when the browser provides it, else the media time; 'none' → only the wall clock is left (reported in the
- * diagnostics; whether a browser advances these per camera frame is 未確認 on iOS Safari without rVFC).
+ * R16: stateful frame identity for the timer fallback (R15 trusted any finite counter — one stuck at 0 stopped
+ * tracking). The decoded-frame counter is trusted while it advances; `currentTime` moving STALL_EVIDENCE times
+ * with no counter change marks the counter STALLED and the picture's own content signature takes over (identical
+ * pixels = the same picture, so skipping it loses nothing); the counter is trusted again when it advances.
+ * `currentTime` alone is not proof of a new decoded frame: it is the stall evidence and, when no signature can be
+ * taken, the last resort ('mediaTime', limitation); nothing at all → 'none' (wall clock, limitation).
+ * One decision per tick; the returned id is a sequence number that advances only on evidence of a new frame.
  */
-export function videoFrameId(v: VideoLike): { id: number | undefined; source: 'frames' | 'mediaTime' | 'none' } {
-  const q = v.getVideoPlaybackQuality?.();
-  if (q && Number.isFinite(q.totalVideoFrames)) return { id: q.totalVideoFrames, source: 'frames' };
-  if (typeof v.currentTime === 'number' && Number.isFinite(v.currentTime)) return { id: v.currentTime, source: 'mediaTime' };
-  return { id: undefined, source: 'none' };
+export class FrameIdentity {
+  static readonly STALL_EVIDENCE = 3;
+  source: FrameIdSource = 'none';
+  /** source changes after the first frame */
+  transitions = 0;
+  /** times the counter was declared stalled */
+  stalls = 0;
+  private seq = 0;
+  private started = false;
+  private lastCounter: number | undefined;
+  private lastTime: number | undefined;
+  private lastContent: number | undefined;
+  private stale = 0;
+  private stalled = false;
+
+  reset(): void {
+    this.source = 'none';
+    this.transitions = 0;
+    this.stalls = 0;
+    this.started = false;
+    this.lastCounter = this.lastTime = this.lastContent = undefined;
+    this.stale = 0;
+    this.stalled = false;
+  }
+
+  next(p: FrameProbe): { id: number; source: FrameIdSource } {
+    const hasCounter = fin(p.counter);
+    const hasTime = fin(p.mediaTime);
+    const counterMoved = hasCounter && p.counter !== this.lastCounter; // a decrease = camera restart: new frame
+    const timeMoved = hasTime && p.mediaTime !== this.lastTime;
+    if (counterMoved) {
+      this.stale = 0;
+      this.stalled = false;
+    } else if (hasCounter && timeMoved && this.started && !this.stalled && ++this.stale >= FrameIdentity.STALL_EVIDENCE) {
+      this.stalled = true;
+      this.stalls++;
+    }
+    const prev = this.source;
+    let src: FrameIdSource;
+    let fresh: boolean;
+    if (hasCounter && !this.stalled) {
+      src = 'frames';
+      fresh = counterMoved;
+      // back from a fallback: the counter may lag the picture already processed → the content decides
+      if (fresh && this.started && prev !== 'frames') {
+        const h = p.content?.();
+        if (fin(h)) {
+          fresh = h !== this.lastContent;
+          this.lastContent = h;
+        }
+      }
+    } else {
+      const h = p.content?.();
+      if (fin(h)) {
+        src = 'content';
+        fresh = h !== this.lastContent;
+        this.lastContent = h;
+      } else if (hasTime) {
+        src = 'mediaTime';
+        fresh = timeMoved;
+      } else {
+        src = 'none';
+        fresh = true;
+      }
+      // just left the counter: this picture may be the one the counter already announced → a baseline only
+      if (this.started && prev === 'frames') fresh = false;
+    }
+    if (this.started && src !== prev) this.transitions++;
+    if (!this.started) fresh = true;
+    this.started = true;
+    this.source = src;
+    if (hasCounter) this.lastCounter = p.counter;
+    if (hasTime) this.lastTime = p.mediaTime;
+    if (fresh) this.seq++;
+    return { id: this.seq, source: src };
+  }
 }
