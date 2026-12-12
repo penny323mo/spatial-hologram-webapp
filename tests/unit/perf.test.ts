@@ -16,7 +16,9 @@ describe('adaptive performance', () => {
     p.tick(5000, 5000);
     expect(p.current.level).toBe(start);
   });
-  it('degrades in the mandated order: detail (particles + grass) → shadow quality → reflections → resolution → tracking rate (T1 Phase B ladder)', () => {
+  it('degrades in the mandated order: detail (particles + grass) → shadow quality → reflections → resolution (T1 Phase C: the ladder carries no tracking rate — TrackRatePolicy owns it; levels 1 – 7)', () => {
+    expect(QUALITY_LADDER.map((q) => q.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(QUALITY_LADDER.every((q) => !('trackingHz' in q))).toBe(true);
     const L = [...QUALITY_LADDER].reverse();
     const changed = (a: (typeof L)[0], b: (typeof L)[0]) => (Object.keys(a) as (keyof typeof a)[]).filter((k) => k !== 'level' && a[k] !== b[k]).sort();
     const steps = L.slice(1).map((q, i) => changed(L[i], q));
@@ -27,7 +29,6 @@ describe('adaptive performance', () => {
       ['shadowMapSize'],
       ['reflection', 'shadowMapSize', 'shadows'],
       ['pixelRatioCap'],
-      ['trackingHz'],
     ]);
     // every knob only ever goes down
     for (let i = 1; i < L.length; i++) {
@@ -35,8 +36,17 @@ describe('adaptive performance', () => {
       expect(L[i].shadowMapSize).toBeLessThanOrEqual(L[i - 1].shadowMapSize);
       expect(L[i].pixelRatioCap).toBeLessThanOrEqual(L[i - 1].pixelRatioCap);
     }
-    expect(L.map((q) => q.shadowMapSize)).toEqual([2048, 2048, 2048, 1024, 512, 0, 0, 0]);
-    expect(L.map((q) => q.grassBlades)).toEqual([2800, 1400, 700, 700, 700, 700, 700, 700]);
+    expect(L.map((q) => q.shadowMapSize)).toEqual([2048, 2048, 2048, 1024, 512, 0, 0]);
+    expect(L.map((q) => q.grassBlades)).toEqual([2800, 1400, 700, 700, 700, 700, 700]);
+  });
+  it('Phase C: sustained overload stops at level 1 (低); manual 低 = level 1', () => {
+    const p = new AdaptivePerformance();
+    let t = 0;
+    for (let i = 0; i < 400; i++) p.tick((t += 800), 800);
+    expect(p.current.level).toBe(1);
+    const m = new AdaptivePerformance();
+    m.setPreference('low');
+    expect(m.current.level).toBe(1);
   });
   it('fixed preference never auto-changes', () => {
     const p = new AdaptivePerformance();

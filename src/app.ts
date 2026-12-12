@@ -160,6 +160,8 @@ export class App {
     }
     this.notePhase();
     this.lifecycle = l;
+    // T1 Phase C: the motion-aware tracking rate applies to the show stage only (setup / calibration: 30 Hz)
+    this.tracking.adaptiveRate = l === 'show';
     this.telemetry.phases.gap();
     this.notePhase();
     if (l === 'home') {
@@ -273,7 +275,6 @@ export class App {
       this.relayout();
     });
     this.perf.onChange((q) => {
-      this.tracking.targetHz = q.trackingHz;
       Object.values(this.scenes).forEach((s) => s.setQuality(q));
       this.renderer.renderer.shadowMap.enabled = q.shadows === 'map';
       // a quality step changes only the drawing-buffer resolution: the CSS viewport and the physical layout are

@@ -46,9 +46,10 @@ export function rng(seed = 1) {
  * raw landmarks for an eye midpoint; the head faces `lookAt` (world) — its yaw rotates the iris baseline.
  * Returns the landmarks and the head yaw IN CAMERA SPACE (what the face transform reports).
  */
-export function observe(eye: V, truth: Truth, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; ipdM?: number } = {}) {
+export function observe(eye: V, truth: Truth, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; ipdM?: number; res?: { w: number; h: number } } = {}) {
   const c = trueCamera(truth.side, truth.hingeDeg);
-  const f = RAW.w / 2 / Math.tan((TRUE.hfovDeg * Math.PI) / 360);
+  const R = opts.res ?? RAW;
+  const f = R.w / 2 / Math.tan((TRUE.hfovDeg * Math.PI) / 360);
   const ipd = opts.ipdM ?? TRUE.ipdM;
   // head yaw about world Y: the face normal points from the eye to lookAt (default: straight at −Z)
   const look = opts.lookAt ?? [eye[0], eye[1], eye[2] - 1];
@@ -64,7 +65,7 @@ export function observe(eye: V, truth: Truth, opts: { lookAt?: V; noisePx?: numb
     const g = opts.gauss;
     const nx = g ? g() * (opts.noisePx ?? 0) : 0;
     const ny = g ? g() * (opts.noisePx ?? 0) : 0;
-    return { x: (RAW.w / 2 - (f * X) / Z + nx) / RAW.w, y: (RAW.h / 2 - (f * Y) / Z + ny) / RAW.h };
+    return { x: (R.w / 2 - (f * X) / Z + nx) / R.w, y: (R.h / 2 - (f * Y) / Z + ny) / R.h };
   };
   const lms: Landmark2D[] = new Array(478).fill(0).map(() => ({ x: 0.5, y: 0.5 }));
   lms[468] = proj([eye[0] + half[0], eye[1], eye[2] + half[2]]);
@@ -116,9 +117,10 @@ export function layouts(truth: Truth, e: CalErr = {}) {
 }
 
 /** estimated eye (world, app layout) for a true eye — the existing estimator + camera-to-world */
-export function estimate(appLayout: SpatialLayout, eye: V, truth: Truth, e: CalErr = {}, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; useYaw?: boolean } = {}): V {
+export function estimate(appLayout: SpatialLayout, eye: V, truth: Truth, e: CalErr = {}, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; useYaw?: boolean; res?: { w: number; h: number } } = {}): V {
   const o = observe(eye, truth, { ...opts, ipdM: TRUE.ipdM });
-  const est = estimateEye(o.lms, RAW.w, RAW.h, { hfovDeg: TRUE.hfovDeg + (e.hfovErrDeg ?? 0), ipdM: TRUE.ipdM + (e.ipdErrM ?? 0), depthScale: 1, mirrorX: true, rotationDeg: 0 }, opts.useYaw === false ? 0 : o.yawCam);
+  const R = opts.res ?? RAW;
+  const est = estimateEye(o.lms, R.w, R.h, { hfovDeg: TRUE.hfovDeg + (e.hfovErrDeg ?? 0), ipdM: TRUE.ipdM + (e.ipdErrM ?? 0), depthScale: 1, mirrorX: true, rotationDeg: 0 }, opts.useYaw === false ? 0 : o.yawCam);
   const p = est!.position;
   return cameraToWorld(appLayout, [p[0] * (1 + (e.xScale ?? 0)), p[1], p[2]]) as V;
 }
@@ -196,6 +198,9 @@ export function tilt(app: SpatialLayout, phys: SpatialLayout, renderEye: V, true
 export type Traj = (t: number) => V;
 export interface EyeFilter {
   filter(v: V, tSec: number): V;
+  reset?(): void;
+  /** position noise σ (mm) of x / y and z, if the filter measures it (OneEuro3) */
+  noiseMm?: { xy: number; z: number } | null;
 }
 export interface SimOpts {
   side?: 'left' | 'right';
@@ -212,6 +217,26 @@ export interface SimOpts {
   centreBaseline?: boolean;
   /** tracking target rate: camera frames pass the app's TrackGate first (default: every frame) */
   trackHz?: number;
+  /** camera resolution (default 1280×960) */
+  res?: { w: number; h: number };
+  /** render rate (default 60 Hz) */
+  renderHz?: number;
+  /** landmark noise that changes over time (px), overrides noisePx */
+  noiseAt?: (t: number) => number;
+  /** the first n processed frames carry the SAME (noise-free) position */
+  identicalFirst?: number;
+  /** call filter.reset() at these times (s) */
+  resetAt?: number[];
+  /** add `mm` to x of the frame processed at time t (s) once (a single outlier) */
+  outlier?: { t: number; mm: number };
+  /** Phase C: a TrackRatePolicy drives the gate; face visible per frame (default always) */
+  policy?: RatePolicy;
+  faceAt?: (t: number) => boolean;
+}
+/** the subset of TrackRatePolicy the simulation drives */
+export interface RatePolicy {
+  hz: number;
+  update(nowMs: number, eye: V | null, noise: { xy: number; z: number } | null): number;
 }
 export interface Row {
   t: number;
@@ -224,7 +249,7 @@ export interface Row {
 }
 
 /** camera 30 fps → estimator → filter; render at 60 Hz with the newest filtered eye */
-export function simulate(mk: () => EyeFilter, traj: Traj, durS: number, o: SimOpts = {}): { rows: Row[]; app: SpatialLayout; phys: SpatialLayout } {
+export function simulate(mk: () => EyeFilter, traj: Traj, durS: number, o: SimOpts = {}): { rows: Row[]; app: SpatialLayout; phys: SpatialLayout; processed: { t: number; hz: number }[]; filter: EyeFilter } {
   const truth: Truth = { side: o.side ?? 'left', hingeDeg: 110 };
   const { app, phys } = layouts(truth, o.cal);
   const g = rng(o.seed ?? 7);
@@ -234,23 +259,51 @@ export function simulate(mk: () => EyeFilter, traj: Traj, durS: number, o: SimOp
   let off = 0;
   if (o.centreBaseline) off = estimate(app, [0, 0.25, 0.42], truth, o.cal)[0];
   const rows: Row[] = [];
+  const processed: { t: number; hz: number }[] = [];
   let k = 0;
   let est: V | null = null;
   let render: V | null = null;
   const gate = new TrackGate();
-  for (let i = 0; i <= Math.round(durS * 60); i++) {
-    const t = i / 60;
+  const renderHz = o.renderHz ?? 60;
+  const resets = [...(o.resetAt ?? [])];
+  let outlier = o.outlier ? { ...o.outlier } : null;
+  let first: V | null = null;
+  let n = 0;
+  for (let i = 0; i <= Math.round(durS * renderHz); i++) {
+    const t = i / renderHz;
     while (k / fps + proc <= t + 1e-9) {
       const tc = k / fps;
       k++;
-      if (o.trackHz && !gate.accept(tc * 1000, o.trackHz, 1000 / fps)) continue;
-      const e = estimate(app, traj(tc), truth, o.cal, { noisePx: o.noisePx ?? 0, gauss: g, lookAt: o.lookAt?.(tc) });
+      while (resets.length && resets[0] <= tc) {
+        resets.shift();
+        f.reset?.();
+      }
+      const hz = o.policy ? o.policy.hz : o.trackHz;
+      if (hz && !gate.accept(tc * 1000, hz, 1000 / fps)) continue;
+      processed.push({ t: tc, hz: hz ?? fps });
+      if (o.faceAt && !o.faceAt(tc)) {
+        // no face: the app resets the filter when tracking is lost (re-acquisition starts fresh)
+        f.reset?.();
+        est = null;
+        render = null;
+        o.policy?.update(tc * 1000, null, null);
+        continue;
+      }
+      const noisePx = o.noiseAt ? o.noiseAt(tc) : (o.noisePx ?? 0);
+      let e = estimate(app, traj(tc), truth, o.cal, { noisePx, gauss: g, lookAt: o.lookAt?.(tc), res: o.res });
+      if (o.identicalFirst && n < o.identicalFirst) e = (first ??= estimate(app, traj(tc), truth, o.cal, { res: o.res }));
+      n++;
+      if (outlier && tc >= outlier.t) {
+        e = [e[0] + outlier.mm / 1000, e[1], e[2]];
+        outlier = null;
+      }
       est = [e[0] - off, e[1], e[2]];
       render = f.filter(est, tc);
+      o.policy?.update(tc * 1000, est, f.noiseMm ?? null);
     }
     if (est && render) rows.push({ t, truth: traj(t), est, render: [...render] as V });
   }
-  return { rows, app, phys };
+  return { rows, app, phys, processed, filter: f };
 }
 
 export interface DynMetrics {
@@ -297,14 +350,21 @@ export const move = (x0: number, x1: number, speedMs: number, t0 = 0.5, y = 0.25
   return [x0 + (x1 - x0) * k, y, z];
 };
 
-/** still-head jitter of the render eye (after 1 s settle) */
-export function stillJitter(mk: () => EyeFilter, eye: V, o: SimOpts = {}) {
-  const r = simulate(mk, () => eye, 6, { noisePx: 0.6, seed: 11, ...o });
-  const s = r.rows.filter((w) => w.t > 1);
+/** still-head jitter of the render eye (after `fromS` s, default 1) */
+export function stillJitter(mk: () => EyeFilter, eye: V, o: SimOpts & { fromS?: number; durS?: number } = {}) {
+  const r = simulate(mk, () => eye, o.durS ?? 6, { noisePx: 0.6, seed: 11, ...o });
+  return jitterOf(r, o.fromS ?? 1);
+}
+export function jitterOf(r: { rows: Row[]; app: SpatialLayout; phys: SpatialLayout }, fromS: number, toS = Infinity) {
+  const s = r.rows.filter((w) => w.t > fromS && w.t <= toS);
   const xs = s.map((w) => w.render[0] * 1000);
   const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
   const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / xs.length);
-  const steps = s.slice(1).map((w, i) => Math.hypot(...([0, 1, 2].map((k) => w.render[k] - s[i].render[k]) as V)) * 1000).sort((a, b) => a - b);
+  const all = s.slice(1).map((w, i) => Math.hypot(...([0, 1, 2].map((k) => w.render[k] - s[i].render[k]) as V)) * 1000);
+  const steps = [...all].sort((a, b) => a - b);
+  // per UPDATE: only the steps where the render eye actually changed (independent of the tracking rate)
+  const upd = all.filter((d) => d > 0).sort((a, b) => a - b);
   const tl = s.map((w) => Math.abs(tilt(r.app, r.phys, w.render, w.truth).overall)).sort((a, b) => a - b);
-  return { sdXmm: sd, stepP95mm: steps[Math.floor(steps.length * 0.95)], tiltP95: tl[Math.floor(tl.length * 0.95)] };
+  const q = (a: number[], p: number) => (a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0);
+  return { sdXmm: sd, stepP95mm: q(steps, 0.95), stepUpdP95mm: q(upd, 0.95), tiltP95: q(tl, 0.95) };
 }
