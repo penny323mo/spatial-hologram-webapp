@@ -210,3 +210,22 @@ Component costs (level 7, chromium): grass ≈ 39 ms (2800 / 1400 / 700 → 127 
 Foot contact shadow on the REAL character-on-meadow stage, every tier, ground ring around both feet (luminance on vs off): 2048 80–82 / 115–116 · 1024 81–83 / 116 · 512 81–84 / 116 · blob 81–84 / 101–105 (both engines + CI webkit). blob → map → blob toggling verified (no stale / lost shadow).
 Test note: the frame-cost comparison is CPU-bound on software GL; with this file's contact test running beside it in another worker, level 4 measured slower than 7 twice (139.6 vs 129.5) — run alone 93 vs 122. The file runs serially; the ladder itself measured alone is monotonic.
 Status: TARGETED_TESTS_PASSED (unit 323; t1-quality 4/4 local + 2/2 CI webkit; affected 16/16; VO decorated 2/2) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED · device heat DEVICE_VALIDATION_PENDING. Owner look at the per-tier screenshots (test attachments) OPEN. Phase C (tracking rate) OPEN.
+
+## 14. T1 R09 – R12 — dynamic viewpoint, calibration sensitivity, filter / scheduler, blob shadow (2026-12-12)
+PR #21 → `c6fb5e2`, live 37/37; live probe: level 3 → 2 → 3 = cast / pass / bound maps true·true·1 → false·false·0 → true·true·1; filter deadband 30 mm/s, TrackGate present. Spec § T1 "R09 – R12".
+Model (unit, synthetic — not a device measurement): true eye → independent camera → existing estimator → filter → render eye (camera 30 fps, render 60 Hz) → both planes → TRUE-eye observer; reference = fixed 63.2 mm vertical line (character pose excluded).
+| Case (left lens) | Old: lag mm / tilt° / shin° / settle ms | New |
+|---|---|---|
+| Still centre, ±50, ±100 (both lenses) | 0 / 0 / 0 | 0 / 0 / 0 (centre kept) |
+| 50 mm/s | 7.4 / 0.70 / 2.00 / 283 | ≈ 4 / 0.38 / 1.1 / ≤ 50 |
+| 100 mm/s | 14.7 / 1.38 / 3.96 / 383 | ≈ 6.3–7.1 / 0.59–0.66 / 1.7–1.9 / ≤ 50 |
+| 200 mm/s | 28.2 / 2.64 / 7.58 / 450 | ≈ 10–11 / 0.95–1.02 / 2.7–2.9 / 17 |
+| Sudden reversal 150 mm/s (+33 ms processing) | 25.1 / 2.36 / 6.76 / 450 | ≈ 16 / 1.5 / 4.3–4.5 / ≤ 83 |
+| Overshoot (every case) | 0 | 0 |
+| Still jitter σ / step p95 / tilt p95 (0.3 – 2 px) | — | ≤ 1.02 × old / + ≤ 0.002° |
+Rendered (Virtual Observer eyeErr = those lags, centre and ±100 mm, both directions, both engines + CI webkit): IoU still 0.991–0.993; moving old 0.59–0.79 → new 0.79–0.89; centroid error old 0.11–0.22° → new 0.05–0.09°.
+Scheduler (60 s clocks): 30 fps / 20 Hz 15 → 20 Hz; 24 / 20 12 → 20; 30 ± 2 ms / 30 15 → 30; no frame twice; no burst. Phase C gate (model): 100 mm/s tilt 0.59° @30 Hz → 0.93° @20 → 0.92° @15; reversal 1.04 → 1.49 → 1.61°, settle 17 → 83 ms ⇒ lower rates only while still. Ladder level 0 (20 Hz) unchanged = risk.
+Prediction (bounded, cancel on stop / reversal) measured: ≈ 20 % less lag, 0.9 – 5 mm overshoot, more off-axis jitter → not adopted.
+R10 sensitivity (centre baseline applied, still at ±100 mm; all 0° at the centre): hinge 5° → 1.5° / 1.6° shin; HFOV 6° → 1.3° / 3.6°; lateral scale 10 % → 0.9° / 2.6°; head turned to the stage from +100 mm → 11 mm / 34 mm eye error, 0.3° / 0.8° (worse away from the lens); IPD 4 mm, from-fold 5 mm ≤ 0.04°; inset, screen ±3 % ≤ 0.05°. Calibration tilt keeps its sign per SIDE; lag tilt flips with the DIRECTION of motion.
+R12: old build (pixel-exact lower display, 1,076,720 px): blob = 512 (136,661 px of cast shadow vs the no-shadow reference; 148,737 after the light moved). New: blob vs reference 0 px; 512 → blob → 512 = 0 px; after the light moves 0 px residue; contact blob alone at blob tier 94 vs 116. One material recompile per map ↔ blob switch (cost not measured). Phase B note corrected: L1 ≤ 50 % of L7 is chromium only; Linux webkit 117 / 224 = 52.2 % recorded, not met.
+Status: TARGETED_TESTS_PASSED (unit 399; t1-quality 4/4; t1-viewpoint 2/2; affected 12 + 4 skipped; CI webkit 2/2) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED. OPEN: device check of the tilt while moving / reversing (DEVICE_VALIDATION_PENDING); real tracking noise level; estimator yaw correction (bearing term) pending the face-transform yaw sign on the device; Phase C.
