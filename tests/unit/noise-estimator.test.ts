@@ -50,17 +50,29 @@ describe('R13 initialisation, 640×480, 1 px, x = +100 mm, 20 seeds', () => {
 });
 
 describe('R13 noise changes and outliers', () => {
-  for (const [from, to] of [[0.3, 2], [2, 0.3]])
-    it(`noise ${from} → ${to} px at 4 s: by 6 s the deadband is unbiased (median of 20 seeds within ± 30 % of the steady median); jitter rule holds from 6 s (20 / 20)`, () => {
-      // a per-seed ± 30 % band is below the statistical floor of ANY σ estimate from ≈ 45 correlated second
-      // differences (≈ ± 17 % per seed at 1σ) — the bias criterion is the meaningful one (spec § R13 note)
-      const med = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-      const steady = med(SEEDS.map((seed) => deadbandAt({ seed: seed + 1, noisePx: to }, 6)));
-      const after = med(SEEDS.map((seed) => deadbandAt({ seed, noiseAt: (t) => (t < 4 ? from : to) }, 6)));
-      expect(Math.abs(after - steady)).toBeLessThanOrEqual(0.3 * steady);
+  const EXTRA = Array.from({ length: 40 }, (_, i) => 1301 + i * 13);
+  for (const [from, to] of [[0.3, 2], [2, 0.3]]) {
+    it(`noise ${from} → ${to} px at 4 s, PAIRED control (same seed, target noise throughout): deadband at 6 s within ± 30 % in EVERY run (20 + 40 seeds); jitter rule 20 / 20 from 6 s`, () => {
+      const dev: number[] = [];
+      for (const seed of [...SEEDS, ...EXTRA]) {
+        const ctrl = deadbandAt({ seed, noisePx: to }, 6);
+        const exp = deadbandAt({ seed, noiseAt: (t) => (t < 4 ? from : to) }, 6);
+        dev.push(Math.abs(exp - ctrl) / ctrl);
+      }
+      console.info(`R13-PAIRED ${from}→${to} runs ${dev.length} max deviation ${(Math.max(...dev) * 100).toFixed(1)} %`);
+      expect(dev.filter((d) => d > 0.3)).toEqual([]);
       const ok = SEEDS.filter((seed) => passes({ seed, noiseAt: (t) => (t < 4 ? from : to) }, 10, 6).ok).length;
       expect(ok).toBe(20);
     });
+    it(`noise ${from} → ${to} px: independent-seed statistics — RECORDED, not an acceptance`, () => {
+      const q = (a: number[], p: number) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))];
+      const steady = SEEDS.map((seed) => deadbandAt({ seed: seed + 1, noisePx: to }, 6));
+      const after = SEEDS.map((seed) => deadbandAt({ seed, noiseAt: (t) => (t < 4 ? from : to) }, 6));
+      const dev = after.map((a) => Math.abs(a - q(steady, 0.5)) / q(steady, 0.5));
+      console.info(`R13-INDEPENDENT ${from}→${to} steady min/median/max ${q(steady, 0).toFixed(0)}/${q(steady, 0.5).toFixed(0)}/${q(steady, 1).toFixed(0)} · after-switch ${q(after, 0).toFixed(0)}/${q(after, 0.5).toFixed(0)}/${q(after, 1).toFixed(0)} mm/s · median deviation ${(Math.abs(q(after, 0.5) - q(steady, 0.5)) / q(steady, 0.5) * 100).toFixed(1)} % · max per-run vs steady median ${(Math.max(...dev) * 100).toFixed(1)} %`);
+      expect(after.length).toBe(20);
+    });
+  }
   it('one 50 mm outlier at 3 s: by 6 s the deadband is within 10 % of the same run without it', () => {
     for (const seed of SEEDS.slice(0, 5)) {
       const clean = deadbandAt({ seed, noisePx: 1 }, 6);

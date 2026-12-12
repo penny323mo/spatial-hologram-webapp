@@ -11,7 +11,7 @@ import { heldEye, REACQUIRE_MS, reacquireEye } from './eye-hold';
 import { FaceTracker } from './face-tracker';
 import { estimateEye, fitDepthScale, LM, selectFace, yawFromMatrix } from './head-estimator';
 import { OneEuro3 } from './one-euro';
-import { TrackGate, videoFrameId } from './track-gate';
+import { FrameIdentity, TrackGate, type FrameIdSource } from './track-gate';
 import { TrackRatePolicy, type RateState } from './track-rate';
 
 export type TrackingMode = 'LIVE CAMERA' | 'MANUAL SIMULATION' | 'STATIC VIEW';
@@ -52,9 +52,15 @@ export interface TrackingStats {
   fusionSkewDeg: number | null;
   /** which clock defines the frame time used for fusion */
   captureTimeSource: 'captureTime' | 'presentationTime' | 'callback' | null;
-  /** R15: how a NEW frame is recognised — rVFC callback, the timer fallback's decoded-frame counter or media
-   *  time, or 'none' (wall clock only: a repeated frame cannot be excluded — limitation, reported) */
-  frameIdSource: 'rvfc' | 'frames' | 'mediaTime' | 'none' | null;
+  /** R15 / R16: how a NEW frame is recognised — rVFC callback; timer fallback: decoded-frame counter, picture
+   *  content signature (counter stalled / absent), media time or 'none' (wall clock — limitations, reported) */
+  frameIdSource: 'rvfc' | FrameIdSource | null;
+  /** R16: identity-source changes, counter stalls, frames accepted on a fallback identity (content / mediaTime / none) */
+  frameIdTransitions: number;
+  counterStalls: number;
+  fallbackFrames: number;
+  /** performance.now() of the last processed camera frame (null until one) */
+  lastProcessedAt: number | null;
   /** T1 Phase C: tracking-rate state and the rate in force (Hz) */
   rateState: RateState | 'fixed';
   rateHz: number;
@@ -81,6 +87,11 @@ export class TrackingManager {
   private filter = new OneEuro3();
   private filtered: Vec3 | null = null;
   private gate = new TrackGate();
+  /** R16: timer-fallback frame identity (stateful; reset with the loop) */
+  private ident = new FrameIdentity();
+  /** transitions / stalls of earlier loops (the identity resets with each loop; the stats are per session) */
+  private identBase = { transitions: 0, stalls: 0 };
+  private thumb: CanvasRenderingContext2D | null | undefined;
   private lastCaptureAt = 0;
   private lostSince = 0;
   private prevCentre: [number, number] | null = null;
@@ -127,7 +138,7 @@ export class TrackingManager {
     status: 'off', statusDetail: '', hz: 0, inferenceMs: 0, latencyMs: 0, confidence: 0, faces: 0, lowLight: false, meanLuma: null,
     rawCameraSpace: null, frame: { w: 0, h: 0 }, processedFrames: 0, faceFrames: 0, detectionRate: 0, lossCount: 0, meanRecoveryMs: null,
     landmarkJitterMm: null, captureFps: null, droppedFrames: 0, fusionAngleDeg: null, fusionSkewDeg: null, captureTimeSource: null,
-    frameIdSource: null, rateState: 'fixed', rateHz: 30,
+    frameIdSource: null, frameIdTransitions: 0, counterStalls: 0, fallbackFrames: 0, lastProcessedAt: null, rateState: 'fixed', rateHz: 30,
   };
   private lastDetectTs = 0;
   private reacquire: { from: Vec3; at: number } | null = null;
@@ -310,6 +321,9 @@ export class TrackingManager {
     const gen = ++this.loopGen;
     clearTimeout(this.timer);
     this.gate.reset();
+    this.identBase.transitions += this.ident.transitions;
+    this.identBase.stalls += this.ident.stalls;
+    this.ident.reset();
     const v = this.camera.video;
     const useRvfc = 'requestVideoFrameCallback' in v;
     const step = (meta?: VideoFrameCallbackMetadata) => {
@@ -330,15 +344,19 @@ export class TrackingManager {
           captureAt = pt;
           source = 'presentationTime';
         }
-        // R15: without rVFC the callback time is no evidence of a new frame — identify it from the video element
-        const id = meta ? null : videoFrameId(v);
+        // R15 / R16: without rVFC the callback time is no evidence of a new frame — identify it from the video
+        const id = meta ? null : this.ident.next({ counter: v.getVideoPlaybackQuality?.().totalVideoFrames, mediaTime: v.currentTime, content: () => this.thumbSignature(v) });
         this.stats.frameIdSource = id ? id.source : 'rvfc';
+        this.stats.frameIdTransitions = this.identBase.transitions + this.ident.transitions;
+        this.stats.counterStalls = this.identBase.stalls + this.ident.stalls;
         // T1-R11 / R14: due-time schedule that keeps the remainder; a frame is never processed twice
         if (!this.gate.accept(captureAt, this.effectiveHz, this.cameraPeriodMs(), id?.id)) {
           schedule();
           return;
         }
         this.stats.captureTimeSource = source;
+        if (id && id.source !== 'frames') this.stats.fallbackFrames++;
+        this.stats.lastProcessedAt = now;
         this.process(captureAt, now);
       }
       schedule();
@@ -349,6 +367,31 @@ export class TrackingManager {
       else this.timer = window.setTimeout(() => step(), 1000 / this.effectiveHz);
     };
     schedule();
+  }
+
+  /** R16: signature of the picture the video shows (16 × 12 grey thumbnail, FNV-1a); undefined if unavailable.
+   *  Used only by the timer fallback while the frame counter is stalled or absent; never stored or sent. */
+  private thumbSignature(v: HTMLVideoElement): number | undefined {
+    if (this.thumb === undefined) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 12;
+        this.thumb = c.getContext('2d', { willReadFrequently: true });
+      } catch {
+        this.thumb = null;
+      }
+    }
+    if (!this.thumb || !v.videoWidth) return undefined;
+    try {
+      this.thumb.drawImage(v, 0, 0, 16, 12);
+      const d = this.thumb.getImageData(0, 0, 16, 12).data;
+      let h = 0x811c9dc5;
+      for (let i = 0; i < d.length; i += 4) h = Math.imul(h ^ ((d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8), 0x01000193);
+      return h >>> 0;
+    } catch {
+      return undefined;
+    }
   }
 
   /** camera frame period from the last second of frame callbacks (ms); 30 fps until known */

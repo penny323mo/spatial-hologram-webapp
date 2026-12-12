@@ -238,11 +238,30 @@ PR #22 → `6a90190`, live 37/37; live bundle contains `frameIdSource` / `search
 | R13 noise 0.3 ↔ 2 px switch: 20-seed median deadband at 6 s vs steady median | — | within ± 30 %; jitter rule 20/20 from 6 s |
 | R13 one 50 mm outlier | — | deadband within 10 % ≤ 3 s |
 | R14 15 → 30 / 5 → 30 Hz, next processed frame | 66.7 / 200 ms | 33.3 / 33.3 ms, no burst |
-| R15 15 fps camera + 30 Hz timer, 4 s / frozen after 2 s | 120 / 120 inferences | 60 / 61 (= distinct frames) |
+| R15 15 fps camera + 30 Hz timer, 4 s / frozen after 2 s | 120 / 120 inferences | 60 / 31 (= distinct frames) [corrected in §16: was written 61] |
 | R09 render check lag (100 / 200 / reversal) | hand-copied 7.1 / 10.9 / 11.6 mm | from current filter 6.3 / 10.1 / 11.0 mm; IoU moving 0.80–0.90 (old 0.59–0.79) both engines |
-| No face (show stage) | 30 Hz always | 30 Hz for 1 s, then 5 Hz; found → next frame 33 ms |
+| No face (show stage) | 30 Hz always | 30 Hz for 1 s, then 5 Hz; after the detection → next frame 33 ms (detection itself waits for the 5 Hz sample — see §16) |
 | Ladder level 0 (tracking 20 Hz) | present | removed (levels 1–7, 低 = 1) |
 | Camera opens on quality low / medium / high / auto + settings page | — | 1 open, same track id (e2e fake camera) |
 15 Hz still rule (Owner rule) — measured, FAIL on the pre-set acceptance, NOT enabled (`stillHz` = 30): still → move detect wait 200–333 ms @50 mm/s, 133–200 @100, 67–133 @200; extra wait 33 ms (pass); tilt 0.87–1.94 × always-30 Hz, 10/15 runs > 1.15 × + 0.05°; still σ 1.31 × (cutoff unscaled) or restart median 1.49 × (cutoff scaled). Time at 15 Hz while still 178/180 ≥ 95 %. Owner decision needed.
 Flagged acceptance interpretation: R13 noise-switch ± 30 % judged on the 20-seed median (per-seed spread of the steady value alone is 37–90 mm/s at 0.3 px); figure unchanged.
 Status: TARGETED_TESTS_PASSED (unit 426; e2e duo-chromium 8/8: t1-phase-c, t1-viewpoint, robustness LIVE CAMERA, T1-7 ×2, 退出展示 ×2, hinge-camera profiles; CI webkit t1-viewpoint 1/1) · FULL_REGRESSION_NOT_RUN · DEPLOYED · LIVE_VERIFIED. DEVICE_VALIDATION_PENDING: heat, battery, real tracking accuracy / noise, binocular look, whether iOS Safari advances `totalVideoFrames` / `currentTime` per camera frame without rVFC (未確認). Next: Phase D (device acceptance).
+
+## 16. Phase C review follow-up — 15 Hz decision, R13 clarification, R16, R17 (2026-12-12, baseline `6a90190`)
+Spec § "T1 Phase C review follow-up" = the current effective policy (the Phase C section is marked ORIGINAL PROPOSAL / SUPERSEDED).
+- 15 Hz still rule: **DISABLED / ACCEPTANCE_FAILED / DEFERRED** (Owner). Effective: face → 30 Hz target (camera-capped); show stage no face → 30 Hz 1 s, then 5 Hz; setup / calibration 30 Hz. The 15 Hz unit tests are failure records, not a feature acceptance.
+- R13: the 20-seed-median reading is withdrawn. Paired control (same seed / resolution / timestamps / eye; switch at 4 s, compare at 6 s): 0.3 → 2 px 60 / 60, 2 → 0.3 px 60 / 60 (seeds 101 + 7 i ×20 and 1301 + 13 i ×40), max deviation 0.0 %; jitter rule 20 / 20 from 6 s. Statistics only (independent seeds, 20): 0.3 → 2 px steady 192 / 289 / 394, after switch 201 / 279 / 428 mm/s (min / median / max), median deviation 3.6 %, max per-run vs steady median 48 %; 2 → 0.3 px 30 / 44 / 60 vs 30 / 43 / 64, 1.5 %, 46.9 %. No code change.
+- R15 correction: frozen-at-2 s model (15 fps, timer from 50 ms) = frames 0 – 30 → **31 → 31** (§15 said 61); test title fixed.
+- Re-detection (model, face back at 20 phases of the 5 Hz period): detect wait max 193 / median 103 ms; extra wait to the next processed frame 33 / 33 ms. §15's "33 ms" was the extra wait only.
+| R16 (model: 15 fps camera, 30 Hz timer, 50 ms – 4.02 s = 61 pictures) | Before | After |
+|---|---|---|
+| A counter advances | 61 | 61 (frames) |
+| B no counter, currentTime advances | 61 (on currentTime) | 61 (content signature) |
+| C counter stuck at 0, currentTime advances | **1** | 58, stall detected at 169 ms, no frame twice |
+| D counter + currentTime + picture frozen | 1 | 1 |
+| Frozen picture at 2 s, currentTime still advancing | 31 | 31 (no inference on the frozen picture) |
+| Counter stuck 1 – 2 s then recovers | — | 58, back on frames, 1 stall, 2 transitions |
+| No signature possible, counter stuck | — | 58 on mediaTime (limitation, reported) |
+Real browser (Chromium fake camera, rVFC removed, counter switched stuck ↔ normal every 2 s × 3 in one page): stuck 9.3 / s vs normal 8.2 / s (headless software GL limits both); sources frames → content → frames … as expected, 3 stalls, 5 transitions, one camera stream. Probe: Chromium `currentTime` changes on every 10 ms poll (82 / s) while the counter and the 16 × 12 signature change with the decoded frames (20.5 / s) — `currentTime` is not frame evidence, as the review said. E2E threshold note: a first absolute floor (≥ 10 / s) measured the headless renderer (≈ 2 fps, timer starved for both identities alike), so the check is paired in time with the normal counter (≥ 0.8 ×) — stated here, not hidden.
+- R17: consumer 「匯出空間診斷報告」 (developer mode off, downloaded file) → `performance.thermal.trackingRate` = {trackingTargetHz 30, effectiveTrackingHz 5, actualTrackingHz 5, rateState searching, frameIdSource rvfc, frameIdTransitions 0, counterStalls 0, fallbackFrames 0, lastProcessedFrameAgeMs 213 (example run)}; history groups active / paused / covered / home / setup / background / byTargetFps kept; no image data or landmark fields.
+Tests (G1 targeted): unit 438 / 438 (incl. noise-estimator 9, track-gate 28, phase-c 9); e2e duo-chromium t1-phase-c 3 / 3 (camera restart, R16, R17), lifecycle 3 / 3 (robustness LIVE CAMERA, T1-7 camera, 退出展示 real camera). FULL_REGRESSION_NOT_RUN. Remaining risks: whether iOS Safari's counter / currentTime / canvas signature behave like Chromium without rVFC (未確認; iOS ≥ 15.4 has rVFC, so the fallback is the exception path); a 16 × 12 signature could miss a real change too small to alter any thumbnail pixel (then that frame is skipped, never processed twice); heat, battery, tracking accuracy, binocular look DEVICE_VALIDATION_PENDING; GATE-R7 DEVICE_VALIDATION_PENDING.
