@@ -109,6 +109,7 @@ export class ConsumerUI {
     if (setup.step === 'home' && initialStep({ calibrated: setupUi.calibrated, deviceConfirmed: app.cal.deviceConfirmed, welcomed }) === 'welcome') setup.go('welcome');
     this.applyLayout();
     this.render();
+    this.blurWatch();
   }
 
   private get ps(): ProofScene {
@@ -199,7 +200,53 @@ export class ConsumerUI {
   }
   /** for tests / evidence */
   get state() {
-    return { zones: this.zones, dock: this.dock, cpa: this.cpa.rect, bStep: this.bStep, simOnly: this.simOnly, sheet: this.sheetKind, prefs: this.prefs };
+    return { zones: this.zones, dock: this.dock, cpa: this.cpa.rect, bStep: this.bStep, simOnly: this.simOnly, sheet: this.sheetKind, prefs: this.prefs, blurFallback: this.blurFallback };
+  }
+
+  /**
+   * Directive 06 AC-UX-14b (spec §S10): a compositor without GPU raster re-blurs every frame on the CPU — measured
+   * 25 frames in 4 s (p95 1.4 s) with the settings sheet open vs 75 without blur. If a glass panel is up and fewer
+   * under 7.5 fps or stalls > 400 ms in two 2 s windows in a row, this session drops the blur (translucency, stroke and text shadow stay). GPU
+   * compositors (16–33 ms frames) never reach the trigger.
+   */
+  blurFallback = false;
+  private blurWatch(): void {
+    let frames = 0;
+    let maxGap = 0;
+    let bad = 0;
+    let t0 = performance.now();
+    let last = t0;
+    const tick = () => {
+      if (this.blurFallback) return;
+      const now = performance.now();
+      const glassUp = !this.builder.hidden || (!this.bar.hidden && !document.body.classList.contains('ui-hidden')) || !!this.sheetKind;
+      if (!glassUp || document.visibilityState === 'hidden') {
+        frames = 0;
+        maxGap = 0;
+        bad = 0;
+        t0 = now;
+      } else {
+        frames++;
+        maxGap = Math.max(maxGap, now - last);
+        if (now - t0 >= 2000) {
+          // a window is bad when it is under 7.5 fps or has a > 400 ms stall; a one-off stall (a character
+          // download / parse) spoils one window only — two bad windows in a row mean the blur cannot be afforded
+          bad = frames < 15 || maxGap > 400 ? bad + 1 : 0;
+          if (bad >= 2) {
+            this.blurFallback = true;
+            document.documentElement.style.setProperty('--panel-blur', '0px');
+            document.documentElement.dataset.blur = 'fallback';
+            return;
+          }
+          frames = 0;
+          maxGap = 0;
+          t0 = now;
+        }
+      }
+      last = now;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   // ------------------------------------------------------------------ navigation

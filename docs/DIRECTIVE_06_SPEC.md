@@ -429,3 +429,14 @@ The production CSS carried only `-webkit-backdrop-filter`: the minifier merged t
 the prefixed one, so Chromium-based browsers drew every glass surface without blur (Safari / iOS were not
 affected). Fixed by writing the standard property only (the build adds the prefix) and pinning `build.cssTarget`;
 AC-UX-14 measures the computed `backdrop-filter` of every consumer panel.
+
+## S11. AC-UX-14b — blur fallback on software compositors (added after the first Linux CI run, disclosed)
+
+Measured (Chromium, `--disable-gpu --disable-gpu-compositing`, 626 × 860): with the 設定 sheet open, 25 frames in 4 s
+(p95 1.4 s) at blur 10 px vs 75 frames at blur 0; with GPU compositing no measurable difference (rAF p50 / p95
+16.7 ms both). Before D06 Chromium had no blur at all (S10), which is why the earlier CI never paid this cost.
+Rule: if a glass panel is shown and two consecutive 2 s windows are each under 7.5 fps or contain a > 400 ms stall
+(a single stall — e.g. a character download — spoils one window only), the session switches the blur off
+(`data-blur="fallback"`, reported in `consumer.state.blurFallback`); alpha, stroke and text shadow stay. AC-UX-14's
+6–12 px applies where the compositor sustains it; the fallback is reported, never hidden. Device behaviour on the
+iPhone (GPU compositing) stays DEVICE_VALIDATION_PENDING.

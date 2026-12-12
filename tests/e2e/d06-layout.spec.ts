@@ -210,11 +210,17 @@ test('AC-UX-14 / Q1 / Q2 / Q4 / Q5: translucent panels, touch targets, transitio
     const kids = [...e.querySelectorAll<HTMLElement>('*')].filter((k) => { const s = getComputedStyle(k); return (s.backdropFilter && s.backdropFilter !== 'none'); }).length;
     return { cls: e.className, alphas, blur, opacity: +cs.opacity, kids, transition: cs.transitionDuration };
   }));
+  const fallback = await page.evaluate(() => (window as any).__spatial.consumer.state.blurFallback && document.documentElement.dataset.blur === 'fallback');
+  if (fallback) test.info().annotations.push({ type: 'AC-UX-14b', description: 'blur fallback active on this compositor (software raster)' });
   for (const p of panels) {
     expect(p.alphas.length, p.cls).toBeGreaterThan(0);
     for (const a of p.alphas) { expect(a, p.cls).toBeGreaterThanOrEqual(0.3); expect(a, p.cls).toBeLessThanOrEqual(0.5); }
-    expect(p.blur, p.cls).toBeGreaterThanOrEqual(6);
-    expect(p.blur, p.cls).toBeLessThanOrEqual(12);
+    // AC-UX-14b: a compositor that cannot sustain the blur reports the fallback (blur 0, data-blur=fallback)
+    if (fallback) expect(p.blur, `${p.cls} (blur fallback reported)`).toBe(0);
+    else {
+      expect(p.blur, p.cls).toBeGreaterThanOrEqual(6);
+      expect(p.blur, p.cls).toBeLessThanOrEqual(12);
+    }
     expect(p.opacity, p.cls).toBe(1);
     expect(p.kids, `${p.cls}: no stacked glass`).toBe(0);
     const ms = p.transition.split(',').map((d: string) => parseFloat(d) * (d.includes('ms') ? 1 : 1000));
