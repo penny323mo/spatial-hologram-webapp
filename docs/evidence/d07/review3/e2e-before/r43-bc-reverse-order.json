@@ -1,0 +1,157 @@
+{
+ "rows": [
+  {
+   "step": "start: stored A, live B (same label), listed B",
+   "t": 28177,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 1,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "two devicechanges: requests #1 and #2 held",
+   "t": 30300,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 3,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "request #2 (newer) completed: B + C",
+   "t": 34048,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)",
+    "C"
+   ],
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 3,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": true,
+   "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。"
+  },
+  {
+   "step": "request #1 (older) completed late: B only",
+   "t": 39019,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 3,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "the confirmation came back → real tap",
+   "t": 49071,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "probable"
+   },
+   "memory": "B (live)",
+   "stored": "B (live)",
+   "storedLabel": "fake_device_0",
+   "profileHold": false,
+   "enumerateCalls": 3,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": false,
+   "panel": null
+  }
+ ],
+ "enumLog": [
+  {
+   "t": 25403,
+   "ev": "enumerateDevices call 1 (real)"
+  },
+  {
+   "t": 30004,
+   "ev": "devicechange dispatched"
+  },
+  {
+   "t": 30004,
+   "ev": "enumerateDevices call 2 held as request #1"
+  },
+  {
+   "t": 30004,
+   "ev": "devicechange dispatched"
+  },
+  {
+   "t": 30004,
+   "ev": "enumerateDevices call 3 held as request #2"
+  },
+  {
+   "t": 31897,
+   "ev": "request #2 resolved",
+   "video": [
+    "B:fake_device_0",
+    "C:fake_device_0"
+   ]
+  },
+  {
+   "t": 36959,
+   "ev": "request #1 resolved",
+   "video": [
+    "B:fake_device_0"
+   ]
+  }
+ ]
+}

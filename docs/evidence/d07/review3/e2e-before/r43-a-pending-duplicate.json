@@ -1,0 +1,144 @@
+{
+ "rows": [
+  {
+   "step": "start: stored A, live B (same label), listed B",
+   "t": 29731,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 1,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "devicechange: request #1 held",
+   "t": 31252,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "「係同一個鏡頭」 while request #1 is pending",
+   "t": 36219,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "probable"
+   },
+   "memory": "B (live)",
+   "stored": "B (live)",
+   "storedLabel": "fake_device_0",
+   "profileHold": false,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": false,
+   "panel": null,
+   "tapMethod": "real touch (button shown)"
+  },
+  {
+   "step": "request #1 completed: B + C (same label)",
+   "t": 39007,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)",
+    "C"
+   ],
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "probable"
+   },
+   "memory": "B (live)",
+   "stored": "B (live)",
+   "storedLabel": "fake_device_0",
+   "profileHold": false,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": false,
+   "panel": null
+  },
+  {
+   "step": "later (nothing queued)",
+   "t": 41770,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)",
+    "C"
+   ],
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "probable"
+   },
+   "memory": "B (live)",
+   "stored": "B (live)",
+   "storedLabel": "fake_device_0",
+   "profileHold": false,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": false,
+   "panel": null
+  }
+ ],
+ "enumLog": [
+  {
+   "t": 27607,
+   "ev": "enumerateDevices call 1 (real)"
+  },
+  {
+   "t": 31007,
+   "ev": "devicechange dispatched"
+  },
+  {
+   "t": 31007,
+   "ev": "enumerateDevices call 2 held as request #1"
+  },
+  {
+   "t": 37714,
+   "ev": "request #1 resolved",
+   "video": [
+    "B:fake_device_0",
+    "C:fake_device_0"
+   ]
+  }
+ ]
+}

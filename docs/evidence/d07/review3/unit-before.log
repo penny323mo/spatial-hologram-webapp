@@ -1,0 +1,164 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ × tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > A: devicechange (request pending) → 「係同一個鏡頭」 writes nothing; the list completes with B + C (same label) → A kept 76ms
+   → nothing written at the tap: expected { memory: 'dev-b', stored: 'dev-b' } to deeply equal { memory: 'dev-a', stored: 'dev-a' }
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > B: the duplicate list completed before the tap → no confirmation offered, the handler writes nothing 12ms
+ × tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > C: two devicechanges, requests completing in reverse order → the newest list stands, no confirmation reappears 33ms
+   → the late older result is never published: expected [ 'dev-b' ] to deeply equal [ 'dev-b', 'dev-c' ]
+ × tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > D: a tap during the request is not queued; the list completes with B only → asked again; one tap stores B 12ms
+   → expected 'dev-b' to be 'dev-a' // Object.is equality
+ × tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > E: the request fails → the profile is kept, no confirmation; 重試 enumerates again 22ms
+   → expected { state: 'confirm', …(2) } to match object { state: 'unverified', …(1) }
+(1 matching property omitted from actual)
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > F: the same camera bound by deviceId — restart and devicechange ask nothing; enumerateDevices only per start / devicechange 23ms
+ ✓ tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > data (recorded, not an AC): reviewer matrix, finer rows, no pre-history, recovery delays, 10 Hz jitter beyond ±20 ms 332ms
+ × tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: 9 Hz, ±20 ms, pre-history 2 s, seeds 1 – 50, render 30 / 60 / 120 → 0 take points accepted 200ms
+   → expected { '@30': 51615, '@60': 51755, …(1) } to deeply equal { '@30': +0, '@60': +0, '@120': +0 }
+ × tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: fixed 9.25 Hz, pre-history 2 s, render 30 / 60 / 120 → 0/3000 5ms
+   → expected { '@30': 3000, '@60': 3000, …(1) } to deeply equal { '@30': +0, '@60': +0, '@120': +0 }
+ ✓ tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: 10 Hz users — ±20 ms, seeds 1 – 50 × render 30 / 60 / 120 × pre-history 0 / 2 s (300 runs) → 3000/3000 each 485ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > A: devicechange (request pending) → 「係同一個鏡頭」 writes nothing; the list completes with B + C (same label) → A kept
+AssertionError: nothing written at the tap: expected { memory: 'dev-b', stored: 'dev-b' } to deeply equal { memory: 'dev-a', stored: 'dev-a' }
+
+- Expected
++ Received
+
+  {
+-   "memory": "dev-a",
+-   "stored": "dev-a",
++   "memory": "dev-b",
++   "stored": "dev-b",
+  }
+
+ ❯ tests/unit/d07-review3.test.ts:126:90
+    124|     keep('A', r.timeline);
+    125|     expect(first.camCheck).toMatchObject({ state: 'confirm', match: 'p…
+    126|     expect({ memory: atTap.memory, stored: atTap.stored }, 'nothing wr…
+       |                                                                                          ^
+    127|     expect(atTap.camCheck?.state).not.toBe('ok');
+    128|     expect(atTap.profileHold).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > C: two devicechanges, requests completing in reverse order → the newest list stands, no confirmation reappears
+AssertionError: the late older result is never published: expected [ 'dev-b' ] to deeply equal [ 'dev-b', 'dev-c' ]
+
+- Expected
++ Received
+
+  [
+    "dev-b",
+-   "dev-c",
+  ]
+
+ ❯ tests/unit/d07-review3.test.ts:167:71
+    165|     keep('C', { reappeared, timeline: r.timeline });
+    166|     expect(newer.camCheck).toMatchObject({ state: 'unverified', match:…
+    167|     expect(older.devices, 'the late older result is never published').…
+       |                                                                       ^
+    168|     expect(reappeared).toBe(false);
+    169|     expect(fin.camCheck).toMatchObject({ state: 'unverified', match: '…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > D: a tap during the request is not queued; the list completes with B only → asked again; one tap stores B
+AssertionError: expected 'dev-b' to be 'dev-a' // Object.is equality
+
+Expected: "dev-a"
+Received: "dev-b"
+
+ ❯ tests/unit/d07-review3.test.ts:186:26
+    184|     const once = r.log('one tap on the confirmation asked on the new l…
+    185|     keep('D', r.timeline);
+    186|     expect(atTap.stored).toBe(A.id);
+       |                          ^
+    187|     expect(done.camCheck).toMatchObject({ state: 'confirm', match: 'pr…
+    188|     expect(done.stored, 'the earlier tap was not queued').toBe(A.id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > E: the request fails → the profile is kept, no confirmation; 重試 enumerates again
+AssertionError: expected { state: 'confirm', …(2) } to match object { state: 'unverified', …(1) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "reason": "devices",
+-   "state": "unverified",
++   "reason": "confirm",
++   "state": "confirm",
+  }
+
+ ❯ tests/unit/d07-review3.test.ts:208:29
+    206|     const retried = r.log('重試 (camera restarted, enumerated again)');
+    207|     keep('E', { offered, timeline: r.timeline });
+    208|     expect(failed.camCheck).toMatchObject({ state: 'unverified', reaso…
+       |                             ^
+    209|     expect(offered).toBe(false);
+    210|     expect(afterTap.stored).toBe(A.id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: 9 Hz, ±20 ms, pre-history 2 s, seeds 1 – 50, render 30 / 60 / 120 → 0 take points accepted
+AssertionError: expected { '@30': 51615, '@60': 51755, …(1) } to deeply equal { '@30': +0, '@60': +0, '@120': +0 }
+
+- Expected
++ Received
+
+  {
+-   "@120": 0,
+-   "@30": 0,
+-   "@60": 0,
++   "@120": 51950,
++   "@30": 51615,
++   "@60": 51755,
+  }
+
+ ❯ tests/unit/d07-review3.test.ts:331:17
+    329|     const got = Object.fromEntries([30, 60, 120].map((r) => [`@${r}`, …
+    330|     put('AC 9 Hz ±20 ms seeds 1 – 50 (accepted of 150,000 per render r…
+    331|     expect(got).toEqual({ '@30': 0, '@60': 0, '@120': 0 });
+       |                 ^
+    332|   });
+    333|   it('AC-R44: fixed 9.25 Hz, pre-history 2 s, render 30 / 60 / 120 → 0…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: fixed 9.25 Hz, pre-history 2 s, render 30 / 60 / 120 → 0/3000
+AssertionError: expected { '@30': 3000, '@60': 3000, …(1) } to deeply equal { '@30': +0, '@60': +0, '@120': +0 }
+
+- Expected
++ Received
+
+  {
+-   "@120": 0,
+-   "@30": 0,
+-   "@60": 0,
++   "@120": 3000,
++   "@30": 3000,
++   "@60": 3000,
+  }
+
+ ❯ tests/unit/d07-review3.test.ts:336:17
+    334|     const got = Object.fromEntries([30, 60, 120].map((r) => [`@${r}`, …
+    335|     put('AC fixed 9.25 Hz (accepted of 3000)', got);
+    336|     expect(got).toEqual({ '@30': 0, '@60': 0, '@120': 0 });
+       |                 ^
+    337|   });
+    338|   it('AC-R44: 10 Hz users — ±20 ms, seeds 1 – 50 × render 30 / 60 / 12…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 4 passed (10)
+   Start at  15:57:19
+   Duration  1.36s (tests 95%, transform 4%, import 1%)
+
+D07_PHASE=before npx vitest run tests/unit/d07-review3.test.ts   1.85s user 0.23s system 102% cpu 2.029 total

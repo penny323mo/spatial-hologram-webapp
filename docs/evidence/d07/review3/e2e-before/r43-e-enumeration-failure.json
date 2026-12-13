@@ -1,0 +1,110 @@
+{
+ "rows": [
+  {
+   "step": "start: stored A, live B (same label), listed B",
+   "t": 21402,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 1,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "devicechange: request #1 held",
+   "t": 22299,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "request #1 failed",
+   "t": 23845,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "unknown"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "a confirmation was offered → real tap",
+   "t": 27511,
+   "request": "n/a (Before)",
+   "list": "n/a (Before)",
+   "devices": [],
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "unknown"
+   },
+   "memory": "B (live)",
+   "stored": "B (live)",
+   "storedLabel": "fake_device_0",
+   "profileHold": false,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": false,
+   "panel": null
+  }
+ ],
+ "enumLog": [
+  {
+   "t": 16474,
+   "ev": "enumerateDevices call 1 (real)"
+  },
+  {
+   "t": 22150,
+   "ev": "devicechange dispatched"
+  },
+  {
+   "t": 22150,
+   "ev": "enumerateDevices call 2 held as request #1"
+  },
+  {
+   "t": 23010,
+   "ev": "request #1 failed"
+  }
+ ]
+}
