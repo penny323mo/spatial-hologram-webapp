@@ -1,0 +1,403 @@
+
+Running 4 tests using 1 worker
+
+[R48/R49 669x951] [{"state":"normal","hudTop":725,"cpaBottom":678,"pixelsUnderHud":0,"charPx":9683,"dock":{"top":507.5,"bottom":943,"height":435.5,"compact":false},"toggle":"查看問題"},{"state":"problems","hudTop":597,"cpaBottom":678,"pixelsUnderHud":2283,"charPx":9672,"dock":{"top":507.5,"bottom":943,"height":435.5,"compact":false},"toggle":"查看問題"},{"state":"closed","hudTop":725,"cpaBottom":678,"pixelsUnderHud":0,"charPx":9690,"dock":{"top":507.5,"bottom":943,"height":435.5,"compact":false},"toggle":"查看問題"},{"state":"confirm","hudTop":781,"cpaBottom":678,"pixelsUnderHud":0,"charPx":9739,"dock":{"top":507.5,"bottom":943,"height":435.5,"compact":false},"toggle":"查看問題"},{"state":"devices","hudTop":782,"cpaBottom":678,"pixelsUnderHud":0,"charPx":9750,"dock":{"top":507.5,"bottom":943,"height":435.5,"compact":false},"toggle":"查看問題"}]
+  ✘  1 [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x951: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it (30.2s)
+[R48/R49 626x860] [{"state":"normal","hudTop":634,"cpaBottom":614,"pixelsUnderHud":0,"charPx":7899,"dock":{"top":462,"bottom":852,"height":390,"compact":false},"toggle":"查看問題"},{"state":"problems","hudTop":506,"cpaBottom":614,"pixelsUnderHud":2791,"charPx":7925,"dock":{"top":462,"bottom":852,"height":390,"compact":false},"toggle":"查看問題"},{"state":"closed","hudTop":634,"cpaBottom":614,"pixelsUnderHud":0,"charPx":7975,"dock":{"top":462,"bottom":852,"height":390,"compact":false},"toggle":"查看問題"},{"state":"confirm","hudTop":690,"cpaBottom":614,"pixelsUnderHud":0,"charPx":7904,"dock":{"top":462,"bottom":852,"height":390,"compact":false},"toggle":"查看問題"},{"state":"devices","hudTop":691,"cpaBottom":614,"pixelsUnderHud":0,"charPx":7887,"dock":{"top":462,"bottom":852,"height":390,"compact":false},"toggle":"查看問題"}]
+  ✘  2 [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 626x860: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it (27.7s)
+[R48/R49 669x800] [{"state":"normal","hudTop":574,"cpaBottom":571,"pixelsUnderHud":0,"charPx":6621,"dock":{"top":432,"bottom":792,"height":360,"compact":false},"toggle":"查看問題"},{"state":"problems","hudTop":446,"cpaBottom":571,"pixelsUnderHud":3379,"charPx":6643,"dock":{"top":432,"bottom":792,"height":360,"compact":false},"toggle":"查看問題"},{"state":"closed","hudTop":574,"cpaBottom":571,"pixelsUnderHud":0,"charPx":6725,"dock":{"top":432,"bottom":792,"height":360,"compact":false},"toggle":"查看問題"},{"state":"confirm","hudTop":630,"cpaBottom":571,"pixelsUnderHud":0,"charPx":6694,"dock":{"top":432,"bottom":792,"height":360,"compact":false},"toggle":"查看問題"},{"state":"devices","hudTop":631,"cpaBottom":571,"pixelsUnderHud":0,"charPx":6634,"dock":{"top":432,"bottom":792,"height":360,"compact":false},"toggle":"查看問題"}]
+  ✘  3 [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x800: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it (27.2s)
+[R48/R49 669x800-inset34] [{"state":"normal","hudTop":540,"cpaBottom":571,"pixelsUnderHud":345,"charPx":6623,"dock":{"top":432,"bottom":758,"height":326,"compact":false},"toggle":"查看問題"},{"state":"problems","hudTop":432,"cpaBottom":571,"pixelsUnderHud":4091,"charPx":6626,"dock":{"top":432,"bottom":758,"height":326,"compact":false},"toggle":"查看問題"},{"state":"closed","hudTop":540,"cpaBottom":571,"pixelsUnderHud":345,"charPx":6706,"dock":{"top":432,"bottom":758,"height":326,"compact":false},"toggle":"查看問題"},{"state":"confirm","hudTop":596,"cpaBottom":571,"pixelsUnderHud":0,"charPx":6707,"dock":{"top":432,"bottom":758,"height":326,"compact":false},"toggle":"查看問題"},{"state":"devices","hudTop":597,"cpaBottom":571,"pixelsUnderHud":0,"charPx":6648,"dock":{"top":432,"bottom":758,"height":326,"compact":false},"toggle":"查看問題"}]
+  ✘  4 [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x800-inset34: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it (28.3s)
+
+
+  1) [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x951: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+
+    Error: [669x951 problems] character pixels under the HUD
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 2283
+
+      307 |         const tag = `[${vp.name} ${r.state}]`;
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+    > 309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+          |                                                                                            ^
+      310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:309:92
+
+    Error: [669x951 problems] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 686
+    Received:    597
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [669x951] 查看問題 open: the list replaces the guidance, the way back reads 收起問題
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "instruction": false,
+    +   "instruction": true,
+        "list": true,
+    -   "toggle": "收起問題",
+    +   "toggle": "查看問題",
+      }
+
+      321 |       }
+      322 |       const [normal, problems, closed, confirm, devices] = rows;
+    > 323 |       expect.soft({ list: problems.listShown, instruction: problems.instructionShown, toggle: problems.toggle }, `[${vp.name}] 查看問題 open: the list replaces the guidance, the way back reads 收起問題`).toEqual({ list: true, instruction: false, toggle: '收起問題' });
+          |                                                                                                                                                                                                     ^
+      324 |       expect.soft({ list: closed.listShown, instruction: closed.instructionShown, toggle: closed.toggle, top: Math.abs(closed.hud.y - normal.hud.y) <= 1 }, `[${vp.name}] closed again = the normal state`).toEqual({ list: false, instruction: true, toggle: '查看問題', top: true });
+      325 |       for (const r of [confirm, devices]) expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `[${vp.name} ${r.state}] only the camera panel (R47)`).toEqual([]);
+      326 |     });
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:323:197
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-748c4-0-character-pixels-under-it-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review5-D07-§15-R48-R4-748c4-0-character-pixels-under-it-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-748c4-0-character-pixels-under-it-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review5-D07-§15-R48-R4-748c4-0-character-pixels-under-it-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 626x860: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+
+    Error: [626x860 problems] character pixels under the HUD
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 2791
+
+      307 |         const tag = `[${vp.name} ${r.state}]`;
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+    > 309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+          |                                                                                            ^
+      310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:309:92
+
+    Error: [626x860 problems] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 622
+    Received:    506
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [626x860] 查看問題 open: the list replaces the guidance, the way back reads 收起問題
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "instruction": false,
+    +   "instruction": true,
+        "list": true,
+    -   "toggle": "收起問題",
+    +   "toggle": "查看問題",
+      }
+
+      321 |       }
+      322 |       const [normal, problems, closed, confirm, devices] = rows;
+    > 323 |       expect.soft({ list: problems.listShown, instruction: problems.instructionShown, toggle: problems.toggle }, `[${vp.name}] 查看問題 open: the list replaces the guidance, the way back reads 收起問題`).toEqual({ list: true, instruction: false, toggle: '收起問題' });
+          |                                                                                                                                                                                                     ^
+      324 |       expect.soft({ list: closed.listShown, instruction: closed.instructionShown, toggle: closed.toggle, top: Math.abs(closed.hud.y - normal.hud.y) <= 1 }, `[${vp.name}] closed again = the normal state`).toEqual({ list: false, instruction: true, toggle: '查看問題', top: true });
+      325 |       for (const r of [confirm, devices]) expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `[${vp.name} ${r.state}] only the camera panel (R47)`).toEqual([]);
+      326 |     });
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:323:197
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-6ef5e-0-character-pixels-under-it-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review5-D07-§15-R48-R4-6ef5e-0-character-pixels-under-it-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-6ef5e-0-character-pixels-under-it-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review5-D07-§15-R48-R4-6ef5e-0-character-pixels-under-it-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x800: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+
+    Error: [669x800 normal] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 579
+    Received:    574
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [669x800 problems] character pixels under the HUD
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 3379
+
+      307 |         const tag = `[${vp.name} ${r.state}]`;
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+    > 309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+          |                                                                                            ^
+      310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:309:92
+
+    Error: [669x800 problems] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 579
+    Received:    446
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [669x800 closed] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 579
+    Received:    574
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [669x800] 查看問題 open: the list replaces the guidance, the way back reads 收起問題
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "instruction": false,
+    +   "instruction": true,
+        "list": true,
+    -   "toggle": "收起問題",
+    +   "toggle": "查看問題",
+      }
+
+      321 |       }
+      322 |       const [normal, problems, closed, confirm, devices] = rows;
+    > 323 |       expect.soft({ list: problems.listShown, instruction: problems.instructionShown, toggle: problems.toggle }, `[${vp.name}] 查看問題 open: the list replaces the guidance, the way back reads 收起問題`).toEqual({ list: true, instruction: false, toggle: '收起問題' });
+          |                                                                                                                                                                                                     ^
+      324 |       expect.soft({ list: closed.listShown, instruction: closed.instructionShown, toggle: closed.toggle, top: Math.abs(closed.hud.y - normal.hud.y) <= 1 }, `[${vp.name}] closed again = the normal state`).toEqual({ list: false, instruction: true, toggle: '查看問題', top: true });
+      325 |       for (const r of [confirm, devices]) expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `[${vp.name} ${r.state}] only the camera panel (R47)`).toEqual([]);
+      326 |     });
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:323:197
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-dda5d-0-character-pixels-under-it-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review5-D07-§15-R48-R4-dda5d-0-character-pixels-under-it-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-dda5d-0-character-pixels-under-it-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review5-D07-§15-R48-R4-dda5d-0-character-pixels-under-it-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x800-inset34: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+
+    Error: [669x800-inset34 normal] character pixels under the HUD
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 345
+
+      307 |         const tag = `[${vp.name} ${r.state}]`;
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+    > 309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+          |                                                                                            ^
+      310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:309:92
+
+    Error: [669x800-inset34 normal] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 579
+    Received:    540
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [669x800-inset34 problems] character pixels under the HUD
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 4091
+
+      307 |         const tag = `[${vp.name} ${r.state}]`;
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+    > 309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+          |                                                                                            ^
+      310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:309:92
+
+    Error: [669x800-inset34 problems] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 579
+    Received:    432
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [669x800-inset34 closed] character pixels under the HUD
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 345
+
+      307 |         const tag = `[${vp.name} ${r.state}]`;
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+    > 309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+          |                                                                                            ^
+      310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:309:92
+
+    Error: [669x800-inset34 closed] HUD top ≥ CPA bottom + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 579
+    Received:    540
+
+      308 |         expect.soft(r.pixels.charPx, `${tag} the character is really drawn (no empty pixel test)`).toBeGreaterThan(500);
+      309 |         expect.soft(r.pixels.under['.guide-hud'], `${tag} character pixels under the HUD`).toBe(0);
+    > 310 |         expect.soft(r.hud.y, `${tag} HUD top ≥ CPA bottom + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                            ^
+      311 |         expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      312 |         expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD`).toBe(true);
+      313 |         for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:310:76
+
+    Error: [669x800-inset34] 查看問題 open: the list replaces the guidance, the way back reads 收起問題
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "instruction": false,
+    +   "instruction": true,
+        "list": true,
+    -   "toggle": "收起問題",
+    +   "toggle": "查看問題",
+      }
+
+      321 |       }
+      322 |       const [normal, problems, closed, confirm, devices] = rows;
+    > 323 |       expect.soft({ list: problems.listShown, instruction: problems.instructionShown, toggle: problems.toggle }, `[${vp.name}] 查看問題 open: the list replaces the guidance, the way back reads 收起問題`).toEqual({ list: true, instruction: false, toggle: '收起問題' });
+          |                                                                                                                                                                                                     ^
+      324 |       expect.soft({ list: closed.listShown, instruction: closed.instructionShown, toggle: closed.toggle, top: Math.abs(closed.hud.y - normal.hud.y) <= 1 }, `[${vp.name}] closed again = the normal state`).toEqual({ list: false, instruction: true, toggle: '查看問題', top: true });
+      325 |       for (const r of [confirm, devices]) expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `[${vp.name} ${r.state}] only the camera panel (R47)`).toEqual([]);
+      326 |     });
+        at /Users/penny323/Spatial/tests/e2e/d07-review5.spec.ts:323:197
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-4b114-0-character-pixels-under-it-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review5-D07-§15-R48-R4-4b114-0-character-pixels-under-it-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review5-D07-§15-R48-R4-4b114-0-character-pixels-under-it-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review5-D07-§15-R48-R4-4b114-0-character-pixels-under-it-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x951: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+    [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 626x860: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+    [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x800: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+    [duo-chromium] › tests/e2e/d07-review5.spec.ts:270:5 › D07 §15 R48 / R49 — the viewing-position HUD never covers the character › R48/R49 669x800-inset34: normal / 查看問題 open / closed / confirmation / list failure — HUD below the soles + 8 px, 0 character pixels under it 
+D07_PHASE=before npx playwright test tests/e2e/d07-review5.spec.ts     575.79s user 167.69s system 620% cpu 1:59.87 total
