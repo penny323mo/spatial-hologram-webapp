@@ -190,13 +190,16 @@ async function measure(p: Page, state: string) {
       const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return { id: (b as HTMLElement).dataset.testid ?? null, text: b.textContent, box: box(b), hit: !!hit && (hit === b || b.contains(hit)), primary: b.classList.contains('primary') };
     });
-    const bg = getComputedStyle(hud).backgroundColor; const alpha = /rgba?\(([^)]+)\)/.exec(bg)?.[1].split(',').map((x) => parseFloat(x))[3] ?? 1;
+    // translucency: the colour AND every colour stop of the background image (the panel is a --panel-bg gradient)
+    const hs = getComputedStyle(hud);
+    const stops = [...`${hs.backgroundColor} ${hs.backgroundImage}`.matchAll(/rgba?\(([^)]+)\)/g)].map((x) => { const q = x[1].split(',').map((y) => parseFloat(y)); return q.length >= 4 ? q[3] : 1; });
+    const background = { color: hs.backgroundColor, image: hs.backgroundImage, backdrop: hs.backdropFilter, maxAlpha: Math.max(...stops), visible: stops.some((a) => a > 0) };
     const c = w.setup.camCheck;
     return {
       viewport: { w: innerWidth, h: innerHeight }, step: w.setup.step, camCheck: c ? { state: c.state, reason: c.reason ?? null, match: c.match ?? null } : null,
       zones: w.consumer.state.zones, foldYCss: L.foldYCss, eye: app.eye.map((x: number) => +x.toFixed(3)), character: app.characterUrl,
       charNow: round(charNow), feetNow: round(feetNow), cpa: round(cpa), charBox: round(charBox), centreTarget: round(target),
-      hud: box(hud), hudClass: hud.className, hudAlpha: alpha, panel: box(document.querySelector('[data-testid="cam-verify"]')),
+      hud: box(hud), hudClass: hud.className, background, panel: box(document.querySelector('[data-testid="cam-verify"]')),
       message: vis('[data-testid="cam-verify-msg"]') ? document.querySelector('[data-testid="cam-verify-msg"]')!.textContent : null,
       guidanceShown: { instruction: vis('.guide-hud > .guide-msg'), distance: vis('.guide-hud > .guide-sub'), progress: vis('.guide-hud > .guide-progress'), continue: vis('[data-testid="hud-continue"]'), recalibrate: vis('[data-testid="hud-recalibrate"]'), problems: vis('[data-testid="hud-problems"]'), export: vis('[data-testid="hud-export"]') },
       buttons,
@@ -258,7 +261,7 @@ test.describe('D07 §14.3 R47 — the camera panel in the viewing-position step'
       const tag = `[${r.state}]`;
       expect.soft(r.hud.y, `${tag} HUD top ≥ the character's protected area (soles) + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
       expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
-      expect.soft(r.hudAlpha, `${tag} translucent HUD`).toBeLessThan(1);
+      expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD (0 < alpha < 1: ${r.background.color} / ${r.background.image})`).toBe(true);
       for (const b of r.buttons) {
         expect.soft(b.box.y, `${tag} ${b.id} below the hinge exclusion zone`).toBeGreaterThanOrEqual(r.zones.hezBottom ?? r.zones.lower[0]);
         expect.soft(b.box.bottom <= r.viewport.h && b.box.x >= 0 && b.box.right <= r.viewport.w, `${tag} ${b.id} inside the viewport`).toBe(true);
