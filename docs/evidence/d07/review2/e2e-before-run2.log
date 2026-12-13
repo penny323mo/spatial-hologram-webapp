@@ -1,0 +1,113 @@
+
+Running 4 tests using 1 worker
+
+[R38a] {"inShow":{"step":"show","mode":"LIVE CAMERA"},"liveA":{"mode":"LIVE CAMERA","status":"tracking","newFrames":35,"eyeMoveMm":60},"rows":[{"k":"A: last drawn frame","frameId":271,"eyeXmm":0.018,"lastShownXmm":-0.002,"profileHeldXmm":null,"profileHold":false,"camCheck":{"state":"ok","reason":null},"deviceId":"dev-a-sim"},{"k":"frame 1 (camera B)","frameId":272,"eyeXmm":59.998,"lastShownXmm":59.998,"profileHeldXmm":null,"profileHold":true,"camCheck":{"state":"unverified","reason":"other-device"},"deviceId":"dev-b-sim"},{"k":"frame 2 (camera B)","frameId":273,"eyeXmm":59.998,"lastShownXmm":59.998,"profileHeldXmm":59.998,"profileHold":true,"camCheck":{"state":"unverified","reason":"other-device"},"deviceId":"dev-b-sim"},{"k":"frame 3 (camera B)","frameId":274,"eyeXmm":59.998,"lastShownXmm":59.998,"profileHeldXmm":59.998,"profileHold":true,"camCheck":{"state":"unverified","reason":"other-device"},"deviceId":"dev-b-sim"}],"idle":{"framesDrawn":0,"camCheck":{"state":"ok","reason":null},"panel":false,"profileHold":false},"panelAfter":{"panel":"而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。","confirm":false,"cont":false}}
+  ✘  1 [duo-chromium] › tests/e2e/d07-review2.spec.ts:221:3 › D07 §12.1 R38a — the binding is verified before a sample is used › R38a A→B: no frame (incl. the first) shows camera B; idle: the check drops and the panel shows without a drawn frame (29.8s)
+  ✘  2 [duo-chromium] › tests/e2e/d07-review2.spec.ts:344:3 › D07 §12.2 R38b — a consumer LIVE entry is verified through the crease step › R38b crease-only cold start (931, crease line of 951, camera A): Home not 未校準, builder not simulation-only, crease → check → LIVE (11.7s)
+  ✘  3 [duo-chromium] › tests/e2e/d07-review2.spec.ts:380:3 › D07 §12.3 R39 — a confirmation is bound to the evidence it was asked on › R39 pending confirm → label / duplicate label / device / stream change: nothing written; unchanged → one tap stores B (1.8m)
+[R31 deterministic] {"estimate":{"done":{"mark":"≈","title":"用估算值繼續（未校準）","confidence":"校準可信程度：估算"},"runResult":{"kind":"estimated","method":"visual","confidence":"estimated","role":"other"},"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false}},"advanced":{"done":{"mark":"✓","title":"校準完成","confidence":"校準可信程度：高（進階校準）"},"runResult":{"kind":"calibrated","method":"advanced","confidence":"high","role":"other"},"home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true}}}
+  ✓  4 [duo-chromium] › tests/e2e/d07-review2.spec.ts:535:3 › D07 §12.8 R31 — one run result after 用估算值繼續 and a successful advanced recalibration › R31 deterministic (PERFORMANCE SEAM: READY fps / tracking Hz / latency inputs pinned; every other check real): title, mark, confidence, Home agree (41.2s)
+
+
+  1) [duo-chromium] › tests/e2e/d07-review2.spec.ts:221:3 › D07 §12.1 R38a — the binding is verified before a sample is used › R38a A→B: no frame (incl. the first) shows camera B; idle: the check drops and the panel shows without a drawn frame 
+
+    Error: frame 1 (camera B): shown eye vs camera A's last (mm)
+
+    expect(received).toBeLessThan(expected)
+
+    Expected: < 1
+    Received:   59.98
+
+      264 |     expect(a0.camCheck?.state).toBe('ok');
+      265 |     for (const r of out.rows.slice(1)) {
+    > 266 |       expect(Math.abs((r.eyeXmm as number) - (a0.eyeXmm as number)), `${r.k}: shown eye vs camera A's last (mm)`).toBeLessThan(1);
+          |                                                                                                                   ^
+      267 |       expect(r.lastShownXmm, `${r.k}: lastShown`).toBe(a0.lastShownXmm);
+      268 |       expect(r.profileHold, `${r.k}: profileHold`).toBe(true);
+      269 |       expect(r.camCheck?.state, `${r.k}: camCheck`).not.toBe('ok');
+        at /Users/penny323/Spatial/tests/e2e/d07-review2.spec.ts:266:115
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review2-D07-§12-1-R38a-0f413-shows-without-a-drawn-frame-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review2-D07-§12-1-R38a-0f413-shows-without-a-drawn-frame-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review2-D07-§12-1-R38a-0f413-shows-without-a-drawn-frame-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review2-D07-§12-1-R38a-0f413-shows-without-a-drawn-frame-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [duo-chromium] › tests/e2e/d07-review2.spec.ts:344:3 › D07 §12.2 R38b — a consumer LIVE entry is verified through the crease step › R38b crease-only cold start (931, crease line of 951, camera A): Home not 未校準, builder not simulation-only, crease → check → LIVE 
+
+    Error: a crease-only profile goes through the crease step (not the simulation show)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "crease"
+    Received: "show"
+
+      358 |     const atStart = await until(() => state(page), (x) => x.step === 'crease' || x.step === 'show', 30_000);
+      359 |     evidence('r38b-crease-only-home', { home, builderSim, afterStart: { step: atStart.step, mode: atStart.mode } });
+    > 360 |     expect(atStart.step, 'a crease-only profile goes through the crease step (not the simulation show)').toBe('crease');
+          |                                                                                                          ^
+      361 |     await tap(page, 'crease-ok');
+      362 |     const s = await until(() => state(page), (x) => x.step === 'show' || (!!x.camCheck && x.camCheck.state !== 'checking'), 30_000);
+      363 |     const inShow = await toShow(page);
+        at /Users/penny323/Spatial/tests/e2e/d07-review2.spec.ts:360:106
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review2-D07-§12-2-R38b-7e426--only-crease-→-check-→-LIVE-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review2-D07-§12-2-R38b-7e426--only-crease-→-check-→-LIVE-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review2-D07-§12-2-R38b-7e426--only-crease-→-check-→-LIVE-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review2-D07-§12-2-R38b-7e426--only-crease-→-check-→-LIVE-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [duo-chromium] › tests/e2e/d07-review2.spec.ts:380:3 › D07 §12.3 R39 — a confirmation is bound to the evidence it was asked on › R39 pending confirm → label / duplicate label / device / stream change: nothing written; unchanged → one tap stores B 
+
+    TimeoutError: locator.waitFor: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByTestId('cam-confirm') to be visible
+        29 × locator resolved to hidden <button hidden="" type="button" data-testid="cam-confirm" class="btn primary hud-btn">係同一個鏡頭</button>
+
+
+      163 |   const el = p.getByTestId(id);
+      164 |   for (let attempt = 0; ; attempt++) {
+    > 165 |     await el.waitFor({ state: 'visible', timeout });
+          |              ^
+      166 |     await expect(el).toBeEnabled({ timeout });
+      167 |     await el.evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
+      168 |     const b = await el.boundingBox();
+        at tap (/Users/penny323/Spatial/tests/e2e/d07-review2.spec.ts:165:14)
+        at /Users/penny323/Spatial/tests/e2e/d07-review2.spec.ts:424:11
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review2-D07-§12-3-R39--38835-nchanged-→-one-tap-stores-B-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review2-D07-§12-3-R39--38835-nchanged-→-one-tap-stores-B-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review2-D07-§12-3-R39--38835-nchanged-→-one-tap-stores-B-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review2-D07-§12-3-R39--38835-nchanged-→-one-tap-stores-B-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    [duo-chromium] › tests/e2e/d07-review2.spec.ts:221:3 › D07 §12.1 R38a — the binding is verified before a sample is used › R38a A→B: no frame (incl. the first) shows camera B; idle: the check drops and the panel shows without a drawn frame 
+    [duo-chromium] › tests/e2e/d07-review2.spec.ts:344:3 › D07 §12.2 R38b — a consumer LIVE entry is verified through the crease step › R38b crease-only cold start (931, crease line of 951, camera A): Home not 未校準, builder not simulation-only, crease → check → LIVE 
+    [duo-chromium] › tests/e2e/d07-review2.spec.ts:380:3 › D07 §12.3 R39 — a confirmation is bound to the evidence it was asked on › R39 pending confirm → label / duplicate label / device / stream change: nothing written; unchanged → one tap stores B 
+  1 passed (3.3m)
+D07_PHASE=before-run2 npx playwright test tests/e2e/d07-review2.spec.ts:221    914.56s user 228.66s system 585% cpu 3:15.34 total

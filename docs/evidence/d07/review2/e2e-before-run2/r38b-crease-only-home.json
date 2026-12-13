@@ -1,0 +1,11 @@
+{
+ "home": {
+  "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+  "camera": "idle"
+ },
+ "builderSim": true,
+ "afterStart": {
+  "step": "show",
+  "mode": "MANUAL SIMULATION"
+ }
+}

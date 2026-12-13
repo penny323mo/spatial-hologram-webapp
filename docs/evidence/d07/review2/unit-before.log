@@ -1,0 +1,214 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ ❯ tests/unit/d07-review2.test.ts (15 tests | 9 failed) 211ms
+   ❯ R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) (12)
+     × 7 Hz → 0/3000 at render 30 / 60 / 120 Hz, every refusal names the rate (registered AC-R40, kept) 14ms
+     × sustained 8 and 9 Hz (below the 10 Hz minimum) → 0/3000, refused for the rate 35ms
+     × the tracker already running before the target (STEP 2 – 3): 8 / 9 Hz 0/3000, 10 / 15 / 30 Hz 3000/3000 6ms
+     × time-base reset (1 s back) → the run restarts 1ms
+     × capture-time source change → the run restarts 1ms
+     × late sample (seen 350 ms after capture) → not used 1ms
+     × capture later than arrival → not used 1ms
+   ❯ R40B — a stable hold is not an alignment (spec §12.5) (1)
+     × x = +80 / 0 / −80 mm (residual 0 / −80 / −160 mm) all pass the stability gate; the hint never claims 已對準 2ms
+   ❯ R42 — one diagnostic session per formally started show (spec §12.7), production SpatialRecorder (2)
+     × dots show → 返回內容設定 (builder) → meadow 開始展示 → Home: the export holds the meadow show only 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) > 7 Hz → 0/3000 at render 30 / 60 / 120 Hz, every refusal names the rate (registered AC-R40, kept)
+AssertionError: expected [ 167, +0, +0 ] to deeply equal [ +0, +0, +0 ]
+
+- Expected
++ Received
+
+  [
+-   0,
++   167,
+    0,
+    0,
+  ]
+
+ ❯ tests/unit/d07-review2.test.ts:76:34
+     74|   it('7 Hz → 0/3000 at render 30 / 60 / 120 Hz, every refusal names th…
+     75|     const got = [30, 60, 120].map((r) => rec(`7 Hz @${r}`, scan(7, r))…
+     76|     expect(got.map((c) => c.ok)).toEqual([0, 0, 0]);
+       |                                  ^
+     77|     for (const c of got) expect(Object.keys(c.reasons)).toEqual(['rate…
+     78|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) > sustained 8 and 9 Hz (below the 10 Hz minimum) → 0/3000, refused for the rate
+AssertionError: {"8@30":2600,"8@60":3000,"8@120":3000,"9@30":3000,"9@60":3000,"9@120":3000}: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/d07-review2.test.ts:86:75
+     84|       expect(Object.keys(c.reasons).every((k) => k === 'rate' || k ===…
+     85|     }
+     86|     expect(Object.values(got).every((v) => v === 0), JSON.stringify(go…
+       |                                                                           ^
+     87|   });
+     88|   it('10 – 30 Hz at render 30 / 60 / 120 Hz and capture phases 0, ¼, ½…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) > the tracker already running before the target (STEP 2 – 3): 8 / 9 Hz 0/3000, 10 / 15 / 30 Hz 3000/3000
+AssertionError: expected { '8': 2600, '9': 3000, …(3) } to deeply equal { '8': +0, '9': +0, '10': 3000, …(2) }
+
+- Expected
++ Received
+
+  {
+    "10": 3000,
+    "15": 3000,
+    "30": 3000,
+-   "8": 0,
+-   "9": 0,
++   "8": 2600,
++   "9": 3000,
+  }
+
+ ❯ tests/unit/d07-review2.test.ts:98:17
+     96|   it('the tracker already running before the target (STEP 2 – 3): 8 / …
+     97|     const got = Object.fromEntries([8, 9, 10, 15, 30].map((f) => [f, r…
+     98|     expect(got).toEqual({ 8: 0, 9: 0, 10: 3000, 15: 3000, 30: 3000 });
+       |                 ^
+     99|   });
+    100|   it('jitter ±20 ms (seeded) at 10 and 15 Hz, render 30 / 60 Hz → 3000…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) > time-base reset (1 s back) → the run restarts
+AssertionError: {"base":{"ok":true,"eye":[0.08,0.25,0.42],"frames":7,"spreadMm":0,"spanMs":400},"r":{"ok":true,"eye":[0.08,0.25,0.42],"frames":7,"spreadMm":0,"spanMs":400}}: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/d07-review2.test.ts:133:56
+    131|     save();
+    132|     expect(base.ok).toBe(true);
+    133|     expect(pass(r, base), JSON.stringify({ base, r })).toBe(true);
+       |                                                        ^
+    134|   });
+    135| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) > capture-time source change → the run restarts
+AssertionError: {"base":{"ok":true,"eye":[0.08,0.25,0.42],"frames":7,"spreadMm":0,"spanMs":400},"r":{"ok":true,"eye":[0.08,0.25,0.42],"frames":7,"spreadMm":0,"spanMs":337.33333333333326}}: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/d07-review2.test.ts:133:56
+    131|     save();
+    132|     expect(base.ok).toBe(true);
+    133|     expect(pass(r, base), JSON.stringify({ base, r })).toBe(true);
+       |                                                        ^
+    134|   });
+    135| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) > late sample (seen 350 ms after capture) → not used
+AssertionError: {"base":{"ok":true,"eye":[0.08,0.25,0.42],"frames":7,"spreadMm":0,"spanMs":400},"r":{"ok":false,"reason":"gap","frames":2}}: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/d07-review2.test.ts:133:56
+    131|     save();
+    132|     expect(base.ok).toBe(true);
+    133|     expect(pass(r, base), JSON.stringify({ base, r })).toBe(true);
+       |                                                        ^
+    134|   });
+    135| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40A — STEP 4 sample time = capture time; tracking-rate policy (spec §12.4) > capture later than arrival → not used
+AssertionError: {"base":{"ok":true,"eye":[0.08,0.25,0.42],"frames":7,"spreadMm":0,"spanMs":400},"r":{"ok":false,"reason":"moving","frames":7}}: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/d07-review2.test.ts:133:56
+    131|     save();
+    132|     expect(base.ok).toBe(true);
+    133|     expect(pass(r, base), JSON.stringify({ base, r })).toBe(true);
+       |                                                        ^
+    134|   });
+    135| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R40B — a stable hold is not an alignment (spec §12.5) > x = +80 / 0 / −80 mm (residual 0 / −80 / −160 mm) all pass the stability gate; the hint never claims 已對準
+AssertionError: expected '✓ 已對準，可以撳「已經係直線」。' not to match /已對準|對準咗|對位成功/
+
+- Expected:
+/已對準|對準咗|對位成功/
+
++ Received:
+"✓ 已對準，可以撳「已經係直線」。"
+
+ ❯ tests/unit/d07-review2.test.ts:152:22
+    150|     save();
+    151|     expect(Object.values(out).every((v) => (v as { ok: boolean }).ok))…
+    152|     expect(hint).not.toMatch(/已對準|對準咗|對位成功/);
+       |                      ^
+    153|     expect(hint).toContain('追蹤穩定');
+    154|     expect(hint).toContain('直線');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/unit/d07-review2.test.ts > R42 — one diagnostic session per formally started show (spec §12.7), production SpatialRecorder > dots show → 返回內容設定 (builder) → meadow 開始展示 → Home: the export holds the meadow show only
+AssertionError: expected { source: 'last-show', …(4) } to match object { source: 'last-show', …(3) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "fromBuilder": 0,
+-   "fromDots": 0,
+-   "samples": 10,
++   "fromDots": 10,
++   "samples": 20,
+    "source": "last-show",
+  }
+
+ ❯ tests/unit/d07-review2.test.ts:175:17
+    173|     evidence.R42 = { builderPath: out };
+    174|     save();
+    175|     expect(out).toMatchObject({ source: 'last-show', samples: 10, from…
+       |                 ^
+    176|   });
+    177|   it('a builder preview / cancel after the show keeps the last show hi…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 6 passed (15)
+   Start at  12:58:32
+   Duration  549ms (tests 58%, transform 31%, import 9%, worker 2%)
+

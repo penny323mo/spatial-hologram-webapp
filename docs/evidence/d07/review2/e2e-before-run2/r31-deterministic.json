@@ -1,0 +1,36 @@
+{
+ "estimate": {
+  "done": {
+   "mark": "≈",
+   "title": "用估算值繼續（未校準）",
+   "confidence": "校準可信程度：估算"
+  },
+  "runResult": {
+   "kind": "estimated",
+   "method": "visual",
+   "confidence": "estimated",
+   "role": "other"
+  },
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false
+  }
+ },
+ "advanced": {
+  "done": {
+   "mark": "✓",
+   "title": "校準完成",
+   "confidence": "校準可信程度：高（進階校準）"
+  },
+  "runResult": {
+   "kind": "calibrated",
+   "method": "advanced",
+   "confidence": "high",
+   "role": "other"
+  },
+  "home": {
+   "status": "● 已校準 · 頭部追蹤可用",
+   "calibrated": true
+  }
+ }
+}

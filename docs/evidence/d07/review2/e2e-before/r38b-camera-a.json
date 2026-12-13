@@ -1,0 +1,35 @@
+{
+ "atPosition": {
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "tracking",
+  "frames": 282,
+  "role": "other",
+  "deviceId": "dev-a-sim",
+  "eyeX": -0.0000015116279070137573,
+  "camCheck": null,
+  "profileHold": false,
+  "serial": 1,
+  "calibrated": true,
+  "bound": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  }
+ },
+ "inShow": {
+  "step": "show",
+  "mode": "LIVE CAMERA",
+  "camCheck": null
+ },
+ "live": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 19,
+  "eyeMoveMm": 60
+ },
+ "stored": {
+  "id": "dev-a-sim",
+  "label": "fake_device_0"
+ }
+}
