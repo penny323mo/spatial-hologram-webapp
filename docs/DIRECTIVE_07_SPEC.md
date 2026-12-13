@@ -262,3 +262,153 @@ R36, R37. Controls passing on Before: inner valid, no valid profile, A→B→C.
   are diagnostics only, never used for rendering).
 - Builder choices that were stored immediately before are now stored only at 開始展示 — a user who previewed and left
   without starting no longer changes the remembered show (the intended R34 behaviour).
+
+---
+
+## 11. Addendum — independent review of PR #28 (HEAD `587c368`): R38 – R42 + R33 UI
+
+Reviewer decision: ACCEPT WITH CONDITIONS. Everything in §1 – §10 stays. This addendum is written BEFORE any R38 – R42
+fix; the Before evidence runs on the unmodified `587c368` build. No threshold below is changed after a result.
+
+### 11.1 R38 HIGH — a camera check is bound to ONE live camera
+A `camCheck = ok` is a statement about one stream of one camera. It records the **binding**
+`{ role, deviceId, label, serial }`:
+- `serial` = `CameraEngine.streamSerial`, incremented every time a stream becomes active (first start, 重試, restart,
+  the re-acquisition after the page was hidden). (`TrackingManager.streamGeneration` only counts `startCamera`, not the
+  engine's own resume — it is not enough.)
+- `label` = the live track's label (identity evidence, §11.2).
+
+`bindingHolds(b, now)` (pure, `availability.ts`) = camera state `active` ∧ same `serial` ∧ same `role` ∧ same
+`deviceId` ∧ same `label`. Evaluated from fields the app already holds — no `enumerateDevices`, no camera restart, no
+per-frame allocation beyond the comparison.
+
+Rules:
+1. In the viewing-position step AND in the show (purpose show), every `setup.tick` first checks an `ok` binding; when it
+   no longer holds the check returns to `checking` and is evaluated again (§2.1 rules + §11.2) as soon as the camera is
+   `active`. A recovered stream of the SAME camera (exact match) is `ok` again at once — no recalibration, no panel.
+2. READY auto-entry and the manual 繼續展示 both re-check the binding at that moment; a stale binding never enters the
+   show (`verifyCamBinding()`; 繼續展示 is refused and the panel / 確認緊鏡頭… is shown).
+3. While a show-entry check is not `ok` the tracked eye is NOT used: `TrackingManager.profileHold = true` → `sample()`
+   returns the world-space hold (the existing tracking-loss hold, eased to the default eye) — never the eye computed
+   with a profile that may belong to another camera, and never a switch to simulation.
+4. In the show, a check that ends `unverified` / `blocked` shows the same panel (§2.1 rule 3) over the show; 重試 /
+   校準呢個鏡頭 / 用模擬模式繼續 are the user's explicit choices. `checking` in the show (hidden → visible, restart) shows
+   「確認緊鏡頭…」 in the show hint.
+5. Hidden → camera released (T1-7) → state `idle` → `checking`; visible → the engine resumes → `active` → re-check
+   (exact match → `ok`). Permission revoked → `blocked/denied`.
+6. Identity unavailable (no deviceId on the live track) is never an exact match (§11.2).
+
+AC-R38 (deterministic seam = the production `CameraEngine` fields + `setup.tick`, in the production build; the pure
+rule in unit tests):
+| case | expected |
+|---|---|
+| A→B during position | `ok` → `checking` → `unverified/other-device` (or `confirm`, §11.2); `hud-continue` hidden; READY / 繼續展示 never enter the show |
+| A→B during show | the step stays `show`, `profileHold` true, panel shown; no LIVE eye from B's frames until a choice |
+| same role, different deviceId | binding stale → re-checked under §11.2 (never `ok` without evidence) |
+| inner→outer | re-checked: outer valid → `ok` with role `outer`; outer invalid → `unverified/uncalibrated` |
+| stream restart, same camera | binding stale (serial) → `ok` again without panel or recalibration |
+| hidden → visible | `checking` while released, `ok` after resume (same camera) |
+| permission revoked | `blocked/denied` panel |
+| identity unavailable | not `ok` without confirmation (§11.2) |
+
+### 11.2 R39 HIGH — camera identity evidence classes
+`profileApplies` (`other` role) returns a **match class**; only `assigned`, `exact` and `legacy` apply without asking:
+
+| class | evidence | result |
+|---|---|---|
+| `assigned` | role `inner` / `outer` resolved from `cameraAssignments` by the exact deviceId (or the auto front camera on a non-foldable device, unchanged) | applies |
+| `exact` | `boundDeviceId ≠ null` ∧ live deviceId ≠ null ∧ equal | applies |
+| `legacy` | profile stored before D07 (`boundDeviceId = null ∧ boundLabel = null`) ∧ live deviceId ≠ null | applies; bound now (migration, §2.1 rule 6 kept) |
+| `probable` | bound, live deviceId differs or is missing, live label = `boundLabel`, the label is unique among the enumerated cameras AND the enumeration contains the live camera | **ask** (one tap) |
+| `unknown` | no usable evidence: live deviceId missing with no matching label, legacy profile with a missing live deviceId, or the enumeration does not contain the live camera (partial list) | **ask** (one tap) |
+| `different` | bound, deviceId differs and the label differs, is missing on the profile, or is shared by two enumerated cameras | `other-device` (no confirm offered) |
+
+- **ask** = `camCheck.state = 'confirm'`: the panel adds 「係同一個鏡頭」 to 重試 / 校準呢個鏡頭 / 用模擬模式繼續 with the
+  text 「鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。」
+  Confirm with a live deviceId → the profile is re-bound to it (user consent is the evidence); confirm without a deviceId
+  → accepted for this page session only (memory, keyed by role + label + null id), the stored binding is unchanged.
+- The label is supporting evidence only; it never applies a profile on its own. Chromium's fake camera (new deviceId on
+  every context) therefore needs the one tap in the tests — production identity rules are not relaxed for it.
+- `bindProfile()` returns whether it stored a binding; with no deviceId it stores nothing and says so (`false`).
+- No new stored data: the binding is the existing `boundDeviceId` / `boundLabel` (§6); no hardware fingerprint.
+- Saved pairing data reused: `cameraAssignments` (exact deviceId → role) and the bound profile (exact) need no question.
+
+AC-R39 (unit, the production `profileApplies` / `bindProfile`): null→null = `unknown` (ask, nothing bound after
+confirm); A→null = `probable` (ask, binding stays A); null→B = `legacy` (applies, bound B); A→B same unique label with
+B enumerated = `probable` (ask; confirm → bound B); A→B duplicate label = `different`; A→B different label =
+`different`; A→B same label but B not in the enumeration = `unknown`; legacy profile first upgrade = `legacy`; after
+the confirm, reopening B = `exact`. e2e: the cold-start cases of §7 that use a stored binding from another context
+now pass through ONE 「係同一個鏡頭」 tap, then LIVE (Journey B likewise).
+
+### 11.3 R40 MEDIUM — STEP 4 hold: anchored on the newest sample, not on the tap time
+Root cause: rule 2 (§3) counts the frames in `[now − 400, now]` and rule 3 needs their span ≥ 300 ms. For a steady rate
+f the window holds `⌊0.4 f⌋` or `⌊0.4 f⌋ + 1` samples depending on where `now` falls between frames, so the span is
+`(n − 1)/f` and drops below 300 ms for part of every frame interval when `⌊0.4 f⌋ / f < 0.3 + 1/f`… e.g. 11 Hz:
+4 samples span 273 ms (fails) / 5 samples span 364 ms (passes) — the reviewer's 1428/3000. The verdict changes between
+frames although no new information arrived.
+
+New gate (same reason codes + `rate`), evaluated on the samples only (`now` is used for freshness and target time):
+1. freshness — newest sample ≤ `FRESH_MS` 300 ms old [`stale`] (unchanged);
+2. target time — target shown ≥ `HOLD_MS` 400 ms [`short`] (unchanged);
+3. continuity — no gap > `HOLD_GAP_MS` 200 ms between consecutive samples in `[last.t − HOLD_MS, last.t]` [`gap`]
+   (unchanged value; the window is anchored on the newest sample);
+4. **rate** — `[last.t − HOLD_MS, last.t]` holds ≥ `HOLD_MIN_FRAMES` 4 samples [`rate`] (the old rule 2 frame count,
+   anchored on the newest sample). For any steady f ≥ 10 Hz the anchored window holds ⌊0.4 f⌋ + 1 ≥ 5 samples; below
+   7.5 Hz it never holds 4. The message names the real cause: 「追蹤太慢（每秒少於約 10 格），請改善光線或者關閉其他 app，再試。」
+5. **observed duration** — the evaluation set E = the anchored window, extended back over the continuous run (no gap >
+   200 ms, after the target appeared) until its span ≥ `HOLD_SPAN_MS` 300 ms; span(E) < 300 ms → [`short`];
+6. stability — peak-to-peak plane residual over E ≤ `HOLD_SPREAD_M` 4 mm [`moving`] (unchanged value and quantity).
+The accepted eye is the mean over E. The verdict only changes when a NEW sample arrives or freshness runs out — the
+stable state is latched between frames. Real movement (a new sample off the plane), a gap, a freeze (stale) or tracking
+loss (`lost()` clears the samples) cancel it at once. No threshold value changes (300 / 400 / 4 / 300 / 200 / 4 mm).
+
+Live hint (no extra step): during STEP 4 the controller evaluates the gate each frame (`vcalHold`) and the card shows
+「✓ 已對準，可以撳「已經係直線」」 when it passes, otherwise the reason (保持唔郁 / 追蹤中斷 / 追蹤太慢).
+
+AC-R40 (unit, the production `SightSampler`, stationary eye x 80 / y 250 / z 420 mm, plane a = 0.012, k = 0.272, the
+sample time quantised to the render tick (the production push), `take()` at every ms of t = 1000 – 3999 ms):
+- render 30 Hz: tracking 10, 11, 12, 13, 14, 15, 20, 30 Hz → 3000/3000 each; also render 60 and 120 Hz at
+  10 / 11 / 13 / 15 / 30 Hz → 3000/3000;
+- 7 Hz → 0/3000 and every refusal says `rate`;
+- jitter: 10 Hz and 15 Hz with ±20 ms seeded uniform capture jitter, render 30 Hz → 3000/3000;
+- dropped frames: 15 Hz with every 7th frame dropped → 3000/3000; 10 Hz with one dropped frame → refused (`rate` / `gap`
+  never `ok` with < 4 frames in 400 ms) for at most 400 ms after the drop, then `ok` again;
+- every R25 / R30 refusal case (§3, AC-R30) unchanged: reviewer burst `short`, 10 Hz vertical move `moving`, freeze
+  `gap` / `stale`, centre vertical / along-plane `ok`, 10 / 15 Hz still `ok`; §C12 sampler tests unchanged.
+- Before (`587c368`) reproduces the reviewer's table (render 30 Hz: 7 / 8 / 9 / 11 / 12 / 14 Hz < 3000/3000).
+
+### 11.4 R41 MEDIUM — a character switched in the show is committed when it is on stage
+- Builder preview (`builder` step): not committed (R34 unchanged).
+- Show (`show` step, 切換 sheet): `loadCharacter(…, remember = true)` → stored only on SUCCESS, and only while it is
+  still the current request (`seq`); a failure keeps the last stored character; a later pick supersedes it (R32).
+- Leaving the show (返回 → Home) cancels a download in flight (`cancelCharacterLoad`, as the builder exit does): a late
+  result never lands on stage nor in storage.
+- 開始展示 while the builder's pick is still downloading: the pending request is marked to be committed on success
+  (`commitCharacterOnLoad()`); the character on stage is not stored over it.
+AC-R41 (production UI, real taps): show A→B (loaded) → Home → reload → 繼續上次展示 = B; builder A→B → 上一步 to Home
+→ resume = A; show A→B fails (offline / held 404) → resume = A; show A→B→C → resume = C; show A→B pending → 返回 →
+late B is released, stored = A.
+
+### 11.5 R42 MEDIUM — one show = one history session
+- `SpatialRecorder.endShow()` is called when the setup step becomes `home` / `welcome` (main.ts, `setup.onChange`);
+  the next show frame starts a new session: the history is cleared, `session` increments. Pause, 切換 / 更多 sheets,
+  background (hidden → visible) keep step `show` → same session. Recalibration from the show ends at Home (D06) → new
+  session.
+- Bounded 30 s / 300 samples, the 100 ms cadence on drawn frames and the T1 idle rule are unchanged; no new loop.
+- The report adds `recordingSession`.
+AC-R42 (unit, the production recorder): show 1 = 10 samples → home → show 2 = 10 samples → `useHistory()` = 10
+samples, all from show 2; pause / hidden inside one show → one session; no show → `source none` + note.
+
+### 11.6 R33 UI — the retry is brought into view
+On the transition to a download error the builder body scrolls the message + 再試一次 into its visible area
+(`scrollIntoView({ block: 'nearest' })` on the error block, inside `.b-body` only — the builder never moves over the
+character or the crease). Style unchanged (translucent).
+AC-R33-UI (669 × 951 CSS px, real service worker, offline): the retry rect lies fully inside the `.b-body` visible rect;
+`elementFromPoint` at its centre, top + 2 px and bottom − 2 px returns the retry button; the builder's top edge is not
+above its own `--dock-top` (unchanged position).
+
+### 11.7 Test scope (G1)
+Unit first (R38 rule, R39, R40, R42). Targeted e2e only: new `d07-review.spec.ts` (R38 position / show / restart /
+hidden, R39 confirm tap, R41 ×5, R33-UI); re-run only the existing cases whose path changes: d07-consumer R28 cold-start
+cases that now need the confirm tap, Journey B, d06c §C12 sampler-related cases. No full d07-consumer, no Full
+Regression, no VO, no SwiftShader study, no repeat of the reviewer's PWA-upgrade run (migration / SW untouched).
