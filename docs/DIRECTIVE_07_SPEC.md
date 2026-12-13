@@ -759,3 +759,126 @@ Written after the runs (Before on `32083c9`, then After); no AC or threshold of 
   matrix and the alternatives on a parameterised copy of the sampler; the existing sampler units run once with
   `RATE_WINDOW_MS` temporarily 2000 (77 / 77) — the source was reverted, the overwritten tracked
   `docs/evidence/d06c/review-r25-r27.json` restored from git, the probe outputs deleted.
+
+## 14. Independent review round 3 — conditions (HEAD `45b9e80`, ACCEPT WITH CONDITIONS) — addendum before any fix
+Accepted and closed: R43 A – F; R44 with `RATE_WINDOW_MS` 2000 (`RATE_MIN_HZ` 9.5, ±20 ms and every AC kept; R44 is
+not tuned again until device data exists). Reviewer correction recorded: 9.2 Hz, render 30, 2 s pre-history, seed 7 =
+2566/3000 Before and 534/3000 After; the 2269 in the review table belonged to "no pre-history, seed 99". This round:
+R45, R46, R47 only. No AC or threshold of §1 – §13 is relaxed; earlier evidence is kept (new: `docs/evidence/d07/review4/`).
+
+### 14.1 R45 MEDIUM — the camera start waits for an out-of-date camera-list request
+Root cause (code read on `45b9e80`): `CameraEngine.start()` awaits ITS OWN `refreshDevices()` request before the stream
+becomes `active`. A devicechange during the start issues a newer request; when the newer one has published a fresh list
+the start still waits for its own (older, never published) request — the camera stays `requesting`, the check stays
+`checking` and the eye stays held (reviewer: restart of camera B, request #2 held, request #3 fresh, still requesting
+until #2 settles). A request that never settles blocks the start forever (no bound).
+Three separate things:
+- stream readiness — getUserMedia resolved, the video playing, the track live, the start neither superseded nor
+  stopped / released → `active` + a new stream serial (R02 / R06 / R38 unchanged);
+- camera identity — the live track's settings (deviceId, label), read at the start and on camera events;
+- enumeration readiness — the newest camera-list request (`devicesGen`) and its state (`fresh` / `pending` / `failed`).
+Rules:
+1. The start still waits for the camera list (so the first verification normally has it), but only until the list is
+   SETTLED: its own request settles, or a NEWER request settles (an out-of-date request never extends the wait), or
+   `DEVICES_TIMEOUT_MS` (3000 ms) passes.
+2. A newest request that has not settled after `DEVICES_TIMEOUT_MS` counts as failed (`devicesState = 'failed'`): a
+   label-based identity gets the §13.1 `devices` panel (重試 restarts the camera and asks again; 校準呢個鏡頭; 用模擬模式繼續);
+   nothing is confirmed by the timeout, the stored profile is unchanged and the tracking mode is not changed (no
+   automatic simulation). If that request still answers later and is still the newest, its list is published (fresh)
+   and the check re-classifies by itself.
+3. deviceId classes (assigned / exact / legacy) are verified on the identity alone as before; label classes stay
+   fail-closed without a fresh list (§13.1 rules 4 – 5, unchanged).
+4. Unchanged: an older request is never published (R43); a superseded / stopped / released start never becomes active
+   (R02 / R06); the device listeners hear a devicechange at once (stale) and the newest request when it settles or times
+   out; `enumerateDevices()` only per start / devicechange.
+AC-R45 (deterministic unit: production `CameraEngine` + `TrackingManager` + `SetupController`; deferred
+`enumerateDevices`, fake timers):
+- A (reviewer's case): bound B (exact); a restart of B with its list request held; devicechange → the newer request
+  succeeds → `active` at once, `ok` / exact, eye not held; the old request never settles → still `active` / `ok` 10 s on.
+- B: the start's request never settles, no devicechange → after 3000 ms: `active`, list `failed`; exact → `ok`.
+- C: label identity (stored A, live B, same label), the start's request never settles → after 3000 ms: `active`,
+  `unverified` / `devices`; the confirm handler writes nothing; storage A; tracking mode still LIVE; 重試 → a new request
+  → `confirm` / `probable`; storage A.
+- D: the newer request FAILS while the old one is pending → `active`; label → `devices`; exact → `ok`.
+- E: late: the newer request settles (B + C), the old one (B) later → the list stays B + C; `active`; verdict unchanged.
+- F: leaving the flow (Home) while the start waits → check `null`, nothing written; the newer list then settles → no
+  verdict, no write, gate open (no show-entry check).
+- G: the camera is stopped while the start waits → never `active`, 0 live tracks, `idle` after the list settles.
+- H: timeout, then a late answer of the still-newest request → fresh → the label check becomes `confirm` / `probable`
+  without any user action.
+Unchanged and re-run: camera-lifecycle (R02, R06) unit; R43 A – F (unit + e2e); R38 same camera; R39.
+
+### 14.2 R46 LOW — a session-only confirmation (no deviceId)
+Root cause (code read on `45b9e80`): an `ok` verdict is never re-validated against the camera list (§13.1 rule 7 was
+written for every `ok`), and the session shortcut (`sessionConfirmed`) matches role / deviceId / label only. So (a) the
+reviewer's case: a session-only `ok` / probable stays `ok` after a second camera with the same label appears on the same
+stream, while re-entering the flow gives `unverified` / different; (b) after a stream replacement or a camera reopen the
+old session confirmation alone re-applies the stored calibration (`ok` without asking).
+Scope of §13.1 rules 4 and 7 (clarified):
+- deviceId evidence — `assigned` (cameraAssignments), `exact` (the bound deviceId), `legacy` (adopted → a stored
+  deviceId), and a confirmation that STORED a deviceId binding (exact from then on): rule 7 — never waits for or depends
+  on the list; an `ok` is not reset by a devicechange; a new stream is re-verified on the deviceId.
+- label evidence — `probable`, `unknown`, `different`, and a SESSION-ONLY confirmation (nothing stored: no deviceId, or a
+  calibration draft open): rule 4 — made and kept only on a fresh list.
+Rules:
+1. A session-only confirmation is bound to the stream it was given on (role, deviceId, label, stream serial) and to the
+   class it confirmed (`probable` / `unknown`). Nothing is stored (unchanged: memory only).
+2. Same stream: on every list change the check is re-verified (pending → `checking`, eye held); it returns to `ok`
+   without asking while the fresh list still gives the same class; re-entering the flow on the same stream → `ok`
+   without asking.
+3. Identity evidence no longer valid on the same stream (the fresh list gives another class, e.g. a second camera with
+   the same label → `different`) → the confirmation lapses in the current flow as well: `unverified` (other-device);
+   re-entry gives the same verdict.
+4. Stream replacement / camera reopen (a new serial) → the old session confirmation is not applied: the confirmation is
+   asked again (one tap).
+AC-R46 (deterministic unit, same harness; live camera without a deviceId where stated):
+- A (reviewer's case): no deviceId, unique label → tap → session `ok` / probable; devicechange (same stream) with a
+  second camera of the same label → `unverified` / different in the current flow; re-entry → `unverified` / different;
+  storage unchanged.
+- B: same stream, a devicechange that keeps the label unique (another camera, another label) → `ok` again without asking.
+- C: stream replacement (the same camera restarted) → `confirm` / probable asked again; one tap → `ok`; storage unchanged.
+- D: re-entry on the same stream, evidence unchanged → `ok` without asking.
+- E: exact (stored deviceId) + a second camera with the same label → stays `ok` (rule 7).
+- F: assigned (inner by cameraAssignments) + devicechange → stays `ok`.
+
+### 14.3 R47 MEDIUM / UX — the camera panel covers the character in the viewing-position step
+Measured on `45b9e80` (Chromium 669 × 951, position step, scratch probe while reading the code): fold y 475.5, lower
+operations region from 507.5; the character's soles (posed skeleton through the real projection, current eye) at
+y 673, Character Protected Area (+ the 5 fixed viewpoints) bottom 678; normal HUD top 725 (feet free). Camera states:
+other-device 549, confirm 508, devices 519, denied 549 — the panel is ADDED above the guidance (instruction, distance,
+progress, four buttons) → calves and feet covered, two messages at once.
+Rules:
+1. In the viewing-position step a camera-check stop (`confirm`, `unverified`, `blocked`) REPLACES the guidance, as it
+   already does over the show (R38): only the camera panel — the reason in Traditional Chinese and its actions; the
+   instruction, distance, progress, pills, problem list and the normal actions (繼續展示 / 重新校準 / 查看問題 /
+   匯出診斷報告) are hidden until the check is `ok` or `checking` again.
+2. Compact panel: reason text 16 px; the actions in ONE row (係同一個鏡頭 when asked, 重試 as the primary action,
+   校準呢個鏡頭, 用模擬模式繼續 — the §2.1 explicit choices stay visible, so no expandable area is needed); buttons ≥ 44 × 44;
+   translucent background (alpha < 1, unchanged).
+3. Placement unchanged (bottom of the lower screen); the character and the projection are never moved or scaled.
+AC-R47 (e2e, production build, 669 × 951; states: normal, devices = read failure, other-device, denied, confirm =
+re-confirmation):
+- HUD top ≥ Character Protected Area bottom (posed skeleton incl. soles, current eye + the 5 CPA viewpoints) + 8 px
+  (`DOCK_MARGIN`) in every state — the feet are not covered;
+- the four camera states: only the panel is visible (no guidance message, distance, progress or normal action) — one
+  message;
+- every visible button inside the viewport and below the hinge exclusion zone (the fold is never crossed), ≥ 44 × 44,
+  hit-test at its centre = the button; the primary action (重試; 係同一個鏡頭 in confirm) visible; a real touch on 重試 in the
+  read-failure state starts the retry;
+- translucent HUD background; the centre target (calibration reference) not covered (its projected box above the HUD);
+- the character's projected rect is the same in every state and the same as Before (± 2 px) — nothing moved or scaled.
+Evidence: screenshot per state (Before / After), boxes (HUD, panel, message, buttons), character rect, centre target,
+fold zones.
+
+### 14.4 Test scope (G1)
+- New: `tests/unit/d07-review4.test.ts` (R45 A – H, R46 A – F), `tests/e2e/d07-review4.spec.ts` (R47, five states).
+  Before on `45b9e80`, After on the fix; e2e 1 worker, selected by exact title.
+- Re-run (directly affected): unit `camera-lifecycle` (R02 / R06 — the start's list wait) and `d07-review3` (R43 A – F;
+  its R44 part runs in the same file); e2e `d07-review3` R43 ×4, `d07-review.spec.ts` R38 same camera (the start path)
+  and R39, `d07-review2.spec.ts` R39 (the confirmation); typecheck; build.
+- Not run: Full Regression, Virtual Observer, d07-consumer / D06 / D06-C journeys, the R44 sampler units (no sampler
+  change), anything for a documentation-only commit. A failure is classified before any re-run; unrelated failures are
+  recorded, not chased.
+
+### 14.5 Verification results
+Written after the runs (Before on `45b9e80`, then After).
