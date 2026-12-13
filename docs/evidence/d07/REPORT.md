@@ -362,3 +362,109 @@ dependency case), the round-2 R38a / R38b / R41 / R42 / R31 e2e, R33 UI, the PWA
 - STEP 4: fixed 9.2 – 9.3 Hz and jittered 8.8 – 9.1 Hz, which passed fully or partly before, are now refused with
   「追蹤太慢…」; jittered 9.2 – 9.4 Hz are refused more often. After a slow patch the quick calibration accepts up to
   ≈ 0.7 s later. Calibrations at ≥ 10 Hz are unchanged.
+
+## 9. Round-3 conditions — §14 (HEAD `45b9e80`, ACCEPT WITH CONDITIONS)
+Spec: `docs/DIRECTIVE_07_SPEC.md` §14 (written before any fix, `e56ef43`); tests + Before `868c846`; R47 harness fix +
+Before run 2 `686070c`; fix + After: the commit after it. Evidence: `docs/evidence/d07/review4/` (+ re-runs under
+`D07_PHASE=review4-after`: `review3/e2e-review4-after/`, `review/e2e-review4-after/`, `review2/e2e-review4-after/`).
+Accepted by the reviewer and closed: R43 A – F; R44 with `RATE_WINDOW_MS` 2000 (no further R44 tuning before device
+data). Reviewer correction recorded as stated by the reviewer: 9.2 Hz, render 30, 2 s pre-history, seed 7 = 2566/3000
+Before and 534/3000 After; the 2269 of the review table was "no pre-history, seed 99". All results: Chromium + fake
+camera (e2e) or stubbed browser APIs (unit) — not a device; simulated results never establish the glasses-free 3D effect.
+
+### 9.1 Before / After — R45 (unit: production CameraEngine + TrackingManager + SetupController, fake timers)
+| Case | Before (`45b9e80`) | After |
+|---|---|---|
+| A — restart of B (exact), its request held; devicechange, the newer request succeeds | still `requesting` / `checking` / eye held with the newer list fresh, the same 10 s later | `active` at once (new stream), `ok` / exact, eye free; 10 s later unchanged |
+| B — the start's request never answers, no devicechange | `requesting` at 3000 ms and at 10 s (no bound) | 2999 ms `requesting` → 3000 ms `active`, list `failed`, `ok` / exact |
+| C — the same with a label identity (stored A, live B) | `requesting` / `checking` at 3000 ms (no panel ever) | 3000 ms `active`, 未能讀取鏡頭清單 (`devices`); the tap writes nothing; storage A; still LIVE; 重試 → `confirm` / probable, storage A |
+| D — the newer request fails, the old one pending | `requesting` | `active`; label → `devices`; exact → `ok` |
+| E — newer (B + C) settles, the old one (B) late | `requesting` until the old one answered | `active` at the newer list; the late old answer discarded (list B + C) |
+| F — Home while the start waits / G — camera stopped while it waits | no verdict, nothing written / never `active` (already right) | the same |
+| H — timeout, then a late answer of the still-newest request | `requesting` at 3000 ms | `devices` at 3000 ms → the late answer is published → `confirm` / probable by itself |
+
+### 9.2 Before / After — R46 (unit, same harness)
+| Case | Before | After |
+|---|---|---|
+| A — no deviceId, unique label, tap (session only); a second camera with the same label appears on the same stream | current flow stays `ok` / probable; re-entry `unverified` / different (inconsistent) | current flow `unverified` / different (eye held while the list is read); re-entry the same; storage A |
+| B — same stream, the list changes but the label stays unique | `ok` | `checking` while the list is read, then `ok` without asking |
+| C — stream replacement (the same camera restarted) | `ok` — the old session confirmation re-applied | `confirm` / probable asked again; one tap → `ok`; storage A |
+| D — re-entry on the same stream / E — exact + duplicate label / F — assigned + devicechange | `ok` (already right) | the same |
+
+### 9.3 Before / After — R47 (e2e, production build, 669 × 951, viewing-position step)
+Fold y 475.5, hinge exclusion zone to 507.5; the character's soles (Protected Area: posed skeleton, current eye + the
+5 viewpoints) at y 678 → the HUD must start at ≥ 686.
+| State | Before: HUD top, content | After: HUD top, content |
+|---|---|---|
+| normal (camera A by deviceId) | 725 — guidance + 4 actions | 725 — unchanged |
+| other-device (鏡頭不同) | **549** — panel + guidance + 3 normal actions | 804 — panel only, 3 buttons at y 876 – 928 |
+| confirm (重新確認) | **508** — panel (4 buttons in 2 rows) + guidance | 781 — panel only, 4 buttons at y 875 – 928 |
+| devices (讀取失敗) | **519** — panel + guidance | 782 — panel only, 3 buttons |
+| denied (權限拒絕) | **549** — panel + guidance | 804 — panel only, 3 buttons |
+After, every state: buttons ≥ 106 × 52 and their hit-test returns the button; all below 507.5 (the fold is never
+crossed); translucent (`--panel-bg` gradient alpha 0.46 / 0.38, unchanged); the centre target (bottom y 273) free; the
+character model box (166, 191, 664, 654) identical in every state and to Before (nothing moved or scaled); a real touch
+on 重試 in the read-failure state re-read the list (→ `confirm` / probable). Screenshots:
+`review4/e2e-before/r47-*.png` (+ `e2e-before-run2/`) and `review4/e2e-after/r47-*.png` (normal, other-device,
+confirm, devices, denied).
+
+### 9.4 Root cause → fix (files)
+- R45 — `start()` awaited ITS OWN list request: `refreshDevices()` now returns when the list is settled — its request,
+  a newer one, or `DEVICES_TIMEOUT_MS` (3000 ms; the newest request then counts as failed and its late answer is still
+  published); waiting callers are released by the newest settle (`listSettled`) — `src/camera/camera-engine.ts`.
+- R46 — every `ok` ignored the list and the session shortcut ignored the stream: a session-only `ok` is marked
+  (`session`), re-verified on list changes, and `sessionConfirmed` carries the stream serial and the confirmed class —
+  `src/setup/setup-controller.ts`.
+- R47 — the panel was added on top of the guidance: in the viewing-position step a camera stop sets `cam-only` (as over
+  the show) — `src/ui/setup-ui.ts`; compact panel (16 px reason, one row of actions, no separator) — `src/ui/setup.css`.
+
+### 9.5 Test runs (this round)
+| Run | Result | Time |
+|---|---|---|
+| typecheck (tests on the Before source; after the fix) | pass | — |
+| build Before / Before run 2 / After (precache `938367ef6cac` / `c2416b8b2c49` / `7a63dd09118a`) | pass | 1.5 s / 1.2 s / 1.3 s |
+| unit `d07-review4` Before | 9 fail = reproductions (R45 A, B, C, D ×2, E, H; R46 A, C) / 6 pass (R45 F, G; R46 B, D, E, F) | 0.12 s (0.37 s wall) |
+| unit `d07-review4` After | **15 / 15** | 0.13 s (0.42 s wall) |
+| unit re-run: `camera-lifecycle` (R02 / R06, 8) + `d07-review3` (R43 A – F + R44, 10) | **18 / 18** | 1.3 s (1.5 s wall) |
+| e2e R47 Before run 1 / Before run 2 (harness fixed) | fail — the same 8 soft failures both times (HUD above the soles + guidance shown, four camera states) | 31 s / 28 s |
+| e2e R47 After run 1 (old harness) / After (harness fixed) | pass / **1 / 1** | 26 s / 28 s |
+| e2e re-run: R43 ×4 (`d07-review3.spec.ts`), R38 same camera (`d07-review.spec.ts:221`), R39 (`:271`), R39 (`d07-review2.spec.ts:380`) | **7 / 7** — 20.6 / 19.5 / 19.9 / 32.5 / 36.9 / 22.1 / 25.4 s (LIVE 34 / 34 frames, bound B after one tap, the four stale cases unchanged) | 3.0 min |
+Totals: unit 48 test executions, e2e 11 (4 R47 + 7 re-runs), wall ≈ 5 min. No After failure, no re-run for a failure.
+Not run (G1): Full Regression, Virtual Observer, d07-consumer / D06 / D06-C journeys, the R44 sampler units (no
+sampler change), nothing for documentation-only commits.
+
+### 9.6 Disclosures
+- R47 harness defect: run 1 read the HUD translucency from `background-color`, which is transparent (the panel is a
+  `--panel-bg` gradient) — that check passed for the wrong reason. Fixed (every colour stop is read), Before re-run on
+  the same `45b9e80` source (run 2) and After re-run; run 1 outputs kept (`e2e-before/`, `e2e-after-run1/`).
+- "Projected rect" (AC-R47) is measured on the model's bind-pose box (the idle animation moves the posed skeleton by
+  ~3 px); the soles AC uses the posed skeleton. Stated in §14.5.
+- R43 re-run: in R43-A / R43-D the harness holds the request ~4.5 s, so the new 3 s bound shows 未能讀取鏡頭清單 first; the
+  late answer of the same (newest) request is then published and re-classified. R43 ACs unchanged and met.
+- R47: no expandable area — every choice fits in one row on the lower screen, so the §2.1 explicit choices
+  (重試 / 校準呢個鏡頭 / 用模擬模式繼續) stay visible and the existing d07-consumer flows that tap them keep working (not re-run).
+
+### 9.7 Status (recorded separately)
+| | |
+|---|---|
+| PASS (simulated evidence) | R45 A – H, R46 A – F, R47 (five states); re-runs R43 ×4, R38 same camera, R39 ×2, camera-lifecycle, d07-review3 unit |
+| FAILED | none |
+| CODE_REVIEW_ACCEPTED | R28 – R44 (independent review rounds 1 – 3); R45 – R47: waiting for the reviewer |
+| DEPLOYED / LIVE_VERIFIED | NO / NO (PR #28 Draft; nothing merged or deployed) |
+| DEVICE_VALIDATION | PENDING — iOS Safari devicechange / enumerateDevices timing (is 3 s enough; does it hang?), ids and labels; cameras without a deviceId (session-only path); the panel on the real iPhone Duo (fold, safe areas, font); plus the earlier items (STEP 4 rate / jitter / wait, background resume, lock / unlock) |
+| VISUAL_ACCEPTANCE | PENDING — no simulated result establishes the glasses-free 3D effect |
+
+### 9.8 Existing PWA / upgrade risks
+- No storage format change; nothing new stored.
+- A camera start whose list does not answer: the camera starts after ≤ 3 s (before: never); a label-based camera shows
+  未能讀取鏡頭清單 + 重試 until the list answers (a late answer re-classifies by itself). deviceId-bound cameras: no change.
+- Cameras without a deviceId (session-only): asked again after every stream replacement (restart, background resume
+  with release) and on a same-label duplicate.
+- Viewing-position step with a camera problem: only the camera panel (the normal guidance and 重新校準 / 查看問題 /
+  匯出診斷報告 return when the check is ok).
+
+### 9.9 Prototype deployment — recommendation
+Recommended after the reviewer accepts R45 – R47 and the Owner approves: the code-level findings are closed with
+simulated evidence and every remaining item can only be closed on the device. Order: merge → deploy → verify-live →
+the PWA upgrade from `2072bd4` (old calibration kept and LIVE CAMERA active) → background resume / camera recovery →
+STEP 4 real rate and waiting time → the device / visual items of `CURRENT.md`. Until then PR #28 stays Draft.

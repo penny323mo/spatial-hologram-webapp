@@ -1,0 +1,28 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R02 camera lifecycle races > A: getUserMedia pending → hidden release → resolves → no active stream while hidden; visible → ONE stream 5ms
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R02 camera lifecycle races > B: play done, device refresh pending → release → refresh resolves → never "active" with 0 tracks 5ms
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R02 camera lifecycle races > state agrees with the tracks after release / play-pending release; repeated visible events start once 4ms
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R02 camera lifecycle races > stop() (user turned the camera off) is never undone by visibility 1ms
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R06 camera start exceptional paths > A: the track ends while the device refresh is pending → never "active"; 0 live tracks 5ms
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R06 camera start exceptional paths > B: permission revoked while the device refresh is pending → "revoked", the start is void (never "active") 5ms
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R06 camera start exceptional paths > C: getUserMedia ok but video.play() rejects → error state, the acquired stream stopped and detached 1ms
+ ✓ tests/unit/camera-lifecycle.test.ts > T1-A-R06 camera start exceptional paths > D: an OLD start failing / its old track ending never touches the newer valid stream 7ms
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > A: devicechange (request pending) → 「係同一個鏡頭」 writes nothing; the list completes with B + C (same label) → A kept 36ms
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > B: the duplicate list completed before the tap → no confirmation offered, the handler writes nothing 11ms
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > C: two devicechanges, requests completing in reverse order → the newest list stands, no confirmation reappears 21ms
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > D: a tap during the request is not queued; the list completes with B only → asked again; one tap stores B 11ms
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > E: the request fails → the profile is kept, no confirmation; 重試 enumerates again 21ms
+ ✓ tests/unit/d07-review3.test.ts > R43 — camera-list updates are asynchronous (spec §13.1): production CameraEngine + TrackingManager + SetupController > F: the same camera bound by deviceId — restart and devicechange ask nothing; enumerateDevices only per start / devicechange 21ms
+ ✓ tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > data (recorded, not an AC): reviewer matrix, finer rows, no pre-history, recovery delays, 10 Hz jitter beyond ±20 ms 297ms
+ ✓ tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: 9 Hz, ±20 ms, pre-history 2 s, seeds 1 – 50, render 30 / 60 / 120 → 0 take points accepted 229ms
+ ✓ tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: fixed 9.25 Hz, pre-history 2 s, render 30 / 60 / 120 → 0/3000 4ms
+ ✓ tests/unit/d07-review3.test.ts > R44 — the low-rate grey zone (spec §13.2): production SightSampler + sightSampleOf + the §12 scan() > AC-R44: 10 Hz users — ±20 ms, seeds 1 – 50 × render 30 / 60 / 120 × pre-history 0 / 2 s (300 runs) → 3000/3000 each 570ms
+
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Start at  16:59:25
+   Duration  1.29s (tests 98%, transform 1%, import 1%)
+
+D07_PHASE=review4-after npx vitest run tests/unit/camera-lifecycle.test.ts    1.52s user 0.10s system 107% cpu 1.507 total

@@ -163,9 +163,11 @@ export class SetupController {
   // ---- D07 R28 / R38 / R39: show entry — the LIVE camera's identity is verified before its profile is used
   // (spec §2.1, §11.1, §11.2, §12.1 – §12.3); every verdict is bound to ONE stream of ONE camera and the evidence it was
   // made on ----
-  camCheck: { state: 'checking' | 'ok' | 'unverified' | 'confirm' | 'blocked'; reason?: 'uncalibrated' | 'other-device' | 'confirm' | 'devices' | 'denied' | 'error'; match?: CameraMatch; role?: CameraRole; deviceId?: string | null; bind?: CamBinding; key?: string } | null = null;
-  /** R39: a camera the user confirmed whose binding could not be stored (no deviceId) — this page session only */
-  private sessionConfirmed: { role: CameraRole; deviceId: string | null; label: string | null } | null = null;
+  /** `session`: an `ok` that rests on a session-only confirmation (label evidence, §14.2) — not on a stored deviceId */
+  camCheck: { state: 'checking' | 'ok' | 'unverified' | 'confirm' | 'blocked'; reason?: 'uncalibrated' | 'other-device' | 'confirm' | 'devices' | 'denied' | 'error'; match?: CameraMatch; role?: CameraRole; deviceId?: string | null; bind?: CamBinding; key?: string; session?: true } | null = null;
+  /** R39: a camera the user confirmed whose binding could not be stored (no deviceId) — this page session only.
+   *  D07 R46 (§14.2): bound to the stream it was given on and to the class it confirmed (a new stream asks again) */
+  private sessionConfirmed: { role: CameraRole; deviceId: string | null; label: string | null; serial: number; match: CameraMatch } | null = null;
   /** R38b (§12.2): a consumer LIVE show entry is pending verification — kept through the show-entry flow (crease
    *  included), ended by leaving it or by the explicit simulation / static choice. Fail-closed: no check = not verified. */
   liveEntry = false;
@@ -212,17 +214,19 @@ export class SetupController {
     const cam = this.app.tracking.camera;
     return `${cam.devicesState}#${cam.devicesGen}\n${cam.devicesState === 'fresh' ? enumerationKey(cam.devices) : ''}`;
   }
-  private okCheck(match: CameraMatch): void {
+  private okCheck(match: CameraMatch, session = false): void {
     const e = this.evidenceNow();
-    this.camCheck = { state: 'ok', match, role: e.bind.role, deviceId: e.bind.deviceId, ...e };
+    this.camCheck = { state: 'ok', match, role: e.bind.role, deviceId: e.bind.deviceId, ...e, ...(session ? { session: true as const } : {}) };
   }
   /** R38 / R39: a verdict whose camera, stream or state changed (or, for an open question, whose enumeration evidence
-   *  changed) goes back to checking. Returns true when it did. Cheap: five comparisons + the evidence key. */
+   *  changed) goes back to checking. Returns true when it did. Cheap: five comparisons + the evidence key.
+   *  D07 R46 (§14.2): an `ok` on deviceId evidence ignores the camera list (§13.1 rule 7); a session-only `ok` rests on
+   *  the label evidence and is re-verified on every list change like an open question (rule 4) */
   private revalidateCamCheck(): boolean {
     const c = this.camCheck;
     if (!c?.bind || (c.state !== 'ok' && c.state !== 'confirm' && c.state !== 'unverified')) return false;
     const t = this.app.tracking;
-    if (bindingHolds(c.bind, t.liveBinding()) && (c.state === 'ok' || c.key === this.enumEvidence())) return false;
+    if (bindingHolds(c.bind, t.liveBinding()) && ((c.state === 'ok' && !c.session) || c.key === this.enumEvidence())) return false;
     this.camCheck = { state: 'checking' };
     return true;
   }
@@ -271,8 +275,10 @@ export class SetupController {
         // settled request re-classifies); failed: not verified, 重試 enumerates again (the stored binding is never changed)
         if (t.camera.devicesState === 'pending') return;
         this.camCheck = { state: 'unverified', reason: 'devices', role: id.role, deviceId: id.deviceId, ...e };
-      } else if (r.reason === 'confirm' && sc && sc.role === id.role && sc.deviceId === id.deviceId && sc.label === label) this.okCheck(r.match);
-      else if (r.reason === 'confirm') this.camCheck = { state: 'confirm', reason: 'confirm', match: r.match, role: id.role, deviceId: id.deviceId, ...e };
+      } else if (r.reason === 'confirm' && sc && sc.role === id.role && sc.deviceId === id.deviceId && sc.label === label && sc.serial === t.camera.streamSerial && sc.match === r.match) {
+        // D07 R46 (§14.2): the session confirmation holds for the SAME stream and the same evidence class only
+        this.okCheck(r.match, true);
+      } else if (r.reason === 'confirm') this.camCheck = { state: 'confirm', reason: 'confirm', match: r.match, role: id.role, deviceId: id.deviceId, ...e };
       else this.camCheck = { state: 'unverified', reason: r.reason, match: r.reason === 'other-device' ? r.match : undefined, role: id.role, deviceId: id.deviceId, ...e };
     } else return;
     this.emit();
@@ -297,8 +303,9 @@ export class SetupController {
       return this.emit();
     }
     const stored = !this.app.calibration.drafting && bindProfile(this.app.calibration, live.role, live.deviceId, live.label);
-    if (!stored) this.sessionConfirmed = { role: live.role, deviceId: live.deviceId, label: live.label };
-    this.okCheck(c.match ?? 'unknown');
+    const match = c.match ?? 'unknown';
+    if (!stored) this.sessionConfirmed = { role: live.role, deviceId: live.deviceId, label: live.label, serial: live.serial, match };
+    this.okCheck(match, !stored);
     this.syncGate();
     this.emit();
   }

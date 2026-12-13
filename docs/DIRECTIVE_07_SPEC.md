@@ -881,4 +881,25 @@ fold zones.
   recorded, not chased.
 
 ### 14.5 Verification results
-Written after the runs (Before on `45b9e80`, then After).
+Written after the runs (Before on `45b9e80`, then After); no AC or threshold of §14.1 – §14.4 was changed. Details:
+`docs/evidence/d07/REPORT.md` §9, `docs/evidence/d07/review4/`.
+- Before (same inputs): R45 — the restart stayed `requesting` / `checking` / eye held with the newer list fresh, still
+  so 10 s later; without a devicechange it waited forever (no bound); a failed newer request did not release it either;
+  F and G (leave, stop) were already right. R46 — after a same-label duplicate the session-only `ok` stayed while
+  re-entry said `different`; after a stream replacement the old session confirmation re-applied (`ok` without asking);
+  B, D, E, F already right. R47 — HUD top 549 / 508 / 519 / 549 (other-device / confirm / devices / denied) against
+  the protected-area bottom 678 (+ 8), guidance and panel shown together; normal 725.
+- After: AC-R45 A – H, AC-R46 A – F, AC-R47 met. R47 HUD top 804 / 781 / 782 / 804 (panel only, one row of buttons at
+  y 875 – 928, ≥ 106 × 52, every hit-test on the button, all below the hinge exclusion zone at 507.5); normal 725
+  unchanged; translucent (gradient alpha 0.46 / 0.38); the centre target (bottom 273) not covered; the character
+  model box (166, 191, 664, 654) identical in every state, Before and After.
+- "Projected rect" in AC-R47 is measured as the character model's bind-pose box through the real projection (the idle
+  animation moves the posed skeleton by ~3 px; the box only moves if the model is moved or scaled); the soles AC uses
+  the posed skeleton (Protected Area).
+- Harness defect (disclosed): the first R47 runs read the translucency from `background-color`, which is transparent
+  (the panel is a `--panel-bg` gradient) — the check passed for the wrong reason. Fixed to read every colour stop;
+  Before re-run on the same `45b9e80` source (run 2: the same 8 failures, translucency 0.46) and After re-run; run 1
+  outputs kept (`e2e-before/`, `e2e-after-run1/`).
+- Re-runs: R43 e2e ×4, R38 same camera, R39 ×2 pass. In R43-A and R43-D the harness holds the request ~4.5 s (one
+  snapshot ≈ 1 s), so the new 3 s bound marks it failed first (`devices` panel, nothing written) and its late answer is
+  then published and re-classified (§14.1 rule 2) — the R43 ACs are unchanged and met.

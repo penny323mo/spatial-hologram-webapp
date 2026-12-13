@@ -440,10 +440,12 @@ export class SetupUI {
     this.sheet.style.display = sheetStep ? '' : 'none';
     this.sheet.classList.toggle('compact', step === 'camera' && s.foldAligning);
     this.stage.style.display = sheetStep ? '' : 'none';
-    // D07 R38: a camera that changed during the show gets the same panel over the show (the rest of the HUD hidden)
-    const showStop = step === 'show' && this.camStop();
+    // D07 R38: a camera that changed during the show gets the same panel over the show (the rest of the HUD hidden);
+    // D07 R47 (§14.3): in the viewing-position step the panel REPLACES the guidance as well (one message, feet free)
+    const camStop = this.camStop();
+    const showStop = step === 'show' && camStop;
     this.hud.style.display = step === 'position' || showStop ? '' : 'none';
-    this.hud.classList.toggle('cam-only', showStop);
+    this.hud.classList.toggle('cam-only', showStop || (step === 'position' && camStop));
     this.crease.style.display = step === 'crease' ? '' : 'none';
     if (step === 'crease') this.renderCrease();
     // fixed centre target on the stage centreline while the viewer is asked to sit at the centre

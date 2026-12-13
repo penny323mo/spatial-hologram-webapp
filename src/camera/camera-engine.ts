@@ -25,6 +25,11 @@ export const RESOLUTION_PROFILES: Record<ResolutionProfileId, ResolutionProfile>
   D: { id: 'D', label: 'D · High frame rate 640×480@60', width: 640, height: 480, fps: 60 },
 };
 
+/** D07 R45 (spec §14.1): a camera-list request that has not settled after this long counts as failed — a label-based
+ *  identity gets the retry panel (nothing is confirmed by a timeout); a later answer of the same, still newest, request is
+ *  still published */
+export const DEVICES_TIMEOUT_MS = 3000;
+
 export interface CameraDevice {
   deviceId: string;
   label: string;
@@ -60,6 +65,8 @@ export class CameraEngine {
   devicesGen = 0;
   /** 'fresh' = `devices` is the newest request's list; 'pending' = it has not settled (or none ran yet); 'failed' = it failed */
   devicesState: 'fresh' | 'pending' | 'failed' = 'pending';
+  /** D07 R45: callers of refreshDevices() waiting for the camera list to be settled (the request number they issued) */
+  private listWaiters: { gen: number; done: () => void }[] = [];
   private stream: MediaStream | null = null;
   private listeners = new Set<(s: CameraState) => void>();
   private deviceListeners = new Set<() => void>();
@@ -76,11 +83,10 @@ export class CameraEngine {
       if (document.visibilityState === 'visible') void this.resumeIfWanted();
     });
     // D07 R43: the new request is issued inside the event (the list is stale from now on); the listeners hear it at once
-    // and again when the request settles
+    // and again when the newest request settles or times out (listSettled)
     navigator.mediaDevices?.addEventListener?.('devicechange', () => {
-      const settled = this.refreshDevices();
+      void this.refreshDevices();
       this.deviceListeners.forEach((l) => l());
-      void settled.then(() => this.deviceListeners.forEach((l) => l()));
     });
     // permission revoked while running (where the Permissions API supports 'camera')
     void navigator.permissions
@@ -118,22 +124,54 @@ export class CameraEngine {
     return { w: this.video.videoWidth, h: this.video.videoHeight };
   }
 
-  /** Labels are only exposed after permission; never invent names for unlabeled devices. */
+  /**
+   * Labels are only exposed after permission; never invent names for unlabeled devices.
+   * D07 R43 / R45 (spec §13.1, §14.1): every call is a numbered request and only the newest one publishes (when it
+   * settles — also after this call has returned). The call returns once the camera list is SETTLED: this request
+   * settles, a NEWER request settles (an out-of-date request never blocks its caller, e.g. a camera start), or
+   * DEVICES_TIMEOUT_MS passes (the newest request then counts as failed).
+   */
   async refreshDevices(): Promise<CameraDevice[]> {
     const gen = ++this.devicesGen;
     this.devicesState = 'pending';
-    let list: CameraDevice[] | null;
+    let enumerated: Promise<CameraDevice[] | null>;
     try {
-      const all = await navigator.mediaDevices.enumerateDevices();
-      list = all.filter((d) => d.kind === 'videoinput').map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Camera ${i + 1} (unlabeled)`, groupId: d.groupId }));
+      enumerated = navigator.mediaDevices
+        .enumerateDevices()
+        .then((all) => all.filter((d) => d.kind === 'videoinput').map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Camera ${i + 1} (unlabeled)`, groupId: d.groupId })))
+        .catch(() => null);
     } catch {
-      list = null;
+      enumerated = Promise.resolve(null);
     }
     // D07 R43: a newer request owns the list — an older one that settles late is never published
-    if (gen !== this.devicesGen) return this.devices;
-    this.devices = list ?? [];
-    this.devicesState = list ? 'fresh' : 'failed';
+    void enumerated.then((list) => {
+      if (gen !== this.devicesGen) return;
+      this.devices = list ?? [];
+      this.listSettled(gen, list ? 'fresh' : 'failed');
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      enumerated,
+      new Promise<void>((done) => this.listWaiters.push({ gen, done })),
+      new Promise<void>((done) => {
+        timer = setTimeout(() => {
+          // D07 R45: no answer in time — the newest request counts as failed (recoverable: 重試, or its late answer)
+          if (gen === this.devicesGen && this.devicesState === 'pending') this.listSettled(gen, 'failed');
+          done();
+        }, DEVICES_TIMEOUT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
     return this.devices;
+  }
+  /** the newest request `gen` settled or timed out: its state, the callers waiting on it or on an older request, the
+   *  listeners */
+  private listSettled(gen: number, state: 'fresh' | 'failed'): void {
+    this.devicesState = state;
+    const done = this.listWaiters.filter((w) => w.gen <= gen);
+    this.listWaiters = this.listWaiters.filter((w) => w.gen > gen);
+    done.forEach((w) => w.done());
+    this.deviceListeners.forEach((l) => l());
   }
 
   async start(deviceId: string | null = null, profile: ResolutionProfileId = 'B'): Promise<CameraState> {
@@ -184,6 +222,10 @@ export class CameraEngine {
       this.video.srcObject = this.stream;
       await this.video.play();
       if (this.stale(gen)) return this.dropStale(stream);
+      // D07 R45 (§14.1): camera IDENTITY = the track settings (read here, and on camera events); the camera list
+      // (ENUMERATION readiness, `devicesState`) is waited for only until it is settled — this request, a newer one, or
+      // DEVICES_TIMEOUT_MS — so the first verification normally has it; STREAM readiness never waits for an out-of-date
+      // request
       this.readSettings();
       await this.refreshDevices();
       if (this.stale(gen)) return this.dropStale(stream);

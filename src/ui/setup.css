@@ -78,8 +78,11 @@ html[data-mode="dual"] .setup { max-height: max(320px, calc(100vh - var(--fold-y
 .foot-btn { min-height: 48px; font-size: 13.5px; }
 /* D07 R28: the show-entry camera check (unverified / blocked) */
 .cam-verify { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--stroke); }
-.cam-verify .guide-msg { color: #ffd27a; }
-.cam-verify .hud-actions { grid-template-columns: 1fr 1fr 1fr; }
+/* D07 R47 (§14.3): compact — the reason in 16 px, every choice in ONE row (the panel stays under the character's feet) */
+.cam-verify .guide-msg { color: #ffd27a; font-size: 16px; line-height: 1.4; font-weight: 650; }
+.cam-verify .hud-actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.cam-verify .hud-btn { font-size: 14px; line-height: 1.25; padding-left: 6px; padding-right: 6px; }
+.guide-hud.cam-only .cam-verify { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
 .hud-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .hud-btn { min-height: 52px; min-width: 44px; font-size: 15px; touch-action: manipulation; }
 .hud-camfix { min-height: 48px; width: 100%; margin: 6px 0; }
@@ -188,7 +191,7 @@ body[data-setup="crease"] .dock { display: none; }
 .vcal-hold { margin: 4px 0 0; font-size: 13px; color: var(--amber, #ffc14d); }
 .vcal-hold:empty { display: none; }
 .vcal-hold.ok { color: var(--lime, #8dff6a); font-weight: 600; }
-/* D07 R38: the camera-check panel over the show — only the panel */
+/* D07 R38 / R47: a camera-check stop over the show and in the viewing-position step — only the panel */
 .guide-hud.cam-only > :not(.cam-verify) { display: none !important; }
 /* over the show: above the show bar (返回 stays reachable) */
 body[data-setup="show"] .guide-hud.cam-only { bottom: calc(var(--dock-inset, 14px) + var(--bar-h, 56px) + 10px); }
