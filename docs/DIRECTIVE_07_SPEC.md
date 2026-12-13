@@ -903,3 +903,64 @@ Written after the runs (Before on `45b9e80`, then After); no AC or threshold of 
 - Re-runs: R43 e2e ×4, R38 same camera, R39 ×2 pass. In R43-A and R43-D the harness holds the request ~4.5 s (one
   snapshot ≈ 1 s), so the new 3 s bound marks it failed first (`devices` panel, nothing written) and its late answer is
   then published and re-classified (§14.1 rule 2) — the R43 ACs are unchanged and met.
+
+## 15. Independent review round 4 (HEAD `add26a3`) — last shared UI correction R48 + R49 (before any fix)
+Decision recorded: R45 / R46 / R47 CODE REVIEW ACCEPTED; R28 – R47 accepted within their review scope and not reopened;
+prototype deployment recommended; DEVICE_VALIDATION and VISUAL_ACCEPTANCE pending. This is D07's last, bounded UI
+correction: R48 and R49 are one layout fix. Tracking, the camera engine, the filter, the sampler, the quality ladder,
+the character models and every accepted threshold are not touched. Evidence: `docs/evidence/d07/review5/`.
+
+### 15.1 R48 / R49 MEDIUM / UX — the viewing-position HUD can cover the character
+Reviewer measurements (reproduced on `45b9e80` and `add26a3` alike):
+- R48, 669 × 951, DPR 1, calibrated, verified camera, Seed-san: normal HUD top 725, CPA bottom 678, character pixels
+  under the HUD 0; 查看問題 open → HUD top 597, 2283 pixels; closed again → 725, 0.
+- R49, 669 × 800: bottom safe-area inset 0 → CPA bottom 571, HUD top 574 (3 px, below `DOCK_MARGIN` 8), 0 pixels;
+  inset 34 (CDP `Emulation.setSafeAreaInsetsOverride`) → HUD top 540, 345 pixels. The R47 camera panel under the same
+  condition: HUD top 596, 0 pixels.
+Root cause (code read on `add26a3`):
+1. The Character Protected Area is sampled and applied to the dock only in builder / show (`ConsumerUI.charOnStage()`;
+   `render()` resets it in every other step). The viewing-position HUD is bounded by the hinge zone and the safe area only
+   (`.guide-hud { bottom: sab + 8px; max-height: lower-bottom − hez-bottom − 8px }`): its top is wherever its content ends.
+2. 查看問題 ADDS the problem list (≤ 120 px) to the guidance (instruction, distance, progress, four actions in two rows).
+3. A shorter viewport or a bottom safe area moves the same HUD up (R49).
+Rules:
+1. The viewing-position step uses the real Character Protected Area — the same `sampleCpa` (posed skeleton through the
+   real projection, current eye + the CPA viewpoints) and the same `dockBox` as builder / show: the HUD lives in the dock,
+   top ≥ max(hinge-zone bottom, CPA bottom + `DOCK_MARGIN`), bottom = viewport − safe-area bottom − `DOCK_MARGIN`
+   (`--dock-inset`, `--dock-h`).
+2. 查看問題 REPLACES the guidance: while the list is open the instruction, distance, progress, readiness, pills and the
+   camera-position fix are hidden and the button reads 收起問題 (a clear way back); closing restores the guidance.
+3. Space: the four actions sit in ONE row (the secondary 查看問題 / 匯出診斷報告 packed beside 繼續展示 / 重新校準, no second
+   row); if the content still does not fit, only the content (the problem list) scrolls inside the HUD and the actions
+   stay; the HUD as a whole scrolls only as the last resort.
+4. Unchanged: translucent panel, Traditional Chinese, targets ≥ 44 × 44, the R47 camera-only panel, the show; the
+   character, the projection and the scene are never moved or scaled to make room.
+AC-R48 / R49 (e2e, production build, DPR 1; viewports 669 × 951, 626 × 860, 669 × 800, 669 × 800 + bottom safe-area
+inset 34 px; states: normal position, 查看問題 open, 查看問題 closed, camera confirmation, camera list failure):
+- HUD top ≥ CPA bottom + 8 px (the test's own CPA: the posed skeleton incl. soles through `projectToScreen`, current eye +
+  the 5 CPA viewpoints);
+- character pixels inside the HUD rect = 0 — independent pixel truth (the character rendered alone, the
+  `d06-layout.spec.ts` `charPixelsUnder` method), with the character's own pixel count > 0 asserted (no empty pass);
+- the centre target not covered (its projected box above the HUD);
+- every visible button below the hinge exclusion zone, ≥ 44 × 44, hit-test at its centre = the button; 查看問題 /
+  收起問題 operated by real touches; the primary action visible (繼續展示; 係同一個鏡頭 in the confirmation; 重試 in the failure);
+- open list: the guidance hidden, the list visible, the toggle reads 收起問題; closed: the normal state again;
+- the camera states: only the camera panel (R47, kept);
+- the character model box identical in every state and to Before (± 2 px) — nothing moved or scaled.
+Evidence: per viewport and state the HUD / dock / CPA boxes, pixel counts and a screenshot (normal, list open, safe area).
+
+### 15.2 Test scope (G1)
+- New: `tests/e2e/d07-review5.spec.ts` (4 viewports × 5 states). Before on `add26a3`, After on the fix; 1 worker.
+- Re-run (directly affected): unit `fold-layout` (the dock rules used here); e2e `d07-review4.spec.ts` R47 (the camera
+  panel shares the HUD); typecheck; build.
+- Not run: R28 – R46 suites, Full Regression, Virtual Observer, tracking-rate measurements, the D06 / D07 journeys.
+
+### 15.3 PWA upgrade baseline (kept before any deploy)
+The live site is `2072bd4` (GitHub Pages deployment 2026-12-12 16:33 UTC). Before a new deploy replaces it, the baseline
+for the upgrade test is kept locally: a git worktree of `2072bd4` with its production build (`UPGRADE_A` of
+`tests/e2e/pwa-upgrade.spec.ts`), a committed manifest (build-info, sha256 of every file) and the user-state fixture
+`tests/e2e/fixtures/d07-storage.json` (captured on `af7bc2f`, whose `src/` is identical to `2072bd4`). Nothing is
+deployed or merged in this round.
+
+### 15.4 Verification results
+Written after the runs (Before on `add26a3`, then After).
