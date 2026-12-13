@@ -201,3 +201,41 @@ assertion was changed; the harness gained optional landmark noise and sway (defa
 no Virtual Observer, no D06 / D07 journeys. Limits (未確認 on the device): the anchor rule uses the tracked head — a
 person who deliberately lowers the head without moving sideways is asked to re-align; a look-down ≤ 14 mm at a side
 target (≤ 4 mm) is recorded as is; the stage tap needs a real finger test (accidental touches, the fold, Safari).
+
+## 11. Independent Review Round 3 (PR #30 HEAD `d2441d9`, REQUEST CHANGES — limited) — R62
+SDD §9 first (`2b71127`; root cause verified with a probe of the production `SightHolds`) → Before on `d2441d9`
+(`4783d89`) → fix → After. Evidence `docs/evidence/d08/review3/`. Simulated viewer only.
+
+### 11.1 Root cause (verified)
+The first still head becomes the trusted anchor (R61) even when it is not aligned yet. Right, first stop 6 mm short
+(anchor x 73.75, residual −6.25 mm), then the person lowers to y 225 ON the sight plane (x 73.2, residual 0): relative
+to the anchor the move is downward, vertical and material (6.25 mm) → suspect → `realign` for good (a downward move never
+moves the anchor); `realign` was outside the 8 s stuck timer and the only retry restarted all three targets.
+
+### 11.2 The six cases (left / right × 4 / 6 / 8 mm first stop → y 225 on the plane, 9.6 s)
+| Case | Before `d2441d9` (anchor residual → state at 9.6 s) | After (recovery) | `d433c19` (comparison) |
+|---|---|---|---|
+| left 4 / 6 / 8 | 4.4 / 6.4 / 8.4 mm → realign, filtered on the plane (0 mm), 1 record kept, no way on | 【重新對準呢個位置】 → fresh sample → picture tap → done; recorded at y 225, 0 mm | 4 / 6 complete, 8 refused |
+| right 4 / 6 / 8 | 4.3 / 6.3 / 8.3 mm → same, 2 records | same, done | 4 / 6 complete, 8 refused |
+Extra taps for the recovery: 1 (then the normal confirmation). The recorded window starts 52 – 68 ms after the retry
+(only fresh frames). The reviewer's controls (directly to the low aligned position; sideways 74 → 80; back to 80 / 250)
+complete Before and After.
+
+### 11.3 Retry of the current target (R62c)
+`vcalRetryTarget()` (【重新對準呢個位置】 in `realign`, 「重試呢個位置」 in every STEP 4 target): the one binding rule first;
+then only the current target's anchor, holds, kept sample, locked tap, entry and hold window start again; the other
+targets stay. Kept: left 1 / right 2 records, content and binding byte-identical; 3 immediate picture + button taps
+record nothing; a stream / epoch / geometry change during the retry resets to the centre, a camera change to STEP 2, an
+invalid binding at the retry itself resets. 「由頭再做」 (the old sight 「重試」, all three targets) stays a separate exit.
+`realign` now also counts for the 8 s stuck timer (then 進階校準 / 匯出摘要).
+
+### 11.4 Runs, changes, limits
+Unit: Before 8 passed / 1 skipped (After-only) (`d08-review3`, 3.3 s); After 55 / 55 (`d08-review3` 9, `d08-review2`
+29 — R61 5 × 2 still refused, normal cases complete, `d08-review1` 17 — R58 / R59 / binding; 31.4 s); typecheck + build
+ok. e2e: Before 2 / 2 (23.9 s, :4178 build of `d2441d9`); After 2 / 2 (18.6 s: the AC-08 journey with video, the exits
+check: six exits 50 – 98 × 44 px, picture not covered, no crease crossing); R61 slow look-down control 2 / 2 (21.3 s).
+No existing test or acceptance assertion was changed (the harness status type gained `progress` / `stuck`). Limits
+(未確認 on the device): the recovery trusts the person's statement 「已經調整好坐姿」 — a person who looks down at the
+button, presses 【重新對準呢個位置】 and then taps the picture while still looking down would record that position (two
+deliberate actions after a clear message); the six-button exit row fits the iPhone Duo inner width (626 / 669 px), not
+narrow phones; the real stage-tap ergonomics.

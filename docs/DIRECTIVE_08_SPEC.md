@@ -414,3 +414,17 @@ same input. Root cause: the anchor assumes the first still head was aligned; the
 New `tests/unit/d08-review3.test.ts` (same file Before on `d2441d9` / After); controls `d08-review2` (R61) and
 `d08-review1` (R58 / R59 / binding) unit; e2e new `tests/e2e/d08-review3.spec.ts` (the AC 08 journey) and the R61
 slow-look-down recovery `d08-review2.spec.ts`; typecheck / build. No Full Regression, Virtual Observer, D06, D07.
+
+### 9.5 Verification results (round 3; `docs/evidence/d08/REPORT.md` §11)
+| AC | Before `d2441d9` | After (simulated viewer — not a person) |
+|---|---|---|
+| 01 | six cases: anchor = the first stop (residual 4.3 / 6.3 / 8.3 mm), after 9.6 s `realign`, confirm false, progress 1, stuck false, filtered eye on the plane (0 mm), no record; controls complete. `d433c19`: 4 / 6 mm complete, 8 mm refused there too | the protection is unchanged (`realign` at 9.6 s) — reproduced, PASS |
+| 02 | — | 【重新對準呢個位置】 (1 extra tap) + the picture tap: all six complete at y 225 (error 0 mm), no return to 250 mm, centre / other side not redone — PASS |
+| 03 | the only retry clears everything (left 1 → 0, right 2 → 0) | retry keeps left 1 / right 2, content and binding byte-identical — PASS |
+| 04 | — | 3 immediate picture + button taps record nothing; the recorded window starts 52 / 68 ms after the retry — PASS |
+| 05 | — | stream / epoch / geometry during the retry → reset to the centre; camera → STEP 2; an invalid binding at the retry itself → reset — PASS |
+| 06 | — | R61 5 durations × stage / button still refused (`d08-review2` 29 / 29) — PASS |
+| 07 | — | direct, sideways, lower eye, look-down then back, along the plane complete (`d08-review2` E) — PASS |
+| 08 | e2e: `realign` for 9.6 s, no recovery on screen | e2e: realign → 【重新對準呢個位置】 (48 px high, not over the picture, not across the crease) → centre / left records unchanged → fresh sample → picture tap → 校準完成 (right y 225.1, 0.03 mm) — PASS |
+No existing test or acceptance assertion was changed. Statuses: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED ·
+CODE_REVIEW_PENDING · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.
