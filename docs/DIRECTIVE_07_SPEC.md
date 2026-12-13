@@ -608,3 +608,132 @@ Details and files: `docs/evidence/d07/REPORT.md` §7, `docs/evidence/d07/review2
   precondition after resume got 9 frames in 1.5 s (< 10) under load (host load 11 – 15); re-run alone: pass, 33 frames.
 - Selection mistake (harness, disclosed): the first R31 GPU call named the old line (`:453`, "No tests found") after
   the one-line `D07_GPU` comment moved the test to `:454`; run again with `:454` → pass.
+
+## 13. Independent review round 3 (baseline `32083c9`, decision REQUEST CHANGES) — addendum before any fix
+Accepted by the reviewer and not reopened: R38a, R38b, R40B, R41, R42; R31 (the submitted GPU evidence); R39's original
+cases and R40A's original fixed-rate cases. This round handles R43 and R44 only. No registered AC or threshold of §1 –
+§12 is relaxed; earlier evidence is not overwritten (new evidence: `docs/evidence/d07/review3/`).
+
+### 13.1 R43 HIGH — an asynchronous camera-list update can confirm a pairing on an out-of-date list
+Root cause (code read on `32083c9`):
+- `CameraEngine`'s devicechange listener runs `refreshDevices().then(notify)`. `refreshDevices()` awaits
+  `enumerateDevices()` and then writes `devices` unconditionally: (a) while the request is pending `devices` is still
+  the OLD list and nothing marks it stale; (b) every request writes its own result when it completes, so an OLDER
+  request that completes LATE overwrites a newer list.
+- `SetupController.confirmCamCheck()` / `revalidateCamCheck()` compare the verdict's enumeration key with
+  `enumerationKey(camera.devices)` — during the pending request the old list still matches, so the tap is accepted and
+  the binding moves A → B (R43-A); after a late old result the re-classification on the stale list says `probable`
+  again, the confirm button returns and a tap stores B (R43-B). An `ok` verdict ignores the enumeration (by design, for
+  the deviceId path), so a wrongly accepted confirmation stays `ok` after the duplicate list arrives.
+- A failed enumeration sets `devices = []`: the bound label is then not listed → `unknown` → the confirm button is
+  offered on no evidence at all.
+
+Rules:
+1. Request sequence: every `refreshDevices()` takes the next number (`devicesGen`) and sets `devicesState = 'pending'`
+   synchronously, before it awaits. Only the request that is still the newest when it settles publishes — its list
+   (`'fresh'`) or its failure (`'failed'`). An older request that completes later is discarded, never published.
+2. devicechange: the new request is issued synchronously inside the event, so the listed devices are stale from that
+   moment. The device listeners are told at once (stale) and again when the request settles (the tracking manager
+   re-reads the track settings and re-emits; the setup controller re-validates — the R38a event path).
+3. The enumeration evidence of a verdict = state + request number + the listed `deviceId | label` pairs (extends
+   §12.3's key). A `confirm` / `unverified` verdict whose evidence is no longer the current one goes back to
+   `checking` — on camera events, per tick and at the tap.
+4. A verdict that consults the label evidence (every class except `assigned` / `exact` / `legacy` and `uncalibrated`:
+   probable, unknown, different, and the session-confirmed shortcut) is made only on `'fresh'` evidence:
+   `'pending'` → the check stays `checking` (「確認緊鏡頭…」, no confirm button, eye held); `'failed'` → `unverified`,
+   reason `devices` (panel: the list could not be read, the stored calibration was not changed; 重試 restarts the camera
+   and enumerates again; 校準呢個鏡頭; 用模擬模式繼續). The stored profile is never changed by a failure.
+5. 「係同一個鏡頭」 re-reads the live binding AND the enumeration evidence. Not fresh, or not the evidence the panel was
+   asked on → nothing is written and nothing is queued (the tap is consumed); the check restarts, the completed
+   request re-classifies and asks again if the camera is still `probable`.
+6. More than one listed camera with the bound label → `different` (the §11.2 rule, unchanged); with rule 4 a stale list
+   can no longer bypass it: the binding stays A, no confirmation is offered.
+7. Unchanged: `assigned` / `exact` / `legacy` (deviceId evidence) never wait for or depend on the enumeration, so the
+   normal same-camera path asks nothing; an `ok` verdict is not reset by a devicechange.
+8. `enumerateDevices()` is called only by a camera start and by devicechange — never per frame, per tick or per
+   verification.
+
+AC-R43 (production code; initial state for A – E: stored `other` profile bound to camera A, live camera B with A's
+label, the enumeration lists only B → `confirm` / `probable`):
+- A. devicechange with the request held → 「係同一個鏡頭」 → nothing written (memory and storage stay A), the check is
+  not `ok`, the eye is held → the request completes with B + C (same label) → `unverified` / other-device
+  (`different`), no confirm button, storage A; no write afterwards.
+- B. the duplicate list completed first → no confirmation offered; the confirm handler writes nothing; storage A.
+- C. two devicechanges, the requests complete in reverse order (newer B + C first, older B-only later) → the list stays
+  the newer one, `different`, the confirm button does not reappear, storage A.
+- D. a tap during a pending request is not queued: the request completes with B only → the confirmation is asked again,
+  storage A; ONE real tap on the production button → `ok`, storage B.
+- E. the request fails → `unverified` reason `devices`, no confirm button, storage A; 重試 → enumerated again →
+  `confirm` / `probable`; storage A until the user confirms.
+- F. the normal same camera (bound by deviceId): a stream restart → `ok` without a panel; a devicechange while verified
+  → stays `ok`, the eye is not held; enumerateDevices calls = one per start + one per devicechange, none over repeated
+  verifications.
+Tests: deterministic unit on the production `CameraEngine` + `TrackingManager` + `SetupController` + `CalibrationStore`
+(browser APIs stubbed, deferred `enumerateDevices`; the face-tracking loop is stubbed — not part of R43; `app.ts` is
+replaced by a stub that exports `mappingKey`, unused by the check) with a timeline per step (request number, list
+state, listed devices, camCheck, binding in memory and in storage, profileHold); e2e on the production build,
+Chromium fake camera, ENUMERATION SEAM (labelled): `navigator.mediaDevices.enumerateDevices` wrapped to hold /
+resolve / reject one call, a real `devicechange` event dispatched on `navigator.mediaDevices` (the production
+listener), the confirmation through the production 「係同一個鏡頭」 button — a real touch when it is shown; when the
+fixed UI hides it during a pending request, the button's own click handler is invoked (= a touch already in flight).
+
+### 13.2 R44 MEDIUM — the low-rate decision has a grey zone below 9.5 Hz
+Reviewer matrix (production `SightSampler` + `sightSampleOf` + the §12 `scan()`; render 30 Hz, 2 s pre-history,
+take() every ms 1000 – 3999, ±20 ms jitter, seeds 7 / 99). Re-computed on `32083c9` while reading the code (scratch,
+not committed): identical except 9.2 Hz seed 7 = 2566 (reviewer table: 2269); 9 Hz seeds 1 – 50 = 51,615 / 150,000
+(identical). The formal Before run is the committed unit (§13.4).
+Root cause: the rule refuses a rate only when it is proven slow beyond the worst-case jitter of the run's two end
+points, (span − 40 ms) / Σk > 1000 / 9.5 = 105.26 ms. A 1000 ms window holds at most n = ⌊1000 / P⌋ intervals, so the
+40 ms allowance costs ≈ 4.4 ms per interval (n ≈ 9) and only periods > ≈ 109.7 ms (≈ 9.1 Hz) can be proven slow:
+fixed 9.25 Hz gives (973 − 40) / 9 = 103.7 ms → never refused; 9 Hz with ±20 ms can measure (1000 − 40 − 40) / 9 =
+102.2 ms → accepted at about a third of the time points. §12.4's "sustained 7 / 8 / 9 Hz → refused" holds for fixed
+rates only and is withdrawn for jittered input: NOT every sustained rate below 9.5 Hz is refused.
+Three different numbers:
+- minimum supported tracking rate = 10 Hz (READY's `minTrackingHz`): every AC at ≥ 10 Hz accepts 3000/3000 (no wait);
+- decision parameter `RATE_MIN_HZ` = 9.5 Hz: the rule refuses only rates PROVEN below 9.5 Hz given ±20 ms; it is not
+  the acceptance boundary;
+- actual acceptance range: measured (matrix), reported for each build, never claimed from the parameter.
+Candidate simple change (no new algorithm, no new waiting at ≥ 10 Hz): `RATE_WINDOW_MS` 1000 → 2000 ms, the same rule.
+The allowance is spread over ≈ twice the intervals (n ≈ 18 – 19, ≈ 2.2 ms per interval): fixed periods > ≈ 107.5 ms
+(≈ 9.3 Hz) are proven slow. The rate history is already kept from STEP 2 (§12.4), so the longer window uses history
+that exists; at ≥ 10 Hz it makes no one wait. Within the registered ±20 ms a 10 Hz period keeps the same 5.3 ms margin
+(1000 or 2000 ms); jitter BEYOND ±20 ms is divided over twice the intervals, so 10 Hz users lose less (scratch, 10 Hz,
+seeds 1 – 20, accepted of 60,000: ±40 ms 59,966 → 60,000; ±50 ms 55,267 → 57,433). Alternatives evaluated (scratch,
+not adopted): 1500 ms (fixed 9.25 Hz still 3000/3000);
+`RATE_MIN_HZ` 9.8 with 1000 ms (refuses part of 9.5 – 9.6 Hz, and leaves a 10 Hz period only ≈ 2 ms of margin).
+Known cost: after a slow patch (< 9.5 Hz) the tracker must be fast for longer before the history accepts it (scratch:
+8 → 10 Hz first acceptance 634 → 1334 ms after the switch; 9 → 10 Hz 234 → 634 ms; 8 → 15 Hz 234 → 434 ms).
+Decision rule: the change is kept only if (1) every registered sampler AC (§12.4 R40A, the §11.3 coverage, R25 / R30
+cases, remediation) passes unmodified and (2) AC-R44 passes; otherwise no production change, and §13.2 is reported as
+a known limitation with the data and a recommendation.
+AC-R44 (unit, production sampler + production push, the §12 `scan()` unchanged):
+- the reviewer matrix — rows 7, 8, 9, 9.2, 9.25, 9.4, 9.5, 10, 15 Hz × (fixed, seed 7, seed 99), 2 s pre-history,
+  render 30 — recorded for Before and After (data);
+- 9 Hz, ±20 ms, 2 s pre-history, seeds 1 – 50, render 30 / 60 / 120: 0 points accepted;
+- fixed 9.25 Hz, 2 s pre-history, render 30 / 60 / 120: 0/3000;
+- 10 Hz users: ±20 ms, seeds 1 – 50 × render 30 / 60 / 120 × pre-history 0 / 2 s (300 runs): 3000/3000 each;
+- every §12.4 AC (7 / 8 / 9 Hz fixed 0/3000; 10 – 30 Hz × phases 3000/3000; jitter; drops; time cases) unchanged.
+Data recorded, not ACs: finer rows (8.5 – 9.8 Hz); the matrix without pre-history (during the first 2 s of a run the
+grey zone is that of the shorter run); recovery delays; jitter beyond the registered ±20 ms (±30 / ±40 / ±50) at 10 Hz.
+Known limitation (reported whatever the outcome): rates just below 9.5 Hz can still be accepted (the measured range is
+reported); in the first 2 s of a continuous run (after a tracking gap or a camera / stream change) the decision uses
+the shorter run and the grey zone is wider; real-device jitter beyond ±20 ms is not verified.
+
+### 13.3 Test scope and decision rules (G1)
+- New: `tests/unit/d07-review3.test.ts` (R43 deterministic A – F + timelines; R44 matrix, ACs and data),
+  `tests/e2e/d07-review3.spec.ts` (R43 through the production UI: A, B + C, E, D + F). Run first on `32083c9` (Before),
+  then on the fix (After); e2e 1 worker, selected by exact title.
+- Re-run (directly affected): unit `camera-lifecycle` (`refreshDevices` runs inside `start()`), the sampler unit files
+  (`d07-review2`, `d07-review`, `vcal-r25-r27`, `vcal-review`, `d07-remediation`); e2e the original R39 confirmation
+  (`d07-review` R39, `d07-review2` R39) and the original R38 same-camera restart (`d07-review` R38 same camera);
+  typecheck; build.
+- Dependency: R44 changes the STEP 4 path of every quick calibration → one e2e run of the d06c §C11 new quick-
+  calibration flow (GPU, 1 worker) with the real tracking loop and the guided simulated viewer.
+- Not run: Full Regression, Virtual Observer, whole d07-consumer, all D06 / D06-C, the round-2 R38a / R38b / R41 / R42 /
+  R31 e2e (their verdicts are deviceId or label-mismatch verdicts on a list the camera start has just published), R33
+  UI, any large CI (commits carry `[skip ci]`).
+- A failure is classified (product / harness / environment) before any re-run; an environment failure is reported as
+  NOT VERIFIED unless one targeted re-run passes (disclosed).
+
+### 13.4 Verification results
+Written after the runs (Before on `32083c9`, then After).
