@@ -1,0 +1,34 @@
+# Reads Playwright trace zips (one per test) and lists page errors, console errors and failed / >= 400 network requests.
+# Usage: python3 -I trace-errors.py <test-results dir> <out.json>
+import json, sys, zipfile, pathlib
+root, outf = pathlib.Path(sys.argv[1]), sys.argv[2]
+report = {}
+for z in sorted(root.rglob('trace.zip')):
+    pe, ce, net, nreq = [], [], [], 0
+    with zipfile.ZipFile(z) as zf:
+        for name in zf.namelist():
+            if not (name.endswith('.trace') or name.endswith('.network')):
+                continue
+            for line in zf.read(name).decode('utf-8', 'replace').splitlines():
+                try:
+                    ev = json.loads(line)
+                except Exception:
+                    continue
+                t = ev.get('type')
+                if t == 'event' and ev.get('method') == 'pageError':
+                    err = ev.get('params', {}).get('error', {})
+                    err = err.get('error', err) if isinstance(err, dict) else err
+                    pe.append((err.get('message') if isinstance(err, dict) else str(err)) or json.dumps(err)[:300])
+                elif t == 'console' and ev.get('messageType') == 'error':
+                    ce.append(ev.get('text', '')[:300])
+                elif t == 'resource-snapshot':
+                    s = ev.get('snapshot', {})
+                    nreq += 1
+                    st = s.get('response', {}).get('status', 0)
+                    fail = s.get('_failureText') or s.get('response', {}).get('_failureText')
+                    if fail or st >= 400 or st == -1:
+                        net.append({'url': s.get('request', {}).get('url', '')[:200], 'status': st, 'failure': fail})
+    report[str(z.relative_to(root).parent)] = {'pageErrors': pe, 'consoleErrors': ce, 'networkRequests': nreq, 'failedOrHttpError': net}
+json.dump(report, open(outf, 'w'), indent=1, ensure_ascii=False)
+for k, v in report.items():
+    print(k[:90], '| requests', v['networkRequests'], '| pageErrors', len(v['pageErrors']), '| consoleErrors', len(v['consoleErrors']), '| failed/>=400', len(v['failedOrHttpError']))

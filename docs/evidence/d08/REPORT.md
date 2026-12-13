@@ -281,3 +281,56 @@ reproduction). Unit After: 101 / 101 in 30.4 s (`d08-review4` 7, `d08-review3` 9
 journey 1 / 1 (13.6 s) and the normal quick calibration (A) 1 / 1 (9.0 s). Existing test changed: `d08-review3.test.ts`
 (R64, the computation and its assertion). No Full Regression, Virtual Observer, D06 / D07. Still to confirm on the
 device: which time source iOS Safari gives (captureTime or the fallbacks) and the real camera latency.
+
+## 13. Prototype deployment (Owner approval after Independent Review Round 5: ACCEPTED — approved HEAD `d62f115`)
+Evidence: `docs/evidence/live/d08-deploy-db544eb/`, `docs/evidence/live/live-verification-db544eb.txt`. No engineering
+change, no tuning, no Full Regression / Virtual Observer / D06 – D08 batch re-run (G1).
+
+### 13.1 Before the merge
+- PR #30 head = `d62f115312184067186ef443a64216551a3d6ae3` (the approved SHA). main `984d3d7` had no commit outside
+  the branch, so the merge tree equals the approved tree (checked after the merge: `git diff d62f115 db544eb` empty).
+- Product diff vs main: 8 files, all reviewed D08 work (setup-controller, visual-calibration, setup-ui, setup.css,
+  consumer-ui, consumer.css (§2.6 44 px), dom.ts (summary download), calibration.ts (`calibrationLevel`, R58)). No
+  unreviewed product change, no conflict. main has no branch protection and no rulesets (no required checks to bypass).
+- Live baseline saved before the merge: `42a7cd2`, build-info / service worker `b135b2ac937d`, 27 precache entries;
+  its service worker installed in a persistent profile with a returning user's state (Phase A 4 / 4).
+
+### 13.2 Merge and deploy
+The PR title still said "Draft for independent review" → corrected to "(R50 – R64)"; Draft → Ready;
+`gh pr merge 30 --merge --match-head-commit d62f115…` → `db544ebf723306c861ce84e603d1ffc52c89bcda` (23:44:29 UTC).
+CI & Deploy run 49180555351 (push to main; per the workflow: build with type-check, no test re-run): check ✓ 17 s,
+deploy ✓ 24 s, verify-live ✓ 1 min 58 s — 23:44:33 → 23:47:21 UTC; waited with `gh run watch --exit-status`.
+
+### 13.3 Live verification (https://penny323mo.github.io/spatial-hologram-webapp/)
+| Check | Result |
+|---|---|
+| Versions | live SHA `db544eb` (page + build-info), build-info / service worker `6c61e1569d09`, built 23:44:48 UTC |
+| Same product code as reviewed | independent 30 / 30 against a local build of the same tree: 23 precache files byte-identical, 4 identical after normalising build SHA / time / chunk names (`./`, `index.html`, main chunk, virtual-observer chunk) |
+| verify-live (CI) | 38 / 38 |
+| PWA upgrade, real origin, real UI (Phase B) | 16 / 16 — first open still `42a7cd2`; the navigation lets the browser find the new worker → toast 「有新版本可以用。」 → tap 「重新載入」 → `db544eb`; worker `6c61e1569d09`; exactly one cache; no stale asset; calibration (device, hinge, crease, side, setup) and camera profile kept (`calibrationLevel` null = full); preferences kept; stored record version 3, 3 records, no deviceId / raw eye data; Home 「● 已校準 · 頭部追蹤可用」; Home → 選場景 (1/3) → 選角色 (2/3) → 設定 (3/3) → 開始展示 → LIVE CAMERA verified with the stored profile, frames processed; offline reload boots `db544eb` |
+| Show (Phase C, same profile) | 6 / 6 — Chromium's fake camera reports a new deviceId on every page load, so the second session asks once 「係同一個鏡頭」 (D07 R39 `probable`; D08 changed none of this code) → one tap → verified → 繼續展示 → the show (LIVE CAMERA, frames processed). The first two Phase C runs stopped there waiting for 繼續展示 (60 s); the screen + code showed the reason; the script then took the real UI step |
+| D08 journeys on the live URL (6 / 6, 1.3 min) | SIMULATED viewer + Chromium fake camera, real taps (reviewed specs with `D08_BASE` = live): quick calibration → 校準完成; R62 right target: records centre / left (✓✓●, 2/3) kept through realign → 重新對準呢個位置 → done, right recorded at 225.1 mm, 0.03 mm, 1 extra tap; slow look-down refused at 1200 ms 「⚠ 觀看高度改變咗（可能係低頭搵掣）…」 (已經係直線 disabled) → back → done; prompt 「◉ 追蹤穩定：保持望住條線，輕觸畫面確認。」 at each target; neutral status (class `ready`, no ✓); 匯出摘要 while tracking is lost; 設定 → 匯出校準摘要 (summary without deviceId, with `timeSource`); 重試呢個位置 / 由頭再做 / 匯出摘要 / 用估算值繼續 / 取消 at each target |
+| Errors | Phase A / B / C: 0 page errors, 0 failed requests, 0 HTTP errors. Journey traces: 0 page errors, 0 console errors; 2 requests were still in flight when a test closed its context (status −1, no failure text — a service-worker precache download of `icon-512.png`, a page request of `seed-san.jpg`, started 1.09 / 1.20 s before the end of their traces); both URLs return 200 elsewhere in the run and are byte-identical in the independent check — not load failures |
+
+Screenshots: STEP 4 normal `e2e/review2/r61-prompts-prompt-right.png`, look-down refused
+`e2e/review2/r61-slow-look-down-slow-look-down-1200ms.png`, local recovery `e2e/review3/r62-realign-here-realign.png` →
+`…-realigned-confirmable.png`, done `e2e/review3/r62-realign-here-done.png` / `e2e/vcal/a-success-done.png`, upgrade
+`B-update-toast.png`, `B-new-home.png`, builder `B-builder-*.png`, show `C-camera-confirm.png`, `C-show.png`.
+
+### 13.4 Not verified (needs the Owner's device)
+The real front-camera HFOV and latency, which frame-time source iOS gives (the summary reports `timeSource`), a person
+completing STEP 4, whether iOS keeps the camera's deviceId between launches (if not, the app asks 「係同一個鏡頭」 once),
+the summary download inside the iOS home-screen app. A simulated viewer's calibration is not a person's; nothing here
+says the 3D effect meets its goal.
+
+### 13.5 For the Owner
+Update on the phone: online, open the app → within a few seconds 「有新版本可以用。」 appears (20 s) → tap 「重新載入」.
+If it does not appear: close the app fully (swipe it away in the app switcher), open it again. The new version has
+「匯出校準摘要」 under 設定 → 資料. The stored calibration stays; to try the new quick calibration: 設定 → 重新校準.
+Export the summary: after a calibration run (finished, failed or cancelled) 設定 → 資料 → 「匯出校準摘要」, or 「匯出摘要」
+in the STEP 4 button row → `spatial-calibration-summary-<time>.json` is saved on the phone only (nothing is uploaded);
+before any run on this version: 「未有校準記錄可以匯出。」. Where iOS puts the file (檔案 → 下載項目) is 未確認 on the device.
+
+### 13.6 Statuses
+CODE_REVIEW_ACCEPTED (R50 – R64) · PROTOTYPE_DEPLOYMENT_APPROVED · DEPLOYED (`db544eb`) · LIVE_VERIFIED (Chromium,
+simulated viewer) · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING · GATE-R7_PENDING.
