@@ -76,10 +76,14 @@ describe('AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 m
         const tapAt = h.clock.now;
         stageTap(h);
         h.run(h.clock.now + 100);
-        const rec = h.record(side) as { filtered: number[]; truthX: number; hold: { spanMs: number; sampleAgeMs: number; captureToArrivalMs: number } } | null;
+        const rec = h.record(side) as { filtered: number[]; truthX: number; hold: { spanMs: number; sampleAgeMs: number; captureToArrivalMs: number; firstT?: number } } | null;
         if (side === 'left') { h.alignAndTap('right'); }
         h.run(h.clock.now + 300);
-        row.recovery = { extraTaps: 1, afterRetry, recordedAlignErrMm: R(alignErr(rec)), recordedYmm: rec ? R(rec.filtered[1] * 1000, 1) : null, windowStartAfterRetryMs: rec ? R(tapAt + 85 - rec.hold.sampleAgeMs - rec.hold.captureToArrivalMs - rec.hold.spanMs - retryAt, 0) : null, result: result(h) };
+        // D08 review 4 R64: sampleAgeMs is measured from POINTERDOWN (tapAt) — the earlier "+ 85" (pointerdown → pointerup)
+        // was wrong. The unrounded first capture time of the window is used when the build records it (R63)
+        const startRounded = rec ? tapAt - rec.hold.sampleAgeMs - rec.hold.captureToArrivalMs - rec.hold.spanMs - retryAt : null;
+        const startRaw = rec && typeof rec.hold.firstT === 'number' ? rec.hold.firstT - retryAt : null;
+        row.recovery = { extraTaps: 1, afterRetry, recordedAlignErrMm: R(alignErr(rec)), recordedYmm: rec ? R(rec.filtered[1] * 1000, 1) : null, windowStartAfterRetryMs: R(startRaw ?? startRounded, 3), windowStartFrom: startRaw !== null ? 'raw firstT' : 'rounded fields', windowStartRoundedMs: R(startRounded, 0), result: result(h) };
       } else {
         h.run(h.clock.now + 200);
         if (OLD) { stageTap(h); h.run(h.clock.now + 100); if (side === 'left') h.alignAndTap('right'); h.run(h.clock.now + 300); }
