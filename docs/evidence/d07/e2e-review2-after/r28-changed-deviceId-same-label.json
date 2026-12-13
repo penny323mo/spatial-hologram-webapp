@@ -1,0 +1,58 @@
+{
+ "case": "changed-deviceId-same-label",
+ "camera": "dev-b-sim",
+ "home": {
+  "status": "● 已校準 · 頭部追蹤可用",
+  "calibrated": true,
+  "camera": "idle",
+  "mode": "STATIC VIEW"
+ },
+ "entry": {
+  "builder": {
+   "tracking": {
+    "disabled": false,
+    "on": "true"
+   },
+   "simLabel": false
+  },
+  "step": "show",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "tracking",
+  "frames": 77,
+  "role": "other",
+  "deviceId": "dev-b-sim",
+  "eyeX": -0.0000015116279070137573,
+  "camCheck": {
+   "state": "ok",
+   "match": "unknown",
+   "role": "other",
+   "deviceId": "dev-b-sim",
+   "bind": {
+    "role": "other",
+    "deviceId": "dev-b-sim",
+    "label": "fake_device_0",
+    "serial": 1
+   },
+   "key": "18b3a4924151c0e72b39ba91d04982fa6946780158939dd84299b94687898e33|fake_device_0"
+  },
+  "calibrated": true,
+  "running": true,
+  "panel": null,
+  "continued": false
+ },
+ "confirmed": {
+  "boundBeforeTap": "dev-a-sim",
+  "match": "unknown"
+ },
+ "live": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "role": "other",
+  "newFrames": 32,
+  "eyeMoveMm": 60
+ },
+ "choice": null,
+ "otherBoundAfter": "dev-b-sim",
+ "seconds": 23
+}

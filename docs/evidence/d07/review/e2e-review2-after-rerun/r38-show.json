@@ -1,0 +1,39 @@
+{
+ "inShow": {
+  "step": "show",
+  "mode": "LIVE CAMERA"
+ },
+ "liveA": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 20,
+  "eyeMoveMm": 60
+ },
+ "afterSwitch": {
+  "state": {
+   "step": "show",
+   "mode": "LIVE CAMERA",
+   "camera": "active",
+   "status": "tracking",
+   "frames": 151,
+   "role": "other",
+   "deviceId": "dev-b-sim",
+   "eyeX": 0,
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "profileHold": true,
+   "serial": 1
+  },
+  "ui": {
+   "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+   "confirm": false,
+   "cont": false,
+   "hint": null
+  }
+ },
+ "eyeMoveWithBmm": 0,
+ "modeAfter": "LIVE CAMERA"
+}

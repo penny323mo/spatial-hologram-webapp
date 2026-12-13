@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[R38 same camera] {"serial0":1,"restart":{"seen":["checking","ok"],"panel":false},"afterRestart":{"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":57,"role":"other","deviceId":"dev-a-sim","eyeX":-0.0000015116279070137573,"camCheck":{"state":"ok","reason":null,"match":"exact"},"profileHold":false,"serial":2},"liveRestart":{"mode":"LIVE CAMERA","status":"tracking","newFrames":35,"eyeMoveMm":60},"hidden":{"state":{"step":"show","mode":"LIVE CAMERA","camera":"idle","status":"tracking","frames":170,"role":"other","deviceId":"dev-a-sim","eyeX":6.07708454414496e-7,"camCheck":{"state":"checking","reason":null,"match":null},"profileHold":true,"serial":2},"ui":{"panel":null,"confirm":false,"cont":false,"hint":"確認緊鏡頭…"}},"resumed":{"step":"show","camCheck":{"state":"ok","reason":null,"match":"exact"},"serial":3},"resumeTrace":{"seen":["ok"],"panel":false},"liveResume":{"mode":"LIVE CAMERA","status":"tracking","newFrames":33,"eyeMoveMm":60},"revoked":{"state":{"step":"show","mode":"LIVE CAMERA","camera":"revoked","status":"error","frames":320,"role":"other","deviceId":"dev-a-sim","eyeX":1.6413216117676194e-7,"camCheck":{"state":"blocked","reason":"denied","match":null},"profileHold":true,"serial":3},"ui":{"panel":"鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。","confirm":false,"cont":false,"hint":null}}}
+  ✓  1 [duo-chromium] › tests/e2e/d07-review.spec.ts:221:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 same camera: stream restart and hidden → visible re-verify without a panel; permission revoked → blocked (37.2s)
+
+  1 passed (37.5s)
+D07_PHASE=review2-after-rerun2 npx playwright test  --project=duo-chromium    211.36s user 61.26s system 718% cpu 37.965 total

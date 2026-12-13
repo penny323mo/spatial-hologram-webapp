@@ -1,0 +1,160 @@
+{
+ "first": {
+  "camCheck": {
+   "state": "confirm",
+   "reason": "confirm",
+   "match": "probable"
+  },
+  "ui": {
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。",
+   "confirm": true,
+   "cont": false
+  }
+ },
+ "label": {
+  "atTap": {
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "bound": {
+    "id": "dev-a-sim",
+    "label": "fake_device_0"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "ui": {
+    "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+    "confirm": false,
+    "cont": false
+   }
+  },
+  "stored": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  },
+  "restored": {
+   "state": "confirm",
+   "reason": "confirm",
+   "match": "probable"
+  }
+ },
+ "duplicate": {
+  "atTap": {
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "bound": {
+    "id": "dev-a-sim",
+    "label": "fake_device_0"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "ui": {
+    "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+    "confirm": false,
+    "cont": false
+   }
+  },
+  "stored": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  },
+  "restored": {
+   "state": "confirm",
+   "reason": "confirm",
+   "match": "probable"
+  }
+ },
+ "device": {
+  "atTap": {
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "bound": {
+    "id": "dev-a-sim",
+    "label": "fake_device_0"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "ui": {
+    "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。",
+    "confirm": true,
+    "cont": false
+   }
+  },
+  "stored": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  },
+  "restored": {
+   "state": "confirm",
+   "reason": "confirm",
+   "match": "probable"
+  }
+ },
+ "stream": {
+  "atTap": {
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "bound": {
+    "id": "dev-a-sim",
+    "label": "fake_device_0"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "ui": {
+    "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。",
+    "confirm": true,
+    "cont": false
+   }
+  },
+  "stored": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  }
+ },
+ "unchanged": {
+  "camCheck": {
+   "state": "ok",
+   "reason": null,
+   "match": "probable"
+  },
+  "bound": {
+   "id": "dev-b-sim",
+   "label": "fake_device_0"
+  },
+  "stored": {
+   "id": "dev-b-sim",
+   "label": "fake_device_0"
+  }
+ }
+}

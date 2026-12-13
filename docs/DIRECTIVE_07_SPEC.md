@@ -586,3 +586,25 @@ is unchanged.
 - Not run: Full Regression, VO, whole d07-consumer, PWA upgrade (no SW / storage migration change), R33 UI.
 - A failure is classified (product / harness / environment) before any re-run; an environment failure is reported as
   NOT VERIFIED, never as passed.
+
+### 12.10 Verification results (written after the runs; no threshold or AC value of §12.1 – §12.9 was changed)
+Details and files: `docs/evidence/d07/REPORT.md` §7, `docs/evidence/d07/review2/`.
+- Every finding reproduced on the unmodified `1ee531b` source (Before): R38a frame 1 = 59.998 mm (camera B), `lastShown`
+  59.998 mm, frames 2 – 3 held there; idle (no frame drawn): the check stayed `ok`, no panel. R38b crease-ok / skip →
+  position with `camCheck null`, 繼續展示 offered; camera A through the crease lost its check as well; crease-only cold
+  start: Home 「○ 未校準」, builder simulation-only, 開始展示 → simulation show. R39 label changed under the open panel →
+  tap → `ok`, bound `dev-b-sim` / "Other camera (test)". R40A 7 Hz @30 167/3000, 8 Hz @30 2600, 9 Hz 3000 (render
+  30 / 60 / 120). R40B hint 「✓ 已對準…」 at +80 / 0 / −80 mm. R41 Mint on stage and stored during vcal. R42 first sample
+  9.03 s < meadow start 24.06 s, one session. R31 deterministic PASSES on `1ee531b` too (the result logic was right).
+- AC-R38a procedure as run: show with A → render loop held (RENDER-LOOP SEAM: `app.resume` is a no-op while held — a UI
+  render otherwise resumes the loop through `setLifecycle`) → the switch to B → 600 ms with no drawn frame (the idle AC;
+  it also lets the tracking-loss re-acquisition blend of 300 ms end, so B's sample is at full strength as in the
+  reviewer's frame 38) → ONE task: B's +60 mm sample + 3 frames.
+- Test-harness defects of the first Before run (fixed, then Before re-run on the same build, run 2): `app.suspend()` did
+  not hold the loop (above); R31 needs the viewer that follows the calibration steps (copied from d07-consumer — the
+  axis test never completed with a still viewer); R39 / crease-only evidence is now written progressively.
+- After: every AC of §12.1 – §12.8 met. Registered AC-R40 7 Hz = 0/3000 is MET (render 30 / 60 / 120).
+- One environment failure in the re-runs: `d07-review` R38 same camera — every R38 assertion passed, the LIVE
+  precondition after resume got 9 frames in 1.5 s (< 10) under load (host load 11 – 15); re-run alone: pass, 33 frames.
+- Selection mistake (harness, disclosed): the first R31 GPU call named the old line (`:453`, "No tests found") after
+  the one-line `D07_GPU` comment moved the test to `:454`; run again with `:454` → pass.

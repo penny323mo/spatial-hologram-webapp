@@ -144,3 +144,98 @@ and `e2e-review-after/`.
   eye is held (not tracked) until `ok` — a short hold, no recalibration.
 - STEP 4 below ≈ 10 Hz now says 「追蹤太慢…」 instead of an occasional pass at 8 – 9 Hz (render-dependent; 9 Hz passes
   3000/3000 at render 30 Hz in the scan, 8 Hz 2600).
+
+## 7. Independent review round 2 — §12 (baseline `1ee531b`, decision REQUEST CHANGES)
+Spec: `docs/DIRECTIVE_07_SPEC.md` §12 (written before any fix, `c422c7a`); tests + Before evidence `f6c404c`; fix +
+After evidence: the commit after it. Evidence: `docs/evidence/d07/review2/` (+ re-runs under new `D07_PHASE` names:
+`review/e2e-review2-after-rerun*`, `e2e-review2-after`, `e2e-review2-r31-gpu`). All results are Chromium + fake camera +
+a simulated viewer — not a device.
+
+### 7.1 Before / After
+| # | Before (`1ee531b`) | After |
+|---|---|---|
+| R38a | frame 1 after A→B shows camera B: eye **59.998 mm**, `lastShown` 59.998, frames 2 – 3 held there; idle (no frame): check stays `ok`, no panel | frames 1 – 3 stay at A's last eye (0.045 mm; `lastShown` −0.002 unchanged), `profileHold` true, `camCheck` unverified / other-device; idle: unverified + panel with **0 frames drawn** |
+| R38b | crease-ok / crease-skip → position with `camCheck null`, 繼續展示 offered; camera A through the crease also lost its check | other-device panel, 繼續展示 hidden, eye held, stored binding A untouched; camera A → ok → 繼續展示 → LIVE (29 frames, +60 mm) |
+| crease-only UX | Home 「○ 未校準 · 撳呢度開始校準…」, builder simulation-only, 開始展示 → simulation show | Home 「● 已校準 · 畫面高度改變咗，開始展示前會請你再對準摺痕」, builder offers head tracking, 開始展示 → crease → check ok → LIVE (25 frames, +60 mm); no recalibration |
+| R39 | label changed under the open panel → tap → `ok`, bound `dev-b-sim` / "Other camera (test)" | label change → other-device, nothing written; duplicate label → other-device, nothing written; device change → asked again for the new device, nothing written; stream restart → asked again, nothing written; unchanged → one tap → `ok`, bound `dev-b-sim` / `fake_device_0` |
+| R40A (unit, production push) | 7 Hz @30 **167**/3000, 8 Hz @30 2600, 9 Hz 3000 (render 30 / 60 / 120); reset / source change not detected; late / future samples used | 7 / 8 / 9 Hz **0/3000** at render 30 / 60 / 120 (refusals `rate`); 10 – 30 Hz × render 30 / 60 / 120 × 4 capture phases: 96 / 96 combinations 3000/3000; ±20 ms jitter (10 / 15 Hz, 3 seeds, render 30 / 60) 3000; 15 Hz every 7th dropped 3000; 10 Hz one drop 3000; tracker running 2 s before the target: same results; duplicate / out-of-order ignored, reset / source change restart the run, late / future not used |
+| R40B | 「✓ 已對準，可以撳「已經係直線」。」 at x = +80 / 0 / −80 mm (residual 0 / −80 / −160 mm) | 「✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。」; the stability verdict is unchanged (ok at all three) |
+| R41 | 更多 → 重新校準 with Mint held: Mint landed during vcal (stage + storage) | stage + storage stay Seed-san, step vcal; the five §11.4 cases still pass |
+| R42 | builder path: first sample 9.03 s (dots) < meadow start 24.06 s, one session | 37 samples, first 27.94 s ≥ meadow start 26.12 s, session 2; Home → builder → cancel: history unchanged |
+| R31 | deterministic (PERFORMANCE SEAM): **pass** — the result logic was right | deterministic: pass; the original d07-consumer R31 with `D07_GPU=1`: **pass** (19 s) |
+
+### 7.2 Root cause → fix (files)
+- R38a — the eye was taken (`sample()`) before the check was re-validated (`setup.tick` after render): the gate is now
+  applied inside `TrackingManager.sample()` before a tracked eye is used (`profileGate`, `liveBinding()`, `onGateBreak`;
+  `profileHold` is a read-only view) — `src/tracking/tracking-manager.ts`; camera / tracking events re-validate at once,
+  also while idle (`onCameraEvent`, `syncGate`) — `src/setup/setup-controller.ts`.
+- R38b — `go('crease')` cleared the check and null counted as verified: show-entry flow + pending LIVE entry, fail-closed
+  (`inShowFlow`, `liveEntry`, `endLiveEntry`, `camEntryOk`, `verifyCamBinding`, tick) — `setup-controller.ts`; 繼續展示 /
+  用模擬模式繼續 — `src/ui/setup-ui.ts`; crease-only state (`creaseOnly`) — `setup-ui.ts`, Home / builder / settings —
+  `src/ui/consumer-ui.ts`.
+- R39 — the panel kept role + deviceId only: every verdict carries its binding + enumeration key; the tap re-reads and
+  re-classifies (`confirmCamCheck`, `revalidateCamCheck`) — `setup-controller.ts`; `enumerationKey` —
+  `src/calibration/availability.ts`.
+- R40A — render time as the sample time; 4 frames / 400 ms ≠ 10 Hz: capture time + arrival time, time-base rules, rate
+  history and `provablySlow()` (`RATE_MIN_HZ` 9.5, `RATE_JITTER_MS` 20, `RATE_WINDOW_MS` 1000), `sightSampleOf` —
+  `src/setup/visual-calibration.ts`; `rawWorld.source` — `tracking-manager.ts`; push from STEP 2, `resetRate` on a
+  camera / stream change — `setup-controller.ts`.
+- R40B — `HOLD_HINT.ok` text — `visual-calibration.ts`.
+- R41 — only 返回 cancelled: leaving the show flow by any path cancels the request (`go`) — `setup-controller.ts`.
+- R42 — the session ended only at Home: `showSession` / `beginShowSession` — `setup-controller.ts`, called by
+  `startShow` — `consumer-ui.ts`; the recorder starts a session per started show — `src/diagnostics/spatial-report.ts`.
+
+### 7.3 Test runs (this round)
+| Run | Result | Time |
+|---|---|---|
+| typecheck + production build (Before / After) | pass | ≈ 1 s each |
+| unit `d07-review2` Before (`1ee531b`) | 9 fail / 6 pass (the 10 – 30 Hz scans, duplicate / out-of-order, R42 preview-keeps passed there too) | 0.55 s |
+| unit related After (9 files: d07-review2, d07-review, d07-remediation, vcal-r25-r27, vcal-review, camera-lifecycle, perceptual-sensitivity, select-tests, star-ring-solver) | **123 / 123** | 1.6 s wall |
+| e2e `d07-review2` Before run 1 (9 tests) | 9 fail: 7 reproduce the findings; R39 / R31 stopped on harness defects; R38a reproduced (frame 1 = 51.8 mm) but its idle part was invalid (loop not held) | 11.6 min |
+| e2e `d07-review2` Before run 2 (harness fixed; R38a, crease-only, R39, R31) | 3 fail = reproductions; R31 deterministic pass | 3.3 min |
+| e2e `d07-review2` After (9 tests) | **9 / 9** | 4.4 min |
+| `d07-review` re-run: R38 ×3, R39, R41 ×5 (exact `file:line`) | 8 / 9 — R38 same camera: environment (below) | 6.2 min |
+| `d07-review` R38 same camera alone | pass (33 frames after resume) | 38 s |
+| `d07-consumer` R28 cold-start table (8 cases, `:203`) | **8 / 8** | 3.2 min |
+| GPU Journeys A + B | 2 / 2 | 49 s |
+| GPU d06c §C11 (6) + old flow + §C12 (4) | 11 / 11 | 3.2 min |
+| `d07-consumer` R31 original, alone, `D07_GPU=1` | **pass** (first call named the old line `:453` → "No tests found", 0.5 s; `:454` → pass) | 19 s |
+
+Failure classification: R38 same camera re-run 1 — every R38 assertion passed (restart checking → ok without a panel,
+LIVE 26 frames, hidden → checking, resume ok serial 3, revoked → blocked); its LIVE precondition after resume counted
+9 frames in 1.5 s (< 10) at host load 11 – 15 → environment; alone: 33 frames, pass (round 1: 34). Not run (G1): Full
+Regression, whole VO, whole d07-consumer, the PWA upgrade run (no service worker / storage change), R33 UI (accepted,
+untouched), Linux CI. No older evidence file was overwritten (unit outputs copied to `review2/`, the tracked
+`d06c/review-r25-r27.json` restored from git after each unit run).
+
+### 7.4 Changes to existing tests / harness (disclosed)
+- `tests/unit/d07-review.test.ts` R40 scan: pushes through the production push `sightSampleOf` (capture time + render
+  time); `1ee531b` pushed the render time. No AC value changed; its 7 Hz case (failing in round 1) now passes.
+- `tests/e2e/d07-consumer.spec.ts`: opt-in `D07_GPU=1` launch flags (GPU); no assertion changed.
+- New labelled seams in `d07-review2.spec.ts`: RENDER-LOOP SEAM (R38a), PERFORMANCE SEAM (R31 deterministic), the
+  camera seam with the enumeration list and extra devices (R39).
+
+### 7.5 Status
+| | |
+|---|---|
+| PASS (simulated evidence) | R38a, R38b (+ crease-only UX), R39, R40A (incl. the registered 7 Hz AC, now 0/3000), R40B, R41, R42, R31 (deterministic, and the original case with GPU) |
+| FAILED | none at the end of the round |
+| NOT VERIFIED (device) | iPhone camera deviceId / label stability (how often 「係同一個鏡頭」 appears); iOS rVFC capture time vs presentationTime / callback fallback and the real STEP 4 rate vs the 9.5 Hz rule; capture jitter beyond ±20 ms; lock / unlock and background re-check on iOS; how often the viewport height changes (Safari toolbar / PWA) and brings the crease step; the panel over the show on a real screen |
+
+### 7.6 Corrections to §6
+- §6.6 and the round-1 delivery summary said STEP 4 below ≈ 10 Hz "now says 追蹤太慢 instead of an occasional pass at
+  8 – 9 Hz". **Wrong for `1ee531b`**: 8 Hz passed 2600 – 3000/3000 and 9 Hz 3000/3000 (render-time samples). Retracted.
+  With §12.4 sustained 8 – 9 Hz are refused (`rate`), measured on capture time.
+- §6.4 "Partly: 7 Hz AC not met" → met in this round (0/3000).
+
+### 7.7 Existing PWA calibration and preferences / upgrade risks
+- No storage format change; nothing new stored (the confirmation without a deviceId stays in memory).
+- A valid profile whose crease line belongs to another viewport height: Home 已校準 + the short crease step at
+  開始展示 (before: 未校準, simulation-only builder, the status tap started a recalibration).
+- A probable camera: one tap when nothing changed; if the label, the camera list or the stream changes while the panel
+  is open, the question is asked again (or the other-camera panel is shown).
+- STEP 4: a sustained tracking rate below 9.5 Hz (capture time) is refused with 「追蹤太慢…」 — a slow device that
+  passed at 8 – 9 Hz with `1ee531b` cannot finish the quick calibration (advanced READY already required 10 Hz).
+- A camera change holds the eye from the first frame and shows the panel also on a paused show.
+- A character still downloading when 重新校準 / 進階校準 / 返回內容設定 is tapped is dropped (pick it again).
+- Diagnostic export from Home: the last formally started show only.

@@ -22,8 +22,8 @@ import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessSt
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 import { afterReady, type Purpose } from './flow';
 import { loadPerceptual, perceptualKey, perceptualStatus, savePerceptual } from './perceptual';
-import { bindingHolds, bindProfile, profileApplies, type CamBinding, type CameraMatch } from '../calibration/availability';
-import { GEOMETRY_TOL_M, geometryDriftM, HINGE_STEP_FOR_ANSWER, HOLD_NOTE, HINGE_TRIM_MAX, migrateVisualRecord, sightBreak, sightGeometry, sightPlane, SightSampler, sightTargetFor, solveVisual, trueFrom, writeVisual, type SightGeometry, type SightObs, type SightRefusal, type SightTarget, type VisualCode, type VisualSolve } from './visual-calibration';
+import { bindingHolds, bindProfile, enumerationKey, profileApplies, type CamBinding, type CameraMatch } from '../calibration/availability';
+import { GEOMETRY_TOL_M, geometryDriftM, HINGE_STEP_FOR_ANSWER, HOLD_NOTE, HINGE_TRIM_MAX, migrateVisualRecord, sightBreak, sightGeometry, sightPlane, SightSampler, sightSampleOf, sightTargetFor, solveVisual, trueFrom, writeVisual, type SightGeometry, type SightObs, type SightRefusal, type SightTarget, type VisualCode, type VisualSolve } from './visual-calibration';
 
 /** Directive 06: welcome (first launch), done (校準完成) and builder (content builder) join the steps */
 export type SetupStep = 'welcome' | 'home' | 'device' | 'placement' | 'side' | 'scale' | 'hinge' | 'crease' | 'camera' | 'vcal' | 'plane' | 'position' | 'done' | 'builder' | 'show';
@@ -145,48 +145,101 @@ export class SetupController {
         else if ((parsed as { version?: unknown }).version !== m.version || JSON.stringify(parsed) !== JSON.stringify(m)) localStorage.setItem(VCAL_KEY, JSON.stringify(m));
       }
     } catch { /* storage unavailable */ }
+    // D07 R38a (§12.1): camera state / identity changes re-validate the show-entry check at once (no frame needed)
+    app.tracking.camera.onChange(() => this.onCameraEvent());
+    app.tracking.onChange(() => this.onCameraEvent());
+    app.tracking.onGateBreak = () => this.onCameraEvent();
+  }
+
+  // ---- D07 R42 (§12.7): every confirmed 開始展示 (incl. 繼續上次展示) is a new show — one diagnostic session ----
+  showSession = 0;
+  beginShowSession(): void {
+    this.showSession++;
   }
 
   // ---- D07 R31: the ONE result of the calibration run that just ended (done screen, Home) ----
   runResult: { kind: 'calibrated' | 'estimated'; method: 'visual' | 'advanced'; confidence: 'high' | 'medium' | 'estimated'; role: CameraRole } | null = null;
 
   // ---- D07 R28 / R38 / R39: show entry — the LIVE camera's identity is verified before its profile is used
-  // (spec §2.1, §11.1, §11.2); an ok check is bound to ONE stream of ONE camera ----
-  camCheck: { state: 'checking' | 'ok' | 'unverified' | 'confirm' | 'blocked'; reason?: 'uncalibrated' | 'other-device' | 'confirm' | 'denied' | 'error'; match?: CameraMatch; role?: CameraRole; deviceId?: string | null; bind?: CamBinding } | null = null;
+  // (spec §2.1, §11.1, §11.2, §12.1 – §12.3); every verdict is bound to ONE stream of ONE camera and the evidence it was
+  // made on ----
+  camCheck: { state: 'checking' | 'ok' | 'unverified' | 'confirm' | 'blocked'; reason?: 'uncalibrated' | 'other-device' | 'confirm' | 'denied' | 'error'; match?: CameraMatch; role?: CameraRole; deviceId?: string | null; bind?: CamBinding; key?: string } | null = null;
   /** R39: a camera the user confirmed whose binding could not be stored (no deviceId) — this page session only */
   private sessionConfirmed: { role: CameraRole; deviceId: string | null; label: string | null } | null = null;
+  /** R38b (§12.2): a consumer LIVE show entry is pending verification — kept through the show-entry flow (crease
+   *  included), ended by leaving it or by the explicit simulation / static choice. Fail-closed: no check = not verified. */
+  liveEntry = false;
+  /** R38b: the show-entry flow — viewing position, the show, and the crease step on the way into them */
+  inShowFlow(step: SetupStep = this.step): boolean {
+    return step === 'position' || step === 'show' || (step === 'crease' && (this.creaseNext === 'position' || this.creaseNext === 'show'));
+  }
   beginCamCheck(): void {
     this.camCheck = { state: 'checking' };
+    this.liveEntry = true;
+    this.syncGate();
+  }
+  /** 用模擬模式繼續 / static view: the user's explicit choice ends the LIVE entry (no camera profile is used) */
+  endLiveEntry(): void {
+    this.camCheck = null;
+    this.liveEntry = false;
+    this.syncGate();
+  }
+  /** 繼續展示 is offered only for a verified camera; without a consumer LIVE entry (developer / test entry): unchanged */
+  get camEntryOk(): boolean {
+    return this.camCheck ? this.camCheck.state === 'ok' : !this.liveEntry;
   }
   /** 重試: restart the camera and verify again */
   retryCamCheck(): void {
     this.camCheck = { state: 'checking' };
+    this.syncGate();
     void this.app.setTrackingMode('LIVE CAMERA');
     this.emit();
   }
-  /** R38: the live camera as the binding sees it (fields the app already holds — no enumeration, no restart) */
-  private liveBinding(): CamBinding & { state: string } {
-    const t = this.app.tracking;
-    return { state: t.camera.state, role: t.identity.role, deviceId: t.camera.settings?.deviceId ?? null, label: t.camera.settings?.label || null, serial: t.camera.streamSerial };
+  /** R38a: the gate the tracking manager applies BEFORE a tracked eye is used (null outside a show-entry check) */
+  private syncGate(): void {
+    const c = this.camCheck;
+    const applies = this.purpose === 'show' && this.inShowFlow() && (!!c || this.liveEntry);
+    this.app.tracking.profileGate = !applies ? null : c?.state === 'ok' && c.bind ? c.bind : 'hold';
+  }
+  /** the live camera's binding (without its state) + the enumeration evidence */
+  private evidenceNow(): { bind: CamBinding; key: string } {
+    const { state: _s, ...bind } = this.app.tracking.liveBinding();
+    return { bind, key: enumerationKey(this.app.tracking.camera.devices) };
   }
   private okCheck(match: CameraMatch): void {
-    const { state: _s, ...bind } = this.liveBinding();
-    this.camCheck = { state: 'ok', match, role: bind.role, deviceId: bind.deviceId, bind };
+    const e = this.evidenceNow();
+    this.camCheck = { state: 'ok', match, role: e.bind.role, deviceId: e.bind.deviceId, ...e };
   }
-  /** R38: an ok check whose camera / stream changed (identity, label, stream, state) goes back to checking */
-  private revalidateCamCheck(): void {
+  /** R38 / R39: a verdict whose camera, stream or state changed (or, for an open question, whose enumeration evidence
+   *  changed) goes back to checking. Returns true when it did. Cheap: five comparisons + the evidence key. */
+  private revalidateCamCheck(): boolean {
     const c = this.camCheck;
-    if (!c || c.state !== 'ok' || !c.bind) return;
-    if (bindingHolds(c.bind, this.liveBinding())) return;
+    if (!c?.bind || (c.state !== 'ok' && c.state !== 'confirm' && c.state !== 'unverified')) return false;
+    const t = this.app.tracking;
+    if (bindingHolds(c.bind, t.liveBinding()) && (c.state === 'ok' || c.key === enumerationKey(t.camera.devices))) return false;
     this.camCheck = { state: 'checking' };
-    this.emit();
+    return true;
   }
-  /** R38: READY and 繼續展示 re-check the binding at that moment (no check started — developer entry: unchanged) */
+  /** R38 / R38b: READY and 繼續展示 re-check at that moment; a pending consumer LIVE entry without a check is NOT verified */
   verifyCamBinding(): boolean {
-    if (!this.camCheck) return true;
+    if (!this.camCheck) return !this.liveEntry;
     this.revalidateCamCheck();
     this.evalCamCheck();
+    this.syncGate();
     return this.camCheck?.state === 'ok';
+  }
+  /** R38a (§12.1): camera state / identity events re-validate the check at once — also while paused / idle (no drawn
+   *  frame needed); the panel is refreshed and one frame is requested */
+  private onCameraEvent(): void {
+    if (this.purpose !== 'show' || !this.inShowFlow() || !this.camCheck) return;
+    const before = this.camCheck;
+    this.revalidateCamCheck();
+    if (this.step !== 'crease') this.evalCamCheck();
+    this.syncGate();
+    if (this.camCheck !== before) {
+      this.emit();
+      this.app.markDirty();
+    }
   }
   private evalCamCheck(): void {
     const c = this.camCheck;
@@ -202,29 +255,40 @@ export class SetupController {
       const r = profileApplies(this.app.cal, t.identity, this.app.layout.mode === 'dual', live);
       const id = t.identity;
       const sc = this.sessionConfirmed;
+      const e = this.evidenceNow();
       if (r.applies) {
         // a profile stored before D07 (no binding) is adopted by the first verified camera WITH a deviceId (§2.1 rule 6)
         if (r.match === 'legacy' && !this.app.calibration.drafting) bindProfile(this.app.calibration, id.role, id.deviceId, label);
         this.okCheck(r.match);
       } else if (r.reason === 'confirm' && sc && sc.role === id.role && sc.deviceId === id.deviceId && sc.label === label) this.okCheck(r.match);
-      else if (r.reason === 'confirm') this.camCheck = { state: 'confirm', reason: 'confirm', match: r.match, role: id.role, deviceId: id.deviceId };
-      else this.camCheck = { state: 'unverified', reason: r.reason, match: r.reason === 'other-device' ? r.match : undefined, role: id.role, deviceId: id.deviceId };
+      else if (r.reason === 'confirm') this.camCheck = { state: 'confirm', reason: 'confirm', match: r.match, role: id.role, deviceId: id.deviceId, ...e };
+      else this.camCheck = { state: 'unverified', reason: r.reason, match: r.reason === 'other-device' ? r.match : undefined, role: id.role, deviceId: id.deviceId, ...e };
     } else return;
     this.emit();
   }
-  /** R39 「係同一個鏡頭」: the user's confirmation is the evidence — with a deviceId the profile is re-bound to it,
-   *  without one it is accepted for this page session only (the stored binding is unchanged) */
+  /** R39 「係同一個鏡頭」 (§12.3): the confirmation counts only for the evidence it was asked on — the live binding and
+   *  the enumeration are read again and re-classified; anything changed → nothing is written, the check restarts and the
+   *  panel for the CURRENT evidence is shown. With a deviceId the profile is re-bound; without one it is accepted for
+   *  this page session only (memory; no fingerprint). */
   confirmCamCheck(): void {
     const c = this.camCheck;
-    if (!c || c.state !== 'confirm') return;
-    const b = this.liveBinding();
-    if (b.state !== 'active' || b.role !== c.role || b.deviceId !== c.deviceId) {
-      this.camCheck = { state: 'checking' }; // the camera changed meanwhile: check again
+    if (!c || c.state !== 'confirm' || !c.bind) return;
+    const t = this.app.tracking;
+    t.resolveIdentity();
+    const live = t.liveBinding();
+    const label = t.camera.settings?.label || null;
+    const r = profileApplies(this.app.cal, t.identity, this.app.layout.mode === 'dual', { label, labels: t.camera.devices.map((d) => d.label), devices: t.camera.devices });
+    const stale = !bindingHolds(c.bind, live) || c.key !== enumerationKey(t.camera.devices) || r.applies || r.reason !== 'confirm' || r.match !== c.match;
+    if (stale) {
+      this.camCheck = { state: 'checking' };
+      this.evalCamCheck();
+      this.syncGate();
       return this.emit();
     }
-    const stored = !this.app.calibration.drafting && bindProfile(this.app.calibration, b.role, b.deviceId, b.label);
-    if (!stored) this.sessionConfirmed = { role: b.role, deviceId: b.deviceId, label: b.label };
+    const stored = !this.app.calibration.drafting && bindProfile(this.app.calibration, live.role, live.deviceId, live.label);
+    if (!stored) this.sessionConfirmed = { role: live.role, deviceId: live.deviceId, label: live.label };
     this.okCheck(c.match ?? 'unknown');
+    this.syncGate();
     this.emit();
   }
 
@@ -242,11 +306,16 @@ export class SetupController {
     if (step === 'plane' && this.step !== 'plane') this.beginPlane();
     if (step === 'vcal' && this.step !== 'vcal') this.beginVcal();
     if (step !== 'vcal' && this.step === 'vcal') this.endVcal();
-    if (step !== 'position' && step !== 'show') {
-      this.camCheck = null; // D07 R28: a check belongs to ONE show entry
-      this.app.tracking.profileHold = false;
+    if (!this.inShowFlow(step)) {
+      // D07 R41 (§12.6): a character request of the show flow never lands after the flow was left (Home, 返回內容設定,
+      // 重新校準, 進階校準 …) — one place for every exit; builder previews are not part of the flow
+      if (this.inShowFlow()) this.app.cancelCharacterLoad();
+      // D07 R28 / R38b: a check belongs to ONE show entry; it is kept through the flow (crease → position → show)
+      this.camCheck = null;
+      this.liveEntry = false;
     }
     this.step = step;
+    this.syncGate();
     if (step === 'position') this.readiness.reset();
     this.emit();
   }
@@ -293,6 +362,7 @@ export class SetupController {
     const t = this.app.tracking;
     const role = this.camRole;
     v.bind = { role, deviceId: t.identity.deviceId, stream: t.streamGeneration };
+    this.sampler.resetRate(); // D07 R40A: the tracking-rate history belongs to ONE stream of ONE camera
     v.hadValid = this.validCommitted();
     v.autoX = this.app.cal.cameraProfiles[role].xCorrectionMm;
     // R18: the visual steps write the lateral correction in the CURRENT method's coordinates. A fresh profile
@@ -312,6 +382,7 @@ export class SetupController {
     if (t.streamGeneration !== v.bind.stream) {
       if (!sight) {
         v.bind.stream = t.streamGeneration; // nothing measured yet in this stream: STEP 2 / 3 values are mount properties
+        this.sampler.resetRate(); // D07 R40A: a new stream = a new rate history
         return null;
       }
       return 'stream';
@@ -335,6 +406,7 @@ export class SetupController {
     v.check = null;
     v.solve = null;
     v.sightBind = null;
+    if (kind === 'stream') this.sampler.resetRate(); // D07 R40A: the rate history belongs to one stream
     if (kind === 'camera') {
       // the previous camera's profile goes back to its committed value (this run's STEP 2 changes belonged to it)
       const old = v.bind!.role;
@@ -356,15 +428,18 @@ export class SetupController {
     if (!v || v.stage === 'natural' || v.stage === 'review') return;
     const drift = this.vcalDrift();
     if (drift) return this.vcalOnDrift(drift);
-    if (!v.stage.startsWith('sight-')) return;
     const t = this.app.tracking;
     const rw = t.rawWorld;
     const Ek = this.app.trackedEye;
-    if (t.stats.status !== 'tracking' || !rw || !Ek) {
+    const tracking = t.stats.status === 'tracking' && !!rw && !!Ek;
+    // D07 R40A (§12.4): the sample time is the camera frame's CAPTURE time (seenAt = this render time); the tracking-rate
+    // history is fed from STEP 2 on, so STEP 4 does not wait for it
+    if (tracking && rw!.epoch === t.epoch) this.sampler.push(sightSampleOf(rw!, [Ek![0], Ek![1], Ek![2]], now));
+    if (!v.stage.startsWith('sight-')) return;
+    if (!tracking) {
       this.sampler.lost(now);
       return this.setVcalHold('stale');
     }
-    if (rw.epoch === t.epoch) this.sampler.push({ t: now, frameTs: rw.frameTs, eye: [Ek[0], Ek[1], Ek[2]] });
     // D07 R40: the live hint — the same gate the tap uses (no extra step)
     const take = this.sampler.take(now, sightPlane(this.sightFor(v.stage.slice(6) as SightSide), this.app.layout.planes));
     this.setVcalHold(take.ok ? 'ok' : take.reason);
@@ -1141,21 +1216,25 @@ export class SetupController {
         this.emit();
       }
     }
-    // D07 R38: while a show-entry check is not ok the tracked eye is not used (another camera's profile, maybe)
-    const checked = (this.step === 'position' || this.step === 'show') && this.purpose === 'show' && !!this.camCheck;
-    t.profileHold = checked && this.camCheck!.state !== 'ok';
-    if (this.step !== 'position' && this.step !== 'show') return;
-    if (checked) {
-      this.revalidateCamCheck();
-      this.evalCamCheck();
-      t.profileHold = this.camCheck?.state !== 'ok';
+    // D07 R38 / R38b: the show-entry check (fail-closed for a consumer LIVE entry: no check → a check starts); the gate
+    // itself is applied by the tracking manager before the eye is used (R38a)
+    if (this.purpose === 'show' && this.inShowFlow()) {
+      if (this.liveEntry && !this.camCheck && t.mode === 'LIVE CAMERA') this.camCheck = { state: 'checking' };
+      if (this.camCheck) {
+        const was = this.camCheck;
+        this.revalidateCamCheck();
+        if (this.step !== 'crease') this.evalCamCheck();
+        if (this.camCheck !== was) this.emit();
+      }
     }
+    this.syncGate();
+    if (this.step !== 'position' && this.step !== 'show') return;
     if (now - this.lastEval < 100) return;
     this.lastEval = now;
     this.updateVolume();
     this.state = this.readiness.evaluate(now, this.guidanceInput());
     // D07 R28: the show is entered only with a verified camera (never with another camera's profile)
-    const camOk = this.purpose !== 'show' || (this.camCheck?.state === 'ok' && this.verifyCamBinding());
+    const camOk = this.purpose !== 'show' || (!!this.camCheck && this.verifyCamBinding());
     if (this.step === 'position' && this.state.ready && camOk) {
       if (this.purpose === 'calibrate') {
         bindProfile(app.calibration, t.identity.role, t.identity.deviceId, t.camera.settings?.label || null); // D07 R28: `other` remembers the device

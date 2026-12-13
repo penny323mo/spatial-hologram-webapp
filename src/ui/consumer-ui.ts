@@ -289,7 +289,7 @@ export class ConsumerUI {
   openBuilder(sim = false, keepStep = false): void {
     this.markWelcomed();
     if (!keepStep) this.bStep = 0; // a new experience starts at 1/3; 返回內容設定 keeps where the user was
-    this.simOnly = sim || !this.setupUi.calibrated;
+    this.simOnly = sim || !(this.setupUi.calibrated || this.setupUi.creaseOnly); // §12.2: crease-only → crease step at 開始展示
     const a = this.app;
     // D07 R34: the builder edits a DRAFT of the last confirmed show; only 開始展示 commits it
     this.draft = { tracking: this.prefs.tracking, controls: this.prefs.controls };
@@ -309,6 +309,8 @@ export class ConsumerUI {
   }
   private async startShow(): Promise<void> {
     const a = this.app;
+    // D07 R42 (§12.7): a confirmed 開始展示 (incl. 繼續上次展示) is a new show = a new diagnostic session
+    this.setup.beginShowSession();
     // D07 R34: 開始展示 commits the draft as the last show (scene, motion, character, switches)
     this.savePrefs({ shown: true, motion: this.ps.charMotion as ProceduralMotion, scene: this.ps.consumerScene, tracking: this.draft.tracking, controls: this.draft.controls });
     if (!a.importedCharacter) {
@@ -406,7 +408,7 @@ export class ConsumerUI {
   private homeStatus = h('button', { class: 'cal-status', 'data-testid': 'home-cal-status', type: 'button' });
   private homeResume = h('button', { class: 'btn cs-secondary', 'data-testid': 'home-resume', type: 'button' }, '繼續上次展示');
   private buildHome(): void {
-    this.homeStatus.addEventListener('click', () => (this.setupUi.calibrated ? this.openSheet('settings') : this.setupUi.startCalibration()));
+    this.homeStatus.addEventListener('click', () => (this.setupUi.calibrated || this.setupUi.creaseOnly ? this.openSheet('settings') : this.setupUi.startCalibration()));
     this.homeResume.addEventListener('click', () => this.resume());
     this.home.append(
       h('div', { class: 'cs-upper' }, h('h1', { class: 'brand', html: '口袋<em>空間舞台</em>' }), this.homeCover),
@@ -425,8 +427,10 @@ export class ConsumerUI {
       this.homeCover.replaceChildren(this.cover());
     }
     const ok = this.setupUi.calibrated;
-    this.homeStatus.textContent = ok ? '● 已校準 · 頭部追蹤可用' : '○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）';
-    this.homeStatus.classList.toggle('ok', ok);
+    // D07 §12.2: only the crease line is missing for this viewport height → the short crease step, not a recalibration
+    const crease = !ok && this.setupUi.creaseOnly;
+    this.homeStatus.textContent = ok ? '● 已校準 · 頭部追蹤可用' : crease ? '● 已校準 · 畫面高度改變咗，開始展示前會請你再對準摺痕' : '○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）';
+    this.homeStatus.classList.toggle('ok', ok || crease);
     this.homeResume.hidden = !this.prefs.shown;
   }
 
@@ -659,7 +663,7 @@ export class ConsumerUI {
     if (!k) return;
     const a = this.app;
     const ps = this.ps;
-    const key = [k, this.swTab, this.setup.step, a.cal.developerMode, this.clearArmed, this.setupUi.calibrated].join('|');
+    const key = [k, this.swTab, this.setup.step, a.cal.developerMode, this.clearArmed, this.setupUi.calibrated, this.setupUi.creaseOnly].join('|');
     if (key === this.sheetKey && this.sheet.childNodes.length) return;
     this.sheetKey = key;
     const close = h('button', { class: 'x', 'data-testid': 'sheet-close', type: 'button', 'aria-label': '關閉', onclick: () => this.closeSheet() }, '×');
@@ -689,9 +693,9 @@ export class ConsumerUI {
         h('h3', {}, '幀率'), seg('set-fps', [['30', '省電 30 FPS'], ['60', '流暢 60 FPS']], String(a.targetFps), (v) => a.setTargetFps(v === '60' ? 60 : 30)),
         h('h3', {}, '人面補光（暗環境用）'), seg('set-light', [['off', '關'], ['low', '低'], ['medium', '中'], ['auto', '自動']], a.cal.faceLight, (v) => a.calibration.update({ faceLight: v as FaceLightMode })),
         h('h3', {}, '校準'),
-        h('p', { class: 'b-note', 'data-testid': 'set-cal-status' }, this.setupUi.calibrated ? '已校準。鏡頭位置、摺角或者擺位改變咗就要重新校準。' : '未校準：而家只可以用模擬模式。'),
+        h('p', { class: 'b-note', 'data-testid': 'set-cal-status' }, this.setupUi.calibrated ? '已校準。鏡頭位置、摺角或者擺位改變咗就要重新校準。' : this.setupUi.creaseOnly ? '已校準。畫面高度改變咗：開始展示前會請你再對準摺痕（唔使重新校準）。' : '未校準：而家只可以用模擬模式。'),
         h('div', { class: 'cs-row' },
-          h('button', { class: 'btn', 'data-testid': 'set-recalibrate', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setup.mode = 'normal'; this.setupUi.recalibrate(); } }, this.setupUi.calibrated ? '重新校準' : '開始校準'),
+          h('button', { class: 'btn', 'data-testid': 'set-recalibrate', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setup.mode = 'normal'; this.setupUi.recalibrate(); } }, this.setupUi.calibrated || this.setupUi.creaseOnly ? '重新校準' : '開始校準'),
           h('button', { class: 'btn', 'data-testid': 'set-advanced', type: 'button', onclick: () => { this.closeSheet(); if (ps.perf) ps.stopPerformance(); this.setup.mode = 'advanced'; this.setupUi.recalibrate(); } }, '進階校準')),
         h('h3', {}, '資料'),
         h('div', { class: 'cs-row' },

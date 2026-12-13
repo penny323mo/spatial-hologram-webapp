@@ -1,0 +1,22 @@
+{
+ "failed": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": {
+   "url": "characters/extra/mint.vrm",
+   "label": "Mint",
+   "state": "error",
+   "error": "Failed to fetch"
+  },
+  "models": 1
+ },
+ "storedAfterFail": "characters/seed-san.vrm",
+ "resumed": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "models": 1
+ }
+}

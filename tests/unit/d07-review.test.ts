@@ -9,6 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { AXIS_CAL_VERSION, CalibrationStore, type Calibration } from '../../src/calibration/calibration';
 import * as AV from '../../src/calibration/availability';
 import { SightSampler } from '../../src/setup/visual-calibration';
+import * as VC from '../../src/setup/visual-calibration';
 import { SpatialRecorder } from '../../src/diagnostics/spatial-report';
 import { calFor } from './helpers/viewer-sim';
 
@@ -124,7 +125,10 @@ function coverage(trackHz: number, renderHz: number, opts: { jitterMs?: number; 
       while (fi < frames.length && frames[fi] <= nextTick) fi++;
       if (fi - 1 > lastFrame) {
         lastFrame = fi - 1;
-        s.push({ t: nextTick, frameTs: lastFrame + 1, eye: [0.08, 0.25, 0.42] });
+        // the production push: since §12.4 the camera frame's capture time + the render time it was seen at
+        // (1ee531b pushed the render time as the sample time — the reviewer's 7 Hz 166/3000)
+        const push = (VC as unknown as { sightSampleOf?: (rw: { frameTs: number; source?: string }, eye: number[], now: number) => Parameters<SightSampler['push']>[0] }).sightSampleOf;
+        s.push(push ? push({ frameTs: frames[lastFrame], source: 'captureTime' }, [0.08, 0.25, 0.42], nextTick) : { t: nextTick, frameTs: lastFrame + 1, eye: [0.08, 0.25, 0.42] });
       }
       nextTick += tick;
     }

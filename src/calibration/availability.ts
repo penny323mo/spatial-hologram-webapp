@@ -73,3 +73,8 @@ export interface CamBinding { role: CameraRole; deviceId: string | null; label: 
 export function bindingHolds(b: CamBinding, now: CamBinding & { state: string }): boolean {
   return now.state === 'active' && now.serial === b.serial && now.role === b.role && now.deviceId === b.deviceId && now.label === b.label;
 }
+/** R39 (spec §12.3): the enumeration evidence a camera verdict was made on (the listed deviceId | label pairs) — a
+ *  change (e.g. a second camera with the same label appears) makes an open confirmation stale */
+export function enumerationKey(devices: readonly { deviceId: string | null; label: string }[]): string {
+  return devices.map((d) => `${d.deviceId ?? ''}|${d.label}`).sort().join('\n');
+}

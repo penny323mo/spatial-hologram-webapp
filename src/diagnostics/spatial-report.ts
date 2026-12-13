@@ -42,6 +42,8 @@ export class SpatialRecorder {
    *  (pause, sheets and the background keep step 'show' → the same session) */
   session = 0;
   private ended = false;
+  /** D07 R42 (§12.7): the started show (setup.showSession) the history belongs to — a new 開始展示 = a new session */
+  private showOf = -1;
   endShow(): void {
     if (this.history.length) this.ended = true;
   }
@@ -83,10 +85,12 @@ export class SpatialRecorder {
     if (setup.step === 'home' || setup.step === 'welcome') this.endShow();
     if (setup.step === 'show' && now - this.lastHist >= 100) {
       this.lastHist = now;
-      if (this.ended || this.session === 0) {
+      const show = (setup as { showSession?: number }).showSession ?? 0;
+      if (this.ended || this.session === 0 || show !== this.showOf) {
         this.history = [];
         this.session++;
         this.ended = false;
+        this.showOf = show;
       }
       this.history.push(this.sample(app, setup, now));
       const from = now / 1000 - SpatialRecorder.HISTORY_S;

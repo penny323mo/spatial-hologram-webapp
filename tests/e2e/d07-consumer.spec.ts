@@ -21,7 +21,8 @@ const PREFS_KEY = 'spatial-hologram.experience';
 test.skip(({ browserName }) => browserName !== 'chromium', 'one engine (the camera-denied case launches WebKit itself)');
 // deviceScaleFactor 1: the calibration pattern at the project's ×3 is too heavy for software GL (rAF starves the
 // actionability checks); the layout is the same CSS viewport
-test.use({ viewport: VIEW, deviceScaleFactor: 1, hasTouch: true, permissions: ['camera'], launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
+// D07 §12.8: D07_GPU=1 runs the same cases with the GPU (the readiness floor of 24 fps needs it locally) — harness only
+test.use({ viewport: VIEW, deviceScaleFactor: 1, hasTouch: true, permissions: ['camera'], launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(process.env.D07_GPU ? ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] : [])] } });
 if (process.env.D07_BASE) test.use({ baseURL: process.env.D07_BASE });
 
 const evidence = (name: string, obj: unknown) => { mkdirSync(EV, { recursive: true }); writeFileSync(`${EV}/${name}.json`, JSON.stringify(obj, null, 1)); };

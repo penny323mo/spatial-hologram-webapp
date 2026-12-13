@@ -1,0 +1,43 @@
+{
+ "home": {
+  "status": "● 已校準 · 畫面高度改變咗，開始展示前會請你再對準摺痕",
+  "camera": "idle"
+ },
+ "builderSim": false,
+ "atPosition": {
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "tracking",
+  "frames": 10,
+  "role": "other",
+  "deviceId": "dev-a-sim",
+  "eyeX": -3.9190353144801114e-7,
+  "camCheck": {
+   "state": "ok",
+   "reason": null,
+   "match": "exact"
+  },
+  "profileHold": false,
+  "serial": 1,
+  "calibrated": true,
+  "bound": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  }
+ },
+ "inShow": {
+  "step": "show",
+  "mode": "LIVE CAMERA"
+ },
+ "live": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 25,
+  "eyeMoveMm": 60
+ },
+ "stored": {
+  "id": "dev-a-sim",
+  "label": "fake_device_0"
+ }
+}

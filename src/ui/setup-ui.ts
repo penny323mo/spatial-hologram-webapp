@@ -269,8 +269,7 @@ export class SetupUI {
   /** D07 R28 用模擬模式繼續: the user's explicit choice — a labelled simulation show (never chosen silently) */
   private async camSim(): Promise<void> {
     this.setup.cancelSession();
-    this.setup.camCheck = null;
-    this.app.tracking.profileHold = false;
+    this.setup.endLiveEntry(); // the explicit choice: no camera profile is used (R38b)
     await this.app.setTrackingMode('MANUAL SIMULATION');
     this.app.tracking.simAuto = true;
     this.setup.go('show');
@@ -641,6 +640,13 @@ export class SetupUI {
     if (!this.app.layout || this.setup.creaseNeeded) return false;
     return availableRoles(c, this.app.layout.mode === 'dual').length > 0;
   }
+  /** D07 §12.2: a valid stored profile whose crease line was aligned for another viewport height — only the short crease
+   *  step is needed before the show (never "uncalibrated", never a recalibration) */
+  get creaseOnly(): boolean {
+    const c = this.app.cal;
+    if (!this.app.layout || !this.setup.creaseNeeded) return false;
+    return availableRoles(c, this.app.layout.mode === 'dual').length > 0;
+  }
   /** applied when the show step is entered: start with the controls hidden (builder 顯示操作列 off) */
   hidePending = false;
   /** set by the app UI: hide the show controls when the show starts */
@@ -882,7 +888,7 @@ export class SetupUI {
     const cont = this.hud.querySelector<HTMLElement>('[data-testid="hud-continue"]');
     if (cont) {
       this.setText(cont, s.purpose === 'show' ? '繼續展示' : '稍後再試，返主畫面');
-      cont.hidden = !!cc && cc.state !== 'ok'; // no check started (developer / test entry): unchanged
+      cont.hidden = !s.camEntryOk; // D07 R38b: only a verified camera (no consumer LIVE entry — developer / test: unchanged)
     }
     const camFail = !!st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
     this.hudCamFix.hidden = !camFail;
