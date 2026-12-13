@@ -249,7 +249,8 @@ export interface VisualSolve {
   /** IPD: always the estimate (§C11.4 — STEP 4 cannot check a distance change) */
   ipd: 'measured' | 'estimate';
   full: ScaleFit | null;
-  validation: { residCurrentMm: number; residChosenMm: number; pass: boolean } | null;
+  /** pass = absPass && regressionPass; D08 R57: the absolute limit and the regression guard recorded apart */
+  validation: { residCurrentMm: number; residChosenMm: number; pass: boolean; absLimitMm?: number; absPass?: boolean; regressionMm?: number; regressionLimitMm?: number; regressionPass?: boolean } | null;
   /** §C12 R25: every alignment against its OWN geometric expectation (mm) */
   consistency: { bLeftMm: number; bRightMm: number; residLeftMm: number; residRightMm: number; tolLRMm: number; spanTrackedMm: number; spanExpectedMm: number; bCentreMm?: number; tolLCMm?: number; tolRCMm?: number } | null;
   update: { ipdMm: number; xCorrectionMm: number } | null;
@@ -301,15 +302,21 @@ export function depthModel(left: SightObs, right: SightObs, cam: readonly number
   };
 }
 /**
- * D08 §2.5 (R55): which targets to measure again — two alignments that agree within their pair tolerance outvote the
- * third; when nothing can be told apart, left and right are measured again and the centre is kept.
+ * D08 review 1 R57 (spec §7.2): which target the evidence points to. q_X = the disagreement of the OTHER two (mm). X is
+ * the culprit only if its other two agree within their pair tolerance AND q_X is smaller than every other q by more than
+ * 2σ√2 (the noise of a difference of two aims); otherwise no target can be named.
  */
+export function culpritOf(bL: number, bR: number, bC: number, tol: { LR: number; LC: number; RC: number }): { culprit: SightTarget['side'] | null; qMm: Record<SightTarget['side'], number> } {
+  const q = { centre: Math.abs(bL - bR), left: Math.abs(bR - bC), right: Math.abs(bL - bC) };
+  const agree = { centre: q.centre <= tol.LR, left: q.left <= tol.RC, right: q.right <= tol.LC };
+  const order = (['centre', 'left', 'right'] as const).slice().sort((a, b) => q[a] - q[b]);
+  const unique = agree[order[0]] && q[order[1]] - q[order[0]] > SIGNIFICANCE_K * AIM_SIGMA_M * Math.SQRT2;
+  return { culprit: unique ? order[0] : null, qMm: { centre: q.centre * 1000, left: q.left * 1000, right: q.right * 1000 } };
+}
+/** D08 §2.5 (R55): the targets a partial retry measures again — the culprit, or left and right (the centre kept) */
 export function redoOf(bL: number, bR: number, bC: number, tol: { LR: number; LC: number; RC: number }): SightTarget['side'][] {
-  const agL = Math.abs(bL - bC) <= tol.LC, agR = Math.abs(bR - bC) <= tol.RC;
-  if (agR && !agL) return ['left'];
-  if (agL && !agR) return ['right'];
-  if (Math.abs(bL - bR) <= tol.LR) return ['centre'];
-  return ['left', 'right'];
+  const c = culpritOf(bL, bR, bC, tol).culprit;
+  return c ? [c] : ['left', 'right'];
 }
 /** the plane residual (m) of one alignment under the model (s, b) */
 export function sightResidual(o: SightObs, cam: readonly number[], s: number, b: number): number {
@@ -366,12 +373,14 @@ export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null,
   // §C11.4: the scale (IPD) is NEVER written from STEP 4 (no alignment can check a distance change). s stays 1.
   const s = 1;
   const sdB = AIM_SIGMA_M / Math.sqrt(fitObs.length);
-  if (Math.abs(b) > B_MAX_M) return none('rejected', 'offset', `offset ${(b * 1000).toFixed(1)} mm beyond ${B_MAX_M * 1000} mm`, { full, consistency, depth });
+  if (Math.abs(b) > B_MAX_M) return none('rejected', 'offset', `offset ${(b * 1000).toFixed(1)} mm beyond ${B_MAX_M * 1000} mm`, { full, consistency, depth, b });
   const bSig = Math.abs(b) > SIGNIFICANCE_K * sdB;
   if (!bSig) b = 0;
   const rc = sightResidual(check, cam, 1, 0), rn = sightResidual(check, cam, s, b);
-  const pass = Math.abs(rn) <= VALIDATE_TOL_M && Math.abs(rn) <= Math.abs(rc) + AIM_SIGMA_M;
-  const validation = { residCurrentMm: rc * 1000, residChosenMm: rn * 1000, pass };
+  // both guards unchanged: the absolute limit (5 mm) and "never worse than the current setting by more than σ (2 mm)"
+  const absPass = Math.abs(rn) <= VALIDATE_TOL_M, regressionPass = Math.abs(rn) <= Math.abs(rc) + AIM_SIGMA_M;
+  const pass = absPass && regressionPass;
+  const validation = { residCurrentMm: rc * 1000, residChosenMm: rn * 1000, pass, absLimitMm: VALIDATE_TOL_M * 1000, absPass, regressionMm: (Math.abs(rn) - Math.abs(rc)) * 1000, regressionLimitMm: AIM_SIGMA_M * 1000, regressionPass };
   const base = { s, b, sdS, sdB, ipd: 'estimate' as VisualSolve['ipd'], full, validation, consistency, depth, redo: [] as SightTarget['side'][] };
   if (!pass) return { ...base, outcome: 'rejected', code: 'centre', update: null, redo, reason: `centre check ${(rn * 1000).toFixed(1)} mm (current ${(rc * 1000).toFixed(1)} mm)` };
   if (basic) return { ...base, outcome: 'basic', code: 'model', update: bSig ? scaleOffsetUpdate({ s, b }, current) : null, reason: `left / right disagree by ${(Math.abs(bL - bR) * 1000).toFixed(1)} mm (tolerance ${(tolLR * 1000).toFixed(1)} mm); a camera depth model ×${depth!.dHat!.toFixed(3)} explains it (basic)` };
@@ -413,7 +422,8 @@ export function sightSampleOf(rw: { frameTs: number; source?: string | null }, e
   return { t: rw.frameTs, frameTs: rw.frameTs, seenAt: now, eye, ...(rw.source ? { source: rw.source } : {}) };
 }
 export type SightRefusal = 'stale' | 'short' | 'gap' | 'rate' | 'moving';
-export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number } | { ok: false; reason: SightRefusal; frames: number };
+/** an ok take carries the capture time (`lastT`) and the arrival time (`lastSeenAt`) of its NEWEST sample (D08 R59) */
+export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number; lastT: number; lastSeenAt: number } | { ok: false; reason: SightRefusal; frames: number };
 /** the refusal note after a tap (R25-D / R30 texts; D07 R40 adds the real cause for a too-slow tracker) */
 export const HOLD_NOTE: Record<SightRefusal, string> = {
   stale: '追蹤中斷咗，請望住手機再試一次。',
@@ -562,7 +572,7 @@ export class SightSampler {
     const spread = Math.max(...r) - Math.min(...r);
     if (spread > HOLD_SPREAD_M) return { ok: false, reason: 'moving', frames: win.length };
     const m = (i: number) => win.reduce((a, x) => a + x.eye[i], 0) / win.length;
-    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000, spanMs };
+    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000, spanMs, lastT: last.t, lastSeenAt: last.seenAt };
   }
 }
 
@@ -578,7 +588,7 @@ export const MOVE_WARN = [0.6, 1.5] as const;
 export const STUCK_MS = 8000;
 export const RECORDED_FLASH_MS = 1500;
 export const REFUSAL_FLASH_MS = 2500;
-export type SightStatusKind = 'lost' | 'rate' | 'move' | 'wrong-way' | 'tracking' | 'moving' | 'stable' | 'held';
+export type SightStatusKind = 'lost' | 'rate' | 'move' | 'wrong-way' | 'tracking' | 'moving' | 'stable' | 'held' | 'realign';
 export interface SightMove {
   /** moved / expected (1 = the whole expected displacement; negative = the other way) */
   ratio: number;
@@ -646,6 +656,117 @@ export function sightStatus(i: { take: SightTake; kept: boolean; move: MoveCheck
   if (!i.take.ok && i.take.reason === 'rate') return { kind: 'rate', confirm: false };
   if (!i.take.ok && i.take.reason === 'moving') return { kind: 'moving', confirm: false };
   return { kind: 'tracking', confirm: false };
+}
+
+// ---- D08 review 1 R56 / R59 (spec §7.2): holds — which still head a confirmation may use --------------------------
+/** a hold's later window means stay within this alignment residual / height of its first mean */
+export const HOLD_R_TOL_M = 0.002;
+export const HOLD_Y_TOL_M = 0.005;
+type TakeOk = Extract<SightTake, { ok: true }>;
+export interface SightHold {
+  /** the hold's first window mean and its alignment residual */
+  eye: Vec3;
+  r0: number;
+  /** the latest take inside the hold, and the arrival time of its newest NEW frame (R59: repeats never extend it) */
+  take: TakeOk;
+  lastSeenAt: number;
+  /** reached from the last eligible hold by a downward, vertical, material move — looking down at the screen's edge */
+  suspect: boolean;
+  side: SightTarget['side'];
+  bind: object;
+  stream: number;
+}
+export type SightDecision = { ok: true; take: TakeOk; source: 'live' | 'kept'; ageMs: number } | { ok: false; reason: SightRefusal | 'not-moved' | 'realign' | 'adjusting' };
+/**
+ * R56: consecutive eligible still takes form a HOLD; a new hold reached from the last NON-suspect hold (`ref`) by a move
+ * that is downward (Δy ≤ −5 mm), vertical-dominant (|Δy| ≥ 2|Δx|) and material for this target (|Δresidual| > 2σ) is
+ * SUSPECT: neither it nor the earlier hold is used — the person is asked to look back and re-align (no earlier sample is
+ * assumed right, the first hold is never frozen). A hold reached by any other move (sideways = a re-adjustment, back up)
+ * is eligible and becomes `ref`.
+ */
+export class SightHolds {
+  cur: SightHold | null = null;
+  ref: SightHold | null = null;
+  reset(): void {
+    this.cur = null;
+    this.ref = null;
+  }
+  private same(h: SightHold | null, ctx: { side: SightTarget['side']; bind: object; stream: number }): h is SightHold {
+    return !!h && h.side === ctx.side && h.bind === ctx.bind && h.stream === ctx.stream;
+  }
+  /** one FULLY eligible still take of the shown target (stable, away from the other targets) */
+  update(take: TakeOk, plane: { a: number; k: number }, ctx: { side: SightTarget['side']; bind: object; stream: number }): void {
+    const e = take.eye, r = e[0] - (plane.a + plane.k * e[1]);
+    const c = this.cur;
+    if (this.same(c, ctx) && Math.abs(r - c.r0) <= HOLD_R_TOL_M && Math.abs(e[1] - c.eye[1]) <= HOLD_Y_TOL_M) {
+      c.take = take;
+      c.lastSeenAt = Math.max(c.lastSeenAt, take.lastSeenAt);
+      return;
+    }
+    const ref = this.same(this.ref, ctx) ? this.ref : null;
+    const dy = ref ? e[1] - ref.eye[1] : 0, dx = ref ? e[0] - ref.eye[0] : 0;
+    const suspect = !!ref && dy <= -HOLD_Y_TOL_M && Math.abs(dy) >= 2 * Math.abs(dx) && Math.abs(r - ref.r0) > HOLD_SPREAD_M;
+    this.cur = { eye: [e[0], e[1], e[2]], r0: r, take, lastSeenAt: take.lastSeenAt, suspect, side: ctx.side, bind: ctx.bind, stream: ctx.stream };
+    if (!suspect) this.ref = this.cur;
+  }
+  /**
+   * The sample a confirmation NOW would record (the same rule drives the button state, R51): a live eligible take of a
+   * non-suspect hold; else the current hold's latest take while ≤ KEEP_MS old (counted from its newest NEW frame, R59)
+   * and the eye has not moved SIDEWAYS from it by more than 2σ of residual (a downward move = looking down keeps it).
+   */
+  decide(now: number, live: SightTake, block: MoveCheck['block'] | null, eye: readonly number[] | null, plane: { a: number; k: number }, ctx: { side: SightTarget['side']; bind: object; stream: number }): SightDecision {
+    if (live.ok && block === 'wrong') return { ok: true, take: live, source: 'live', ageMs: now - live.lastSeenAt };
+    const c = this.same(this.cur, ctx) ? this.cur : null;
+    if (live.ok && !block) return c?.suspect ? { ok: false, reason: 'realign' } : { ok: true, take: live, source: 'live', ageMs: now - live.lastSeenAt };
+    if (c && !c.suspect && now >= c.lastSeenAt && now - c.lastSeenAt <= KEEP_MS) {
+      if (eye) {
+        const r = eye[0] - (plane.a + plane.k * eye[1]);
+        const dy = eye[1] - c.eye[1], dx = eye[0] - c.eye[0];
+        if (Math.abs(r - c.r0) > HOLD_SPREAD_M && Math.abs(dy) < 2 * Math.abs(dx)) return { ok: false, reason: 'adjusting' };
+      }
+      return { ok: true, take: c.take, source: 'kept', ageMs: now - c.lastSeenAt };
+    }
+    if (c?.suspect) return { ok: false, reason: 'realign' };
+    return { ok: false, reason: live.ok ? 'not-moved' : live.reason };
+  }
+}
+
+// ---- D08 review 1 R57 / R60 (spec §7.2): ONE review plan — the reason, the main action and the buttons ---------------
+export type ReviewAction = 'vc-use-basic' | 'vc-redo' | 'vc-pick-target' | 'vc-keep' | 'vc-retry-main' | 'vc-advanced' | 'vc-export' | 'vc-estimate' | 'vc-cancel';
+export interface ReviewPlan { title: string; text: string; primary: ReviewAction; actions: ReviewAction[]; redo: SightTarget['side'][] }
+const ZH: Record<SightTarget['side'], string> = { centre: '中間', left: '左邊', right: '右邊' };
+const f1 = (x: number | undefined | null) => Math.abs(x ?? 0).toFixed(1);
+/**
+ * The result screen is decided ONCE from the final result: its text names only the actions in `actions`, and the screen
+ * shows exactly those (R60). A regression-guard failure with an accurate centre never calls the centre wrong (R57).
+ */
+export function reviewPlan(r: VisualSolve, ctx: { hadValid: boolean; repeat: boolean; canEstimate: boolean; appHfovDeg: number }): ReviewPlan {
+  const c = r.consistency, v = r.validation;
+  const exitsActions: ReviewAction[] = ['vc-export', ...(ctx.hadValid ? (['vc-keep'] as ReviewAction[]) : [...(ctx.canEstimate ? (['vc-estimate'] as ReviewAction[]) : []), 'vc-cancel' as ReviewAction])];
+  const tail = ctx.hadValid ? '原有設定會保留（「保留原有設定」）。' : ctx.canEstimate ? '亦可以先「用估算值繼續」（會標示為未校準）。' : '';
+  if (r.outcome === 'basic' && c) {
+    const hf = r.depth?.impliedHfovDeg;
+    const why = `三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 ${f1(c.bLeftMm - c.bRightMm)} 毫米（精確校準容許 ${f1(c.tolLRMm)} 毫米）：可能係左右停嘅位置有少少偏差，亦可能係鏡頭視角同預設唔同${hf ? `——如果係鏡頭視角引起，相當於約 ${Math.round(hf)}°（條件式估算，唔係量度值；預設 ${Math.round(ctx.appHfovDeg)}°）` : ''}。`;
+    const next = ctx.hadValid ? '原有設定會保留；如果想用今次結果，撳「改用基本校準」；亦可以「重新確認左右」、「揀位置重做」或者「由頭再做」。' : '可以「使用基本校準」繼續（會標示為「基本」）；或者「重新確認左右」、「揀位置重做」、「由頭再做」。';
+    return { title: '基本校準可用', text: why + next, primary: ctx.hadValid ? 'vc-keep' : 'vc-use-basic', actions: ['vc-use-basic', 'vc-redo', 'vc-pick-target', 'vc-retry-main', ...exitsActions], redo: ['left', 'right'] };
+  }
+  if (r.outcome !== 'rejected' && r.outcome !== 'insufficient') return { title: '未能確認', text: `量度唔完整，請「由頭再做」。${tail}`, primary: 'vc-retry-main', actions: ['vc-retry-main', 'vc-advanced', ...exitsActions], redo: [] };
+  if (r.code === 'offset') return { title: '未能完成交叉驗證', text: `鏡頭位置同預計差 ${f1(r.b * 1000)} 毫米（上限 ${B_MAX_M * 1000} 毫米），可能揀錯咗鏡頭位置。建議用「進階校準」，或者「由頭再做」。${tail}`, primary: 'vc-advanced', actions: ['vc-advanced', 'vc-retry-main', ...exitsActions], redo: [] };
+  if (r.code === 'implausible' || r.code === 'insufficient' || !c) return { title: '未能確認', text: `量度唔完整，請「由頭再做」。${tail}`, primary: 'vc-retry-main', actions: ['vc-retry-main', 'vc-advanced', ...exitsActions], redo: [] };
+  // the real reason, with its numbers
+  let reason: string;
+  if (r.code === 'centre' && v) {
+    const accurate = Math.abs(v.residCurrentMm) <= AIM_SIGMA_M * 1000;
+    reason = v.absPass === false
+      ? `用左右計出嚟嘅修正之後，中間仍然差 ${f1(v.residChosenMm)} 毫米（上限 ${VALIDATE_TOL_M * 1000} 毫米）。`
+      : `左右計出嚟嘅修正會令中間由 ${f1(v.residCurrentMm)} 毫米變成 ${f1(v.residChosenMm)} 毫米（最多只可以差多 ${AIM_SIGMA_M * 1000} 毫米）${accurate ? '；中間本身同現有設定一致' : ''}。`;
+  } else reason = `左右兩邊未能交叉驗證：左右相距 ${(Math.abs(c.spanTrackedMm) / 10).toFixed(1)} 厘米，按畫面幾何預期大約 ${(Math.abs(c.spanExpectedMm) / 10).toFixed(1)} 厘米（差 ${f1(c.bLeftMm - c.bRightMm)} 毫米，容許 ${f1(c.tolLRMm)} 毫米）。`;
+  if (ctx.repeat) return { title: '未能完成交叉驗證', text: `同一個問題再出現咗：${reason}建議「由頭再做」三個位置，或者用「進階校準」；亦可以「揀位置重做」。${tail}`, primary: 'vc-retry-main', actions: ['vc-retry-main', 'vc-pick-target', 'vc-advanced', ...exitsActions], redo: [] };
+  const redo = r.redo?.length ? r.redo : (['left', 'right'] as SightTarget['side'][]);
+  const named = redo.length === 1 ? redo[0] : null;
+  const who = named === 'centre' ? '中間同左右唔一致（左右之間一致）。' : named ? `${ZH[named]}同其餘兩個位置唔一致（其餘兩個之間一致）。` : '分唔到係邊個位置出問題。';
+  const next = named ? `只需要「重新確認${ZH[named]}」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。` : '建議「重新確認左右」（中間會保留）；亦可以「揀位置重做」或者「由頭再做」。';
+  return { title: '未能完成交叉驗證', text: reason + who + next + tail, primary: 'vc-redo', actions: ['vc-redo', 'vc-pick-target', 'vc-retry-main', 'vc-advanced', ...exitsActions], redo };
 }
 
 // ---- §C12 R26: the projection geometry STEP 4 samples belong to --------------------------------------------------

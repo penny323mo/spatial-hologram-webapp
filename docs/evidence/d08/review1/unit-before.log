@@ -1,9 +1,9 @@
 
- RUN  v5.1.2 /Users/penny323/Spatial
+ RUN  v5.1.2 /private/tmp/claude-501/s/926911762759/scratchpad/d08r1-before
 
 
  Test Files  1 passed (1)
-      Tests  11 passed | 2 skipped (13)
-   Start at  22:34:24
-   Duration  3.11s (tests 99%, transform 1%)
+      Tests  15 passed | 2 skipped (17)
+   Start at  22:48:35
+   Duration  3.18s (tests 99%, transform 1%)
 

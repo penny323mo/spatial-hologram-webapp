@@ -107,32 +107,38 @@ describe('R56 — looking down after a correct alignment (production controller 
     }
   });
 
-  it('drops 10 / 20 / 25 / 30 / 35 mm × left only / right only / both, tap at 450 and 900 ms', async () => {
-    const rows: Record<string, unknown>[] = [];
-    for (const dy of [10, 20, 25, 30, 35]) for (const sides of [['left'], ['right'], ['left', 'right']] as Side[][]) for (const T of [450, 900]) {
-      vi.restoreAllMocks(); vi.resetModules();
-      const r = await vcalRig();
-      r.toStep4();
-      target(r, 'centre');
-      const L = target(r, 'left', sides.includes('left') ? { look: { T, dy } } : {});
-      const Rr = target(r, 'right', sides.includes('right') ? { look: { T, dy } } : {});
-      r.run(r.clock.now + 300);
-      rows.push({ dy, sides: sides.join('+'), T, left: { first: L.recordedAtFirstTap, residualMm: L.residualMm, eyeYmm: L.eyeYmm }, right: { first: Rr.recordedAtFirstTap, residualMm: Rr.residualMm, eyeYmm: Rr.eyeYmm }, result: solveBrief(r) });
-    }
-    evidence.R56_matrix = rows;
-    if (!BEFORE) {
-      for (const row of rows as { dy: number; sides: string; T: number; left: { residualMm: number }; right: { residualMm: number }; result: { outcome: string } }[]) {
-        const tag = `${row.dy} mm ${row.sides} ${row.T} ms`;
-        expect(Math.abs(row.left.residualMm), tag).toBeLessThanOrEqual(4);
-        expect(Math.abs(row.right.residualMm), tag).toBeLessThanOrEqual(4);
-        expect(ACCEPTED, tag).toContain(row.result.outcome);
+  const matrix: Record<string, unknown>[] = [];
+  for (const dy of [10, 20, 25, 30, 35]) {
+    it(`drop ${dy} mm × left only / right only / both, tap at 450 and 900 ms`, async () => {
+      const rows: Record<string, unknown>[] = [];
+      for (const sides of [['left'], ['right'], ['left', 'right']] as Side[][]) for (const T of [450, 900]) {
+        vi.restoreAllMocks(); vi.resetModules();
+        const r = await vcalRig();
+        r.toStep4();
+        target(r, 'centre');
+        const L = target(r, 'left', sides.includes('left') ? { look: { T, dy } } : {});
+        const Rr = target(r, 'right', sides.includes('right') ? { look: { T, dy } } : {});
+        r.run(r.clock.now + 300);
+        rows.push({ dy, sides: sides.join('+'), T, left: { first: L.recordedAtFirstTap, residualMm: L.residualMm, eyeYmm: L.eyeYmm, hold: L.hold }, right: { first: Rr.recordedAtFirstTap, residualMm: Rr.residualMm, eyeYmm: Rr.eyeYmm, hold: Rr.hold }, result: solveBrief(r) });
       }
-    } else {
-      expect((rows as { result: { outcome: string } }[]).some((x) => x.result.outcome === 'rejected')).toBe(true);
-    }
-  });
+      matrix.push(...rows);
+      evidence.R56_matrix = matrix;
+      if (!BEFORE) {
+        for (const row of rows as { dy: number; sides: string; T: number; left: { residualMm: number }; right: { residualMm: number }; result: { outcome: string } }[]) {
+          const tag = `${row.dy} mm ${row.sides} ${row.T} ms`;
+          expect(Math.abs(row.left.residualMm), tag).toBeLessThanOrEqual(4);
+          expect(Math.abs(row.right.residualMm), tag).toBeLessThanOrEqual(4);
+          expect(ACCEPTED, tag).toContain(row.result.outcome);
+        }
+      } else if (dy >= 20) {
+        // the defect: the looked-down eye is recorded — more than 2σ (4 mm) off its straight line (rejected or not)
+        const worst = Math.max(...(rows as { left: { residualMm: number }; right: { residualMm: number } }[]).map((x) => Math.max(Math.abs(x.left.residualMm), Math.abs(x.right.residualMm))));
+        expect(worst, `${dy} mm`).toBeGreaterThan(4);
+      }
+    });
+  }
 
-  it('an intentional sideways re-adjustment is kept; a tap DURING a sideways re-adjustment records nothing', async () => {
+  it('an intentional sideways re-adjustment is kept; a tap during a FAST sideways move records nothing; a slow drift stays within 2σ', async () => {
     // (a) aligned 4 mm off, then corrected sideways and held → the corrected position
     let r = await vcalRig();
     r.toStep4(); target(r, 'centre'); target(r, 'left');
@@ -140,20 +146,35 @@ describe('R56 — looking down after a correct alignment (production controller 
     r.moveTo(r.straight('right'), 0.25, 0.42, 300); r.run(r.clock.now + 900);
     tap(r, 'button'); r.run(r.clock.now + 300);
     const corrected = { residualMm: R(residualOf(r, 'right'), 2), result: solveBrief(r) };
-    // (b) aligned 8 mm off, starts correcting (600 ms), taps 450 ms into the move
+    // (b) aligned 8 mm off, corrects quickly (300 ms); the tap lands at 330 ms — the TRACKED (filtered) eye is then more
+    // than 2σ sideways from the last still head and not still yet
+    vi.restoreAllMocks(); vi.resetModules();
+    r = await vcalRig();
+    r.toStep4(); target(r, 'centre'); target(r, 'left');
+    r.moveTo(r.straight('right') - 0.008); r.run(r.clock.now + 1200); r.untilConfirmable(); r.run(r.clock.now + 400);
+    r.moveTo(r.straight('right'), 0.25, 0.42, 300); r.run(r.clock.now + 330);
+    let st = r.status();
+    let n0 = nRec(r);
+    tap(r, 'button'); r.run(r.clock.now + 50);
+    const fastMove = { status: st && { kind: st.kind, confirm: st.confirm }, recorded: nRec(r) > n0 || r.stage() !== 'sight-right', residualMm: R(residualOf(r, 'right'), 2) };
+    // (c) the same correction as a slow drift (600 ms, 13 mm/s — "still" by the unchanged stability rule ≤ 4 mm / 300 ms)
     vi.restoreAllMocks(); vi.resetModules();
     r = await vcalRig();
     r.toStep4(); target(r, 'centre'); target(r, 'left');
     r.moveTo(r.straight('right') - 0.008); r.run(r.clock.now + 1200); r.untilConfirmable(); r.run(r.clock.now + 400);
     r.moveTo(r.straight('right'), 0.25, 0.42, 600); r.run(r.clock.now + 450);
-    const st = r.status();
-    const n0 = nRec(r);
+    st = r.status();
+    n0 = nRec(r);
     tap(r, 'button'); r.run(r.clock.now + 50);
-    const midMove = { status: st && { kind: st.kind, confirm: st.confirm }, recorded: nRec(r) > n0 || r.stage() !== 'sight-right', residualMm: R(residualOf(r, 'right'), 2) };
-    evidence.R56_readjust = { corrected, midMove };
+    const slowDrift = { status: st && { kind: st.kind, confirm: st.confirm }, recorded: nRec(r) > n0 || r.stage() !== 'sight-right', residualMm: R(residualOf(r, 'right'), 2) };
+    evidence.R56_readjust = { corrected, fastMove, slowDrift };
     expect(Math.abs(corrected.residualMm!)).toBeLessThan(1.5);
-    if (BEFORE) expect(midMove.recorded).toBe(true);
-    else expect(midMove).toMatchObject({ recorded: false, status: { confirm: false } });
+    if (BEFORE) expect(fastMove.recorded).toBe(true);
+    else {
+      expect(fastMove).toMatchObject({ recorded: false, status: { confirm: false } });
+      // the slow drift: what is recorded stays within 2σ (4 mm) of the last still head (−8 mm)
+      if (slowDrift.recorded) expect(Math.abs(slowDrift.residualMm! - -8)).toBeLessThanOrEqual(4);
+    }
   });
 
   it.skipIf(BEFORE)('the stage tap decides at pointerdown: a look-down between down and up does not change the sample; drag / long press / no-gesture record nothing', async () => {
@@ -215,7 +236,7 @@ describe('R57 — the centre check: the real reason, the culprit, a working path
     expect(g('lookDownRight25').redo).toEqual(['right']);
     expect(g('lookDownLeft25').redo).toEqual(['left']);
     expect(g('sameDirection5')).toMatchObject({ outcome: 'rejected', redo: ['left', 'right'] });
-    expect(g('sameDirection5').plan!.actions).toEqual(expect.arrayContaining(['vc-redo', 'vc-pick']));
+    expect(g('sameDirection5').plan!.actions).toEqual(expect.arrayContaining(['vc-redo', 'vc-pick-target']));
     expect(ACCEPTED).toContain(g('opposite3').outcome);
     expect(g('opposite6').outcome).toBe('basic');
     // the absolute limit and the regression guard are recorded apart
@@ -326,7 +347,7 @@ describe('R59 — the kept age counts from the last NEW frame (frozen camera, re
 });
 
 // ------------------------------------------------------------------------------------------------ R60 + A
-const ACTION_WORDS: [RegExp, string][] = [[/重新確認中間/, 'vc-redo'], [/重新確認左邊/, 'vc-redo'], [/重新確認右邊/, 'vc-redo'], [/重新確認左右/, 'vc-redo'], [/揀位置重做|揀一個位置/, 'vc-pick'], [/由頭再做/, 'vc-retry-main'], [/進階校準/, 'vc-advanced'], [/用估算值繼續/, 'vc-estimate'], [/保留原有設定/, 'vc-keep'], [/使用基本校準|改用基本校準/, 'vc-use-basic']];
+const ACTION_WORDS: [RegExp, string][] = [[/重新確認中間/, 'vc-redo'], [/重新確認左邊/, 'vc-redo'], [/重新確認右邊/, 'vc-redo'], [/重新確認左右/, 'vc-redo'], [/揀位置重做|揀一個位置/, 'vc-pick-target'], [/由頭再做/, 'vc-retry-main'], [/進階校準/, 'vc-advanced'], [/用估算值繼續/, 'vc-estimate'], [/保留原有設定/, 'vc-keep'], [/使用基本校準|改用基本校準/, 'vc-use-basic']];
 describe('R60 — one decision for the text, the main action and the buttons; A — colours', () => {
   it.skipIf(BEFORE)('every review plan names only actions it shows, and shows the actions it names', () => {
     const variants: Record<string, VisualSolve> = { centre: solveInjected([7, -80, 80]), right: solveInjected([0, -80, 72]), same: solveInjected([0, -75, 85]), basic: solveInjected([0, -74, 74]), offset: solveInjected([40, -40, 120]), control: solveInjected([0, 0, 0]) };
@@ -337,7 +358,8 @@ describe('R60 — one decision for the text, the main action and the buttons; A 
       rows[`${k}/${ctx.hadValid ? 'valid' : 'first'}/${ctx.repeat ? 'repeat' : 'first'}`] = { primary: plan.primary, actions: plan.actions, named, text: plan.text };
       for (const id of named) expect(plan.actions, `${k} ${JSON.stringify(ctx)}: text names ${id}`).toContain(id);
       expect(plan.actions).toContain(plan.primary);
-      if (ctx.repeat && r.outcome === 'rejected') expect(plan.primary, `${k} repeat`).toBe('vc-retry-main');
+      // a repeated failure makes 由頭再做 the main action — except an offset (the camera position), which stays 進階校準
+      if (ctx.repeat && r.outcome === 'rejected') expect(plan.primary, `${k} repeat`).toBe(r.code === 'offset' ? 'vc-advanced' : 'vc-retry-main');
       if (ctx.hadValid) expect(plan.actions).toContain('vc-keep');
       else if (r.outcome !== 'basic') expect(plan.actions).toContain('vc-estimate');
     }
@@ -425,7 +447,7 @@ describe('R53 supplement — the basic range over the hinge angle (data, no thre
       const planes = sides.map((sd) => sightPlane(sightTargetFor(L, sd), L.planes)!);
       const ex = sides.map((sd) => straightX(sightTargetFor(L, sd), 0.25, 0.42, L.planes)!);
       const run = (s: number) => {
-        const obs = sides.map((sd, i) => ({ tracked: estimate(L, [ex[i] + (i === 1 ? s : i === 2 ? -s : 0) / 1000, 0.25, 0.42] as V, truth, {}, { useYaw: false }), plane: planes[i] }));
+        const obs = sides.map((_sd, i) => ({ tracked: estimate(L, [ex[i] + (i === 1 ? s : i === 2 ? -s : 0) / 1000, 0.25, 0.42] as V, truth, {}, { useYaw: false }), plane: planes[i] }));
         return (solveVisual as (...a: unknown[]) => VisualSolve)([obs[1], obs[2]], obs[0], [...L.camera.position], { ipdMm: 63, xCorrectionMm: 0 }, { out: L.camera.out, hfovDeg: 62 });
       };
       let maxFineShort = 0, maxBasicShort = -1, maxFineOver = 0, maxBasicOver = -1;

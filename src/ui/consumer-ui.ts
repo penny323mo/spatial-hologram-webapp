@@ -11,7 +11,7 @@ import type { ConsumerScene, ProofScene } from '../scenes/proof-scene';
 import { initialStep } from '../setup/flow';
 import type { SetupController } from '../setup/setup-controller';
 import type { AppUI } from './app-ui';
-import { h, icon } from './dom';
+import { downloadJson, h, icon, toast } from './dom';
 import { dockBox, foldZones, type FoldZones } from './fold-layout';
 import { ProtectedArea } from './protected-area';
 import type { SetupUI } from './setup-ui';
@@ -704,6 +704,8 @@ export class ConsumerUI {
         h('h3', {}, '資料'),
         h('div', { class: 'cs-row' },
           h('button', { class: 'btn', 'data-testid': 'export-report', type: 'button', onclick: () => this.appUi.onExportReport() }, '匯出診斷報告'),
+          // D08 review 1 B: the last calibration run's summary — also after 取消 or a reload (allow-list, R36)
+          h('button', { class: 'btn', 'data-testid': 'export-cal-summary', type: 'button', onclick: () => { const sum = this.setup.vcalLastSummary(); if (!sum) return toast('未有校準記錄可以匯出。'); downloadJson(`spatial-calibration-summary-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, sum); } }, '匯出校準摘要'),
           this.clearArmed
             ? h('button', { class: 'btn danger', 'data-testid': 'set-clear-confirm', type: 'button', onclick: () => this.clearData() }, '確認清除（校準同偏好會刪除）')
             : h('button', { class: 'btn danger', 'data-testid': 'set-clear', type: 'button', onclick: () => { this.clearArmed = true; this.sheetKey = ''; this.renderSheet(); } }, '清除本機資料')),

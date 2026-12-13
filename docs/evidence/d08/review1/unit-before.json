@@ -264,12 +264,22 @@
    "left": {
     "first": true,
     "residualMm": -1.63,
-    "eyeYmm": 244
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5100707503890316,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0013169977082783113,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -290,12 +300,22 @@
    "left": {
     "first": true,
     "residualMm": -2.7,
-    "eyeYmm": 240.1
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.03782591718960726,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0009732942822804347,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -316,12 +336,22 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 1.52,
-    "eyeYmm": 244.4
+    "eyeYmm": 244.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5598176929845504,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -342,12 +372,22 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 2.71,
-    "eyeYmm": 240.1
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.034523931264546226,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -368,12 +408,22 @@
    "left": {
     "first": true,
     "residualMm": -1.63,
-    "eyeYmm": 244
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5100707503890316,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 1.63,
-    "eyeYmm": 244
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5096551172838213,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -394,12 +444,22 @@
    "left": {
     "first": true,
     "residualMm": -2.7,
-    "eyeYmm": 240.1
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.03782591718960726,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 2.7,
-    "eyeYmm": 240.1
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.04486140720381948,
+     "spanMs": 399.99999999998545
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -420,12 +480,23 @@
    "left": {
     "first": true,
     "residualMm": -0.98,
-    "eyeYmm": 246.4
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9290807414651825,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 183
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.001261472729927049,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -446,12 +517,22 @@
    "left": {
     "first": true,
     "residualMm": -5.43,
-    "eyeYmm": 230
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.01812415584685756,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0009306386003354872,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -472,12 +553,23 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.81,
-    "eyeYmm": 247
+    "eyeYmm": 247,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.518312641749996,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 200
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -498,12 +590,22 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 5.43,
-    "eyeYmm": 230
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.016479370853889064,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -524,12 +626,24 @@
    "left": {
     "first": true,
     "residualMm": -0.98,
-    "eyeYmm": 246.4
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9290807414651825,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 183
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.98,
-    "eyeYmm": 246.4
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9269941458889566,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 183
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -550,12 +664,22 @@
    "left": {
     "first": true,
     "residualMm": -5.43,
-    "eyeYmm": 230
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.01812415584685756,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 5.43,
-    "eyeYmm": 230
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.022954231683525173,
+     "spanMs": 399.99999999998545
+    }
    },
    "result": {
     "outcome": "basic",
@@ -576,12 +700,23 @@
    "left": {
     "first": true,
     "residualMm": -0.53,
-    "eyeYmm": 248
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.012653081638686,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.001226671094686771,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -602,12 +737,22 @@
    "left": {
     "first": true,
     "residualMm": -6.79,
-    "eyeYmm": 225
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.013392187868360717,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0009038495823177062,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "rejected",
@@ -630,12 +775,23 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.69,
-    "eyeYmm": 247.5
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.5341787038053463,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 233
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -656,12 +812,22 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 6.8,
-    "eyeYmm": 225
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.01222932837349755,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "rejected",
@@ -684,12 +850,24 @@
    "left": {
     "first": true,
     "residualMm": -0.53,
-    "eyeYmm": 248
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.012653081638686,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.53,
-    "eyeYmm": 248
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.008554414683312,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -710,12 +888,22 @@
    "left": {
     "first": true,
     "residualMm": -6.79,
-    "eyeYmm": 225
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.013392187868360717,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 6.79,
-    "eyeYmm": 225
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.017546812078453322,
+     "spanMs": 399.99999999998545
+    }
    },
    "result": {
     "outcome": "basic",
@@ -736,12 +924,23 @@
    "left": {
     "first": true,
     "residualMm": -0.68,
-    "eyeYmm": 247.5
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.78076716793381,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.001187842682395801,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -762,12 +961,22 @@
    "left": {
     "first": true,
     "residualMm": -8.16,
-    "eyeYmm": 220
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.010210608368962926,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0008739556838222029,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "rejected",
@@ -790,12 +999,23 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.51,
-    "eyeYmm": 248.1
+    "eyeYmm": 248.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.1378096398418793,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 267
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -816,12 +1036,22 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 8.16,
-    "eyeYmm": 220
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009297501930682905,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "rejected",
@@ -844,12 +1074,24 @@
    "left": {
     "first": true,
     "residualMm": -0.68,
-    "eyeYmm": 247.5
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.78076716793381,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.68,
-    "eyeYmm": 247.5
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.776472012000806,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -870,12 +1112,22 @@
    "left": {
     "first": true,
     "residualMm": -8.16,
-    "eyeYmm": 220
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.010210608368962926,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 8.16,
-    "eyeYmm": 220
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.01371730134018534,
+     "spanMs": 399.99999999998545
+    }
    },
    "result": {
     "outcome": "basic",
@@ -896,12 +1148,23 @@
    "left": {
     "first": true,
     "residualMm": -0.46,
-    "eyeYmm": 248.3
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.0859715825060086,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 283
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0011455468553467352,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -922,12 +1185,22 @@
    "left": {
     "first": true,
     "residualMm": -9.52,
-    "eyeYmm": 215
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.007927434329785266,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0008414051797661637,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "rejected",
@@ -950,12 +1223,23 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.62,
-    "eyeYmm": 247.7
+    "eyeYmm": 247.7,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.8158779862711296,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 267
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -976,12 +1260,22 @@
    "left": {
     "first": true,
     "residualMm": 0,
-    "eyeYmm": 250
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 9.52,
-    "eyeYmm": 215
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.007209221500562024,
+     "spanMs": 366.66666666667334
+    }
    },
    "result": {
     "outcome": "rejected",
@@ -1004,12 +1298,24 @@
    "left": {
     "first": true,
     "residualMm": -0.46,
-    "eyeYmm": 248.3
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.0859715825060086,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 283
+    }
    },
    "right": {
     "first": true,
     "residualMm": 0.46,
-    "eyeYmm": 248.3
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.079316973188348,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 283
+    }
    },
    "result": {
     "outcome": "unchanged",
@@ -1030,12 +1336,22 @@
    "left": {
     "first": true,
     "residualMm": -9.52,
-    "eyeYmm": 215
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.007927434329785266,
+     "spanMs": 366.66666666667334
+    }
    },
    "right": {
     "first": true,
     "residualMm": 9.52,
-    "eyeYmm": 215
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.010916934866350703,
+     "spanMs": 399.99999999998545
+    }
    },
    "result": {
     "outcome": "basic",
@@ -1065,7 +1381,15 @@
     "step": "done"
    }
   },
-  "midMove": {
+  "fastMove": {
+   "status": {
+    "kind": "held",
+    "confirm": true
+   },
+   "recorded": true,
+   "residualMm": -7.29
+  },
+  "slowDrift": {
    "status": {
     "kind": "stable",
     "confirm": true

@@ -143,7 +143,8 @@ async function startLog(p: Page) {
 }
 const readLog = (p: Page) => p.evaluate(() => (window as any).__d08log as { t: number; stage: string; text: string; hold: string; kind: string | null; ok: boolean; enabled: boolean; n: number }[]);
 /** R52: a refused-tap message on screen together with the green stable status */
-const contradictions = (log: Awaited<ReturnType<typeof readLog>>) => log.filter((e) => e.stage?.startsWith('sight-') && TAP_ERROR.test(e.text + ' ' + e.hold) && /✓/.test(e.hold));
+// D08 review 1 A: the stable status is ◉ (neutral) since round 1 — a contradiction = a tap error next to 追蹤穩定 / ✓ / ◉
+const contradictions = (log: Awaited<ReturnType<typeof readLog>>) => log.filter((e) => e.stage?.startsWith('sight-') && TAP_ERROR.test(e.text + ' ' + e.hold) && /✓|◉|追蹤穩定/.test(e.hold));
 
 /** pattern extents vs UI rects (AC-VC-10 method): the calibration picture is never covered */
 async function patternCovered(page: Page) {
@@ -440,7 +441,8 @@ for (const c of [
     } else if (c.id === 'C') {
       expect(review.title).toContain('未能完成交叉驗證');
       // the reviewer measured 6.9 mm; the number is the one this run's tracking chain produced
-      const cm = review.text.match(/中間位置未通過驗證：同左右計出嚟嘅位置差 (\d+\.\d) 毫米（容許 5 毫米）/);
+      // D08 review 1 R57: the screen names the failing guard with its numbers (here the 5 mm limit)
+      const cm = review.text.match(/中間仍然差 (\d+\.\d) 毫米（上限 5 毫米）/);
       expect(cm, review.text).not.toBeNull();
       expect(+cm![1]).toBeGreaterThan(6);
       expect(+cm![1]).toBeLessThan(8);
@@ -471,7 +473,8 @@ for (const c of [
       expect((res.done as { confidence: string }).confidence).toContain('高');
     } else {
       expect(review.title).toContain('基本校準可用');
-      expect(review.text).toMatch(/估計約 6[6-9]°，預設 62°/);
+      // D08 review 1 R53+: a CONDITIONAL equivalent field of view, never a measured one
+      expect(review.text).toMatch(/如果係鏡頭視角引起，相當於約 6[6-9]°（條件式估算，唔係量度值；預設 62°）/);
       // the exportable summary (R36 allow-list) — saved by the browser, read back here
       const dl = s.page.waitForEvent('download');
       await s.tap('vc-export');

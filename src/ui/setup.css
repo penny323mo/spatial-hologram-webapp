@@ -191,6 +191,12 @@ body[data-setup="crease"] .dock { display: none; }
 .vcal-hold { margin: 4px 0 0; font-size: 13px; color: var(--amber, #ffc14d); display: flex; align-items: center; gap: 6px; }
 .vcal-hold.empty { display: none; }
 .vcal-hold.ok { color: var(--lime, #8dff6a); font-weight: 600; }
+/* D08 review 1 A: a confirmable still head is neutral (cyan, ◉); green ✓ is only for a recorded target */
+.vcal-hold.ready { color: var(--cyan, #35e0ff); font-weight: 600; }
+.vcal-hold.warn { color: var(--amber, #ffc14d); font-weight: 600; }
+/* R56: the picture as the confirmation surface (behind the card and the controls, never under them) */
+.vcal-tap { position: absolute; left: 0; right: 0; pointer-events: auto; touch-action: none; }
+.vcal-tap[hidden] { display: none; }
 /* D08 §2.1: the hold progress ring (display only) and the three STEP 4 target dots */
 .vcal-ring { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(var(--lime, #8dff6a) var(--p, 0%), rgba(255, 255, 255, .18) 0); -webkit-mask: radial-gradient(circle, transparent 4px, #000 5px); mask: radial-gradient(circle, transparent 4px, #000 5px); }
 .vcal-ring[hidden] { display: none; }

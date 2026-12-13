@@ -13,7 +13,7 @@ import type { SetupController, SetupStep } from '../setup/setup-controller';
 import { afterSkip } from '../setup/flow';
 import type { CheckStatus } from '../setup/readiness';
 import type { ProofScene } from '../scenes/proof-scene';
-import { h, toast } from './dom';
+import { downloadJson, h, toast } from './dom';
 import { availableRoles } from '../calibration/availability';
 import type { SightSide } from '../setup/setup-controller';
 import { MOVE_WARN } from '../setup/visual-calibration';
@@ -39,14 +39,6 @@ const STATUS_COLOR: Record<CheckStatus, string> = { PASS: 'ok', ADJUST: 'amber',
 const CHECK_LABEL: Record<string, string> = { axis: '方向', position: '位置', latency: '延遲', device: '裝置', geometry: '屏幕大小', hinge: '角度', cameraPosition: '鏡頭位置', cameraIdentity: '鏡頭', face: '人面', distance: '距離', horizontal: '水平', vertical: '高度', lighting: '光線', projection: '投影', orientation: '方向（直放）' };
 const SIDE_ZH = (s: string) => (s === 'left' ? '左' : s === 'right' ? '右' : '？');
 const SIDE_ZH_UI: Record<SightSide, string> = { centre: '中間', left: '左邊', right: '右邊' };
-/** D08 §2.7: save a JSON file on the device (the person decides whether to send it; nothing is uploaded) */
-function downloadJson(name: string, data: unknown): void {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 
 /** directive §7 step 2 vocabulary for the angle source */
 export function angleSourceLabel(src: string | undefined): string {
@@ -167,6 +159,28 @@ export class SetupUI {
   /** R24: the ordinary exits (返回 / 取消 / 重試 / 用估算值繼續) — a slim row in the lower band, above the main bar */
   private vcalExits = h('div', { class: 'vcal-exits', 'data-testid': 'vcal-exits', role: 'toolbar' });
   private vcalBtns: Record<string, HTMLButtonElement> = {};
+  /** D08 review 1 R56: the picture itself is the confirmation surface during a STEP 4 target (between the card and the
+   *  controls, never under them); the sample is decided at pointerdown */
+  private vcalTap = h('div', { class: 'vcal-tap', 'data-testid': 'vcal-stage-tap', 'aria-label': '見到一條直線就輕觸畫面確認' });
+  private buildVcalTap(): void {
+    const s = this.setup;
+    const el = this.vcalTap;
+    let down: { id: number; x: number; y: number } | null = null;
+    const cancel = () => { if (down) { down = null; s.vcalPointerUp(false); } };
+    el.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || down) return cancel(); // a second finger is not a confirmation
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      s.vcalPointerDown('stage');
+    });
+    el.addEventListener('pointermove', (e) => { if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) cancel(); });
+    el.addEventListener('pointerup', (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const ok = Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 12;
+      down = null;
+      s.vcalPointerUp(ok);
+    });
+    el.addEventListener('pointercancel', cancel);
+  }
   private buildVcal(): void {
     const s = this.setup;
     const app = this.app;
@@ -195,10 +209,17 @@ export class SetupUI {
       // D08 §2.5: the result screen — the retry the evidence points to, the basic tier (accepted by the person only)
       b('vc-use-basic', '使用基本校準', () => s.vcalUseBasic()),
       b('vc-redo', '重新確認', () => s.vcalRedo()),
+      b('vc-pick-target', '揀位置重做', () => s.vcalPickTargets(true)),
       b('vc-keep', '保留原有設定', () => s.vcalCancel()),
       b('vc-retry-main', '由頭再做', () => s.vcalRetry()),
       b('vc-advanced', '進階校準', () => { s.mode = 'advanced'; s.redoCamera('camera'); }),
+      // R57: 揀位置重做 — the person chooses the target (the others are kept while the binding holds)
+      b('vc-pick-centre', '重做中間', () => s.vcalRedoPick('centre')), b('vc-pick-left', '重做左邊', () => s.vcalRedoPick('left')),
+      b('vc-pick-right', '重做右邊', () => s.vcalRedoPick('right')), b('vc-pick-back', '返回', () => s.vcalPickTargets(false)),
     );
+    // R56: 「已經係直線」 also decides its sample when the finger goes down (before any look-down after the touch)
+    this.vcalBtns['vc-aligned'].addEventListener('pointerdown', () => s.vcalPointerDown('button'));
+    this.buildVcalTap();
     this.vcalExits.append(
       b('vc-back', '‹ 返回', () => s.vcalBack(), 'ghost'),
       b('vc-retry', '重試', () => s.vcalRetry(), 'ghost'),
@@ -207,7 +228,7 @@ export class SetupUI {
       b('vc-estimate', '用估算值繼續', () => s.vcalEstimate(), 'ghost'),
       b('vc-cancel', '取消', () => s.vcalCancel(), 'ghost'),
     );
-    this.vcalUi.append(this.vcalCard, this.vcalExits, this.vcalBar);
+    this.vcalUi.append(this.vcalTap, this.vcalCard, this.vcalExits, this.vcalBar);
   }
   private renderVcal(): void {
     const s = this.setup;
@@ -223,10 +244,12 @@ export class SetupUI {
       natural: ['自然觀看位置', !live ? (err ? (app.tracking.camera.state === 'denied' ? '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。' : '未能開啟鏡頭。可以再試一次，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。') : '需要用前置鏡頭跟住你嘅視點。影像只喺本機處理。') : tracking ? `用雙眼自然觀看就得。請坐喺螢幕正中，自然咁望住舞台（唔使坐喺鏡頭前面）。估計距離約 ${dist ?? '?'} 厘米。` : '用雙眼自然觀看就得。請望向手機，等鏡頭搵到你個樣。'],
       lines: ['直線對齊', v.note ? v.note : !v.compare ? '睇吓幾條光線、斜線同圓環過摺位嗰度係咪連續、唔屈？' : fine ? '用 ◀ ▶ 微調，直至幾條光線、斜線同圓環都連續、唔屈，然後撳「確認」。' : `撳 A、B、C 比較，揀最直、最連續嗰個，然後撳「揀呢個」。已經直就撳「確認」。（第 ${v.round + 1}/3 輪）`],
       ground: ['虛擬地面', v.note || '睇吓個地面同個球：成塊地係咪一塊平地？'],
-      'sight-centre': ['多視點確認 · 中間（1/3）', v.note || '坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。'],
-      'sight-left': ['多視點確認 · 左邊（2/3）', v.note || '慢慢向左移，直至條光線再變成一條直線。'],
-      'sight-right': ['多視點確認 · 右邊（3/3）', v.note || `而家慢慢向右移，直至條光線再變成一條直線。${this.vcalSideInfo('left')}`],
-      review: [v.solve?.outcome === 'basic' ? '基本校準可用' : v.solve ? '未能完成交叉驗證' : '未能確認', v.note],
+      // R56: the picture is the confirmation surface — no need to look down for the button
+      'sight-centre': ['多視點確認 · 中間（1/3）', v.note || '坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，就輕觸畫面確認（唔使低頭搵掣）。'],
+      'sight-left': ['多視點確認 · 左邊（2/3）', v.note || '慢慢向左移，直至條光線再變成一條直線，就輕觸畫面確認。'],
+      'sight-right': ['多視點確認 · 右邊（3/3）', v.note || `而家慢慢向右移，直至條光線再變成一條直線，就輕觸畫面確認。${this.vcalSideInfo('left')}`],
+      // R60: the result screen shows the plan's title and text — the same decision as its buttons
+      review: [v.plan?.title ?? (v.solve?.outcome === 'basic' ? '基本校準可用' : v.solve ? '未能完成交叉驗證' : '未能確認'), v.picking ? '揀一個位置重做（其餘位置會保留）：' : v.note],
     };
     const [title, text] = lines[v.stage];
     const sight = v.stage.startsWith('sight-');
@@ -245,33 +268,39 @@ export class SetupUI {
     const st = sight ? s.vcalStatus : null;
     this.setText(this.vcalHoldText, st ? `${st.text}${st.stuck ? ' 如果你已經移咗，可能係鏡頭設定問題：可以用「進階校準」檢查鏡頭，或者「匯出摘要」。' : ''}` : '');
     this.vcalHoldEl.dataset.kind = st?.kind ?? '';
-    this.vcalHoldEl.classList.toggle('ok', !!st && (st.confirm || st.kind === 'recorded'));
+    // A: green ✓ only for a recorded target; a confirmable still head is neutral; realign is a warning
+    this.vcalHoldEl.classList.toggle('ok', st?.kind === 'recorded');
+    this.vcalHoldEl.classList.toggle('ready', !!st && st.confirm && st.kind !== 'recorded');
+    this.vcalHoldEl.classList.toggle('warn', st?.kind === 'realign');
     this.vcalHoldEl.classList.toggle('empty', !st);
     const ring = !!st && !st.confirm && (st.kind === 'tracking' || st.kind === 'moving');
     this.vcalRing.hidden = !ring;
     this.vcalRing.style.setProperty('--p', `${Math.round((st?.progress ?? 0) * 100)}%`);
     const lns = v.stage === 'lines', rev = v.stage === 'review';
     const stuck = !!st?.stuck;
-    // D08 §2.5: the review screen — the evidence's retry, the basic offer, or 由頭再做 / 進階校準 as the main action
-    const basicOffer = rev && v.solve?.outcome === 'basic';
+    // D08 review 1 R60: the result screen shows EXACTLY the plan's actions (the text names only those)
+    const plan = rev ? v.plan : null;
+    const picking = rev && v.picking;
+    const act = (id: string) => !!plan && !picking && (plan.actions as string[]).includes(id);
     const redoSides = rev ? s.vcalRedoSides : [];
-    const offset = rev && v.solve?.code === 'offset';
-    const primary = basicOffer ? (v.hadValid ? 'vc-keep' : 'vc-use-basic') : redoSides.length ? 'vc-redo' : offset ? 'vc-advanced' : rev ? 'vc-retry-main' : '';
+    const offset = rev && plan?.primary === 'vc-advanced';
+    const primary = picking ? '' : plan?.primary ?? (rev ? 'vc-retry-main' : '');
     const vis: Record<string, boolean> = {
       'vc-camera': v.stage === 'natural' && !live, 'vc-sim': v.stage === 'natural' && err,
-      'vc-next': v.stage === 'natural' && live, 'vc-advanced': (v.stage === 'natural' && live) || (rev && !basicOffer) || (sight && stuck),
+      'vc-next': v.stage === 'natural' && live, 'vc-advanced': (v.stage === 'natural' && live) || act('vc-advanced') || (rev && !plan && !picking) || (sight && stuck),
       'vc-lines-ok': lns && !v.compare, 'vc-compare': lns && !v.compare,
       'vc-a': lns && v.compare && !fine, 'vc-b': lns && v.compare && !fine, 'vc-c': lns && v.compare && !fine, 'vc-pick': lns && v.compare && !fine,
       'vc-left': lns && fine, 'vc-right': lns && fine, 'vc-undo': lns && fine, 'vc-auto': lns && fine, 'vc-ok': lns && v.compare && (fine || v.round > 0),
       'vc-flat': v.stage === 'ground', 'vc-bulge': v.stage === 'ground', 'vc-dip': v.stage === 'ground', 'vc-lr': v.stage === 'ground', 'vc-unsure': v.stage === 'ground',
       'vc-aligned': sight, 'vc-hide': sight || (lns && fine),
-      'vc-use-basic': basicOffer, 'vc-redo': redoSides.length > 0,
-      'vc-retry-main': rev, 'vc-keep': rev && v.hadValid,
-      // R24 exits
-      'vc-back': v.stage !== 'natural' && !rev, 'vc-cancel': !(rev && v.hadValid),
+      'vc-use-basic': act('vc-use-basic'), 'vc-redo': act('vc-redo') && redoSides.length > 0, 'vc-pick-target': act('vc-pick-target'),
+      'vc-retry-main': act('vc-retry-main') || (rev && !plan && !picking), 'vc-keep': act('vc-keep') || (rev && !plan && !picking && v.hadValid),
+      'vc-pick-centre': picking, 'vc-pick-left': picking, 'vc-pick-right': picking, 'vc-pick-back': picking,
+      // R24 exits (B: 匯出摘要 in every STEP 4 state and on the result screen)
+      'vc-back': v.stage !== 'natural' && !rev, 'vc-cancel': rev ? act('vc-cancel') || (!plan && !picking && !v.hadValid) : true,
       'vc-retry': (lns && v.compare) || v.stage === 'ground' || sight,
-      'vc-export': rev || (sight && stuck),
-      'vc-estimate': s.canEstimate && (v.stage === 'ground' || sight || rev),
+      'vc-export': sight || (rev && !picking),
+      'vc-estimate': s.canEstimate && (v.stage === 'ground' || sight || (rev ? act('vc-estimate') || (!plan && !picking) : false)),
     };
     for (const [id, el] of Object.entries(this.vcalBtns)) el.hidden = !vis[id];
     this.vcalBtns['vc-next'].disabled = !tracking;
@@ -279,6 +308,14 @@ export class SetupUI {
     // D08 R51: enabled exactly when a real sample would be recorded (stable hold or the kept sample)
     this.vcalBtns['vc-aligned'].disabled = !st?.confirm;
     for (const id of ['vc-use-basic', 'vc-redo', 'vc-keep', 'vc-retry-main', 'vc-advanced']) this.vcalBtns[id].classList.toggle('primary', id === primary);
+    // R56: the picture is a confirmation surface only during a STEP 4 target, between the card and the controls
+    this.vcalTap.hidden = !sight;
+    if (sight) {
+      const top = this.vcalCard.getBoundingClientRect().bottom + 12;
+      const ctl = [this.vcalExits, this.vcalBar].map((e) => e.getBoundingClientRect().top).filter((y) => y > 0);
+      this.vcalTap.style.top = `${Math.round(top)}px`;
+      this.vcalTap.style.bottom = `${Math.round(innerHeight - (ctl.length ? Math.min(...ctl) : innerHeight) + 12)}px`;
+    }
     this.setText(this.vcalBtns['vc-use-basic'], v.hadValid ? '改用基本校準' : '使用基本校準');
     this.setText(this.vcalBtns['vc-redo'], `重新確認${redoSides.length === 2 ? '左右' : redoSides.length === 1 ? SIDE_ZH_UI[redoSides[0]] : ''}`);
     this.vcalBtns['vc-redo'].dataset.redo = redoSides.join(',');
@@ -289,7 +326,7 @@ export class SetupUI {
     adv.classList.toggle('ghost', advHome === this.vcalExits);
     // one clear action: on the result screen the main action comes first in the bar
     if (rev && primary && this.vcalBar.querySelector('.plane-btn:not([hidden])') !== this.vcalBtns[primary]) {
-      for (const id of [primary, ...['vc-use-basic', 'vc-redo', 'vc-keep', 'vc-retry-main'].filter((x) => x !== primary)]) this.vcalBar.append(this.vcalBtns[id]);
+      for (const id of [primary, ...['vc-use-basic', 'vc-redo', 'vc-pick-target', 'vc-keep', 'vc-retry-main'].filter((x) => x !== primary)]) this.vcalBar.append(this.vcalBtns[id]);
     }
   }
   /** D08 R54: after a side is recorded, how far it is from the centre (vs the display geometry) — a warning, no verdict */
