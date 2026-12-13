@@ -536,11 +536,13 @@ The existing `pwa-upgrade.spec.ts` asserts the Directive 04 upgrade (old calibra
 - Live: https://penny323mo.github.io/spatial-hologram-webapp/ — `build-info.json` sha `42a7cd2…`, version / service-worker
   cache `b135b2ac937d` (`spatial-hologram-b135b2ac937d`), built 2026-12-13 10:45:32 UTC.
 - Live verification: `verify-live` 38 / 38 on the public URL (CI, Chromium, fake camera; the same script on the local
-  build of the same tree before the merge: 38 / 38). Independent check 30 / 30: every precache entry (27) is served and
-  identical to the local build of the same git tree — 25 byte-identical, the main chunk, the virtual-observer chunk and
-  `index.html` identical after normalising the embedded build sha / build time and the two chunk names; the default
-  character `characters/seed-san.vrm` (10 917 800 B), `models/face_landmarker.task` (3 758 596 B),
-  `mediapipe/vision_wasm_internal.wasm` (14 936 533 B) and `.js` (336 957 B) byte-identical. The first independent run
+  build of the same tree before the merge: 38 / 38). Independent check 30 / 30 (`independent-live-check.json`; corrected
+  after the independent review): 3 metadata checks (build-info sha, service-worker version, the precache entry list) +
+  the 27 precache entries served — **23 byte-identical** to the local build of the same git tree and **4 identical only
+  after normalising** the embedded build sha / build time and the chunk names (`./`, `index.html`, the main chunk, the
+  virtual-observer chunk). Among the 23: the default character `characters/seed-san.vrm` (10 917 800 B),
+  `models/face_landmarker.task` (3 758 596 B), `mediapipe/vision_wasm_internal.wasm` (14 936 533 B) and `.js` (336 957 B).
+  (The earlier wording "every precache entry identical, 25 byte-identical" overstated it.) The first independent run
   compared the hashed names literally (2 FAIL); the check was corrected to normalise the build constants — a script
   expectation, not a product defect.
 - PWA upgrade on the LIVE origin (Chromium headless, persistent profile, fake camera): before the merge the installed
@@ -550,8 +552,10 @@ The existing `pwa-upgrade.spec.ts` asserts the Directive 04 upgrade (old calibra
   cache; calibration and the calibrated camera profile kept (not invalidated); the preference kept; the diagnostic record
   migrated (v3, no deviceId); Home 「● 已校準 · 頭部追蹤可用」; 開始展示 → LIVE CAMERA with the camera verified on the stored
   profile (legacy adoption, bound) and 40 frames in 4 s; an offline cold reload started the new version. Limits:
-  Chromium, not iOS Safari or an installed home-screen app; a fake camera (no face); the stored state is the fixture
-  captured on `af7bc2f` (`src/` identical to `2072bd4`), not a real phone's storage. Evidence + scripts:
+  the update was triggered and applied BY THE SCRIPT — `registration.update()`, then `app.offline.applyUpdate()` called
+  directly: the 「有新版本可以用。」 notice and a person's 「重新載入」 tap (and the close-and-reopen path of §11.1) are NOT
+  verified; Chromium, not iOS Safari or an installed home-screen app; a fake camera (no face); the stored state is a
+  pre-existing calibration fixture captured on `af7bc2f` (`src/` identical to `2072bd4`), not a real phone's storage. Evidence + scripts:
   `docs/evidence/live/d07-deploy-42a7cd2/`. The reviewer's earlier run: local origin `2072bd4` → `b64d706`, passed.
 - Baseline kept: `.baselines/live-2072bd4` (§15.3); the live `2072bd4` service-worker version was `5327fb4aaf82` (the
   local rebuild has `47e71d141d83` — the version differs per build).
@@ -561,6 +565,8 @@ Online, open the installed app (or the URL in Safari) → wait a few seconds for
 notice does not appear: close the app completely (app switcher, swipe it away) and open it again; once more if needed.
 New version: a calibrated user's Home shows 「● 已校準」 (the old version showed 「○ 未校準」); in the viewing-position step the
 four buttons sit in one row.
+Not verified by any test: this notice / tap path and the close-and-reopen path (the upgrade check called `update()` and
+`applyUpdate()` directly — §11).
 
 ### 11.2 First device check (≤ 5 minutes, iPhone, inner screen)
 1. Update as above; Home shows 「● 已校準」 (if you calibrated before) — else note what it shows.
@@ -572,13 +578,16 @@ four buttons sit in one row.
 5. Leave the app for 10 s (home gesture), return: tracking resumes without asking to recalibrate.
 Anything wrong: a screenshot + 匯出診斷報告 (viewing-position step).
 
-### 11.3 Status (recorded separately)
+### 11.3 Status (recorded separately; Independent Review — deployment acceptance, 2026-12-13)
 | | |
 |---|---|
 | CODE_REVIEW_ACCEPTED | R28 – R49 |
-| PROTOTYPE_DEPLOYMENT_APPROVED | YES (Owner) |
-| DEPLOYED | YES — `42a7cd2`, 2026-12-13 10:45 UTC |
-| LIVE_VERIFIED | YES — verify-live 38 / 38 + independent 30 / 30 |
-| PWA_UPGRADE_VERIFIED | YES — Chromium headless on the live origin, fake camera (`2072bd4` → `42a7cd2`, 12 / 12); NOT iOS |
-| DEVICE_VALIDATION_PENDING | the §9.7 / §10.5 device items; GATE-R7 = DEVICE_VALIDATION_PENDING |
-| VISUAL_ACCEPTANCE_PENDING | simulated results do not establish the glasses-free 3D effect |
+| PROTOTYPE_DEPLOYMENT_APPROVED | YES (Owner); D07 prototype deployment ACCEPTED by the Independent Reviewer |
+| DEPLOYED | PASS — `42a7cd2`, 2026-12-13 10:45 UTC |
+| LIVE_VERIFIED | PASS — verify-live 38 / 38 + independent 30 / 30 (3 metadata + 23 byte-identical + 4 identical after normalising) |
+| PWA_UPGRADE_VERIFIED | PASS (Chromium fixture only) — `2072bd4` → `42a7cd2` 12 / 12 on the live origin; update / apply called by the script; the update notice and a person's tap NOT verified; NOT iOS |
+| DEVICE_VALIDATION | OWNER_REPORTED_FAILURE — on the device the Owner confirmed the centre, left and right lines straight by eye, yet the quick calibration repeatedly failed to complete (→ Directive 08) |
+| QUICK_CALIBRATION | FAILED_ON_OWNER_DEVICE |
+| VISUAL_ACCEPTANCE | PENDING — simulated results do not establish the glasses-free 3D effect |
+| GATE-R7 | DEVICE_VALIDATION_PENDING |
+| Coverage (what the checks did NOT do) | verify-live reaches the quick calibration STEP 1 only; the PWA upgrade check started from a pre-existing calibration fixture; neither verified a person completing STEP 4 for the first time |

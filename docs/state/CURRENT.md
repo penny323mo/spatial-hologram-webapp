@@ -1,6 +1,6 @@
 # CURRENT STATE — evidence ledger
 
-Last updated: 2026-12-13 (Directive 07 deployed as `42a7cd2` — LIVE_VERIFIED; device validation pending). Owner: penny323mo.
+Last updated: 2026-12-13 (Directive 07 `42a7cd2` deployed — DEPLOYED / LIVE_VERIFIED PASS; Owner device trial: quick calibration FAILED_ON_OWNER_DEVICE → Directive 08). Owner: penny323mo.
 
 ## Directive 07 — audit remediation R28 – R37 (branch `feat/d07-audit-remediation`, Draft PR, 2026-12-13)
 | Item | Status |
@@ -18,12 +18,15 @@ Last updated: 2026-12-13 (Directive 07 deployed as `42a7cd2` — LIVE_VERIFIED; 
 | PWA upgrade baseline | live `2072bd4` kept before any deploy: worktree `.baselines/live-2072bd4` (built) + manifest `docs/evidence/d07/upgrade-baseline/live-2072bd4.json`; fixture `tests/e2e/fixtures/d07-storage.json` |
 | CODE_REVIEW_ACCEPTED | R28 – R49 (independent review rounds 1 – 4 and the final acceptance of `b64d706`; the only follow-up is a documentation correction of §15.4 / REPORT §10.1) |
 | PROTOTYPE_DEPLOYMENT_APPROVED | YES — Owner, D07 final acceptance |
-| DEPLOYED | YES — PR #28 merged as `42a7cd2`, CI & Deploy run 49099926990 (build ✓ deploy ✓ verify-live ✓), 2026-12-13 10:45 UTC |
-| LIVE_VERIFIED | YES — verify-live 38 / 38 on the public URL + independent 30 / 30 (every precache file = the local build of the same tree); live version / SW cache `b135b2ac937d` — `docs/evidence/live/live-verification-42a7cd2.txt`, `docs/evidence/live/d07-deploy-42a7cd2/` |
-| PWA_UPGRADE_VERIFIED | YES — environment: Chromium headless on the LIVE origin, persistent profile, fake camera (NOT iOS Safari): `2072bd4` (SW `5327fb4aaf82`) → `42a7cd2` (`b135b2ac937d`) 12 / 12 — calibration + preference kept, record migrated, Home 已校準, LIVE CAMERA, offline reload; reviewer: local origin `2072bd4` → `b64d706` passed |
-| DEVICE_VALIDATION | DEVICE_VALIDATION_PENDING — old calibration kept + LIVE CAMERA after the PWA upgrade from `2072bd4`; background return / camera recovery; STEP 4 real tracking rate and waiting time; camera deviceId / label stability and devicechange / enumerateDevices timing on iOS; heat / battery |
-| VISUAL_ACCEPTANCE | VISUAL_ACCEPTANCE_PENDING — dot field continuity across the crease; upper / lower grass consistency; character foot drift and side tilt; controls never covering the stage. Simulated results do not establish the glasses-free 3D effect |
-| Owner | PROTOTYPE_DEPLOYMENT_APPROVED · DEPLOYED `42a7cd2` · GATE-R7 = DEVICE_VALIDATION_PENDING — waiting for the Owner's device trial (first check: `REPORT.md` §11.2); no D08 / new feature without the Owner |
+| Independent Review | D07 prototype deployment ACCEPTED (2026-12-13); two record corrections applied (below) |
+| DEPLOYED | PASS — PR #28 merged as `42a7cd2`, CI & Deploy run 49099926990 (build ✓ deploy ✓ verify-live ✓), 2026-12-13 10:45 UTC |
+| LIVE_VERIFIED | PASS — verify-live 38 / 38 on the public URL + independent 30 / 30 = 3 metadata checks + 23 precache files byte-identical to the local build of the same tree + 4 identical only after normalising build constants (`./`, `index.html`, the main chunk, the virtual-observer chunk); live version / SW cache `b135b2ac937d` — `docs/evidence/live/live-verification-42a7cd2.txt`, `docs/evidence/live/d07-deploy-42a7cd2/` |
+| PWA_UPGRADE_VERIFIED | PASS (Chromium fixture only) — Chromium headless on the LIVE origin, persistent profile, fake camera, a pre-existing calibration fixture (NOT iOS Safari): `2072bd4` (SW `5327fb4aaf82`) → `42a7cd2` (`b135b2ac937d`) 12 / 12 — calibration + preference kept, record migrated, Home 已校準, LIVE CAMERA, offline reload. The update was triggered and applied by the script (`registration.update()`, `app.offline.applyUpdate()`): the update notice and a person's 重新載入 tap are NOT verified; reviewer: local origin `2072bd4` → `b64d706` passed |
+| DEVICE_VALIDATION | OWNER_REPORTED_FAILURE — the Owner confirmed the centre, left and right lines straight by eye on the device, yet the quick calibration repeatedly failed to complete |
+| QUICK_CALIBRATION | FAILED_ON_OWNER_DEVICE (`42a7cd2`) → Directive 08 |
+| VISUAL_ACCEPTANCE | PENDING — dot field continuity across the crease; upper / lower grass consistency; character foot drift and side tilt; controls never covering the stage. Simulated results do not establish the glasses-free 3D effect |
+| Coverage gap | verify-live reaches the quick calibration STEP 1 only; the PWA upgrade check started from a pre-existing calibration fixture; neither verified a person completing STEP 4 for the first time |
+| Owner | PROTOTYPE_DEPLOYMENT_APPROVED · DEPLOYED `42a7cd2` · GATE-R7 = DEVICE_VALIDATION_PENDING · Directive 08 (quick calibration) in progress; D08 is not deployed without the Owner |
 
 ## Owner device feedback with Directive 05 (2026-12-11, build up to `b642b2e`)
 Calibration flow basically satisfactory · perspective / head tracking good · one-eye viewing already gives a
