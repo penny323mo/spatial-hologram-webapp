@@ -186,3 +186,88 @@ viewer completing the calibration is never reported as a person completing it.
 Implementation notes (no rule changed): 搵唔到你個樣 only when the tracker has no face (a late frame stays 正在追蹤);
 the progress ring is display only (`take()` decides); existing tests changed: D06-C R25f, D07 R29c (REPORT §6).
 Statuses: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.
+
+## 7. Independent Review Round 1 (PR #30 HEAD `96506dd`) — REQUEST CHANGES: R56 – R60, gaps A / B, R53 supplement
+Registered before any fix. Before = `96506dd` (the reviewed HEAD), same inputs as the reviewer (left camera, 120°,
+HFOV 62°, IPD 63, eye y 250 z 420, targets 0 / −80 / +80, tracking 30 Hz, production `OneEuro3` 1.2 / 0.04, look-down
+250 ms with the eye 25 mm lower and 15 mm closer). Unchanged by this round (non-regression): the fine thresholds
+(`AIM_SIGMA_M`, `IPD_REL_TOL`, `VALIDATE_TOL_M` 5 mm, the 2 mm regression guard, `B_MAX_M`), `DEPTH_MODEL_RANGE`
+0.80 – 1.40, the app's IPD and HFOV, `KEEP_MS` 1.5 s, the R19 / R25 / R26 / R27 protections, the R50 – R55 behaviours
+(one status, partial retry, basic offered and labelled), no automatic confirmation — the person confirms the line.
+
+### 7.1 Findings and root causes (code read on `96506dd`)
+| ID | Finding | Root cause |
+|---|---|---|
+| R56 HIGH | correct right alignment, then looking down: a tap at 450 ms records the aligned eye (y ≈ 248 mm); at 700 / 900 / 1200 ms the looked-down eye (y ≈ 225 mm) is recorded → rejected centre | `updateVcalStatus` overwrites `kept` with every ok take; once the looked-down head is still again its take is ok, and `vcalAligned` prefers the newest stable take |
+| R57 HIGH | right looked-down sample: centre raw residual ≈ 0, candidate residual 3.398 mm → rejected `centre`; the screen says 「差 3.4 毫米（容許 5 毫米）…只需要重新確認中間」; re-measuring the centre correctly fails again (3.398) | the failing rule is the regression guard `abs(rn) <= abs(rc) + AIM_SIGMA_M`, not the 5 mm limit; the text quotes the limit; `redoOf` names the centre because both sides "agree" with it within the loose pair tolerances (8.1 mm) |
+| R58 HIGH | 使用基本校準 after a stream restart or a tracking-epoch change still commits (`setupComplete` true) while 重新確認 resets | `vcalUseBasic` checks only the camera identity and the geometry; `vcalRedo` uses `vcalDrift(true)` — two different binding rules |
+| R59 MEDIUM | camera frames frozen after a stable hold, renders every 50 ms: confirmable until 1800 ms after the last new frame (reported age 1500 at 1800) | while the same frame is still fresh (FRESH_MS 300) every render re-takes it and sets `kept.at = now` |
+| R60 MEDIUM | after the R57 retry fails again the text says 「建議由頭再做…」 AND 「只需要重新確認中間」 while no partial-retry button exists | the text is built from the solve, the buttons from `vcalRedoSides` — two decisions |
+| A | 「✓ 追蹤穩定」 / 「✓ 已捕捉…」 are green like a success | one green `ok` class for confirmable and recorded |
+| B | the summary is offered only on the result screen and after 8 s of `move` / `wrong-way`; not for lost / rate / moving / stale / gap / short, after a reset or a cancel; nothing in 設定 | export bound to two states; the run summary is not stored |
+| R53+ | (reviewer) largest symmetric short move still offered basic: 90° none, 105° 9 mm, 120° 18 mm, 135° 26 mm | the depth-model sensitivity grows with the panel tilt (`out.y`); "162 controls passed" was read as "every wrong alignment rejected" |
+
+### 7.2 Rules
+- **R56 holds.** Consecutive eligible stable takes whose window mean stays within 2 mm (alignment residual) and 5 mm
+  (height) of the hold's first mean form one HOLD; another eligible take starts a new hold, the previous one is kept as
+  `prev`. A hold reached from `prev` (prev's last new frame ≤ 2 s before) by a move that is DOWNWARD (Δy ≤ −5 mm),
+  vertical-dominant (|Δy| ≥ 2·|Δx|) and material for this target (|Δresidual| > `HOLD_SPREAD_M` = 2σ = 4 mm) is
+  SUSPECT — the signature of looking down at the screen's lower edge: not confirmable; status `realign`
+  「頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。」 Neither the suspect hold nor
+  the earlier one is recorded (no earlier sample is assumed right, the first hold is never frozen). A later hold reached
+  by any other move is eligible again. Kept sample (no live eligible hold): the current hold if not suspect, age ≤
+  `KEEP_MS` since its last NEW frame (R59), and only while the eye has not moved away from it SIDEWAYS by more than 4 mm
+  of residual (a sideways move = re-adjusting → `moving`); a downward move keeps it (the 450 ms case stays recorded).
+- **R56 stage tap.** During a STEP 4 target the whole stage area (outside the card, the bars and the exits) is a
+  confirmation surface: the sample is decided at `pointerdown` by the rule above and recorded at `pointerup` only for
+  one pointer, ≤ 12 px movement, ≤ 700 ms (a scroll / drag / second finger / cancel records nothing; nothing behind the
+  controls). 「已經係直線」 stays as the fallback and also decides at its `pointerdown`. Texts tell the person to tap the
+  picture ("唔使低頭搵掣"). Confirmation is always the person's tap — never automatic.
+- **R57 centre check.** `validation` records the absolute limit (|rn| ≤ 5 mm) and the regression guard (|rn| − |rc| ≤
+  2 mm) separately with their numbers; both stay. Diagnosis: for each target X, q_X = the disagreement of the OTHER
+  two; X is the unique culprit only when its other two agree within their pair tolerance and q_X is smaller than every
+  other q by more than 2σ√2 (5.66 mm); otherwise it is not identifiable → 重新確認左右 (centre kept) as the main action,
+  plus 揀位置重做 (centre / left / right). A regression-guard failure with an accurate centre (|rc| ≤ 2 mm) never says
+  the centre is wrong. Every failure screen keeps a working path (partial retry, 揀位置重做, 由頭再做, 進階校準,
+  保留原有設定 / 用估算值繼續).
+- **R58 one binding rule** for every path that writes or applies a result (finish, commit, 使用基本校準, 重新確認):
+  same camera (role, deviceId), stream generation, tracking epoch, geometry (≤ 1 mm), camera active in LIVE CAMERA.
+  Any mismatch → the run's alignments are reset with the reason (R26), nothing is written, the valid stored profile
+  stays (memory, localStorage, after reload).
+- **R59** the kept age is measured from the last eligible NEW sample's arrival; repeated renders of a frame never extend
+  it; each record stores capture → arrival and arrival → confirmation (ms). `KEEP_MS` is not increased.
+- **R60 one review plan** {title, text, main action, actions} decided once from the final result; the screen renders
+  exactly those actions and the text names only them (first failure, partial retry, repeated failure → 由頭再做 main,
+  keep, advanced, estimate). During the 1.5 s 「✓ …位置已成功記錄」 message the next target is not confirmable.
+- **A** stable / held / confirmable wrong-way: neutral colour, ◉; green ✓ only for 「位置已成功記錄」 and the cross-check.
+- **B** 匯出摘要 is always in the STEP 4 exits and on the result screen; every end of a run (result, reset, cancel,
+  estimate, leaving STEP 4) stores the allow-listed summary (`spatial-hologram.visual-calibration-summary`, R36: no
+  image / landmark / eye position / deviceId); 設定 → 匯出校準摘要 returns the current or last run's summary (清除資料
+  removes it with every `spatial-hologram.*` key).
+- **R53 supplement** (data only, no threshold change): the basic range per hinge 90 – 140° for symmetric short /
+  over moves in 1 mm steps; the eye-position and direction error a basic result leaves in the show; the implied HFOV
+  is a CONDITIONAL equivalent field of view (only if the camera model is the cause) — never a measured HFOV; "162
+  controls passed" means only those six patterns × 27 geometries.
+
+### 7.3 Acceptance (round 2)
+| ID | Rule |
+|---|---|
+| AC-R56a | reviewer timeline (right, 25 mm): 250 / 450 ms → the aligned sample (y within 3 mm of 250); 700 / 900 / 1200 / 1500 / 1600 / 2000 ms → nothing recorded, status `realign`; never the looked-down eye |
+| AC-R56b | drops 10 / 20 / 25 / 30 / 35 mm × left only / right only / both: a recorded side is never off its straight line by more than 4 mm of residual because of the look-down; suspect cases ask to realign |
+| AC-R56c | intentional sideways re-adjustment (aligned 4 mm off, then corrected and held): the corrected hold is recorded; re-adjusting while the tap lands → not recorded (`moving`) |
+| AC-R56d | stage tap: decided at pointerdown, recorded at pointerup; drag > 12 px, > 700 ms, two pointers, taps on the controls → nothing; the button still works |
+| AC-R57 | deterministic cases: centre wrong → centre; left wrong → left; right wrong → right; left / right the same direction → not identifiable (sides + choose); opposite → fine or basic; look-down bias → that side; absolute and regression results recorded separately; the reviewer case never claims the centre wrong and recovers |
+| AC-R58 | basic offer + stream change / epoch change / camera change / geometry change / camera stopped → 使用基本校準 resets and writes nothing (memory, localStorage, reload); normal basic → written |
+| AC-R59 | frozen frames: confirmable at 1499 / 1500 ms after the last new frame, not at 1501 / 1750 / 1800; reported age = real age |
+| AC-R60 | for every review plan: each action named in the text is on screen, each on-screen action is in the plan; first / partial / repeated failure, keep, advanced, estimate; the next target is not confirmable during the recorded message |
+| AC-A | stable / held never green ✓; recorded / cross-check green ✓ |
+| AC-B | the summary can be exported in STEP 4 in every non-confirmable state, after a reset, on the result screen, and from 設定 after 取消 (also after a reload); R36 scan passes |
+| AC-R53s | the hinge 90 – 140° basic-range table and the geometry impact are produced; wording "conditional equivalent HFOV" |
+
+### 7.4 Tests (G1)
+Deterministic unit first: `tests/unit/d08-review1.test.ts` — the PRODUCTION `SetupController` driven in node through a
+minimal app (CalibrationStore, the app layout, tracked eyes from the viewer-sim camera + the production estimator +
+`OneEuro3`, a manual clock; labelled seams), plus the pure rules; the same file runs on `96506dd` (Before) and on the
+fix. e2e: only the D08 cases these rules touch (stage tap, look-down via the UI, the review plan, 使用基本校準 after a
+stream restart, 設定 → 匯出校準摘要, colours) and the R50 – R55 controls in `d08-vcal.spec.ts`. No Full Regression,
+no Virtual Observer, no unrelated D06 / D07 journeys.
