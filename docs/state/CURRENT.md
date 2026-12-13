@@ -11,7 +11,8 @@ Last updated: 2026-12-11 (Directive 05.1 coded on `feat/directive-05`; b642b2e L
 | Pre-existing, untouched | `d06-layout` Journey E · 800 "Home 設定 sheet on top" fails on `af7bc2f` too |
 | Not run | pwa-upgrade (fixtures), Full Regression, Linux CI |
 | Review addendum R38 – R42 + R33 UI (spec §11) | CODED · TESTED (simulated) — R38 / R39 / R41 / R42 / R33 UI fixed; R40 10 – 30 Hz 3000/3000, **registered 7 Hz AC not met** (166/3000); d07-consumer R31 not verified this session (render fps < 24 on both builds) — `REPORT.md` §6 |
-| Review round 2 R38a – R42 + R31 (spec §12) | CODED · TESTED (simulated) — R38a / R38b (+ crease-only UX) / R39 / R40A (7 Hz AC met, 8 – 9 Hz refused) / R40B / R41 / R42 fixed; R31 deterministic pass + original R31 pass with GPU; device items NOT VERIFIED — `REPORT.md` §7 |
+| Review round 2 R38a – R42 + R31 (spec §12) | CODED · TESTED (simulated) — R38a / R38b (+ crease-only UX) / R39 / R40A (7 Hz AC met; FIXED 8 – 9 Hz refused — jittered 9 Hz and fixed 9.2 – 9.4 Hz were still accepted, corrected in `REPORT.md` §8.8) / R40B / R41 / R42 fixed; R31 deterministic pass + original R31 pass with GPU; device items NOT VERIFIED — `REPORT.md` §7 |
+| Review round 3 R43 + R44 (spec §13) | CODED · TESTED (simulated) — R43 camera-list request order (stale at devicechange, newest request publishes, label verdicts / confirmation only on a fresh list, failure keeps the profile + 重試): A – F pass (unit + production-UI e2e); R44 `RATE_WINDOW_MS` 1000 → 2000: 9 Hz ±20 ms and fixed 9.25 Hz now refused, 10 Hz unchanged; **known limitation**: grey zone just below 9.5 Hz (not every rate < 9.5 Hz is refused); device items NOT VERIFIED — `REPORT.md` §8 |
 | Owner | NOT MERGED · NOT DEPLOYED · DEVICE_VALIDATION_PENDING (camera deviceId / label stability on the device 未確認) |
 
 ## Owner device feedback with Directive 05 (2026-12-11, build up to `b642b2e`)

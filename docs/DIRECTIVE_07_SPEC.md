@@ -736,4 +736,26 @@ the shorter run and the grey zone is wider; real-device jitter beyond ±20 ms is
   NOT VERIFIED unless one targeted re-run passes (disclosed).
 
 ### 13.4 Verification results
-Written after the runs (Before on `32083c9`, then After).
+Written after the runs (Before on `32083c9`, then After); no AC or threshold of §13.1 – §13.3 was changed. Details:
+`docs/evidence/d07/REPORT.md` §8, `docs/evidence/d07/review3/`.
+- Before (`32083c9`, same inputs): R43-A — the confirm button stayed shown during the pending request; a real touch →
+  `ok`, A → B in memory and storage, eye released; the B + C list → still `ok`. R43-C — the older request (B only)
+  completed late and replaced the newer B + C list → `probable`, the button came back → a real touch stored B. R43-D — a
+  tap during the request stored B at once. R43-E — the failed request left `[]` → `unknown` → the button was offered →
+  a real touch stored B. R43-B (duplicate first) and R43-F (deviceId path) were already right. R44: the reviewer matrix
+  is reproduced except 9.2 Hz seed 7 = 2566 (reviewer: 2269); 9 Hz ±20 ms seeds 1 – 50: 51,615 / 51,755 / 51,950 of
+  150,000 points accepted at render 30 / 60 / 120; fixed 9.25 Hz 3000/3000 at all three.
+- After: every AC-R43 (A – F) met in the unit (production CameraEngine + TrackingManager + SetupController) and the
+  e2e (production build); request numbers in the timelines are `devicesGen` (1 = the camera start's enumeration). The
+  final confirmation of D is a real touch on the production button; during a pending request the fixed UI hides the
+  button, so the in-flight tap of A / D went through the button's own handler (recorded per row). AC-R44 met
+  (9 Hz ±20 ms 0 at all three render rates; fixed 9.25 Hz 0/3000; 10 Hz 300 runs 3000/3000); every §12.4 AC unchanged.
+  The candidate `RATE_WINDOW_MS` 2000 is therefore kept (§13.2 decision rule). Measured acceptance with ≥ 2 s of run:
+  fixed ≤ 9.3 Hz refused at every point, 9.4 Hz accepted; ±20 ms: ≤ 9.1 Hz refused at every point, 9.2 – 9.4 Hz partly
+  accepted; ≥ 9.5 Hz accepted — the grey zone just below 9.5 Hz remains (known limitation, §13.2).
+- Dependency check (R44): GPU d06c §C11 R23 quick calibration — 8 calibration taps, 11 s, unchanged / high, identical
+  to round 2.
+- Before this spec, while reading the code (scratch, not evidence): a feasibility probe of the node harness; the R44
+  matrix and the alternatives on a parameterised copy of the sampler; the existing sampler units run once with
+  `RATE_WINDOW_MS` temporarily 2000 (77 / 77) — the source was reverted, the overwritten tracked
+  `docs/evidence/d06c/review-r25-r27.json` restored from git, the probe outputs deleted.

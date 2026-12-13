@@ -321,12 +321,15 @@ export const HOLD_GAP_MS = 200;
 /** peak-to-peak of the ALIGNMENT RESIDUAL r = x − (a + k·y) inside the hold window (2 σ). Moving along the sight
  *  plane, in depth, or vertically where k = 0 leaves r unchanged; without a plane: the x spread (previous rule) */
 export const HOLD_SPREAD_M = SIGNIFICANCE_K * AIM_SIGMA_M;
-/** D07 R40A (§12.4): the tracking rate STEP 4 requires — PROVABLY below this (given the capture jitter) is refused */
+/** D07 R40A (§12.4): the decision parameter — a rate PROVEN below this (given the capture jitter) is refused. Not the
+ *  acceptance boundary (§13.2): the supported minimum is 10 Hz; the accepted range is measured (grey zone just below 9.5) */
 export const RATE_MIN_HZ = 9.5;
 /** the registered capture-time jitter bound (± ms) the rate measurement tolerates */
 export const RATE_JITTER_MS = 20;
-/** the rate is measured over the newest continuous run inside this capture-time window */
-export const RATE_WINDOW_MS = 1000;
+/** the rate is measured over the newest continuous run inside this capture-time window. D07 R44 (§13.2): 2000 ms (was
+ *  1000) — the jitter allowance is spread over twice the intervals; the history exists from STEP 2, so nothing waits at
+ *  ≥ 10 Hz (after a slow patch the fast rate must be seen for longer) */
+export const RATE_WINDOW_MS = 2000;
 /**
  * One STEP 4 sample. `t` = the camera frame's CAPTURE time (ms, performance.now() clock: rVFC captureTime, else
  * presentationTime, else the callback time) — window, span, gaps and rate; `seenAt` = when the app first saw it (the

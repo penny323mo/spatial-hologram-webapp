@@ -1,0 +1,20 @@
+
+> spatial-hologram-webapp@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 88 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             1.42 kB │ gzip:   0.58 kB
+dist/assets/index-C9DQRy8T.css             38.79 kB │ gzip:   8.42 kB
+dist/assets/virtual-observer-B3NTZAQ9.js    9.27 kB │ gzip:   4.07 kB
+dist/assets/vrm-D9WqPePA.js               146.81 kB │ gzip:  34.65 kB
+dist/assets/vision_bundle-CnWbrpHF.js     153.92 kB │ gzip:  45.35 kB
+dist/assets/index-SDzg93qk.js             392.16 kB │ gzip: 134.85 kB
+dist/assets/three-B6c24-1o.js             671.71 kB │ gzip: 168.95 kB
+
+✓ built in 205ms
+[precache] 26 files, version aba655e2153f
+npm run build  2.58s user 0.24s system 176% cpu 1.594 total

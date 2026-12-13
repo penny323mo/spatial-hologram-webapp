@@ -163,7 +163,7 @@ export class SetupController {
   // ---- D07 R28 / R38 / R39: show entry — the LIVE camera's identity is verified before its profile is used
   // (spec §2.1, §11.1, §11.2, §12.1 – §12.3); every verdict is bound to ONE stream of ONE camera and the evidence it was
   // made on ----
-  camCheck: { state: 'checking' | 'ok' | 'unverified' | 'confirm' | 'blocked'; reason?: 'uncalibrated' | 'other-device' | 'confirm' | 'denied' | 'error'; match?: CameraMatch; role?: CameraRole; deviceId?: string | null; bind?: CamBinding; key?: string } | null = null;
+  camCheck: { state: 'checking' | 'ok' | 'unverified' | 'confirm' | 'blocked'; reason?: 'uncalibrated' | 'other-device' | 'confirm' | 'devices' | 'denied' | 'error'; match?: CameraMatch; role?: CameraRole; deviceId?: string | null; bind?: CamBinding; key?: string } | null = null;
   /** R39: a camera the user confirmed whose binding could not be stored (no deviceId) — this page session only */
   private sessionConfirmed: { role: CameraRole; deviceId: string | null; label: string | null } | null = null;
   /** R38b (§12.2): a consumer LIVE show entry is pending verification — kept through the show-entry flow (crease
@@ -204,7 +204,13 @@ export class SetupController {
   /** the live camera's binding (without its state) + the enumeration evidence */
   private evidenceNow(): { bind: CamBinding; key: string } {
     const { state: _s, ...bind } = this.app.tracking.liveBinding();
-    return { bind, key: enumerationKey(this.app.tracking.camera.devices) };
+    return { bind, key: this.enumEvidence() };
+  }
+  /** R39 / R43 (§13.1): the enumeration evidence — the list's state + the request it came from + the listed devices (a
+   *  devicechange makes it different at once) */
+  private enumEvidence(): string {
+    const cam = this.app.tracking.camera;
+    return `${cam.devicesState}#${cam.devicesGen}\n${cam.devicesState === 'fresh' ? enumerationKey(cam.devices) : ''}`;
   }
   private okCheck(match: CameraMatch): void {
     const e = this.evidenceNow();
@@ -216,7 +222,7 @@ export class SetupController {
     const c = this.camCheck;
     if (!c?.bind || (c.state !== 'ok' && c.state !== 'confirm' && c.state !== 'unverified')) return false;
     const t = this.app.tracking;
-    if (bindingHolds(c.bind, t.liveBinding()) && (c.state === 'ok' || c.key === enumerationKey(t.camera.devices))) return false;
+    if (bindingHolds(c.bind, t.liveBinding()) && (c.state === 'ok' || c.key === this.enumEvidence())) return false;
     this.camCheck = { state: 'checking' };
     return true;
   }
@@ -260,16 +266,21 @@ export class SetupController {
         // a profile stored before D07 (no binding) is adopted by the first verified camera WITH a deviceId (§2.1 rule 6)
         if (r.match === 'legacy' && !this.app.calibration.drafting) bindProfile(this.app.calibration, id.role, id.deviceId, label);
         this.okCheck(r.match);
+      } else if (r.reason !== 'uncalibrated' && t.camera.devicesState !== 'fresh') {
+        // D07 R43 (§13.1): a verdict on the label evidence needs the NEWEST camera list — pending: keep checking (the
+        // settled request re-classifies); failed: not verified, 重試 enumerates again (the stored binding is never changed)
+        if (t.camera.devicesState === 'pending') return;
+        this.camCheck = { state: 'unverified', reason: 'devices', role: id.role, deviceId: id.deviceId, ...e };
       } else if (r.reason === 'confirm' && sc && sc.role === id.role && sc.deviceId === id.deviceId && sc.label === label) this.okCheck(r.match);
       else if (r.reason === 'confirm') this.camCheck = { state: 'confirm', reason: 'confirm', match: r.match, role: id.role, deviceId: id.deviceId, ...e };
       else this.camCheck = { state: 'unverified', reason: r.reason, match: r.reason === 'other-device' ? r.match : undefined, role: id.role, deviceId: id.deviceId, ...e };
     } else return;
     this.emit();
   }
-  /** R39 「係同一個鏡頭」 (§12.3): the confirmation counts only for the evidence it was asked on — the live binding and
-   *  the enumeration are read again and re-classified; anything changed → nothing is written, the check restarts and the
-   *  panel for the CURRENT evidence is shown. With a deviceId the profile is re-bound; without one it is accepted for
-   *  this page session only (memory; no fingerprint). */
+  /** R39 「係同一個鏡頭」 (§12.3, §13.1): the confirmation counts only for the evidence it was asked on — the live binding
+   *  and the enumeration are read again and re-classified; a list that is being replaced (or failed), or anything changed
+   *  → nothing is written or queued, the check restarts and the panel for the CURRENT evidence is shown. With a deviceId
+   *  the profile is re-bound; without one it is accepted for this page session only (memory; no fingerprint). */
   confirmCamCheck(): void {
     const c = this.camCheck;
     if (!c || c.state !== 'confirm' || !c.bind) return;
@@ -278,7 +289,7 @@ export class SetupController {
     const live = t.liveBinding();
     const label = t.camera.settings?.label || null;
     const r = profileApplies(this.app.cal, t.identity, this.app.layout.mode === 'dual', { label, labels: t.camera.devices.map((d) => d.label), devices: t.camera.devices });
-    const stale = !bindingHolds(c.bind, live) || c.key !== enumerationKey(t.camera.devices) || r.applies || r.reason !== 'confirm' || r.match !== c.match;
+    const stale = !bindingHolds(c.bind, live) || t.camera.devicesState !== 'fresh' || c.key !== this.enumEvidence() || r.applies || r.reason !== 'confirm' || r.match !== c.match;
     if (stale) {
       this.camCheck = { state: 'checking' };
       this.evalCamCheck();

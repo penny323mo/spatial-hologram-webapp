@@ -55,6 +55,11 @@ export class CameraEngine {
   interruptions = 0;
   /** D07 R38: incremented each time a NEW stream becomes active (start, retry, restart, resume after hidden) */
   streamSerial = 0;
+  /** D07 R43 (spec §13.1): the newest enumeration request — taken synchronously by every refreshDevices() (a devicechange
+   *  makes the listed devices stale at once); only this request may publish its result */
+  devicesGen = 0;
+  /** 'fresh' = `devices` is the newest request's list; 'pending' = it has not settled (or none ran yet); 'failed' = it failed */
+  devicesState: 'fresh' | 'pending' | 'failed' = 'pending';
   private stream: MediaStream | null = null;
   private listeners = new Set<(s: CameraState) => void>();
   private deviceListeners = new Set<() => void>();
@@ -70,7 +75,13 @@ export class CameraEngine {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void this.resumeIfWanted();
     });
-    navigator.mediaDevices?.addEventListener?.('devicechange', () => void this.refreshDevices().then(() => this.deviceListeners.forEach((l) => l())));
+    // D07 R43: the new request is issued inside the event (the list is stale from now on); the listeners hear it at once
+    // and again when the request settles
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+      const settled = this.refreshDevices();
+      this.deviceListeners.forEach((l) => l());
+      void settled.then(() => this.deviceListeners.forEach((l) => l()));
+    });
     // permission revoked while running (where the Permissions API supports 'camera')
     void navigator.permissions
       ?.query({ name: 'camera' as PermissionName })
@@ -109,12 +120,19 @@ export class CameraEngine {
 
   /** Labels are only exposed after permission; never invent names for unlabeled devices. */
   async refreshDevices(): Promise<CameraDevice[]> {
+    const gen = ++this.devicesGen;
+    this.devicesState = 'pending';
+    let list: CameraDevice[] | null;
     try {
       const all = await navigator.mediaDevices.enumerateDevices();
-      this.devices = all.filter((d) => d.kind === 'videoinput').map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Camera ${i + 1} (unlabeled)`, groupId: d.groupId }));
+      list = all.filter((d) => d.kind === 'videoinput').map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Camera ${i + 1} (unlabeled)`, groupId: d.groupId }));
     } catch {
-      this.devices = [];
+      list = null;
     }
+    // D07 R43: a newer request owns the list — an older one that settles late is never published
+    if (gen !== this.devicesGen) return this.devices;
+    this.devices = list ?? [];
+    this.devicesState = list ? 'fresh' : 'failed';
     return this.devices;
   }
 

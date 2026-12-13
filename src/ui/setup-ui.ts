@@ -18,8 +18,10 @@ import { availableRoles } from '../calibration/availability';
 import { HOLD_HINT } from '../setup/visual-calibration';
 
 /** D07 R28 (docs/DIRECTIVE_07_SPEC.md §2.1 rule 3): why the live camera cannot be used for the show */
-const CAM_CHECK_MSG: Record<'uncalibrated' | 'other-device' | 'confirm' | 'denied' | 'error', string> = {
+const CAM_CHECK_MSG: Record<'uncalibrated' | 'other-device' | 'confirm' | 'devices' | 'denied' | 'error', string> = {
   confirm: '鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。',
+  // D07 R43 (§13.1): the camera list could not be read — nothing is confirmed on no evidence; the stored calibration stays
+  devices: '未能讀取鏡頭清單，暫時確認唔到呢個係咪你上次校準嗰個鏡頭（原本嘅校準冇改動）。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
   uncalibrated: '呢個鏡頭未校準。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
   'other-device': '而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
   denied: '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。',

@@ -239,3 +239,125 @@ untouched), Linux CI. No older evidence file was overwritten (unit outputs copie
 - A camera change holds the eye from the first frame and shows the panel also on a paused show.
 - A character still downloading when 重新校準 / 進階校準 / 返回內容設定 is tapped is dropped (pick it again).
 - Diagnostic export from Home: the last formally started show only.
+
+## 8. Independent review round 3 — §13 (baseline `32083c9`, decision REQUEST CHANGES)
+Spec: `docs/DIRECTIVE_07_SPEC.md` §13 (written before any fix, `cde3cfc`); tests + Before evidence `88e8f55`; fix +
+After evidence: the commit after it. Evidence: `docs/evidence/d07/review3/` (+ re-runs under `D07_PHASE=review3-after`:
+`review/e2e-review3-after/`, `review2/e2e-review3-after/`). R38a, R38b, R40B, R41, R42, R31 and the original R39 /
+R40A cases were accepted and not reopened. All results: Chromium + fake camera (e2e) or stubbed browser APIs (unit) and a
+simulated viewer — not a device.
+
+### 8.1 Before / After — R43 (unit = production CameraEngine + TrackingManager + SetupController; e2e = production build)
+Start of every case: stored camera A, live camera B with A's label, the list shows only B → `confirm` / `probable`.
+| Case | Before (`32083c9`) | After |
+|---|---|---|
+| A — devicechange, request pending, tap, then B + C (same label) | the button stays shown; a real touch → `ok`, A → B in memory and storage, eye released; B + C arrives → still `ok`, B stored | the list is `pending` at the event, check `checking`, button hidden, eye held; the in-flight tap (button handler) writes nothing; B + C → `unverified` / other-device (`different`), A stored |
+| B — duplicate list completed first (reviewer's control) | `different`, no button (already right) | same |
+| C — two devicechanges, newer (B + C) completes first, older (B only) late | the late older result replaces the list → `probable`, the button comes back → a real touch stores B | the late older result is discarded (the list stays B + C from the newest request); `different`, no button, A stored |
+| D — tap during the request, list completes with B only | the tap stores B at once (on the old list) | nothing written or queued; the list settles → asked again, A stored; ONE real touch → `ok`, B stored |
+| E — the request fails | list `[]` → `unknown` → the button is offered → a real touch stores B on no evidence | `unverified` reason `devices`, panel 「未能讀取鏡頭清單…（原本嘅校準冇改動）…」 with 重試, no button, A stored; 重試 → enumerated again → `probable`, A stored until confirmed |
+| F — same camera bound by deviceId | restart / devicechange ask nothing (already right) | same: restart `checking → ok` without a panel; devicechange while verified stays `ok`, eye not held; enumerateDevices: 1 per start / devicechange, 0 over 100 verifications and over 3 s of frames |
+Request order evidence: every unit and e2e row records the request number (`devicesGen`, 1 = the camera start's
+enumeration), the list state, the listed devices, the check, the binding in memory and in storage, the eye hold and
+the enumerate calls; the e2e adds the page-side order of dispatch / hold / resolve / fail (`enumLog`) and whether the
+button was shown. Files: `review3/unit-{before,after}.json` (`R43.A – F`), `review3/e2e-{before,after}/r43-*.json`.
+
+### 8.2 Before / After — R44 (unit, production `SightSampler` + `sightSampleOf` + the §12 `scan()`; take() every ms 1000 – 3999 = 3000 points)
+Reviewer matrix + finer rows, 2 s pre-history, render 30 Hz, [fixed, ±20 ms seed 7, ±20 ms seed 99]:
+| Hz | Before (`RATE_WINDOW_MS` 1000) | After (2000) |
+|---|---|---|
+| 7 / 8 / 8.5 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 8.8 | 0 / 0 / 133 | 0 / 0 / 0 |
+| 9 | 0 / 1233 / 866 | 0 / 0 / 0 |
+| 9.1 | 0 / 1768 / 1968 | 0 / 0 / 0 |
+| 9.2 | 3000 / 2566 / 2399 | 0 / 534 / 266 |
+| 9.25 | 3000 / 2501 / 2466 | 0 / 833 / 666 |
+| 9.3 | 3000 / 2600 / 2733 | 0 / 1700 / 1466 |
+| 9.4 | 3000 / 3000 / 2900 | 3000 / 2301 / 2632 |
+| 9.5 / 9.6 / 9.8 / 10 / 15 | 3000 / 3000 / 3000 | 3000 / 3000 / 3000 |
+The reviewer's table is reproduced cell for cell except 9.2 Hz seed 7 (re-run: 2566; reviewer: 2269).
+| AC / data | Before | After |
+|---|---|---|
+| AC: 9 Hz ±20 ms, seeds 1 – 50, render 30 / 60 / 120 (accepted of 150,000 each) | 51,615 / 51,755 / 51,950 | **0 / 0 / 0** |
+| AC: fixed 9.25 Hz, render 30 / 60 / 120 | 3000 / 3000 / 3000 | **0 / 0 / 0** |
+| AC: 10 Hz ±20 ms, seeds 1 – 50 × render 30 / 60 / 120 × pre-history 0 / 2 s (300 runs) | 3000 in every run | 3000 in every run |
+| §12.4 ACs (7 / 8 / 9 Hz fixed, 10 – 30 Hz × phases, jitter, drops, time cases — `d07-review2` unit, unmodified) | met | met (7 / 8 / 9 Hz `rate` 3000 refusals; the rest 3000/3000) |
+| data: no pre-history (first 2 s of a run) — 9 / 9.25 / 9.4 / 10 Hz | 0·1233·1066 / 3000·2100·2434 / 3000·2934·2800 / 3000 | 0·34·133 / 634·1066·1601 / 3000·2567·2833 / 3000 |
+| data: recovery, ms from the switch to the first accepted take — 8→10 / 8→12 / 8→15 / 9→10 / 7→30 Hz | 634 / 267 / 234 / 234 / 134 | 1334 / 700 / 434 / 634 / 234 |
+| data: 10 Hz with jitter beyond ±20 ms, seeds 1 – 20 (of 60,000) — ±30 / ±40 / ±50 ms | 60,000 / 59,966 / 55,267 | 60,000 / 60,000 / 57,433 |
+
+### 8.3 R44 — what the numbers mean (no claim beyond them)
+- Minimum supported tracking rate: **10 Hz** (READY `minTrackingHz`) — every case at ≥ 10 Hz accepts 3000/3000 (phases,
+  render rates, ±20 ms seeds 1 – 50, drops); the quick calibration on GPU (R23) is identical to round 2 (8 taps, 11 s).
+- Decision parameter: **`RATE_MIN_HZ` 9.5 Hz** with the registered ±20 ms allowance — the rule refuses only rates it can
+  prove are below 9.5 Hz. It is not the acceptance boundary.
+- Measured acceptance after the fix (render 30, ≥ 2 s of continuous tracking): fixed ≤ 9.3 Hz refused at every point,
+  9.4 Hz accepted; with ±20 ms jitter ≤ 9.1 Hz refused at every point, 9.2 – 9.4 Hz partly accepted (266 – 2632 of
+  3000), ≥ 9.5 Hz accepted. In the first 2 s of a run (after a tracking gap or a camera / stream change) the shorter run
+  decides and more is accepted (9.25 Hz 634 – 1601).
+- **Not claimed:** that every sustained rate below 9.5 Hz is refused.
+- Known limitation and recommendation: the grey zone just below 9.5 Hz is inherent to a worst-case ±20 ms allowance on a
+  bounded window; closing it needs a tighter jitter bound measured on the device or a longer run (more waiting).
+  Recommendation: keep 2000 ms; measure the iPhone's capture-time jitter and STEP 4 rate (device item) before changing
+  `RATE_JITTER_MS` or the window again. Cost of the change: after a slow patch the fast rate must be seen for longer
+  (+0.1 – 0.7 s, above); calibrations at ≥ 10 Hz wait no longer.
+
+### 8.4 Root cause → fix (files)
+- R43 — `refreshDevices()` had no request order and nothing marked the list stale: `devicesGen` / `devicesState`;
+  each request takes its number synchronously, only the newest publishes (`fresh` / `failed`); devicechange issues the
+  request inside the event and notifies at once and on settle — `src/camera/camera-engine.ts`. The verdict key is the
+  list state + request + list (`enumEvidence`, used by `evidenceNow`, `revalidateCamCheck`, `confirmCamCheck`); label
+  verdicts only on a fresh list (pending → `checking`; failed → `unverified` / `devices`); the tap refuses a non-fresh
+  list — `src/setup/setup-controller.ts`. The `devices` panel text — `src/ui/setup-ui.ts`.
+- R44 — the 40 ms allowance over a 1000 ms window: `RATE_WINDOW_MS` 1000 → 2000; comments state that `RATE_MIN_HZ` is
+  a decision parameter — `src/setup/visual-calibration.ts`.
+
+### 8.5 Test runs (this round)
+| Run | Result | Time |
+|---|---|---|
+| typecheck (tests on the Before source; after the fix) | pass | — |
+| build Before (`32083c9` source, precache `792e0acc5b4f`) / After (precache `aba655e2153f`) | pass | 3.1 s / 1.6 s wall |
+| unit `d07-review3` Before | 6 fail = reproductions (R43 A, C, D, E; R44 9 Hz ±20 ms, fixed 9.25 Hz) / 4 pass (R43 B, F; R44 data; R44 10 Hz) | 1.36 s (2.0 s wall) |
+| unit `d07-review3` After | **10 / 10** | 1.32 s (1.6 s wall) |
+| unit related After: camera-lifecycle, d07-review2, d07-review, vcal-r25-r27, vcal-review, d07-remediation | **85 / 85** | 0.41 s (0.64 s wall) |
+| e2e `d07-review3` Before (4 tests) | 4 fail = reproductions — A 47.0 s, B/C 55.5 s, E 30.3 s, D/F 32.3 s | 2 min 55 s |
+| e2e `d07-review3` After (4 tests) | **4 / 4** — A 20.6 s, B/C 24.9 s, E 30.9 s, D/F 35.6 s | 1 min 53 s |
+| e2e original R38 same camera (`d07-review.spec.ts:221`), R39 (`:271`), R39 (`d07-review2.spec.ts:380`) | **3 / 3** — 36.7 s / 23.6 s / 27.7 s (LIVE 33 / 34 frames, bound B after one tap, the four stale cases unchanged) | 1 min 29 s |
+| GPU d06c §C11 R23 quick calibration (`d06c-calibration.spec.ts:197`) — dependency of R44 | **1 / 1** — 8 calibration taps, 14 taps, 11 s, unchanged / high (= round 2) | 12.6 s |
+Totals: unit 105 test executions (20 + 85), e2e 12 test executions (4 + 4 + 3 + 1), about 8 min of test time. No After
+failure, no re-run. Not run (G1): Full Regression, Virtual Observer, whole d07-consumer, all D06 / D06-C (except the one
+dependency case), the round-2 R38a / R38b / R41 / R42 / R31 e2e, R33 UI, the PWA upgrade run, Linux CI.
+
+### 8.6 Changes to existing tests / harness (disclosed)
+- No existing test file changed. New: `tests/unit/d07-review3.test.ts` (node stubs, the face-tracking loop as a no-op
+  seam, `app.ts` stub, the §12 `scan()` copied verbatim), `tests/e2e/d07-review3.spec.ts` (ENUMERATION SEAM — the
+  browser's `enumerateDevices` wrapped to hold / resolve / fail; a real `devicechange` event; the production button).
+- Evidence handling: the related unit run rewrote the tracked `docs/evidence/d06c/review-r25-r27.json` → copied to
+  `review3/unit-after-vcal-r25-r27.json`, the original restored from git (`review-r19-r22.json` output was identical);
+  the `D07_PHASE=review3-after` outputs were moved into `review3/`. GPU screenshots / video (7.6 MB) stay untracked
+  locally; JSON + logs are committed. No earlier evidence was overwritten.
+- Before the spec (scratch, not evidence; §13.4): a node-harness probe, the R44 matrix + alternatives on a parameterised
+  copy of the sampler, one run of the existing sampler units with `RATE_WINDOW_MS` temporarily 2000 (source reverted).
+
+### 8.7 Status
+| | |
+|---|---|
+| PASS (simulated evidence) | R43 A – F (unit + e2e; the final confirmation by a real touch on the production button); original R39 ×2 and R38 same camera; R44 ACs (9 Hz ±20 ms 0 of 150,000 at render 30 / 60 / 120; fixed 9.25 Hz 0/3000; 10 Hz 300 runs 3000/3000); every §12.4 AC unchanged |
+| FAILED | none |
+| KNOWN LIMITATION | R44 grey zone just below 9.5 Hz (§8.3); wider in the first 2 s of a run; acceptance after a slow patch takes +0.1 – 0.7 s |
+| NOT VERIFIED (device) | iOS Safari devicechange / enumerateDevices behaviour (timing, ids, labels, failures; an enumeration that never settles keeps 「確認緊鏡頭…」 — no timeout was added; 重新校準 and Home stay available); iPhone camera id / label stability; the real capture-time jitter and STEP 4 rate vs the 9.5 Hz rule and the 2 s window; real slow-patch recovery |
+
+### 8.8 Corrections to §7
+- §7.5 – §7.7, the round-2 delivery summary and `CURRENT.md` said sustained 8 – 9 Hz are refused. True for FIXED 8 / 9 Hz
+  on `32083c9`; not for 9 Hz with ±20 ms jitter (51,615 of 150,000 points accepted) nor fixed 9.2 – 9.4 Hz (3000/3000).
+  Withdrawn as a general statement; the measured range after this round is §8.3.
+
+### 8.9 Existing PWA / upgrade risks
+- No storage format change; nothing new stored.
+- A camera-list change while the 「係同一個鏡頭」 panel is open (devicechange also fires for audio devices): the panel
+  gives way to 「確認緊鏡頭…」 while the list is read and comes back if still needed; a tap in that moment does not count.
+- A failed camera list shows the 未能讀取鏡頭清單 panel with 重試 (before: the confirmation was offered on an empty list).
+- Cameras bound by deviceId (the normal case) are unaffected.
+- STEP 4: fixed 9.2 – 9.3 Hz and jittered 8.8 – 9.1 Hz, which passed fully or partly before, are now refused with
+  「追蹤太慢…」; jittered 9.2 – 9.4 Hz are refused more often. After a slow patch the quick calibration accepts up to
+  ≈ 0.7 s later. Calibrations at ≥ 10 Hz are unchanged.
