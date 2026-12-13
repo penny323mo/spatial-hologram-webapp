@@ -1,0 +1,161 @@
+# DIRECTIVE 08 — Visual Calibration Usability & Robustness (SDD)
+
+Base: `main` = `42a7cd2` (D07, deployed). Written before any production change; ACs registered here. Earlier rules that
+stay in force: D06-C §C6 (targets drawn from the display geometry only), §C11 (R19 held-out centre, STEP 4 never
+writes the IPD, R20 / R21 draft + rollback), §C12 (R25 consistency + sample gate, R26 binding, R27 one profile),
+D07 §12.4 / §13.2 (R40A / R44 rate policy — not tuned here). PR stays Draft; no merge / deploy without the Owner.
+Evidence: `docs/evidence/d08/`.
+
+## 0. Scope
+Owner report: on the device, centre, left and right were each visually confirmed straight, yet the quick calibration
+never completes. Reviewer reproduction (production `42a7cd2`, Chromium touch, fake camera, simulated viewer): R50 – R55
+below. This directive fixes calibration completion and usability only: no new scenes, characters or quality features.
+
+## 1. Findings and root causes (code read on `42a7cd2`)
+
+| ID | Finding | Root cause |
+|---|---|---|
+| R50 | holding the centre through all three targets shows the green 「✓ 追蹤穩定」 three times; rejected only at the end | the live hint is `SightSampler.take()` = stability of the head, nothing about the target; no check that the viewer moved toward the side target; the solve runs only after the right target |
+| R51 | 「已經係直線」 enabled while `take()` is not ok — tap right after moving: `moving`, nothing recorded, the page stays | `vc-aligned.disabled = !tracking` (setup-ui), the tap calls `take()` itself; looking down at the button moves the head, so a stable window becomes `moving` exactly when the user taps |
+| R52 | 「追蹤中斷咗，請望住手機再試一次。」 and 「✓ 追蹤穩定。」 on screen together | a refused tap writes `v.note` (replaces the card text, never cleared until the next record / target); the live hint is a separate element |
+| R53 | correct visual confirmations rejected (A ok; B ±74 → L/R 12.1 > 10.54 mm; C centre +7 → 6.9 mm; D true HFOV 68° vs app 62°, exact → span 159.99 vs 176.34) and a no-movement control | see §1.1 |
+| R54 | the user learns of a failure only after the right target | single solve at the end; titles say （4/4） for every target; no per-target feedback; no early guidance |
+| R55 | 重試 clears all three alignments; first-use users stuck at STEP 4 | `vcalRetry` → `vcalSight('centre')` drops everything; the only exits are retry, advanced, keep / estimate (estimate = not calibrated, simulation-only show) |
+
+### 1.1 R53 mechanism (re-computed before this spec with the production estimator + `solveVisual`, scratch probe)
+Probe: the viewer-sim camera model (independent true camera: inset 6 mm, 18 mm from the fold, hinge 120°, left side),
+landmarks projected with the TRUE HFOV, the production `estimateEye` with the APP's HFOV, `cameraToWorld`, the
+production planes and `solveVisual`. Reviewer numbers reproduced: A unchanged; B rejected `span` |bL − bR| 12.0 / tol
+10.53 mm; C rejected `centre` 7.0 mm; D rejected `span` 16.29 mm, span tracked 160.0 vs expected 176.29; control
+rejected `span` 160.0. In D the tracked eye is exact laterally (x −80 / 0 / +80) but at y 280, z 472 (true 250, 420).
+- The estimator's lateral x = (u − c)·IPD / ipdPx does not depend on the focal length; the depth z = IPD·f / ipdPx does.
+  A wrong HFOV scales the eye along the camera's optical axis only (factor d = tan(HFOV_true/2) / tan(HFOV_app/2) =
+  1.1226 for 68° / 62°). The camera sits on the tilted upper panel (`out` = (0, 0.5, 0.866) at 120°), so a depth error
+  becomes a HEIGHT error.
+- The side targets' straight positions depend on the eye height: x = a + k·y with k = ±0.272 (opposite signs; the
+  centre target has k = 0). A height error therefore moves the expected left and right positions in opposite directions:
+  the L/R differential b_L − b_R measures the depth model as much as the person's aim. `T_LR` (§C12) budgets aim (2σ√2)
+  and a uniform IPD scale about the camera (`IPD_REL_TOL`), not an optical-axis scale (HFOV / depth scale).
+- The common mode (b_L + b_R)/2 and the centre target (k = 0) are insensitive to the height error.
+- Consequence: with the three-target design a symmetric aim error and a camera depth-model error are CONFOUNDED in
+  the L/R differential; neither the held-out centre nor anything else in STEP 4 can separate them. If the device's real
+  front-camera HFOV is far from the app's 62°, a person who aligns perfectly fails every time — a likely cause of the
+  Owner's report (未確認 until the Owner exports the new summary, §2.7).
+- `AIM_SIGMA_M` 2 mm: an assumption since D06-C (§C11.2 「device value 未確認」); no human measurement exists. The sight
+  bends 0.134 mm per mm of eye offset (§C10): 2 mm → 0.27 mm at the star (≈ 1.6 px on the upper display, ≈ 2 arcmin at
+  0.5 m) — at the limit of what a person can see; stopping 5 – 6 mm short (case B) is plausible for casual users. Kept
+  unchanged for the fine tier (no loosening); the new summary records per-target residuals to build device evidence.
+
+## 2. Design (rules fixed here)
+
+### 2.1 R50 / R52 — one STEP 4 status, separate states
+Each target card shows exactly ONE status line (+ an icon and, while steadying, a progress ring), derived each frame
+from: tracking (fresh sample), the sampler verdict, the kept sample (§2.2), the movement check (§2.3) and transient
+results. States and texts (Traditional Chinese, Cantonese):
+- `lost` 搵唔到你個樣：請望住手機。 · `rate` (existing 追蹤太慢 note)
+- `move` ⬅ / ➡ 請慢慢向左 / 右移（大約 N 厘米），直至條光線變直。 (centre: 請坐返正中。 when |x| > 40 mm)
+- `wrong-way` 方向相反：請向左 / 右移（你嘅左 / 右手邊）。 (warning; confirming stays possible — the solve still flags a
+  mirrored camera, §C12)
+- `tracking` 正在追蹤 · 停定… p % (the hold is not complete yet) · `moving` 正在移動 · 停定先。
+- `stable` 追蹤穩定 · 如果見到一條直線，撳「已經係直線」。 — never 「已對準」: stability is not alignment (D07 R40B kept)
+- `held` 已捕捉頭先穩定嘅位置 · 而家撳「已經係直線」有效。 (§2.2)
+- `recorded` ✓ 中間 / 左邊 / 右邊已記錄（n/3） — 1.5 s, then the next target's status
+- cross-validation done: the result screen 「✓ 三個位置交叉驗證完成」 (fine) / the basic or failure screen (§2.5).
+A refused tap (a race) shows its reason once, as the status line, and is cleared when the state changes (≤ 2.5 s); the
+card text never keeps a tap error after recovery. Persistent stage notes (binding resets) stay as explanations.
+
+### 2.2 R51 — the button follows the real sampling eligibility
+- 「已經係直線」 is enabled exactly when the status is `stable` or `held`.
+- Kept sample: each frame with `take().ok` for the shown target stores {take, time}; a tap uses the current take if
+  ok, else the kept one when ALL hold: same target, same STEP 4 binding object (epoch, geometry), same stream, age ≤
+  `KEEP_MS` = 1500 ms (time to look down and tap — assumption, device value 未確認; the age used is recorded). Cleared on
+  a target change, a binding reset, a retry. A face loss alone does not clear it (looking down may lose the face).
+- Never reused: a kept sample of another target, of an earlier binding / stream / session, or older than `KEEP_MS`.
+- Progress: `SightSampler.progress(now, plane)` (display only; `take()` unchanged) = the stable part of the current
+  hold as a fraction of the hold rules (frames, span, time).
+
+### 2.3 R54 — early guidance with evidence
+- Left / right: movement ratio m = D / E, D = tracked x now − the centre record's tracked x, E = the target's expected
+  straight x at the current tracked height − the centre's (geometry only). m < 0.25 → `move` and NOT confirmable (the
+  line cannot look straight 60 mm away from its viewpoint; camera-model errors scale the span by tens of %, not 75 %);
+  m ≤ −0.25 → `wrong-way` (warning only). The confirm uses the same check on the sample being recorded.
+- After a side is recorded, its displacement from the centre is shown on the next card (「左邊距離中間 7.9 厘米」); a ratio
+  outside 0.6 – 1.5 is shown as a warning with 「‹ 返回」 to re-confirm that side — the user is not told they moved
+  wrongly (the camera model can also cause it, §1.1).
+- Titles: 多視點確認 · 中間（1/3） / 左邊（2/3） / 右邊（3/3）, three target dots (recorded ✓).
+
+### 2.4 R53 — solver: fine tier unchanged, a bounded camera-depth-model explanation for the basic tier
+`solveVisual(fitObs, check, cam, current, camBasis?)` — with the camera basis (production passes `layout.camera`):
+- Depth-model hypothesis d (the app's optical-axis depth = d × true): for a tracked eye with camera coordinates
+  (X, Y, Z), the eye under d is cam + right·X + up·Y + out·Z / d. Each side residual is linear in u = 1/d:
+  r_i(u) = b_i + B_i·(u − 1), B_i = Z_i·(out.x − k_i·out.y). The differential vanishes at û = 1 − (b_L − b_R)/(B_L − B_R);
+  d̂ = 1 / û; implied HFOV = 2·atan(d̂·tan(HFOV_app / 2)) (reported, never written).
+- Order of checks: implausible → mirrored (unchanged) → **fine**: |b_L − b_R| ≤ T_LR (unchanged) then the existing offset,
+  significance and held-out centre rules → applied / unchanged. Else **basic** when û > 0 and d̂ ∈ `DEPTH_MODEL_RANGE`
+  = [0.80, 1.40] (front-camera HFOV ≈ 51° – 80° around the app's 62°; assumption, device value 未確認): b* = r_L(û) (=
+  r_R(û)), the same `B_MAX`, significance and held-out centre rules on b* → outcome `basic` (code `model`), update only
+  when b* is significant and validated. Else → `span` (unchanged). Without the basis: exactly the `42a7cd2` behaviour.
+- Safety kept: the written lateral value is always validated by the held-out centre (k = 0, independent of the depth
+  model); STEP 4 never writes the IPD, HFOV or depth scale (§C11.4); mirrored and gross span errors stay rejected; R19 /
+  R25 / R26 / R27 cases keep their outcomes (unit re-runs + the R25 wrong patterns WITH the basis must stay rejected).
+- Not done: HFOV is not changed to 68° (or any value); no threshold of the fine tier is changed; no target position is
+  derived from tracking (targets and their straight positions come from the display geometry only).
+
+### 2.5 R54 / R55 — result screens, partial retry, tiers
+- Fine (applied / unchanged) → 校準完成, confidence HIGH / MEDIUM as before (§C11), status 「✓ 三個位置交叉驗證完成」.
+- Basic → a result screen: 「三個位置都記錄咗：中間已驗證；左右距離同鏡頭模型預期差 x %（可能係鏡頭視角同預設唔同，或者
+  左右停嘅位置有偏差）。」 actions: first use → 使用基本校準 (primary), 重新確認左右; with a valid stored calibration →
+  保留原有設定 (primary), 改用基本校準, 重新確認左右. 使用基本校準 writes like a fine result plus `calibrationLevel: 'basic'`
+  (camera profile), confidence 基本 (never HIGH / 精確 / 已驗收); Home 「● 已校準（基本）· 頭部追蹤可用」. Only after the
+  person's three confirmations — the app never completes a target by itself.
+- Failure screen (reason + numbers + next step): `centre` → 中間差 x mm（容許 5 mm） → 重新確認中間 (keeps left / right);
+  `span` → 左右相距 x 厘米，預期大約 y 厘米 → 重新確認左右 (keeps the centre); `offset` → 鏡頭位置偏差 x mm → 進階校準;
+  plus 由頭再做, 進階校準, keep / estimate as before (R20 / R21 unchanged).
+- Partial retry: allowed only while the STEP 4 binding (camera, stream, epoch, geometry) still holds; re-measures the
+  listed targets only, then solves again; any binding change resets every target (§C12 R26, unchanged).
+- Advanced calibration success clears `calibrationLevel` (no stale 基本).
+
+### 2.6 UX
+One action per card; status icon, direction arrow and progress ring; the card / bars never over the sight pattern
+(projected extents vs UI rects = ∅, AC-VC-10 method); buttons ≥ 44 × 44 (the STEP 4 exit row was 36 px), never across
+the crease, above the bottom safe area; the advanced calibration stays the fallback; no manual file download or edit
+is required to calibrate.
+
+### 2.7 Diagnostics — 匯出校準摘要
+On the failure and basic screens (and the STEP 4 exit row) a user can export a JSON summary: build SHA, time, current
+target, per target {recorded, attempts, refusals by reason, hold frames / spread / span, kept-sample age, movement
+ratio}, solve outcome / code / reason and the history of this run, tracking Hz, expected vs measured L/R span,
+differential and tolerance, centre residual (current / chosen / tolerance), the depth-model estimate d̂ and implied HFOV,
+camera / hinge / IPD / depth-scale / correction / side / inset / fold / viewport parameters, resets (camera, stream,
+tracking, geometry). R36 minimisation: no image, no landmark, no raw or absolute eye position, no deviceId.
+
+## 3. Acceptance (registered before any fix)
+
+| ID | Rule |
+|---|---|
+| AC-R50 | real UI, simulated viewer holding the centre: at the left target the status is `move` (never `stable`), 「已經係直線」 is disabled, nothing is recorded; the journey shows distinct statuses for tracking, moving, stable, recorded and the cross-validation result |
+| AC-R51 | the button is enabled iff the status is `stable` / `held`; the reviewer's case (tap right after reaching the right target) never gives "enabled but refused" — the tap is not possible until eligible and then records; a look-down movement within 1.5 s after a stable hold records with the kept sample; unit: a kept sample of another target, of an earlier binding or stream, or older than `KEEP_MS` is never used |
+| AC-R52 | never two contradictory messages: one status line; a refused-tap reason is gone once the state changes (unit + UI) |
+| AC-R53 | (a) the reviewer matrix reproduced Before (A ok; B 12.0 / 10.53; C 7.0; D 160.0 vs 176.3; control 160) with true and app camera parameters independent; (b) After: A fine; B basic (not HIGH) and 重新確認左右 with exact sides → fine; C `centre` → 重新確認中間 with an exact centre → fine; D basic with d̂ ≈ 1.12 / implied HFOV ≈ 68° reported, nothing written to HFOV / depth / IPD; control blocked at the left target (unit: forced records → rejected); (c) R19, R25 (incl. the wrong patterns WITH the basis), R26, R27 unit cases unchanged; (d) a sensitivity table over HFOV, IPD, camera inset, eye height and aim errors is produced (data) |
+| AC-R54 | titles 1/3, 2/3, 3/3; per-target recorded feedback; `move` / `wrong-way` guidance before any tap; every failure screen states the reason with its numbers and the next step |
+| AC-R55 | partial retry keeps the other targets under the same binding and re-solves; a binding change during it resets all; a valid stored calibration is kept by default; basic only after three confirmations, labelled 基本 on the done screen and Home, never HIGH; advanced success clears it |
+| AC-DIAG | the exported summary has the §2.7 fields and none of: deviceId, landmarks, images, absolute / raw eye positions (key and value scan) |
+| AC-UX | AC-VC-10 overlap check passes on every STEP 4 card at 669 × 951; STEP 4 buttons ≥ 44 × 44, below the crease zone, above the safe area; the R23 success path still ≤ 12 calibration taps |
+
+## 4. Tests (G1)
+- New unit `tests/unit/d08-vcal.test.ts`: R53 matrix + sensitivity (production estimator via the viewer-sim camera with
+  a TRUE HFOV option, production `solveVisual` with / without the basis), status / keep / movement rules (pure
+  functions), partial-retry rules, summary privacy. New e2e `tests/e2e/d08-vcal.spec.ts` (local GPU, 1 worker): success
+  journey, R50 control, R51 immediate tap + look-down, R52, R53 B / C / D through the UI with recovery, screenshots and
+  a failure-recovery video. Before on `42a7cd2`, After on the fix.
+- Re-run (directly affected): unit `vcal-review`, `vcal-r25-r27`, `star-ring-solver`, `d07-review2` (sampler); e2e
+  `d06c-calibration.spec.ts` STEP 4 journeys (R23 taps, R20, R25f, R26, AC-VC-8) — R25f's no-movement pattern is now
+  stopped at the left target by §2.3 (an existing test updated to the new rule, disclosed).
+- Not run: Full Regression, Virtual Observer, unrelated suites.
+
+## 5. Statuses (reported separately)
+CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING. A simulated
+viewer completing the calibration is never reported as a person completing it.
+
+## 6. Verification results
+Written after the runs.
