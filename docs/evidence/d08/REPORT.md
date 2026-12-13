@@ -149,3 +149,55 @@ unit 15 passed / 2 skipped (After-only), e2e 4 passed / 1 skipped (stage tap). N
   is asked to re-align; a look-down of ≤ 14 mm on a side target (≤ 4 mm residual) is recorded as is (within 2σ).
 - A tap during a slow drift the unchanged stability rule calls still records the current window (within 2σ).
 - The stage tap needs a real finger test on the device (accidental touches, the fold, Safari gestures): 未確認.
+
+## 10. Independent Review Round 2 (PR #30 HEAD `d433c19`, REQUEST CHANGES) — R61 slow look-down reference drift
+SDD §8 first (`610c24e`, root cause verified with a probe of the production `SightHolds` before writing it) → Before on
+`d433c19` (`e1dfaeb`) → fix → After. Evidence: `docs/evidence/d08/review2/`. Simulated viewer only.
+
+### 10.1 Root cause (verified)
+A slow look-down (21 – 33 mm/s) changes the alignment residual by only 1.5 – 2.7 mm per 300 ms, so the UNCHANGED
+stability rule keeps the takes still; each time the window mean leaves the hold's 5 mm height tolerance a new hold
+starts and was compared with the PREVIOUS hold (Δresidual ≈ 1.5 mm) and promoted to the reference: 250 → 244.2 →
+238.5 → 232.7 → 227.4 mm (`root-cause-probe-d433c19.json`). Fix (`SightHolds`): a trusted anchor separate from the
+candidate holds; holds AND the sample a confirmation would record are measured against the anchor with the cumulative
+displacement; a downward-vertical move never moves the anchor.
+
+### 10.2 The reviewer's inputs (vcalRig defaults; right; 25 mm lower, 15 mm closer; tap 1200 ms after the start)
+Stage path (pointerdown → 85 ms → pointerup) and button path (pointerdown → 85 ms → click) give identical results.
+| Duration | Before: reference · status at the tap · recorded y · alignment error · result | After: reference · status · recorded · result |
+|---|---|---|
+| 250 ms | 250 · realign · — · — · not recorded | 250 · realign · — · not recorded |
+| 500 ms | 250 · realign · — · — · not recorded | 250 · realign · — · not recorded |
+| 750 ms | 227.4 · stable ✓ · 225.26 · **6.73 mm** · rejected centre | 250 · realign · — · not recorded |
+| 900 ms | 227.4 · stable ✓ · 226.43 · **6.41 mm** · rejected centre | 250 · realign · — · not recorded |
+| 1200 ms | 234.0 · stable ✓ · 231.21 · **5.11 mm** · unchanged (HIGH) | 250 · realign · — · not recorded |
+Alignment error = |record.filtered.x − record.truthX| × 1000 (the raw alignment, §8.3). Both sides (centre normal):
+Before 750 / 900 ms basic (L/R −13.4 / −12.8 mm), 1200 ms unchanged with the right 5.01 mm off; After both first taps
+refused → re-aligned → 0 mm → unchanged. The trajectories (reference, current hold, status every 100 ms) are in
+`unit-before.json` / `unit-after.json` → `A`.
+
+### 10.3 Matrix and false refusals
+168 runs (drops 10 / 20 / 25 / 35 mm × 250 – 2000 ms × left / right / both × a tap during / after the drop): Before 47
+record > 4 mm (14 basic, 21 rejected); After 0 (worst 3.39 mm), all fine. After: a tap after a ≥ 20 mm drop is refused
+(84 / 84) and the person re-aligns; a tap during the drop uses the anchor's sample; a 10 mm drop (2.7 mm at a side
+target, < 2σ) is recorded as is. No over-blocking: lower eye height 220 mm, sideways re-alignment from 4 / 6 / 8 mm,
+look-down then back, along the aiming plane — all complete with 0 refusals; 16 noisy sessions (0.25 px landmark noise,
+natural sway ±3 mm vertical / ±1.5 mm lateral): 0 false refusals (0 / 48 confirmations), 16 / 16 complete. Not
+separable by the tracker (asked to re-align): a deliberate downward move at the same sideways position after an
+anchor; re-aligning along the sight plane at the lower height is eligible again.
+
+### 10.4 UI (e2e, Chromium, fake camera, simulated viewer)
+Slow 900 ms look-down: Before — still confirmable at 1200 ms, the picture tap records the right 6.74 mm off; After —
+「⚠ 頭部位置喺確認前向下移咗…請望返畫面重新對準」, nothing recorded → back → 「◉ 追蹤穩定：保持望住條線，輕觸畫面確認。」 →
+the picture tap → 校準完成, all records ≤ 4 mm (`e2e-after/r61-slow-look-down-recovery.webm`). New prompts:
+「望住條光線，直到佢變成一直線。」 + the status line; 「已經係直線」 is a plain fallback; a recorded target shows a green card
+frame with 「✓ …位置已成功記錄（n/3）」 (`e2e-after/r61-prompts-*.png`).
+
+### 10.5 Runs, changes, limits
+Unit: Before 29 / 29 (`d08-review2`, 29.8 s); After 75 / 75 (`d08-review2` 29, `d08-review1` 17, `d08-vcal` 14,
+`d07-review2` 15; 32.1 s). e2e: Before 2 / 2 (18.6 s, :4177 build of `d433c19`); After 2 / 2 (21.3 s); controls
+`d08-review1.spec.ts` 5 / 5 (43.0 s: R56 look-down + stage tap, R57, R58, A + B). No existing acceptance rule or test
+assertion was changed; the harness gained optional landmark noise and sway (defaults unchanged). No Full Regression,
+no Virtual Observer, no D06 / D07 journeys. Limits (未確認 on the device): the anchor rule uses the tracked head — a
+person who deliberately lowers the head without moving sideways is asked to re-align; a look-down ≤ 14 mm at a side
+target (≤ 4 mm) is recorded as is; the stage tap needs a real finger test (accidental touches, the fold, Safari).

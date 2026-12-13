@@ -355,3 +355,16 @@ Unit: new `tests/unit/d08-review2.test.ts` (same file Before on `d433c19` / Afte
 `d08-review1`, `d08-vcal`, `d07-review2`. e2e: new `tests/e2e/d08-review2.spec.ts` — slow look-down → realign → look
 back → stage tap success (video), a normal stage-tap journey, the new STEP 4 prompts (screenshot); controls: the
 `d08-review1.spec.ts` R56 stage tap, R57 and R58 cases. No Full Regression, no Virtual Observer, no D06 / D07 journeys.
+
+### 8.7 Verification results (round 2; `docs/evidence/d08/REPORT.md` §10)
+| AC | Before `d433c19` | After (simulated viewer — not a person) |
+|---|---|---|
+| A | stage = button: 250 / 500 ms realign; 750 ms y 225.26 / 6.73 mm rejected; 900 ms 226.43 / 6.41 rejected; 1200 ms 231.21 / 5.11 unchanged (HIGH); reference 227.4 / 227.4 / 234 mm | all five durations, both paths: `realign`, nothing recorded, the reference stays 250 mm — PASS |
+| B | 47 of 168 matrix runs record > 4 mm | no recorded sample > 4 mm (worst 3.39 mm) — PASS |
+| C | 750 / 900 ms basic (L/R −13.4 / −12.8 mm); 1200 ms unchanged with 5.01 mm | both first taps refused, re-aligned, 0 mm, unchanged — PASS |
+| D | 168 runs: 47 > 4 mm, 14 basic, 21 rejected | 168 runs: 0 > 4 mm, all fine; taps after a ≥ 20 mm drop refused (84 / 84), during the drop the anchor sample is used — PASS |
+| E | — | lower eye height, sideways 4 / 6 / 8 mm, look-down then back, along the aiming plane: all complete with 0 refusals; 16 noisy sessions (0.25 px, sway ±3 mm): 0 false refusals, 16 / 16 complete; R56 / R59 controls pass — PASS |
+| UX | prompts: 「…就輕觸畫面確認」, the button primary | 「望住條光線，直到佢變成一直線。」 / 「◉ 追蹤穩定：保持望住條線，輕觸畫面確認。」, the button a plain fallback, a green card frame with 「✓ …位置已成功記錄」 — PASS |
+No existing acceptance rule or existing test assertion was changed in this round (the new e2e's Before interaction was
+corrected before any After run: d433c19 already has the stage tap). No contradiction found in §8. Statuses:
+CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · CODE_REVIEW_PENDING · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.
