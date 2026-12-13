@@ -11,6 +11,7 @@ Last updated: 2026-12-13 (Directive 07 `42a7cd2` deployed — DEPLOYED / LIVE_VE
 | Basic tier | camera depth-model explanation d̂ 0.80 – 1.40 only; labelled 基本 (never HIGH); offered, valid setting kept by default |
 | DEVICE_VALIDATION | DEVICE_VALIDATION_PENDING — real front-camera HFOV (summary `d̂`), 1.5 s kept sample / looking down, real aim error, summary download on iOS |
 | VISUAL_ACCEPTANCE | VISUAL_ACCEPTANCE_PENDING — a person completes STEP 4; simulated completion is not a person's |
+| Independent Review Round 1 (`96506dd`) | REQUEST CHANGES — R56 (look-down re-stabilisation recorded), R57 (centre reason / retry), R58 (使用基本校準 binding), R59 (kept age), R60 (text vs buttons), A, B: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) — `docs/evidence/d08/REPORT.md` §9; waiting for Round 2 |
 | Owner | not merged, not deployed — waiting for the Independent Reviewer and the Owner |
 
 ## Directive 07 — audit remediation R28 – R37 (branch `feat/d07-audit-remediation`, Draft PR, 2026-12-13)

@@ -99,3 +99,53 @@ landmark / image / eye / tracked key.
 `r53-D-summary.json`, **failure → recovery video `r53-C-failure-recovery.webm`**) · `regression/` (re-run outputs of the
 D06-C / D07 unit evidence files, kept here so the tracked originals are untouched) · `regression-e2e/` (D06-C / D07
 journey logs + JSON; their screenshots / video not committed) · `build-before.log` / `build-after.log`.
+
+## 9. Independent Review Round 1 (PR #30 HEAD `96506dd`, REQUEST CHANGES) — R56 – R60, A, B, R53 supplement
+SDD first: `DIRECTIVE_08_SPEC.md` §7 (`263cf96`) → Before reproduction on `96506dd` (`c5b94e2`; unit through the
+PRODUCTION SetupController + SightSampler + OneEuro3 1.2 / 0.04 + solve in node — `tests/unit/helpers/vcal-harness.ts`,
+labelled seams; e2e on the `96506dd` build) → fix → After. Evidence: `docs/evidence/d08/review1/`. Simulated viewer only:
+DEVICE_VALIDATION_PENDING, VISUAL_ACCEPTANCE_PENDING. Not merged, not deployed.
+
+### 9.1 Results
+| Item | Before `96506dd` | After |
+|---|---|---|
+| R56 timeline (right, 25 mm, 15 mm closer) | 250 / 450 ms: y 247.5 (kept) ✓; 700 / 900 / 1200 / 1500 / 1600 / 2000 ms: the looked-down eye y 225, residual 6.8 mm → **rejected centre** | 250 / 450 ms: kept sample, y 247.5, age 50 / 250 ms ✓; 700 – 2000 ms: status 「⚠ 頭部位置喺確認前向下移咗…」, nothing recorded; looking back and tapping the picture → y 250, residual 0, fine |
+| R56 drops × sides (30 runs) | worst residual 2.7 / 5.4 / 6.8 / 8.2 / 9.5 mm (10 – 35 mm); 6 rejected | worst 2.7 mm (the 10 mm drop: 2.7 mm < 2σ, recorded as is); 30 / 30 fine |
+| R56 sideways re-adjust | corrected hold ✓; a tap during a fast correction records the old position | corrected hold ✓ (−0.1 mm); fast correction tapped at 330 ms → nothing (`moving`); slow drift (stability rule treats it as still) → within 2σ |
+| R56 stage tap | — | the picture confirms; the sample is locked at pointerdown (a look-down before lifting changes nothing); drag / long press → nothing (unit + e2e) |
+| R57 reviewer case | 「差 3.4 毫米（容許 5 毫米）…只需要重新確認中間」, the centre retry fails again | 「左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.4 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致…只需要「重新確認右邊」」 → recovered (e2e: right 7 mm short → 重新確認右邊 → 校準完成) |
+| R57 cases | — | centre +7 → centre; left / right 8 mm → that side; look-down left / right → that side; same direction ±5 → not identifiable → 重新確認左右 + 揀位置重做; opposite 3 → fine, 6 → basic |
+| R58 使用基本校準 | stream / epoch / stopped camera → **written** (Home 已校準（基本） after reload) | stream / epoch / camera / geometry / stopped → reset to the centre target, nothing written (memory, localStorage, reload: 未校準); normal → written |
+| R59 frozen frames | still confirmable at 1750 ms, reported age 1490 | confirmable at 1499 / 1500 ms (age 1499 / 1500), not at 1501 / 1750 / 1800 |
+| R60 repeat | text names 只需要重新確認中間, no such button | one plan: text actions ⊆ buttons; repeat → 由頭再做 main; nothing confirmable during 「✓ …位置已成功記錄」 |
+| A | 「✓ 追蹤穩定」 green `rgb(141,255,106)` | 「◉ 追蹤穩定」 cyan `rgb(53,224,255)`; ✓ only for a recorded target / the cross-check |
+| B | lost state: no summary; after 取消: nothing in 設定 | 匯出摘要 in every STEP 4 state; summary stored at every end of a run (`spatial-hologram.visual-calibration-summary`, allow-list); 設定 → 匯出校準摘要 after 取消 + reload; no deviceId / landmark / eye position |
+
+Sample age per confirmation (every record now keeps `source`, `sampleAgeMs`, `captureToArrivalMs`; `keptAgeMs` for the
+kept source): R56 250 / 450 ms → kept 50 / 250 ms; live confirmations 8 – 26 ms capture → arrival, 17 ms arrival →
+confirmation (unit) — `unit-after.json` R56_timeline / `e2e-after/results.json`.
+
+### 9.2 R53 supplement (data; no threshold, HFOV, IPD or `DEPTH_MODEL_RANGE` change)
+Largest symmetric short move still offered basic (1 mm steps, eye 250 / 420): 90° none · 95° none · 100° 6 · 105° 9 ·
+110° 12 · 115° 15 · 120° 18 · 125° 21 · 130° 24 · 135° 26 · 140° 27 mm (overshoot: 105° 8 … 140° 24 mm); the fine tier
+accepts ≤ 5 mm at every hinge. So "162 controls passed" (§3) covers those six wrong patterns × 27 geometries only — at
+120° a person 18 mm short on both sides is still offered basic. What a basic result leaves in the show: with a true
+HFOV of 68° the tracked eye is 60 mm off (30 mm high, 52 mm far; direction from the stage ≤ 1.1°, distance +12.4 %)
+because nothing but the lateral offset is written; a symmetric aim error with a correct camera model leaves 0 mm. The
+implied HFOV is a CONDITIONAL equivalent field of view (only if the camera model is the cause), never a measured HFOV;
+the screen now says so.
+
+### 9.3 Changed existing tests (round 1)
+`tests/e2e/d08-vcal.spec.ts`: the R52 contradiction detector also matches ◉ / 追蹤穩定 (A: the stable status lost its
+✓); R53-C now reads the real guard 「中間仍然差 X 毫米（上限 5 毫米）」; R53-D reads the conditional-HFOV wording. New:
+`tests/unit/d08-review1.test.ts` (17), `tests/e2e/d08-review1.spec.ts` (5), `tests/unit/helpers/vcal-harness.ts`.
+Runs: unit 6 files 83 / 83 (d08-vcal, d08-review1, vcal-review, vcal-r25-r27, d07-review2, d07-remediation); e2e
+d08-review1 5 / 5, D08 controls (`d08-vcal.spec.ts`) 9 / 9, D06-C controls R20 / R21 / AC-VC-8 3 / 3. Before:
+unit 15 passed / 2 skipped (After-only), e2e 4 passed / 1 skipped (stage tap). No Full Regression, no Virtual Observer.
+
+### 9.4 Limits (未確認)
+- The look-down rule uses the tracked head: a downward (≥ 5 mm), mainly vertical, material (> 4 mm of residual) move to
+  a new still head after an eligible one is treated as looking down. A person who deliberately lowers the head to align
+  is asked to re-align; a look-down of ≤ 14 mm on a side target (≤ 4 mm residual) is recorded as is (within 2σ).
+- A tap during a slow drift the unchanged stability rule calls still records the current window (within 2σ).
+- The stage tap needs a real finger test on the device (accidental touches, the fold, Safari gestures): 未確認.

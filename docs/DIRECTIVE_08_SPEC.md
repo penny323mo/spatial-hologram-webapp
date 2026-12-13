@@ -255,6 +255,7 @@ HFOV 62°, IPD 63, eye y 250 z 420, targets 0 / −80 / +80, tracking 30 Hz, pro
 | AC-R56a | reviewer timeline (right, 25 mm): 250 / 450 ms → the aligned sample (y within 3 mm of 250); 700 / 900 / 1200 / 1500 / 1600 / 2000 ms → nothing recorded, status `realign`; never the looked-down eye |
 | AC-R56b | drops 10 / 20 / 25 / 30 / 35 mm × left only / right only / both: a recorded side is never off its straight line by more than 4 mm of residual because of the look-down; suspect cases ask to realign |
 | AC-R56c | intentional sideways re-adjustment (aligned 4 mm off, then corrected and held): the corrected hold is recorded; re-adjusting while the tap lands → not recorded (`moving`) |
+| AC-R56c amendment (found while implementing, before any After evidence) | the rule works on the TRACKED (filtered) eye: a tap while it is more than 2σ (4 mm of residual) sideways from the last still head and not still records nothing; while the tracked eye is still within 2σ (the OneEuro3 lag at the start of a move, or a slow drift the UNCHANGED stability rule ≤ 4 mm / 300 ms treats as still) the last still head / the current window is recorded — equivalent within the aim tolerance. Tightening the stability rule is out of scope (a gate threshold). Tested: 8 mm / 300 ms correction, tap at 330 ms → nothing; 8 mm / 600 ms drift, tap at 450 ms → within 4 mm of the last still head |
 | AC-R56d | stage tap: decided at pointerdown, recorded at pointerup; drag > 12 px, > 700 ms, two pointers, taps on the controls → nothing; the button still works |
 | AC-R57 | deterministic cases: centre wrong → centre; left wrong → left; right wrong → right; left / right the same direction → not identifiable (sides + choose); opposite → fine or basic; look-down bias → that side; absolute and regression results recorded separately; the reviewer case never claims the centre wrong and recovers |
 | AC-R58 | basic offer + stream change / epoch change / camera change / geometry change / camera stopped → 使用基本校準 resets and writes nothing (memory, localStorage, reload); normal basic → written |
@@ -271,3 +272,19 @@ minimal app (CalibrationStore, the app layout, tracked eyes from the viewer-sim 
 fix. e2e: only the D08 cases these rules touch (stage tap, look-down via the UI, the review plan, 使用基本校準 after a
 stream restart, 設定 → 匯出校準摘要, colours) and the R50 – R55 controls in `d08-vcal.spec.ts`. No Full Regression,
 no Virtual Observer, no unrelated D06 / D07 journeys.
+
+### 7.5 Verification results (round 1; `docs/evidence/d08/REPORT.md` §9)
+| AC | Before `96506dd` | After (simulated viewer — not a person) |
+|---|---|---|
+| AC-R56a | 250 / 450 ms → y 247.5 ok; 700 – 2000 ms → y 225, residual 6.8 mm, rejected centre | 250 / 450 ms → the aligned sample (kept, age 50 / 250 ms); 700 – 2000 ms → `realign`, nothing recorded; re-aligned → y 250, fine — PASS |
+| AC-R56b | worst residual 2.7 / 5.4 / 6.8 / 8.2 / 9.5 mm for 10 / 20 / 25 / 30 / 35 mm drops, 6 of 30 rejected | worst 2.7 mm (10 mm drop, not material), all 30 fine — PASS |
+| AC-R56c (amended) | a fast correction tapped mid-move → the old position (−6.3 / −7.3 mm) | corrected hold recorded (−0.1 mm); fast move tapped at 330 ms → nothing (`moving`); slow drift → within 2σ of the last still head — PASS |
+| AC-R56d | — | stage tap decided at pointerdown (a look-down before the finger lifts changes nothing); drag / > 700 ms → nothing; e2e drag → nothing, tap → recorded — PASS |
+| AC-R57 | the look-down case: regression guard failed, the centre named; the centre retry fails again | absolute / regression recorded apart; centre / left / right / look-down cases named; same direction → 重新確認左右 + 揀位置重做; the reviewer case names the right, never the centre; recovery to 校準完成 — PASS |
+| AC-R58 | stream / epoch / stopped camera → written (also after reload) | every change → reset, nothing written (memory, localStorage, reload); normal basic → written — PASS |
+| AC-R59 | confirmable 250 ms past KEEP_MS, reported age 1490 at 1750 ms | 1499 / 1500 confirmable (age 1499 / 1500), 1501 / 1750 / 1800 not — PASS |
+| AC-R60 | 「同一個問題再出現咗…只需要重新確認中間」 with no partial-retry button | every plan: text actions ⊆ shown actions; repeat → 由頭再做 (offset → 進階校準); nothing confirmable during 「✓ …已成功記錄」 — PASS |
+| AC-A | 「✓ 追蹤穩定」 green | 「◉ 追蹤穩定」 cyan; ✓ only for 位置已成功記錄 / cross-check — PASS |
+| AC-B | no summary in a lost state, none after 取消 | 匯出摘要 in every STEP 4 state; stored at every end of a run; 設定 → 匯出校準摘要 after 取消 + reload; R36 scan — PASS |
+| AC-R53s | basic range 90° none · 105° 9 · 120° 18 · 135° 26 · 140° 27 mm (fine ≤ 5 mm everywhere); HFOV-68 basic leaves 60 mm eye error (dy 30, dz 52), direction ≤ 1.1°, distance +12.4 % | the same data (no threshold changed); wording: conditional equivalent field of view — PASS (data) |
+Existing tests changed: `d08-vcal.spec.ts` (contradiction detector also matches ◉ / 追蹤穩定; the R53-C / D texts now carry the real guard and the conditional-HFOV wording). Statuses: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.
