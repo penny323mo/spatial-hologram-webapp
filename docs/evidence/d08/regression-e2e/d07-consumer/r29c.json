@@ -1,0 +1,134 @@
+{
+ "cancel": {
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": true,
+   "roles": [
+    "other"
+   ]
+  }
+ },
+ "sightRefusals": [],
+ "rejected": {
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": true,
+   "roles": [
+    "other"
+   ]
+  },
+  "recordResult": "rejected",
+  "record": {
+   "version": 3,
+   "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+   "result": "rejected",
+   "confidence": "estimated",
+   "steps": {
+    "lines": "confirmed",
+    "ground": "confirmed",
+    "sight": "rejected"
+   },
+   "resets": [],
+   "solve": {
+    "outcome": "rejected",
+    "code": "centre",
+    "consistency": {
+     "bLeftMm": 30.05533989591644,
+     "bRightMm": -0.03280371650499214,
+     "residLeftMm": 15.044071806210715,
+     "residRightMm": -15.044071806210715,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 129.96250296050687,
+     "spanExpectedMm": 160.05064657292834,
+     "bCentreMm": -0.0015116279070137573,
+     "tolLCMm": 8.096661799001282,
+     "tolRCMm": 8.096661799001282
+    },
+    "offsetMm": 15.01126808970574,
+    "sdOffsetMm": 1.414213562373095,
+    "check": {
+     "residCurrentMm": -0.0015116279070137573,
+     "residChosenMm": -15.012779717612752,
+     "pass": false
+    },
+    "fitScale": 0.07508656927230334,
+    "sdScale": 0.08694621606473162,
+    "reason": "centre check -15.0 mm (current -0.0 mm)",
+    "depth": {
+     "dHat": 1.2925536094202088,
+     "impliedHfovDeg": 75.66901197196717,
+     "sensMm": 132.9347421283344,
+     "inRange": true,
+     "bStarMm": 15.01126808970574
+    }
+   },
+   "records": [
+    {
+     "side": "centre",
+     "role": "check",
+     "at": 1797164692396,
+     "residualMm": 0.00018267162204933478,
+     "hold": {
+      "frames": 8,
+      "spreadMm": 0,
+      "spanMs": 350.0999999999999
+     }
+    },
+    {
+     "side": "left",
+     "role": "fit",
+     "at": 1797164694263,
+     "residualMm": -3.632016625623978,
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0.07594972654206139,
+      "spanMs": 400
+     },
+     "moveRatio": 0.6244082461719037
+    },
+    {
+     "side": "right",
+     "role": "fit",
+     "at": 1797164696163,
+     "residualMm": 0.003964142283565934,
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0.015572483074280385,
+      "spanMs": 399.6999999999998
+     },
+     "moveRatio": 0.9996089726687394
+    }
+   ],
+   "at": 1797164696163
+  }
+ },
+ "estimate": {
+  "done": {
+   "mark": "≈",
+   "title": "用估算值繼續（未校準）",
+   "confidence": "校準可信程度：估算"
+  },
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": true,
+   "roles": [
+    "other"
+   ]
+  }
+ }
+}

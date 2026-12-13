@@ -1,0 +1,719 @@
+{
+ "phase": "before",
+ "A": {
+  "cards": {
+   "centre": {
+    "step": "vcal",
+    "stage": "sight-centre",
+    "title": "第 3/3 步 · 多視點確認 · 中（4/4）",
+    "text": "坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。",
+    "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+    "holdOk": true,
+    "kind": null,
+    "aligned": {
+     "enabled": true
+    },
+    "records": [],
+    "visible": [
+     "vc-back",
+     "vc-retry",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-retry",
+       "w": 50,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-aligned",
+       "w": 269,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 271,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   },
+   "left": {
+    "step": "vcal",
+    "stage": "sight-left",
+    "title": "第 3/3 步 · 多視點確認 · 左（4/4）",
+    "text": "試吓慢慢向左移，直至條光線再變成一條直線，然後撳「已經係直線」。",
+    "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+    "holdOk": true,
+    "kind": null,
+    "aligned": {
+     "enabled": true
+    },
+    "records": [
+     "centre"
+    ],
+    "visible": [
+     "vc-back",
+     "vc-retry",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-retry",
+       "w": 50,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-aligned",
+       "w": 269,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 271,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   },
+   "right": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "title": "第 3/3 步 · 多視點確認 · 右（4/4）",
+    "text": "而家慢慢向右移，直至條光線再變成一條直線，然後撳「已經係直線」。",
+    "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+    "holdOk": true,
+    "kind": null,
+    "aligned": {
+     "enabled": true
+    },
+    "records": [
+     "centre",
+     "left"
+    ],
+    "visible": [
+     "vc-back",
+     "vc-retry",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-retry",
+       "w": 50,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 36,
+       "bottom": 70
+      },
+      {
+       "id": "vc-aligned",
+       "w": 269,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 271,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   }
+  },
+  "calibrationTaps": 8,
+  "stored": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": true,
+   "setupComplete": true,
+   "vcal": {
+    "result": "unchanged",
+    "confidence": "high",
+    "solve": {
+     "outcome": "unchanged",
+     "code": "ok",
+     "consistency": {
+      "bLeftMm": 1.0273527129589373,
+      "bRightMm": -1.0275556904735388,
+      "residLeftMm": 1.027454201716238,
+      "residRightMm": -1.027454201716238,
+      "tolLRMm": 10.536469348510183,
+      "spanTrackedMm": 157.99573816949598,
+      "spanExpectedMm": 160.05064657292846
+     },
+     "offsetMm": 0,
+     "sdOffsetMm": 1.414213562373095,
+     "check": {
+      "residCurrentMm": 0.43205747417895957,
+      "residChosenMm": 0.43205747417895957,
+      "pass": true
+     },
+     "fitScale": 0.9368318495905749,
+     "sdScale": 0.08694621606473162,
+     "reason": "the current setting agrees within the aim tolerance"
+    }
+   }
+  },
+  "contradictions": 0,
+  "statusSequence": [
+   "sight-centre|-|E|對準之後停定唔郁半秒…",
+   "sight-centre|ok|E|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "sight-left|-|E|",
+   "sight-left|-|E|追蹤中斷咗，請望住手機。",
+   "sight-left|-|E|對準之後停定唔郁半秒…",
+   "sight-left|ok|E|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "sight-left|-|E|對準之後停定唔郁半秒…",
+   "sight-left|ok|E|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "sight-right|-|E|",
+   "sight-right|-|E|追蹤中斷咗，請望住手機。",
+   "sight-right|-|E|對準之後停定唔郁半秒…",
+   "sight-right|ok|E|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "sight-right|-|E|對準之後停定唔郁半秒…",
+   "sight-right|ok|E|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "sight-right|ok|E|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。"
+  ]
+ },
+ "R50": {
+  "atLeft": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左（4/4）",
+   "text": "試吓慢慢向左移，直至條光線再變成一條直線，然後撳「已經係直線」。",
+   "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "holdOk": true,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "atRight": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右（4/4）",
+   "text": "而家慢慢向右移，直至條光線再變成一條直線，然後撳「已經係直線」。",
+   "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "holdOk": true,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能確認（4/4）",
+   "text": "左右觀看位置未能確認，請重新對準。可以重試、用進階校準，或者先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": true,
+   "kind": null,
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-estimate",
+    "vc-cancel",
+    "vc-retry-main",
+    "vc-advanced"
+   ]
+  },
+  "stored": {
+   "outcome": "rejected",
+   "code": "span",
+   "consistency": {
+    "bLeftMm": 80.0238116585558,
+    "bRightMm": -80.02683491437118,
+    "residLeftMm": 80.0253232864635,
+    "residRightMm": -80.0253232864635,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 0,
+    "spanExpectedMm": 160.050646572927
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": null,
+   "check": null,
+   "fitScale": -3.919977600440544,
+   "sdScale": null,
+   "reason": "left / right disagree by 160.1 mm (tolerance 10.5 mm)"
+  }
+ },
+ "R51": {
+  "lookDown": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左（4/4）",
+   "text": "試吓慢慢向左移，直至條光線再變成一條直線，然後撳「已經係直線」。",
+   "hold": "對準之後停定唔郁半秒…",
+   "holdOk": false,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "afterLook": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左（4/4）",
+   "text": "請對準之後停定唔郁，再撳「已經係直線」。",
+   "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "holdOk": true,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "leftHold": null,
+  "atArrival": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右（4/4）",
+   "text": "而家慢慢向右移，直至條光線再變成一條直線，然後撳「已經係直線」。",
+   "hold": "對準之後停定唔郁半秒…",
+   "holdOk": false,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "afterTap": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右（4/4）",
+   "text": "請對準之後停定唔郁，再撳「已經係直線」。",
+   "hold": "對準之後停定唔郁半秒…",
+   "holdOk": false,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "msToEnabledAfterArrival": null,
+  "contradictions": 3
+ },
+ "R52": {
+  "after": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "title": "第 3/3 步 · 多視點確認 · 中（4/4）",
+   "text": "追蹤中斷咗，請望住手機再試一次。",
+   "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+   "holdOk": true,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "contradictions": [
+   {
+    "t": 4945,
+    "stage": "sight-centre",
+    "text": "追蹤中斷咗，請望住手機再試一次。",
+    "hold": "✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。",
+    "kind": null,
+    "ok": true,
+    "enabled": true,
+    "n": 0
+   }
+  ],
+  "sequence": [
+   "sight-centre|-|E|n0|對準之後停定唔郁半秒…|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，",
+   "sight-centre|ok|E|n0|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，",
+   "sight-centre|ok|d|n0|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，",
+   "sight-centre|-|d|n0|追蹤中斷咗，請望住手機。|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，",
+   "sight-centre|-|E|n0|追蹤中斷咗，請望住手機。|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，",
+   "sight-centre|-|E|n0|追蹤中斷咗，請望住手機。|追蹤中斷咗，請望住手機再試一次。",
+   "sight-centre|-|E|n0|對準之後停定唔郁半秒…|追蹤中斷咗，請望住手機再試一次。",
+   "sight-centre|ok|E|n0|✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已|追蹤中斷咗，請望住手機再試一次。"
+  ]
+ },
+ "R53_B": {
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能確認（4/4）",
+   "text": "左右觀看位置未能確認，請重新對準。可以重試、用進階校準，或者先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": true,
+   "kind": null,
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-estimate",
+    "vc-cancel",
+    "vc-retry-main",
+    "vc-advanced"
+   ]
+  },
+  "solve": {
+   "outcome": "rejected",
+   "code": "span",
+   "consistency": {
+    "bLeftMm": 6.052373648780806,
+    "bRightMm": -6.0379808710434855,
+    "residLeftMm": 6.045177259912146,
+    "residRightMm": -6.045177259912146,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 147.9602920531003,
+    "spanExpectedMm": 160.0506465729246
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": null,
+   "check": null,
+   "fitScale": 0.628340936493396,
+   "sdScale": null,
+   "reason": "left / right disagree by 12.1 mm (tolerance 10.5 mm)"
+  },
+  "profile": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": false,
+   "setupComplete": false
+  },
+  "afterRetry": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "title": "第 3/3 步 · 多視點確認 · 中（4/4）",
+   "text": "坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。",
+   "hold": "",
+   "holdOk": false,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "contradictions": 0
+ },
+ "R53_C": {
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能確認（4/4）",
+   "text": "中間位置同左右唔一致，請重新對準。可以重試、用進階校準，或者先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": true,
+   "kind": null,
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-estimate",
+    "vc-cancel",
+    "vc-retry-main",
+    "vc-advanced"
+   ]
+  },
+  "solve": {
+   "outcome": "rejected",
+   "code": "centre",
+   "consistency": {
+    "bLeftMm": 0.05452701758361378,
+    "bRightMm": -0.03226412511374288,
+    "residLeftMm": 0.04339557134867833,
+    "residRightMm": -0.04339557134867833,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 159.9638554302311,
+    "spanExpectedMm": 160.05064657292846
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": 6.819935522962998,
+    "residChosenMm": 6.819935522962998,
+    "pass": false
+   },
+   "fitScale": 0.9973320290349925,
+   "sdScale": 0.08694621606473162,
+   "reason": "centre check 6.8 mm (current 6.8 mm)"
+  },
+  "profile": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": false,
+   "setupComplete": false
+  },
+  "afterRetry": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "title": "第 3/3 步 · 多視點確認 · 中（4/4）",
+   "text": "坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。",
+   "hold": "",
+   "holdOk": false,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "contradictions": 0
+ },
+ "R53_D": {
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能確認（4/4）",
+   "text": "左右觀看位置未能確認，請重新對準。可以重試、用進階校準，或者先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": true,
+   "kind": null,
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-estimate",
+    "vc-cancel",
+    "vc-retry-main",
+    "vc-advanced"
+   ]
+  },
+  "solve": {
+   "outcome": "rejected",
+   "code": "span",
+   "consistency": {
+    "bLeftMm": 8.19592098778879,
+    "bRightMm": -8.179803031512487,
+    "residLeftMm": 8.187862009650638,
+    "residRightMm": -8.187862009650638,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 159.96882499003044,
+    "spanExpectedMm": 176.34454900933173
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": null,
+   "check": null,
+   "fitScale": 0.4966081231715126,
+   "sdScale": null,
+   "reason": "left / right disagree by 16.4 mm (tolerance 10.5 mm)"
+  },
+  "profile": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": false,
+   "setupComplete": false
+  },
+  "afterRetry": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "title": "第 3/3 步 · 多視點確認 · 中（4/4）",
+   "text": "坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。",
+   "hold": "",
+   "holdOk": false,
+   "kind": null,
+   "aligned": {
+    "enabled": true
+   },
+   "records": [],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "contradictions": 0
+ }
+}

@@ -1,0 +1,1892 @@
+{
+ "phase": "before",
+ "R56_timeline": [
+  {
+   "T": 250,
+   "atTap": {
+    "kind": "held",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 247.5,
+   "residualMm": 0.69,
+   "keptAgeMs": 33,
+   "hold": {
+    "frames": 12,
+    "spreadMm": 3.5341787038053463,
+    "spanMs": 366.66666666667334,
+    "keptAgeMs": 33
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 450,
+   "atTap": {
+    "kind": "held",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 247.5,
+   "residualMm": 0.69,
+   "keptAgeMs": 233,
+   "hold": {
+    "frames": 12,
+    "spreadMm": 3.5341787038053463,
+    "spanMs": 366.66666666667334,
+    "keptAgeMs": 233
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 700,
+   "atTap": {
+    "kind": "stable",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 225.2,
+   "residualMm": 6.75,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 12,
+    "spreadMm": 0.25752546409228694,
+    "spanMs": 366.66666666667334
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -3.376804880781424,
+     "pass": false
+    },
+    "step": "vcal"
+   },
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.4 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。"
+  },
+  {
+   "T": 900,
+   "atTap": {
+    "kind": "stable",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 225,
+   "residualMm": 6.8,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 12,
+    "spreadMm": 0.01222932837349755,
+    "spanMs": 366.66666666667334
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -3.39953828892469,
+     "pass": false
+    },
+    "step": "vcal"
+   },
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.4 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。"
+  },
+  {
+   "T": 1200,
+   "atTap": {
+    "kind": "stable",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 225,
+   "residualMm": 6.8,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 12,
+    "spreadMm": 0.0014839179991454898,
+    "spanMs": 366.66666666667334
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -3.4016363350921965,
+     "pass": false
+    },
+    "step": "vcal"
+   },
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.4 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。"
+  },
+  {
+   "T": 1500,
+   "atTap": {
+    "kind": "stable",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 225,
+   "residualMm": 6.8,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.00025145522995762004,
+    "spanMs": 399.9999999999927
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -3.401901058561675,
+     "pass": false
+    },
+    "step": "vcal"
+   },
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.4 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。"
+  },
+  {
+   "T": 1600,
+   "atTap": {
+    "kind": "stable",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 225,
+   "residualMm": 6.8,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.00012833579254856176,
+    "spanMs": 399.99999999998727
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -3.4019249800151043,
+     "pass": false
+    },
+    "step": "vcal"
+   },
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.4 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。"
+  },
+  {
+   "T": 2000,
+   "atTap": {
+    "kind": "stable",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 225,
+   "residualMm": 6.8,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.00000870755637039089,
+    "spanMs": 399.99999999998545
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -3.401948223146656,
+     "pass": false
+    },
+    "step": "vcal"
+   },
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.4 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。"
+  }
+ ],
+ "R56_matrix": [
+  {
+   "dy": 10,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -1.63,
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5100707503890316,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0013169977082783113,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -2.7,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.03782591718960726,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0009732942822804347,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 1.52,
+    "eyeYmm": 244.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5598176929845504,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 2.71,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.034523931264546226,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -1.63,
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5100707503890316,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 1.63,
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5096551172838213,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -2.7,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.03782591718960726,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 2.7,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.04486140720381948,
+     "spanMs": 399.99999999998545
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.98,
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9290807414651825,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 183
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.001261472729927049,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -5.43,
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.01812415584685756,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0009306386003354872,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.81,
+    "eyeYmm": 247,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.518312641749996,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 200
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 5.43,
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.016479370853889064,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.98,
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9290807414651825,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 183
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.98,
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9269941458889566,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 183
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -5.43,
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.01812415584685756,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 5.43,
+    "eyeYmm": 230,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.022954231683525173,
+     "spanMs": 399.99999999998545
+    }
+   },
+   "result": {
+    "outcome": "basic",
+    "code": "model",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.53,
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.012653081638686,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.001226671094686771,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -6.79,
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.013392187868360717,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0009038495823177062,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 3.3976299914062063,
+     "pass": false
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.69,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.5341787038053463,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 233
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 6.8,
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.01222932837349755,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -3.39953828892469,
+     "pass": false
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.53,
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.012653081638686,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.53,
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.008554414683312,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -6.79,
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.013392187868360717,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 6.79,
+    "eyeYmm": 225,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.017546812078453322,
+     "spanMs": 399.99999999998545
+    }
+   },
+   "result": {
+    "outcome": "basic",
+    "code": "model",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.68,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.78076716793381,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.001187842682395801,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -8.16,
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.010210608368962926,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0008739556838222029,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "left"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 4.078316882777752,
+     "pass": false
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.51,
+    "eyeYmm": 248.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.1378096398418793,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 267
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 8.16,
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009297501930682905,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "right"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -4.0801766866752835,
+     "pass": false
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.68,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.78076716793381,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.68,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.776472012000806,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 250
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -8.16,
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.010210608368962926,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 8.16,
+    "eyeYmm": 220,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.01371730134018534,
+     "spanMs": 399.99999999998545
+    }
+   },
+   "result": {
+    "outcome": "basic",
+    "code": "model",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.46,
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.0859715825060086,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 283
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0011455468553467352,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -9.52,
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.007927434329785266,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0008414051797661637,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "left"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 4.7587875886008835,
+     "pass": false
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.62,
+    "eyeYmm": 247.7,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.8158779862711296,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 267
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.009227358189978219,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 9.52,
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.007209221500562024,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "result": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "right"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": -4.760629427845081,
+     "pass": false
+    },
+    "step": "vcal"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.46,
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.0859715825060086,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 283
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.46,
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.079316973188348,
+     "spanMs": 366.66666666667334,
+     "keptAgeMs": 283
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -9.52,
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.007927434329785266,
+     "spanMs": 366.66666666667334
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 9.52,
+    "eyeYmm": 215,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.010916934866350703,
+     "spanMs": 399.99999999998545
+    }
+   },
+   "result": {
+    "outcome": "basic",
+    "code": "model",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "vcal"
+   }
+  }
+ ],
+ "R56_readjust": {
+  "corrected": {
+   "residualMm": -0.12,
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true
+    },
+    "step": "done"
+   }
+  },
+  "fastMove": {
+   "status": {
+    "kind": "held",
+    "confirm": true
+   },
+   "recorded": true,
+   "residualMm": -7.29
+  },
+  "slowDrift": {
+   "status": {
+    "kind": "stable",
+    "confirm": true
+   },
+   "recorded": true,
+   "residualMm": -6.25
+  }
+ },
+ "R57_cases": {
+  "centreWrong7": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 6.999999999999999,
+    "residChosenMm": 6.999999999999999,
+    "pass": false
+   },
+   "culprit": null,
+   "plan": null
+  },
+  "leftWrong8": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": -4.0000000000000036,
+    "pass": false
+   },
+   "culprit": null,
+   "plan": null
+  },
+  "rightWrong8": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 4.0000000000000036,
+    "pass": false
+   },
+   "culprit": null,
+   "plan": null
+  },
+  "sameDirection5": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": -5.000000000000004,
+    "pass": false
+   },
+   "culprit": null,
+   "plan": null
+  },
+  "opposite3": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "redo": [],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 0,
+    "pass": true
+   },
+   "culprit": null,
+   "plan": null
+  },
+  "opposite6": {
+   "outcome": "basic",
+   "code": "model",
+   "redo": [],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 0,
+    "pass": true
+   },
+   "culprit": null,
+   "plan": null
+  },
+  "lookDownRight25": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": -3.3999999999999932,
+    "pass": false
+   },
+   "culprit": null,
+   "plan": null
+  },
+  "lookDownLeft25": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 3.3999999999999932,
+    "pass": false
+   },
+   "culprit": null,
+   "plan": null
+  }
+ },
+ "R57_controller": {
+  "first": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 2.0816681711721685e-14,
+    "residChosenMm": 3.498298771766099,
+    "pass": false
+   },
+   "step": "vcal",
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.5 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "plan": null,
+   "redoSides": [
+    "centre"
+   ]
+  },
+  "redoStage": "sight-centre",
+  "second": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 0.005486040781398083,
+    "residChosenMm": 3.5037848125474764,
+    "pass": false
+   },
+   "step": "vcal",
+   "note": "同一個問題再出現咗，建議由頭再做三個位置，或者用進階校準。中間位置未通過驗證：同左右計出嚟嘅位置差 3.5 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "redoSides": [],
+   "plan": null
+  }
+ },
+ "R58": {
+  "none": {
+   "offered": "basic",
+   "step": "done",
+   "stage": "review",
+   "resets": [],
+   "memory": {
+    "setupComplete": true,
+    "level": "basic"
+   },
+   "localStorageUnchanged": false,
+   "reload": {
+    "setupComplete": true,
+    "level": "basic"
+   }
+  },
+  "stream": {
+   "offered": "basic",
+   "step": "done",
+   "stage": "review",
+   "resets": [],
+   "memory": {
+    "setupComplete": true,
+    "level": "basic"
+   },
+   "localStorageUnchanged": false,
+   "reload": {
+    "setupComplete": true,
+    "level": "basic"
+   }
+  },
+  "epoch": {
+   "offered": "basic",
+   "step": "done",
+   "stage": "review",
+   "resets": [],
+   "memory": {
+    "setupComplete": true,
+    "level": "basic"
+   },
+   "localStorageUnchanged": false,
+   "reload": {
+    "setupComplete": true,
+    "level": "basic"
+   }
+  },
+  "camera": {
+   "offered": "basic",
+   "step": "vcal",
+   "stage": "lines",
+   "resets": [
+    "camera"
+   ],
+   "memory": {
+    "setupComplete": false,
+    "level": null
+   },
+   "localStorageUnchanged": true,
+   "reload": {
+    "setupComplete": false,
+    "level": null
+   }
+  },
+  "geometry": {
+   "offered": "basic",
+   "step": "vcal",
+   "stage": "sight-centre",
+   "resets": [
+    "geometry"
+   ],
+   "memory": {
+    "setupComplete": false,
+    "level": null
+   },
+   "localStorageUnchanged": true,
+   "reload": {
+    "setupComplete": false,
+    "level": null
+   }
+  },
+  "stopped": {
+   "offered": "basic",
+   "step": "done",
+   "stage": "review",
+   "resets": [],
+   "memory": {
+    "setupComplete": true,
+    "level": "basic"
+   },
+   "localStorageUnchanged": false,
+   "reload": {
+    "setupComplete": true,
+    "level": "basic"
+   }
+  }
+ },
+ "R59": {
+  "1499": {
+   "confirm": true,
+   "kind": "held",
+   "recorded": true,
+   "keptAgeMs": 1239,
+   "captureToArrivalMs": null
+  },
+  "1500": {
+   "confirm": true,
+   "kind": "held",
+   "recorded": true,
+   "keptAgeMs": 1240,
+   "captureToArrivalMs": null
+  },
+  "1501": {
+   "confirm": true,
+   "kind": "held",
+   "recorded": true,
+   "keptAgeMs": 1241,
+   "captureToArrivalMs": null
+  },
+  "1750": {
+   "confirm": true,
+   "kind": "held",
+   "recorded": true,
+   "keptAgeMs": 1490,
+   "captureToArrivalMs": null
+  },
+  "1800": {
+   "confirm": false,
+   "kind": "tracking",
+   "recorded": false,
+   "keptAgeMs": null,
+   "captureToArrivalMs": null
+  }
+ },
+ "R60_controller": {
+  "first": {
+   "note": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.5 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "redoSides": [
+    "centre"
+   ],
+   "plan": null
+  },
+  "second": {
+   "note": "同一個問題再出現咗，建議由頭再做三個位置，或者用進階校準。中間位置未通過驗證：同左右計出嚟嘅位置差 3.5 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "redoSides": [],
+   "plan": null,
+   "solve": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "centre"
+    ],
+    "validation": {
+     "residCurrentMm": 0.005486040781398083,
+     "residChosenMm": 3.5037848125474764,
+     "pass": false
+    },
+    "step": "vcal"
+   }
+  }
+ },
+ "A": {
+  "stableText": "✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+  "flash": [
+   {
+    "t": 0,
+    "kind": "recorded",
+    "confirm": false,
+    "text": "✓ 中間位置已成功記錄（1/3）"
+   }
+  ]
+ },
+ "B": {
+  "lostSummaryKeys": [
+   "kind",
+   "version",
+   "build",
+   "at",
+   "stage",
+   "step",
+   "role",
+   "targets",
+   "solves",
+   "resets",
+   "partialTries",
+   "solve",
+   "trackingHz",
+   "trackerHz",
+   "trackingStatus",
+   "params",
+   "tolerances"
+  ],
+  "afterReset": [
+   "stream"
+  ],
+  "storedAfterCancel": null,
+  "fromSettings": false
+ },
+ "R53_supplement": {
+  "basicRange": [
+   {
+    "hinge": 90,
+    "outY": 0,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": null,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": null
+   },
+   {
+    "hinge": 95,
+    "outY": 0.087,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": null,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": null
+   },
+   {
+    "hinge": 100,
+    "outY": 0.174,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 6,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": null
+   },
+   {
+    "hinge": 105,
+    "outY": 0.259,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 9,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 8
+   },
+   {
+    "hinge": 110,
+    "outY": 0.342,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 12,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 11
+   },
+   {
+    "hinge": 115,
+    "outY": 0.423,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 15,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 13
+   },
+   {
+    "hinge": 120,
+    "outY": 0.5,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 18,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 16
+   },
+   {
+    "hinge": 125,
+    "outY": 0.574,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 21,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 19
+   },
+   {
+    "hinge": 130,
+    "outY": 0.643,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 24,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 21
+   },
+   {
+    "hinge": 135,
+    "outY": 0.707,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 26,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 22
+   },
+   {
+    "hinge": 140,
+    "outY": 0.766,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 27,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 24
+   }
+  ],
+  "impact": {
+   "trueHfov68": [
+    {
+     "xMm": -80,
+     "errMm": 59.9,
+     "dyMm": 30,
+     "dzMm": 51.9,
+     "directionErrDeg": 1.1,
+     "distanceErrPct": 12.4
+    },
+    {
+     "xMm": 0,
+     "errMm": 59.9,
+     "dyMm": 30,
+     "dzMm": 51.9,
+     "directionErrDeg": 0.24,
+     "distanceErrPct": 12.7
+    },
+    {
+     "xMm": 80,
+     "errMm": 59.9,
+     "dyMm": 30,
+     "dzMm": 51.9,
+     "directionErrDeg": 1.1,
+     "distanceErrPct": 12.4
+    }
+   ],
+   "symmetricShort12_correctCamera": [
+    {
+     "xMm": -80,
+     "errMm": 0,
+     "dyMm": 0,
+     "dzMm": 0,
+     "directionErrDeg": 0,
+     "distanceErrPct": 0
+    },
+    {
+     "xMm": 0,
+     "errMm": 0,
+     "dyMm": 0,
+     "dzMm": 0,
+     "directionErrDeg": 0,
+     "distanceErrPct": 0
+    },
+    {
+     "xMm": 80,
+     "errMm": 0,
+     "dyMm": 0,
+     "dzMm": 0,
+     "directionErrDeg": 0,
+     "distanceErrPct": 0
+    }
+   ]
+  },
+  "note": "implied HFOV = a CONDITIONAL equivalent field of view (only if the camera model is the cause), never a measured HFOV"
+ }
+}

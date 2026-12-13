@@ -11,7 +11,7 @@ import type { ConsumerScene, ProofScene } from '../scenes/proof-scene';
 import { initialStep } from '../setup/flow';
 import type { SetupController } from '../setup/setup-controller';
 import type { AppUI } from './app-ui';
-import { h, icon } from './dom';
+import { downloadJson, h, icon, toast } from './dom';
 import { dockBox, foldZones, type FoldZones } from './fold-layout';
 import { ProtectedArea } from './protected-area';
 import type { SetupUI } from './setup-ui';
@@ -393,12 +393,15 @@ export class ConsumerUI {
     const conf = rr ? rr.confidence : this.setup.visualConfidence();
     const adv = rr ? rr.method === 'advanced' : this.setup.mode === 'advanced';
     this.doneMark.textContent = est ? '≈' : '✓';
-    this.doneTitle.textContent = est ? '用估算值繼續（未校準）' : '校準完成';
+    // D08 §2.5: a basic result is named as such (never 精確 / HIGH)
+    this.doneTitle.textContent = est ? '用估算值繼續（未校準）' : conf === 'basic' ? '校準完成（基本）' : '校準完成';
     this.doneSummary.replaceChildren(
       h('li', {}, `鏡頭：${side === 'left' ? '左側' : side === 'right' ? '右側' : '已確認'}`),
       h('li', {}, `摺角：約 ${Math.round(this.app.angle?.angleDegrees ?? c.hingeAngleDeg)}°`),
       h('li', {}, L.foldSource === 'calibrated' ? '摺痕：已對準' : L.foldSource === 'viewport-segments' ? '摺痕：系統提供' : '摺痕：估算'),
-      h('li', { 'data-testid': 'cal-confidence' }, `校準可信程度：${{ high: '高', medium: '中', estimated: '估算' }[conf]}${adv && !est ? '（進階校準）' : ''}`),
+      h('li', { 'data-testid': 'cal-confidence' }, `校準可信程度：${{ high: '高', medium: '中', estimated: '估算', basic: '基本' }[conf]}${adv && !est ? '（進階校準）' : ''}`),
+      // D08 R50: the cross-check is named only when it happened (a quick-calibration result); basic says what it is
+      ...(rr?.method === 'visual' && rr.kind === 'calibrated' ? [h('li', { 'data-testid': 'cal-crosscheck' }, conf === 'basic' ? '多視點確認：基本（中間已驗證；左右只喺鏡頭模型假設下一致）' : '多視點確認：三個位置交叉驗證完成')] : []),
       // IPD / viewing distance cannot be checked by any visual target (§C11.4): always shown as an estimate
       ...(this.setup.mode === 'normal' ? [h('li', { 'data-testid': 'cal-distance' }, `觀看距離：估算（眼距假設 ${Math.round(c.ipdMm)} mm）`)] : []),
       // §C12 UX: a hint only — no monocular mode, nothing written (never half the IPD into the camera offset)
@@ -430,7 +433,7 @@ export class ConsumerUI {
     const ok = this.setupUi.calibrated;
     // D07 §12.2: only the crease line is missing for this viewport height → the short crease step, not a recalibration
     const crease = !ok && this.setupUi.creaseOnly;
-    this.homeStatus.textContent = ok ? '● 已校準 · 頭部追蹤可用' : crease ? '● 已校準 · 畫面高度改變咗，開始展示前會請你再對準摺痕' : '○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）';
+    this.homeStatus.textContent = ok ? (this.setupUi.calibratedBasic ? '● 已校準（基本）· 頭部追蹤可用' : '● 已校準 · 頭部追蹤可用') : crease ? '● 已校準 · 畫面高度改變咗，開始展示前會請你再對準摺痕' : '○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）';
     this.homeStatus.classList.toggle('ok', ok || crease);
     this.homeResume.hidden = !this.prefs.shown;
   }
@@ -701,6 +704,8 @@ export class ConsumerUI {
         h('h3', {}, '資料'),
         h('div', { class: 'cs-row' },
           h('button', { class: 'btn', 'data-testid': 'export-report', type: 'button', onclick: () => this.appUi.onExportReport() }, '匯出診斷報告'),
+          // D08 review 1 B: the last calibration run's summary — also after 取消 or a reload (allow-list, R36)
+          h('button', { class: 'btn', 'data-testid': 'export-cal-summary', type: 'button', onclick: () => { const sum = this.setup.vcalLastSummary(); if (!sum) return toast('未有校準記錄可以匯出。'); downloadJson(`spatial-calibration-summary-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, sum); } }, '匯出校準摘要'),
           this.clearArmed
             ? h('button', { class: 'btn danger', 'data-testid': 'set-clear-confirm', type: 'button', onclick: () => this.clearData() }, '確認清除（校準同偏好會刪除）')
             : h('button', { class: 'btn danger', 'data-testid': 'set-clear', type: 'button', onclick: () => { this.clearArmed = true; this.sheetKey = ''; this.renderSheet(); } }, '清除本機資料')),

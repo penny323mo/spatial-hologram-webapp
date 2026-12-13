@@ -1,0 +1,88 @@
+=== R23 . AC-VC-9
+
+Running 1 test using 1 worker
+
+[R23] {"calibrationTaps":8,"totalTaps":14,"setupTapsBefore":6,"headMoves":2,"secondsSimulatedViewer":10,"totalSeconds":11,"outcome":"unchanged","confidence":"high","xCorrectionMm":0,"solve":{"outcome":"unchanged","code":"ok","consistency":{"bLeftMm":1.0244866000168744,"bRightMm":-1.026981446476144,"residLeftMm":1.0257340232465093,"residRightMm":-1.0257340232465093,"tolLRMm":10.536469348510183,"spanTrackedMm":157.99917852643546,"spanExpectedMm":160.0506465729285,"bCentreMm":0.4834082409219293,"tolLCMm":8.096661799001282,"tolRCMm":8.096661799001282},"offsetMm":0,"sdOffsetMm":1.414213562373095,"check":{"residCurrentMm":0.4834082409219259,"residChosenMm":0.4834082409219259,"pass":true},"fitScale":0.9369376066083809,"sdScale":0.08694621606473162,"reason":"the current setting agrees within the aim tolerance","depth":{"dHat":1.0156740275706293,"impliedHfovDeg":62.78964036988418,"sensMm":132.93474212833456,"inRange":true,"bStarMm":-0.0012474232296316896}}}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:197:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › R23 + AC-VC-9: first launch, automatic value correct → STEP 1–4 → 校準完成 → Home in ≤ 12 calibration taps (12.4s)
+
+  1 passed (12.7s)
+=== R18: fresh user, A / B / C rounds
+
+Running 1 test using 1 worker
+
+[R18 AFTER] {"rounds":[{"round":0,"cands":[-6,0,6],"xCorrectionMm":[-6,0,6],"camX_mm":[-55.467,-49.467,-43.467],"refShiftAtoC_px":12.683},{"round":1,"cands":[-3,0,3],"xCorrectionMm":[-3,0,3],"camX_mm":[-52.467,-49.467,-46.467],"refShiftAtoC_px":6.34},{"round":2,"cands":[-1.5,0,1.5],"xCorrectionMm":[-1.5,0,1.5],"camX_mm":[-50.967,-49.467,-47.967],"refShiftAtoC_px":3.17}],"nudge":{"start":0,"afterRight":1,"afterLeftLeft":-1,"refShiftRight_px":1.057}}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:234:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › R18: fresh user, A / B / C rounds — every candidate is a different real projection; ◀ ▶ move it (11.6s)
+
+  1 passed (11.9s)
+=== R20 . R24: first use, the check fails
+
+Running 1 test using 1 worker
+
+[R20 AFTER] {"review":{"live":{"xCorrectionMm":0,"axisCalibrated":false,"directionConfirmed":false,"centreCalibrated":false,"setupComplete":false,"ipdMm":63},"stored":{"role":"other","xCorrectionMm":0,"axisCalibrated":false,"directionConfirmed":false,"centreCalibrated":false,"axisVersion":0,"setupComplete":false,"ipdMm":63}},"afterEstimate":{"stored":{"role":"other","xCorrectionMm":0,"axisCalibrated":false,"directionConfirmed":false,"centreCalibrated":false,"axisVersion":3,"setupComplete":false,"ipdMm":63},"record":"estimated"},"reviewButtons":["vc-advanced","vc-export","vc-estimate","vc-cancel","vc-redo","vc-retry-main"],"homeStatus":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）"}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:264:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › R20 + R24: first use, the check fails → review screen, nothing calibrated; 用估算值繼續 is labelled an estimate (8.5s)
+
+  1 passed (8.9s)
+=== R21 . R24: a valid 4 mm
+
+Running 1 test using 1 worker
+
+[R21 AFTER] {"valid":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"storedAtRecalibrationStart":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"draftWhileShowingC":{"xCorrectionMm":10,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63},"afterReload":{"xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63},"afterCancel":{"live":{"xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63},"stored":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63}},"afterFailedRunKeep":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"success":{"role":"other","xCorrectionMm":-0.007256145359676225,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"successAfterReload":{"xCorrectionMm":-0.007256145359676225,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63}}
+[R24 AFTER] {"visibleButtonsPerStage":{"natural":["vc-cancel","vc-next","vc-advanced"],"lines":["vc-back","vc-cancel","vc-lines-ok","vc-compare"],"ground":["vc-back","vc-retry","vc-cancel","vc-flat","vc-bulge","vc-dip","vc-lr","vc-unsure"],"sight":["vc-back","vc-retry","vc-cancel","vc-aligned","vc-hide"]}}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:295:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › R21 + R24: a valid 4 mm setting survives reload / 取消 / a failed run; success replaces it and survives reload (22.7s)
+
+  1 passed (23.0s)
+=== R19 in-app
+
+Running 1 test using 1 worker
+
+[R19 in-app] {"injected":{"cameraOffsetMm":5,"aimMm":{"centre":0.5,"left":1,"right":-1}},"result":"applied","solve":{"outcome":"applied","code":"ok","consistency":{"bLeftMm":-3.9526671492468997,"bRightMm":-6.032402187782518,"residLeftMm":1.0398675192678093,"residRightMm":-1.0398675192678093,"tolLRMm":10.536469348510183,"spanTrackedMm":157.9709115343928,"spanExpectedMm":160.05064657292843,"bCentreMm":-4.482995586258498,"tolLCMm":8.096661799001282,"tolRCMm":8.096661799001282},"offsetMm":-4.9925346685147085,"sdOffsetMm":1.414213562373095,"check":{"residCurrentMm":-4.482995586258497,"residChosenMm":0.509539082256212,"pass":true},"fitScale":0.9360686756127298,"sdScale":0.08694621606473162,"reason":"offset significant","depth":{"dHat":1.0158934310943746,"impliedHfovDeg":62.800646919088166,"sensMm":132.9347421283345,"inRange":true,"bStarMm":-4.992534668514709}},"errBeforeMm":[5,5,5],"errAfterMm":[0.11,0.11,0.11]}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:382:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › R19 in-app: camera 5 mm off its model, a person aims ±1 mm → corrected; distance shown as an estimate (24.0s)
+
+  1 passed (24.3s)
+=== AC-VC-8: mirrored
+
+Running 1 test using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:400:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › AC-VC-8: mirrored tracking → STEP 4 detects it → advanced steps; nothing stored (7.7s)
+
+  1 passed (8.1s)
+=== OLD flow .advanced mode.
+
+Running 1 test using 1 worker
+
+[AC-VC-9 old] {"taps":13,"headMoves":11,"seconds":17}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:415:1 › OLD flow (advanced mode) for comparison: taps, head movements, time (18.5s)
+
+  1 passed (18.8s)
+=== R25f: a wrong left
+
+Running 1 test using 1 worker
+
+[C12 R25f] {"validBefore":{"role":"other","live":{"inner":{"x":0,"valid":false},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":false},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}},"wrongAlignment":{"step":"vcal","stage":"sight-left","note":"","records":[{"side":"centre","role":"other","stream":2,"epoch":8}],"resets":[],"blocked":{"enabled":false,"kind":"move","text":"⬅ 請慢慢向左移大約 8 厘米，直至條光線變直。（暫時未偵測到足夠嘅向左移動）"},"record":{"outcome":"unchanged","code":"ok","consistency":{"bLeftMm":0.04678351958943561,"bRightMm":-0.03225027887858445,"residLeftMm":0.03951689923401003,"residRightMm":-0.03951689923401003,"tolLRMm":10.536474701865101,"spanTrackedMm":159.97161277445605,"spanExpectedMm":160.05064657292405,"bCentreMm":-0.0015116279070137573,"tolLCMm":8.096664475678743,"tolRCMm":8.096664475678741},"offsetMm":0,"sdOffsetMm":1.414213562373095,"check":{"residCurrentMm":-0.0015116279070137573,"residChosenMm":-0.0015116279070137573,"pass":true},"fitScale":0.9975704934664669,"sdScale":0.08694612067740418,"reason":"the current setting agrees within the aim tolerance","depth":{"dHat":1.000594891766691,"impliedHfovDeg":62.03009033202347,"sensMm":132.93311397447354,"inRange":true,"bStarMm":0.007266619949636909}},"result":"unchanged","confidence":"estimated","profiles":{"role":"other","live":{"inner":{"x":0,"valid":false},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":false},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}}},"afterReload":{"role":"inner","live":{"inner":{"x":0,"valid":false},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":false},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}},"calibrationKeyByteIdentical":true,"diagnosticRecordWritten":"unchanged","rapidTaps":{"step":"vcal","stage":"sight-centre","note":"","records":[],"resets":[]},"seconds":14}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:637:3 › §C12 R25 – R27 through the real UI (d08) › R25f: a wrong left / right alignment never completes and keeps the valid setting; rapid taps do not complete STEP 4 (15.6s)
+
+  1 passed (15.9s)
+=== R26 same camera
+
+Running 1 test using 1 worker
+
+[C12 R26 same camera] {"afterTweaks":{"step":"vcal","stage":"sight-right","note":"","records":[{"side":"centre","role":"other","stream":1,"epoch":11},{"side":"left","role":"other","stream":1,"epoch":11}],"resets":[]},"geometry":{"step":"vcal","stage":"sight-centre","note":"手機摺角或者畫面改變咗，之前嘅對準已經清除，請由中間重新對準。","records":[],"resets":["geometry"]},"stream":{"step":"vcal","stage":"sight-centre","note":"鏡頭重新啟動咗，之前嘅對準已經清除，請由中間重新對準。","records":[],"resets":["geometry","stream"]},"tapWhileLost":{"step":"vcal","stage":"sight-right","note":"","records":[{"side":"centre","role":"other","stream":2,"epoch":12},{"side":"left","role":"other","stream":2,"epoch":12}],"resets":["geometry","stream"],"alignedButtonDisabled":true},"finish":{"step":"done","result":"unchanged","records":[{"side":"centre","session":{"role":"other","stream":2,"epoch":12}},{"side":"left","session":{"role":"other","stream":2,"epoch":12}},{"side":"right","session":{"role":"other","stream":2,"epoch":12}}],"resets":["geometry","stream"],"seconds":15}}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:689:3 › §C12 R25 – R27 through the real UI (d08) › R26 same camera: STEP 2 tweaks, a geometry change, a stream restart and a tracking loss — never mixed (16.1s)
+
+  1 passed (16.5s)
+=== R26 camera switch
+
+Running 1 test using 1 worker
+
+[C12 R26 switch] {"setUp":{"deviceId":"ff92e06f80eb916dba269a4716df82edd72a7d039902c08cc88bb5546c291bcc","role":"other","roleWhenLive":"inner"},"committed":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true},"innerToOuter":{"roleNow":"outer","at":{"step":"vcal","stage":"lines","note":"轉咗鏡頭，之前嘅量度已經清除，請由第 2 步用而家個鏡頭再對一次。","records":[],"resets":["camera"]},"profiles":{"role":"outer","live":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}},"afterReload":{"role":"inner","live":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}},"roleAtSecondRun":"outer"},"outerToInner":{"roleNow":"inner","at":{"step":"vcal","stage":"lines","note":"轉咗鏡頭，之前嘅量度已經清除，請由第 2 步用而家個鏡頭再對一次。","records":[],"resets":["camera"]},"profiles":{"role":"inner","live":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}},"finish":{"step":"done","result":"unchanged","records":[{"side":"centre","session":{"role":"inner","stream":1,"epoch":4}},{"side":"left","session":{"role":"inner","stream":1,"epoch":4}},{"side":"right","session":{"role":"inner","stream":1,"epoch":4}}],"profiles":{"role":"inner","live":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}}},"afterReload":{"role":"inner","live":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0,"valid":true},"outer":{"x":0,"valid":false},"other":{"x":0,"valid":true},"setupComplete":true}}},"seconds":21}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:742:3 › §C12 R25 – R27 through the real UI (d08) › R26 camera switch during STEP 4: inner → outer and outer → inner — no mixed samples, no other profile written (24.4s)
+
+  1 passed (24.8s)
+=== R27: advanced recalibration
+
+Running 1 test using 1 worker
+
+[C12 R27] {"committed":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true},"reloadMid":{"live":{"role":"other","live":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}},"afterReload":{"role":"inner","live":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}}},"cancel":{"live":{"role":"inner","live":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}},"afterCancel":{"role":"inner","live":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}},"afterReload":{"role":"inner","live":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}}},"failure":{"live":{"role":"inner","live":{"inner":{"x":0,"valid":false},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}},"afterLeave":{"role":"other","live":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}},"afterReload":{"role":"inner","live":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":4,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}}},"success":{"live":{"role":"inner","live":{"inner":{"x":0.002,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0.002,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}},"afterReload":{"role":"inner","live":{"inner":{"x":0.002,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true}},"stored":{"inner":{"x":0.002,"valid":true},"outer":{"x":9,"valid":true},"other":{"x":0,"valid":true},"setupComplete":true}}},"successRole":"inner","seconds":32}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:806:3 › §C12 R25 – R27 through the real UI (d08) › R27: advanced recalibration of inner — cancel / failure / reload / success never change the outer profile (33.7s)
+
+  1 passed (34.2s)

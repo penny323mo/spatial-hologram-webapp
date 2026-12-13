@@ -49,3 +49,12 @@ export function toast(msg: string, kind: 'info' | 'error' = 'info', ms = 3800, a
   // a toast that carries an action must stay long enough to be used on slow devices
   setTimeout(() => t.remove(), action ? Math.max(ms, 20_000) : ms);
 }
+
+/** D08: save a JSON file on the device (the person decides whether to send it; nothing is uploaded) */
+export function downloadJson(name: string, data: unknown): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}

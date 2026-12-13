@@ -2,6 +2,21 @@
 
 Last updated: 2026-12-13 (Directive 07 `42a7cd2` deployed — DEPLOYED / LIVE_VERIFIED PASS; Owner device trial: quick calibration FAILED_ON_OWNER_DEVICE → Directive 08). Owner: penny323mo.
 
+## Directive 08 — visual calibration usability & robustness (branch `feat/d08-vcal-usability`, Draft PR, 2026-12-13)
+| Item | Status |
+|---|---|
+| Spec | `docs/DIRECTIVE_08_SPEC.md` (before the fix; Before evidence on the unmodified `42a7cd2`) |
+| Root cause of "straight to the eye but never completes" | the HFOV scales the estimator's depth only → height error on the tilted panel → opposite left / right expectations; a true HFOV outside ≈ 59 – 65° fails the fine tier for a perfect person (device HFOV 未確認 — the new summary reports it) |
+| R50 – R55 + summary export + UX | CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated viewer: unit 292 / 292 related, e2e d08 9 / 9, D06-C 11 / 11, D07 R29a / c) — `docs/evidence/d08/REPORT.md` |
+| Basic tier | camera depth-model explanation d̂ 0.80 – 1.40 only; labelled 基本 (never HIGH); offered, valid setting kept by default |
+| DEVICE_VALIDATION | DEVICE_VALIDATION_PENDING — real front-camera HFOV (summary `d̂`), 1.5 s kept sample / looking down, real aim error, summary download on iOS |
+| VISUAL_ACCEPTANCE | VISUAL_ACCEPTANCE_PENDING — a person completes STEP 4; simulated completion is not a person's |
+| Independent Review Round 1 (`96506dd`) | REQUEST CHANGES — R56 (look-down re-stabilisation recorded), R57 (centre reason / retry), R58 (使用基本校準 binding), R59 (kept age), R60 (text vs buttons), A, B: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) — `docs/evidence/d08/REPORT.md` §9; waiting for Round 2 |
+| Independent Review Round 2 (`d433c19`) | REQUEST CHANGES — R61 slow look-down reference drift + STEP 4 picture tap as the main action: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING — `docs/evidence/d08/REPORT.md` §10 |
+| Independent Review Round 3 (`d2441d9`) | REQUEST CHANGES (limited) — R62 (a misaligned first still head blocked a genuine lower re-alignment; no local recovery): 【重新對準呢個位置】 + current-target retry — CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING — `docs/evidence/d08/REPORT.md` §11 |
+| Independent Review Round 4 (`8377a00`) | ACCEPT WITH CONDITIONS — R63 (frames captured before a retry entered the new window) fixed with a frame-time boundary; R64 (the R62 window evidence added 85 ms: "+52 – 68 ms" was really −33 / −17 ms, corrected) — CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING — `docs/evidence/d08/REPORT.md` §12 |
+| Owner | not merged, not deployed — waiting for the Independent Reviewer and the Owner |
+
 ## Directive 07 — audit remediation R28 – R37 (branch `feat/d07-audit-remediation`, Draft PR, 2026-12-13)
 | Item | Status |
 |---|---|

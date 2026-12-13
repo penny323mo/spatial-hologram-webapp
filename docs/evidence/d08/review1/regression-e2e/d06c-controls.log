@@ -1,0 +1,24 @@
+=== R20 . R24: first use, the check fails
+
+Running 1 test using 1 worker
+
+[R20 AFTER] {"review":{"live":{"xCorrectionMm":0,"axisCalibrated":false,"directionConfirmed":false,"centreCalibrated":false,"setupComplete":false,"ipdMm":63},"stored":{"role":"other","xCorrectionMm":0,"axisCalibrated":false,"directionConfirmed":false,"centreCalibrated":false,"axisVersion":0,"setupComplete":false,"ipdMm":63}},"afterEstimate":{"stored":{"role":"other","xCorrectionMm":0,"axisCalibrated":false,"directionConfirmed":false,"centreCalibrated":false,"axisVersion":3,"setupComplete":false,"ipdMm":63},"record":"estimated"},"reviewButtons":["vc-advanced","vc-export","vc-estimate","vc-cancel","vc-redo","vc-pick-target","vc-retry-main"],"homeStatus":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）"}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:264:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › R20 + R24: first use, the check fails → review screen, nothing calibrated; 用估算值繼續 is labelled an estimate (8.6s)
+
+  1 passed (8.9s)
+=== R21 . R24: a valid 4 mm
+
+Running 1 test using 1 worker
+
+[R21 AFTER] {"valid":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"storedAtRecalibrationStart":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"draftWhileShowingC":{"xCorrectionMm":10,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63},"afterReload":{"xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63},"afterCancel":{"live":{"xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63},"stored":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63}},"afterFailedRunKeep":{"role":"other","xCorrectionMm":4,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"success":{"role":"other","xCorrectionMm":-0.008227759031666615,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"axisVersion":3,"setupComplete":true,"ipdMm":63},"successAfterReload":{"xCorrectionMm":-0.008227759031666615,"axisCalibrated":true,"directionConfirmed":true,"centreCalibrated":true,"setupComplete":true,"ipdMm":63}}
+[R24 AFTER] {"visibleButtonsPerStage":{"natural":["vc-cancel","vc-next","vc-advanced"],"lines":["vc-back","vc-cancel","vc-lines-ok","vc-compare"],"ground":["vc-back","vc-retry","vc-cancel","vc-flat","vc-bulge","vc-dip","vc-lr","vc-unsure"],"sight":["vc-back","vc-retry","vc-export","vc-cancel","vc-aligned","vc-hide"]}}
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:295:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › R21 + R24: a valid 4 mm setting survives reload / 取消 / a failed run; success replaces it and survives reload (21.6s)
+
+  1 passed (21.9s)
+=== AC-VC-8: mirrored
+
+Running 1 test using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d06c-calibration.spec.ts:400:3 › AFTER §C11 — R18 / R20 / R21 / R23 / R24 through the real UI (fixed build) › AC-VC-8: mirrored tracking → STEP 4 detects it → advanced steps; nothing stored (7.4s)
+
+  1 passed (7.7s)

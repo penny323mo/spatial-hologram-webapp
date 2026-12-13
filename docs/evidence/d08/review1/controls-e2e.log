@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:214:1 › A — success journey: titles, one status, recorded feedback, pattern never covered, buttons ≥ 44 px, ≤ 12 taps (8.2s)
+  ✓  2 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:264:1 › R50 + R54 — holding the centre through STEP 4 (never moving to the side targets) (17.4s)
+  ✓  3 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:319:1 › R51 — tap right after reaching the right target; look down to tap at the left target (7.6s)
+  ✓  4 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:381:1 › R52 — a tap the moment tracking comes back (the reviewer's race) (7.8s)
+  ✓  5 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:424:3 › R53-B — 6 mm short on both sides (±74 mm): the result screen and its recovery (11.0s)
+  ✓  6 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:424:3 › R53-C — the centre 7 mm off: the result screen and its recovery (10.6s)
+  ✓  7 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:424:3 › R53-D — exact positions, true HFOV 68° (app 62°): the result screen and its recovery (8.2s)
+  ✓  8 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:519:1 › R55 — a partial retry after the geometry changed resets every target (the R26 rule) (9.0s)
+  ✓  9 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:540:1 › R55 — a returning user with a valid calibration: a basic result keeps the stored setting by default (13.7s)
+
+  9 passed (1.6m)

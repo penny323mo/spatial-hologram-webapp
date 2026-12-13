@@ -419,7 +419,9 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     out.cancel = { home: await atHome(page), upgrade: await upgradeState(page) };
     // a rejected STEP 4 (opposite aim errors: the left / right alignments disagree)
     await tap(page, 'home-cal-status');
-    out.sightRefusals = await quickVisual(page, { left: 0.07, right: -0.07 });
+    // D08 §2.3 (docs/DIRECTIVE_08_SPEC.md): barely moving (±70 mm aim = 10 mm from the centre) is now stopped AT the left
+    // target (never recorded), so the REJECTED result this case needs comes from a person who stops 30 mm short on the left
+    out.sightRefusals = await quickVisual(page, { left: 0.03 });
     await expect.poll(() => page.evaluate(() => (window as any).__spatial.setup.vcal?.stage), { timeout: 30_000 }).toBe('review');
     const rejected = await stored(page, VCAL_KEY);
     await installViewer(page);

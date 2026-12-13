@@ -188,9 +188,24 @@ body[data-setup="crease"] .dock { display: none; }
 .chip-thumb { width: 22px; height: 40px; object-fit: cover; object-position: top; border-radius: 6px; margin-right: 6px; vertical-align: middle; }
 .show-choice:has(.chip-thumb) { display: inline-flex; align-items: center; padding-left: 6px; }
 /* D07 R40: STEP 4 live hold hint */
-.vcal-hold { margin: 4px 0 0; font-size: 13px; color: var(--amber, #ffc14d); }
-.vcal-hold:empty { display: none; }
+.vcal-hold { margin: 4px 0 0; font-size: 13px; color: var(--amber, #ffc14d); display: flex; align-items: center; gap: 6px; }
+.vcal-hold.empty { display: none; }
 .vcal-hold.ok { color: var(--lime, #8dff6a); font-weight: 600; }
+/* D08 review 1 A: a confirmable still head is neutral (cyan, ◉); green ✓ is only for a recorded target */
+.vcal-hold.ready { color: var(--cyan, #35e0ff); font-weight: 600; }
+.vcal-hold.warn { color: var(--amber, #ffc14d); font-weight: 600; }
+/* R56: the picture as the confirmation surface (behind the card and the controls, never under them) */
+.vcal-tap { position: absolute; left: 0; right: 0; pointer-events: auto; touch-action: none; }
+.vcal-tap[hidden] { display: none; }
+.vcal-ui .plane-card.recorded { box-shadow: inset 0 0 0 2px var(--lime, #8dff6a), 0 0 18px rgba(141, 255, 106, .35); }
+/* D08 §2.1: the hold progress ring (display only) and the three STEP 4 target dots */
+.vcal-ring { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(var(--lime, #8dff6a) var(--p, 0%), rgba(255, 255, 255, .18) 0); -webkit-mask: radial-gradient(circle, transparent 4px, #000 5px); mask: radial-gradient(circle, transparent 4px, #000 5px); }
+.vcal-ring[hidden] { display: none; }
+.vcal-dots { margin-left: 8px; letter-spacing: 4px; font-style: normal; }
+.vcal-dots i { font-style: normal; color: rgba(255, 255, 255, .35); }
+.vcal-dots i.cur { color: var(--cyan); }
+.vcal-dots i.done { color: var(--lime, #8dff6a); }
+.vcal-ui .plane-card p { white-space: pre-line; }
 /* D07 R38 / R47: a camera-check stop over the show and in the viewing-position step — only the panel */
 .guide-hud.cam-only > :not(.cam-verify) { display: none !important; }
 /* over the show: above the show bar (返回 stays reachable) */

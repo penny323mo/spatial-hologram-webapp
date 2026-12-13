@@ -1,0 +1,210 @@
+{
+ "phase": "before",
+ "R56": {
+  "at900": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移，直至條光線再變成一條直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+   "hold": "✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+   "holdOk": true,
+   "kind": "stable",
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "after": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能完成交叉驗證（4/4）",
+   "text": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.5 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-redo",
+    "vc-retry-main"
+   ]
+  },
+  "records": [
+   {
+    "side": "centre",
+    "keptAgeMs": null,
+    "captureToArrivalMs": null,
+    "eyeYmm": 250.1
+   },
+   {
+    "side": "left",
+    "keptAgeMs": null,
+    "captureToArrivalMs": null,
+    "eyeYmm": 250.1
+   },
+   {
+    "side": "right",
+    "keptAgeMs": null,
+    "captureToArrivalMs": null,
+    "eyeYmm": 225.1
+   }
+  ],
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能完成交叉驗證（4/4）",
+   "text": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.5 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-redo",
+    "vc-retry-main"
+   ]
+  }
+ },
+ "R57": {
+  "first": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能完成交叉驗證（4/4）",
+   "text": "中間位置未通過驗證：同左右計出嚟嘅位置差 3.5 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-redo",
+    "vc-retry-main"
+   ],
+   "redo": "重新確認中間",
+   "solve": {
+    "outcome": "rejected",
+    "code": "centre",
+    "consistency": {
+     "bLeftMm": 0.08499718621364505,
+     "bRightMm": -7.075199345686192,
+     "residLeftMm": 3.5800982659499185,
+     "residRightMm": -3.5800982659499185,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 152.89045004102857,
+     "spanExpectedMm": 160.05064657292843,
+     "bCentreMm": -0.0015116279070137573,
+     "tolLCMm": 8.096661799001282,
+     "tolRCMm": 8.096661799001282
+    },
+    "offsetMm": -3.4951010797362736,
+    "sdOffsetMm": 1.414213562373095,
+    "check": {
+     "residCurrentMm": -0.0015116279070137573,
+     "residChosenMm": 3.49358945182926,
+     "pass": false
+    },
+    "fitScale": 0.7798946314431305,
+    "sdScale": 0.08694621606473162,
+    "reason": "centre check 3.5 mm (current -0.0 mm)",
+    "depth": {
+     "dHat": 1.0569288205120055,
+     "impliedHfovDeg": 64.83655818658653,
+     "sensMm": 132.9347421399517,
+     "inRange": true,
+     "bStarMm": -3.4951010800491202
+    }
+   }
+  },
+  "second": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能完成交叉驗證（4/4）",
+   "text": "同一個問題再出現咗，建議由頭再做三個位置，或者用進階校準。中間位置未通過驗證：同左右計出嚟嘅位置差 4.0 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "left",
+    "right",
+    "centre"
+   ],
+   "visible": [
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-retry-main"
+   ]
+  }
+ },
+ "R58": {
+  "offered": "第 3/3 步 · 基本校準可用（4/4）",
+  "before": {
+   "setupComplete": false,
+   "level": null
+  },
+  "after": {
+   "step": "done",
+   "stage": "review",
+   "setupComplete": true,
+   "level": "basic"
+  },
+  "reload": {
+   "setupComplete": true,
+   "home": "● 已校準（基本）· 頭部追蹤可用"
+  }
+ },
+ "AB": {
+  "stable": {
+   "cls": "vcal-hold ok",
+   "color": "rgb(141, 255, 106)",
+   "text": "✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。"
+  },
+  "lostVisible": [
+   "vc-back",
+   "vc-retry",
+   "vc-estimate",
+   "vc-cancel",
+   "vc-aligned",
+   "vc-hide"
+  ],
+  "lostKind": "lost",
+  "settingsButton": false
+ }
+}

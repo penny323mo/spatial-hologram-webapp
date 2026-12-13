@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d08-review2.spec.ts:220:1 › R61 — slow look-down (900 ms) → refused → back to the picture → the picture tap completes (10.3s)
+  ✓  2 [duo-chromium] › tests/e2e/d08-review2.spec.ts:263:1 › R61 UX — the STEP 4 prompts: watch the line, keep watching and tap the picture; a normal picture-tap journey (8.0s)
+
+  2 passed (18.6s)

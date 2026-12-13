@@ -1,0 +1,187 @@
+{
+ "phase": "review4-controls",
+ "R62": {
+  "kept": [
+   {
+    "side": "centre",
+    "eyeYmm": 250.1,
+    "eyeXmm": 0,
+    "alignErrMm": 0,
+    "source": "live",
+    "frames": 8
+   },
+   {
+    "side": "left",
+    "eyeYmm": 250.1,
+    "eyeXmm": -80,
+    "alignErrMm": 0.03,
+    "source": "live",
+    "frames": 9
+   }
+  ],
+  "realign": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移。望住條光線，直到佢變成一直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+   "hold": "⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。",
+   "holdOk": false,
+   "kind": "realign",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry-target",
+    "vc-retry",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-realign",
+    "vc-hide"
+   ]
+  },
+  "cover": {
+   "hits": 0,
+   "n": 6,
+   "crossesFold": false,
+   "btns": [
+    {
+     "id": "vc-back",
+     "w": 59,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-retry-target",
+     "w": 98,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-retry",
+     "w": 74,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-export",
+     "w": 74,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-estimate",
+     "w": 98,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-cancel",
+     "w": 50,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-aligned",
+     "w": 179,
+     "h": 48,
+     "bottom": 11
+    },
+    {
+     "id": "vc-realign",
+     "w": 177,
+     "h": 48,
+     "bottom": 11
+    },
+    {
+     "id": "vc-hide",
+     "w": 179,
+     "h": 48,
+     "bottom": 11
+    }
+   ]
+  },
+  "afterRetry": {
+   "snap": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+    "text": "而家慢慢向右移。望住條光線，直到佢變成一直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+    "hold": "◌ 正在追蹤 · 停定… 30%",
+    "holdOk": false,
+    "kind": "tracking",
+    "aligned": {
+     "enabled": false
+    },
+    "records": [
+     "centre",
+     "left"
+    ],
+    "visible": [
+     "vc-back",
+     "vc-retry-target",
+     "vc-retry",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ]
+   },
+   "records": [
+    {
+     "side": "centre",
+     "eyeYmm": 250.1,
+     "eyeXmm": 0,
+     "alignErrMm": 0,
+     "source": "live",
+     "frames": 8
+    },
+    {
+     "side": "left",
+     "eyeYmm": 250.1,
+     "eyeXmm": -80,
+     "alignErrMm": 0.03,
+     "source": "live",
+     "frames": 9
+    }
+   ]
+  },
+  "final": {
+   "records": [
+    {
+     "side": "centre",
+     "eyeYmm": 250.1,
+     "eyeXmm": 0,
+     "alignErrMm": 0,
+     "source": "live",
+     "frames": 8
+    },
+    {
+     "side": "left",
+     "eyeYmm": 250.1,
+     "eyeXmm": -80,
+     "alignErrMm": 0.03,
+     "source": "live",
+     "frames": 9
+    },
+    {
+     "side": "right",
+     "eyeYmm": 225.1,
+     "eyeXmm": 73.3,
+     "alignErrMm": 0.05,
+     "source": "live",
+     "frames": 9
+    }
+   ],
+   "crosscheck": "多視點確認：三個位置交叉驗證完成",
+   "extraTaps": 1
+  }
+ }
+}

@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/926911762759/scratchpad/d08r1-before
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed | 2 skipped (17)
+   Start at  22:48:35
+   Duration  3.18s (tests 99%, transform 1%)
+

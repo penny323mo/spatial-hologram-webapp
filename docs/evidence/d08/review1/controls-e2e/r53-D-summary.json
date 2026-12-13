@@ -1,0 +1,125 @@
+{
+ "kind": "spatial-calibration-summary",
+ "version": 1,
+ "build": "c5b94e2fb094c05394fc5dcc6b42a03dd427689a",
+ "at": "2026-12-13T14:50:48.504Z",
+ "stage": "review",
+ "step": "vcal",
+ "role": "other",
+ "targets": [
+  {
+   "side": "centre",
+   "recordedNow": true,
+   "attempts": 1,
+   "recorded": 1,
+   "refusals": {},
+   "hold": {
+    "frames": 9,
+    "spreadMm": 0,
+    "spanMs": 400
+   },
+   "keptAgeMs": null,
+   "moveRatio": null
+  },
+  {
+   "side": "left",
+   "recordedNow": true,
+   "attempts": 1,
+   "recorded": 1,
+   "refusals": {},
+   "hold": {
+    "frames": 8,
+    "spreadMm": 0.05783088950310489,
+    "spanMs": 350.0999999999999
+   },
+   "keptAgeMs": null,
+   "moveRatio": 0.9070264380513118
+  },
+  {
+   "side": "right",
+   "recordedNow": true,
+   "attempts": 1,
+   "recorded": 1,
+   "refusals": {},
+   "hold": {
+    "frames": 8,
+    "spreadMm": 0.017396404139266575,
+    "spanMs": 350.09999999999945
+   },
+   "keptAgeMs": null,
+   "moveRatio": 0.90724554219419
+  }
+ ],
+ "solves": [
+  "basic:model"
+ ],
+ "resets": [],
+ "partialTries": 0,
+ "solve": {
+  "outcome": "basic",
+  "code": "model",
+  "reason": "left / right disagree by 16.4 mm (tolerance 10.5 mm); a camera depth model ×1.123 explains it (basic)",
+  "offsetMm": 0,
+  "consistency": {
+   "bLeftMm": 8.196178797909335,
+   "bRightMm": -8.17988314309237,
+   "residLeftMm": 8.188030970500852,
+   "residRightMm": -8.188030970500852,
+   "tolLRMm": 10.536474382710571,
+   "spanTrackedMm": 159.968487068331,
+   "spanExpectedMm": 176.34454900933272,
+   "bCentreMm": -0.0015116279069513072,
+   "tolLCMm": 8.096664316101476,
+   "tolRCMm": 8.096664316101474
+  },
+  "check": {
+   "residCurrentMm": -0.0015116279069513072,
+   "residChosenMm": -0.0015116279069513072,
+   "pass": true,
+   "absLimitMm": 5,
+   "absPass": true,
+   "regressionMm": 0,
+   "regressionLimitMm": 2,
+   "regressionPass": true
+  },
+  "depth": {
+   "dHat": 1.123266506641731,
+   "impliedHfovDeg": 68.03292216527173,
+   "sensMm": 149.2269261956208,
+   "inRange": true,
+   "bStarMm": 0.008147807194817946
+  },
+  "redo": []
+ },
+ "trackingHz": 19.99897441156864,
+ "trackerHz": 21,
+ "trackingStatus": "tracking",
+ "params": {
+  "hfovDeg": 62,
+  "depthScale": 1,
+  "xCorrectionMm": 0,
+  "xGain": 1,
+  "mirrorX": true,
+  "rotation": 0,
+  "mount": "model",
+  "ipdMm": 63,
+  "hingeDeg": 120,
+  "hingeMode": "manual",
+  "cameraSide": "left",
+  "insetMm": 6,
+  "fromFoldMm": 18,
+  "viewportW": 669,
+  "viewportH": 951,
+  "profile": "iphone-duo-inner",
+  "calibrationLevel": null
+ },
+ "tolerances": {
+  "aimSigmaMm": 2,
+  "validateMm": 5,
+  "offsetMaxMm": 25,
+  "moveWarn": [
+   0.6,
+   1.5
+  ]
+ }
+}

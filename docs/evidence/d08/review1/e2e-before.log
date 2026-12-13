@@ -1,0 +1,11 @@
+
+Running 5 tests using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d08-review1.spec.ts:224:1 › R56 — looking down at the button 900 ms after a correct right alignment; recovery by tapping the picture (8.8s)
+  -  2 [duo-chromium] › tests/e2e/d08-review1.spec.ts:267:1 › R56 — the stage tap: confirms at pointerdown; a drag on the picture records nothing
+  ✓  3 [duo-chromium] › tests/e2e/d08-review1.spec.ts:291:1 › R57 + R60 — the right stops 7 mm short: the real reason, the named retry, failure → recovery (9.4s)
+  ✓  4 [duo-chromium] › tests/e2e/d08-review1.spec.ts:327:1 › R58 — 使用基本校準 after the camera stream restarted (9.1s)
+  ✓  5 [duo-chromium] › tests/e2e/d08-review1.spec.ts:360:1 › A + B — a neutral stable status; the summary while tracking is lost, and from 設定 after 取消 (7.5s)
+
+  1 skipped
+  4 passed (35.3s)

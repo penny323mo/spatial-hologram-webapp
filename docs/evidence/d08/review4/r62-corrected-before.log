@@ -1,0 +1,48 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ ❯ tests/unit/d08-review3.test.ts (9 tests | 6 failed) 5261ms
+   ❯ AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the plane) (6)
+     × left 4 mm 334ms
+     × left 6 mm 319ms
+     × left 8 mm 321ms
+     × right 4 mm 321ms
+     × right 6 mm 321ms
+     × right 8 mm 373ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/d08-review3.test.ts > AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the plane) > left 4 mm
+ FAIL  tests/unit/d08-review3.test.ts > AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the plane) > left 6 mm
+ FAIL  tests/unit/d08-review3.test.ts > AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the plane) > left 8 mm
+AssertionError: expected -33 to be greater than or equal to 0
+ ❯ tests/unit/d08-review3.test.ts:104:44
+    102|         expect(rc.afterRetry).toMatchObject({ records: side === 'right…
+    103|         expect(rc.recordedAlignErrMm).toBeLessThanOrEqual(4);
+    104|         expect(rc.windowStartAfterRetryMs).toBeGreaterThanOrEqual(0);
+       |                                            ^
+    105|         expect(rc.result.step).toBe('done');
+    106|         expect(ACCEPTED).toContain(rc.result.outcome);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/d08-review3.test.ts > AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the plane) > right 4 mm
+ FAIL  tests/unit/d08-review3.test.ts > AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the plane) > right 6 mm
+ FAIL  tests/unit/d08-review3.test.ts > AC-R62-01 / 02 — the six reviewer cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the plane) > right 8 mm
+AssertionError: expected -16.667 to be greater than or equal to 0
+ ❯ tests/unit/d08-review3.test.ts:104:44
+    102|         expect(rc.afterRetry).toMatchObject({ records: side === 'right…
+    103|         expect(rc.recordedAlignErrMm).toBeLessThanOrEqual(4);
+    104|         expect(rc.windowStartAfterRetryMs).toBeGreaterThanOrEqual(0);
+       |                                            ^
+    105|         expect(rc.result.step).toBe('done');
+    106|         expect(ACCEPTED).toContain(rc.result.outcome);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 3 passed (9)
+   Start at  07:25:36
+   Duration  5.34s (tests 99%)
+
