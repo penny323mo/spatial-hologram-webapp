@@ -421,7 +421,7 @@ slow-look-down recovery `d08-review2.spec.ts`; typecheck / build. No Full Regres
 | 01 | six cases: anchor = the first stop (residual 4.3 / 6.3 / 8.3 mm), after 9.6 s `realign`, confirm false, progress 1, stuck false, filtered eye on the plane (0 mm), no record; controls complete. `d433c19`: 4 / 6 mm complete, 8 mm refused there too | the protection is unchanged (`realign` at 9.6 s) — reproduced, PASS |
 | 02 | — | 【重新對準呢個位置】 (1 extra tap) + the picture tap: all six complete at y 225 (error 0 mm), no return to 250 mm, centre / other side not redone — PASS |
 | 03 | the only retry clears everything (left 1 → 0, right 2 → 0) | retry keeps left 1 / right 2, content and binding byte-identical — PASS |
-| 04 | — | 3 immediate picture + button taps record nothing; the recorded window starts 52 / 68 ms after the retry — PASS |
+| 04 | — | 3 immediate picture + button taps record nothing — PASS; the window claim "starts 52 / 68 ms after the retry" was WRONG (round 4, R64: the computation added the pointerdown → pointerup 85 ms): the window really started 33 / 17 ms BEFORE the retry, so the "captured after the retry" half of AC-R62-04 was NOT met on `8377a00` — met after R63 (§10.6) |
 | 05 | — | stream / epoch / geometry during the retry → reset to the centre; camera → STEP 2; an invalid binding at the retry itself → reset — PASS |
 | 06 | — | R61 5 durations × stage / button still refused (`d08-review2` 29 / 29) — PASS |
 | 07 | — | direct, sideways, lower eye, look-down then back, along the plane complete (`d08-review2` E) — PASS |
@@ -481,3 +481,17 @@ New `tests/unit/d08-review4.test.ts` (Before on `8377a00`, After); `d08-review3`
 sampler-related `d08-vcal`, `vcal-r25-r27` (R25e), `d07-review2` (R40A / R44 / R40B), `d08-review1` (R59); e2e: the R62
 recovery journey (`d08-review3.spec.ts`) and the normal quick-calibration control (`d08-vcal.spec.ts` A); typecheck /
 build. No Full Regression, Virtual Observer, D06 / D07.
+
+### 10.6 Verification results (round 4; `docs/evidence/d08/REPORT.md` §12)
+| AC | Before `8377a00` | After (deterministic harness — frames with capture times) |
+|---|---|---|
+| AC-R63-01 | window start vs the retry at a 410 / 500 / 600 ms confirmation — 20 ms: −17 / +50 / +150; 80 ms: −83 / +17 / +117; 150 ms: −150 / −50 / +50; 250 ms: −250 / −150 / −50 ms (rounded record fields, the reviewer's method) | every window starts at or after the retry (unrounded first capture − retryAt: +16.7 … +150 ms); not enough new frames at the planned time → it waited 33 (80 ms @410), 100 (150 ms @410), 200 / 100 (250 ms @410 / @500) ms and completed — PASS |
+| AC-R63-02 | 3 mm before / exact after the retry, 250 ms latency: window −50 ms, recorded 1.47 mm off the new position | window +16.7 ms (no pre-retry frame); recorded 1.19 mm off = the OneEuro3 lag (1.89 mm at the first post-retry frame), not old frames — PASS |
+| AC-R63-03 | tracking stop / frozen frames: no confirmation (already protected) | unchanged: no confirmation; then completed with windows +350 / +917 ms — PASS |
+| AC-R63-04 | six R62 cases complete; retry → confirmable 400 ms (20 ms latency) | six complete; 400 ms (no extra wait at 20 ms; at higher latency the wait grows by up to the latency − ~50 ms, see 01) — PASS |
+| AC-R64 | the corrected computation fails all six R62 cases (−33 / −17 ms) | passes all six (unrounded start 0 / +16.7 ms); the "+52 – 68 ms" statements corrected in §9.5 and REPORT §11.2 — PASS |
+Existing test changed: `tests/unit/d08-review3.test.ts` (R64 — the window-start computation and its assertion). Kept:
+`lost()`, the rate history, every hold threshold, R59. Time sources: exact for 'captureTime'; for 'presentationTime' /
+'callback' the boundary compares the same-clock presentation / callback time (the calibration summary now reports the
+source as `timeSource`). Statuses: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · CODE_REVIEW_PENDING ·
+DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.

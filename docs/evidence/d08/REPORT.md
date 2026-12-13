@@ -217,8 +217,10 @@ moves the anchor); `realign` was outside the 8 s stuck timer and the only retry 
 |---|---|---|---|
 | left 4 / 6 / 8 | 4.4 / 6.4 / 8.4 mm → realign, filtered on the plane (0 mm), 1 record kept, no way on | 【重新對準呢個位置】 → fresh sample → picture tap → done; recorded at y 225, 0 mm | 4 / 6 complete, 8 refused |
 | right 4 / 6 / 8 | 4.3 / 6.3 / 8.3 mm → same, 2 records | same, done | 4 / 6 complete, 8 refused |
-Extra taps for the recovery: 1 (then the normal confirmation). The recorded window starts 52 – 68 ms after the retry
-(only fresh frames). The reviewer's controls (directly to the low aligned position; sideways 74 → 80; back to 80 / 250)
+Extra taps for the recovery: 1 (then the normal confirmation). **Corrected in round 4 (R64):** the earlier statement
+"the recorded window starts 52 – 68 ms after the retry (only fresh frames)" was wrong — the computation added the 85 ms
+between pointerdown and pointerup; the window really started 33 / 17 ms BEFORE the retry (frames captured before it,
+arriving after it), so AC-R62-04 was not met on `8377a00`; fixed by R63 (§12). The reviewer's controls (directly to the low aligned position; sideways 74 → 80; back to 80 / 250)
 complete Before and After.
 
 ### 11.3 Retry of the current target (R62c)
@@ -239,3 +241,43 @@ No existing test or acceptance assertion was changed (the harness status type ga
 button, presses 【重新對準呢個位置】 and then taps the picture while still looking down would record that position (two
 deliberate actions after a clear message); the six-button exit row fits the iPhone Duo inner width (626 / 669 px), not
 narrow phones; the real stage-tap ergonomics.
+
+## 12. Independent Review Round 4 (PR #30 HEAD `8377a00`, ACCEPT WITH CONDITIONS) — R63, R64
+SDD §10 first (`794f1e4`) → Before on `8377a00` (`506a27e`) → fix → After. Evidence `docs/evidence/d08/review4/`.
+Deterministic harness (production SetupController / SightSampler / SightHolds / OneEuro3; frames carry their capture
+time, source 'captureTime', and arrive `latencyMs` later) — simulated, not a device.
+
+### 12.1 R63 — verified and fixed
+`SightSampler.restart(now)` set only the arrival boundary, so frames captured before a retry but arriving after it
+entered the hold window. Fix: `restart(now)` also sets a frame-time boundary; `take()` and `progress()` use the same
+rule — a sample counts only when it arrived after the (re)start AND its frame time is at or after it. The rate history,
+`lost()`, `FRESH_MS`, 400 ms / 300 ms / 4 frames / 4 mm and R59 are unchanged; no fixed wait was added.
+| Latency | confirm at +410 / +500 / +600 ms — Before: window start (ms vs retryAt) | After: window start (unrounded) · extra wait |
+|---|---|---|
+| 20 ms | −17 / +50 / +150 | +16.7 / +50 / +150 · 0 / 0 / 0 |
+| 80 ms | −83 / +17 / +117 | +16.7 / +16.7 / +116.7 · 33 / 0 / 0 ms |
+| 150 ms | −150 / −50 / +50 | +16.7 / +16.7 / +50 · 100 / 0 / 0 ms |
+| 250 ms | −250 / −150 / −50 | +16.7 / +16.7 / +16.7 · 200 / 100 / 0 ms |
+Raw times per run (retryAt, pointerdown, pointerup, the window's first / newest capture, the newest arrival, frames) are in
+`unit-after.json` → `R63_01` (example, 250 ms @ +410: retryAt 24416.667, first capture 24433.333, newest arrival
+25026.667, pointerdown 25026.667, pointerup 25111.667, 11 frames). A position 3 mm off before / exact after the retry
+(250 ms): Before window −50 ms, recorded 1.47 mm off; After window +16.7 ms, 1.19 mm = the OneEuro3 lag (1.89 mm at the
+first post-retry frame) — no pre-retry frame. A tracking stop or frozen frames after the retry never complete a
+confirmation (Before and After). The six R62 cases still complete; at 20 ms latency the retry → confirmable time stays
+400 ms (no extra wait), at 80 – 250 ms latency the wait grows by up to the latency − ~50 ms.
+Time sources: the boundary is exact for rVFC 'captureTime'; for 'presentationTime' / 'callback' (no capture time from
+the browser) it compares the same-clock presentation / callback time — frames captured up to one pipeline delay before
+the retry remain possible there; the calibration summary reports `timeSource`.
+
+### 12.2 R64 — the R62 evidence computation
+The R62 test added the 85 ms between pointerdown and pointerup (`sampleAgeMs` counts from pointerdown). Corrected and
+asserted: on `8377a00` all six R62 cases fail (window −33 / −17 ms — "+52 – 68 ms" in §11.2 and SDD §9.5 is corrected
+there); after R63 all six pass (unrounded start 0 / +16.7 ms).
+
+### 12.3 Runs and changes
+Unit Before: `d08-review4` 7 / 7 (7.6 s; the defect asserted), corrected `d08-review3` 6 failed / 3 passed (the R64
+reproduction). Unit After: 101 / 101 in 30.4 s (`d08-review4` 7, `d08-review3` 9, `d08-review2` 29, `d08-review1` 17,
+`d08-vcal` 14, `vcal-r25-r27` (R25e …), `d07-review2` (R40A / R44 / R40B)); typecheck + build ok. e2e: the R62 recovery
+journey 1 / 1 (13.6 s) and the normal quick calibration (A) 1 / 1 (9.0 s). Existing test changed: `d08-review3.test.ts`
+(R64, the computation and its assertion). No Full Regression, Virtual Observer, D06 / D07. Still to confirm on the
+device: which time source iOS Safari gives (captureTime or the fallbacks) and the real camera latency.
