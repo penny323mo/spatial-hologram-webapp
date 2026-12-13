@@ -643,31 +643,42 @@ test.describe(`§C12 R25 – R27 through the real UI (${C12})`, () => {
     const stored0 = await s.page.evaluate(() => localStorage.getItem('spatial-hologram.calibration'));
     await s.tap('done-home');
     // (1) the person barely moves: stops 5 mm left / right of the centre instead of at the left / right targets
+    // D08 §2.3 (docs/DIRECTIVE_08_SPEC.md): this is now stopped AT the left target — 「已經係直線」 stays disabled (status
+    // `move`) instead of being recorded and rejected after the right target; the person leaves with 取消
+    const resultBefore = (await vcalRecord(s.page))?.result ?? null;
     await installViewer(s.page, { aim: { left: 0.075, right: -0.075 } });
     await recalNormal(s);
     await s.tap('vc-next'); await s.tap('vc-lines-ok'); await s.tap('vc-flat');
-    await alignAll(s);
-    await s.page.waitForTimeout(800);
-    const wrong = { ...(await vcalInfo(s.page)), record: (await vcalRecord(s.page))?.solve ?? null, result: (await vcalRecord(s.page))?.result, confidence: await s.page.evaluate(() => (window as any).__spatial.setup.visualConfidence()), profiles: await profs(s.page) };
-    if (wrong.step === 'done') await s.tap('done-home'); else if (wrong.stage === 'review') await s.tap('vc-keep');
+    await alignOne(s, 'centre');
+    await expect.poll(() => stage(s.page), { timeout: 15_000 }).toBe('sight-left');
+    await s.page.waitForFunction(() => { const v = (window as any).__viewer; return v.key === 'sight-left' && Math.abs(v.x - v.target) < 0.0005; }, null, { timeout: 30_000 });
+    await s.page.waitForTimeout(3000);
+    const blocked = { enabled: await s.page.getByTestId('vc-aligned').isEnabled(), kind: await s.page.getByTestId('vcal-hold').getAttribute('data-kind'), text: await s.page.getByTestId('vcal-hold').textContent() };
+    { const b = (await s.page.getByTestId('vc-aligned').boundingBox())!; await s.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } // a tap anyway: nothing
+    await s.page.waitForTimeout(500);
+    const wrong = { ...(await vcalInfo(s.page)), blocked, record: (await vcalRecord(s.page))?.solve ?? null, result: (await vcalRecord(s.page))?.result, confidence: await s.page.evaluate(() => (window as any).__spatial.setup.visualConfidence()), profiles: await profs(s.page) };
+    await s.tap('vc-cancel');
     await reloadHome(s.page);
     const afterReload = await profs(s.page);
     const storedSame = (await s.page.evaluate(() => localStorage.getItem('spatial-hologram.calibration'))) === stored0;
-    // (2) rapid taps: three taps on 「已經係直線」 the moment the centre target appears
+    // (2) rapid taps: three taps on 「已經係直線」 the moment the centre target appears (D08 R51: at its place, whatever its
+    // state — the button is enabled only once a real sample would be recorded)
     await installViewer(s.page);
     await recalNormal(s);
     await s.tap('vc-next'); await s.tap('vc-lines-ok'); await s.tap('vc-flat');
     await expect.poll(() => stage(s.page), { timeout: 10_000 }).toBe('sight-centre');
-    for (let i = 0; i < 3; i++) await s.tap('vc-aligned');
+    { const b = (await s.page.getByTestId('vc-aligned').boundingBox())!; for (let i = 0; i < 3; i++) await s.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); }
     await s.page.waitForTimeout(500);
     const rapid = await vcalInfo(s.page);
     c12.R25f = { validBefore: valid, wrongAlignment: wrong, afterReload, calibrationKeyByteIdentical: storedSame, diagnosticRecordWritten: wrong.result ?? null, rapidTaps: rapid, seconds: Math.round((Date.now() - t0) / 1000) };
     console.log('[C12 R25f]', JSON.stringify(c12.R25f));
     await s.ctx.close();
     expect(wrong.step).toBe('vcal');
-    expect(wrong.stage).toBe('review');
-    expect(wrong.note).toContain('左右觀看位置未能確認');
-    expect(wrong.result).toBe('rejected');
+    // D08: blocked at the left target (was: recorded, then rejected on the review screen) — nothing recorded beyond the centre
+    expect(wrong.stage).toBe('sight-left');
+    expect(blocked).toMatchObject({ enabled: false, kind: 'move' });
+    expect(wrong.records.map((r) => r.side)).toEqual(['centre']);
+    expect(wrong.result, 'no solve ran: the stored diagnostic record is the previous run\'s').toBe(resultBefore);
     expect(afterReload.stored).toEqual(valid.stored);
     expect(storedSame, 'calibration profile key unchanged (the diagnostic record is a separate key)').toBe(true);
     expect(rapid.step).toBe('vcal');

@@ -1,0 +1,605 @@
+{
+ "R43": {
+  "A": [
+   {
+    "step": "start: stored A, live B (same label), listed B",
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "devicechange: request held",
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "「係同一個鏡頭」 while the request is pending",
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "request completed: B + C (same label)",
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b",
+     "dev-c"
+    ],
+    "camCheck": {
+     "state": "unverified",
+     "reason": "other-device",
+     "match": "different"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "later (nothing queued)",
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b",
+     "dev-c"
+    ],
+    "camCheck": {
+     "state": "unverified",
+     "reason": "other-device",
+     "match": "different"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   }
+  ],
+  "B": [
+   {
+    "step": "start",
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "request completed: B + C (same label)",
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b",
+     "dev-c"
+    ],
+    "camCheck": {
+     "state": "unverified",
+     "reason": "other-device",
+     "match": "different"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "confirm handler",
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b",
+     "dev-c"
+    ],
+    "camCheck": {
+     "state": "unverified",
+     "reason": "other-device",
+     "match": "different"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   }
+  ],
+  "C": {
+   "reappeared": false,
+   "timeline": [
+    {
+     "step": "start",
+     "request": 1,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "confirm",
+      "reason": "confirm",
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 1
+    },
+    {
+     "step": "two devicechanges: requests 1 and 2 held",
+     "request": 3,
+     "list": "pending",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "checking",
+      "reason": null,
+      "match": null
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 3
+    },
+    {
+     "step": "request 2 (newer) completed: B + C",
+     "request": 3,
+     "list": "fresh",
+     "devices": [
+      "dev-b",
+      "dev-c"
+     ],
+     "camCheck": {
+      "state": "unverified",
+      "reason": "other-device",
+      "match": "different"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 3
+    },
+    {
+     "step": "request 1 (older) completed late: B only",
+     "request": 3,
+     "list": "fresh",
+     "devices": [
+      "dev-b",
+      "dev-c"
+     ],
+     "camCheck": {
+      "state": "unverified",
+      "reason": "other-device",
+      "match": "different"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 3
+    },
+    {
+     "step": "final",
+     "request": 3,
+     "list": "fresh",
+     "devices": [
+      "dev-b",
+      "dev-c"
+     ],
+     "camCheck": {
+      "state": "unverified",
+      "reason": "other-device",
+      "match": "different"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 3
+    }
+   ]
+  },
+  "D": [
+   {
+    "step": "start",
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "「係同一個鏡頭」 while the request is pending",
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "request completed: B only",
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "one tap on the confirmation asked on the new list",
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "probable"
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": false,
+    "enumerateCalls": 2
+   }
+  ],
+  "E": {
+   "offered": false,
+   "timeline": [
+    {
+     "step": "start",
+     "request": 1,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "confirm",
+      "reason": "confirm",
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 1
+    },
+    {
+     "step": "request failed",
+     "request": 2,
+     "list": "failed",
+     "devices": [],
+     "camCheck": {
+      "state": "unverified",
+      "reason": "devices",
+      "match": null
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 2
+    },
+    {
+     "step": "no confirmation offered",
+     "request": 2,
+     "list": "failed",
+     "devices": [],
+     "camCheck": {
+      "state": "unverified",
+      "reason": "devices",
+      "match": null
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 2
+    },
+    {
+     "step": "重試 (camera restarted, enumerated again)",
+     "request": 3,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "confirm",
+      "reason": "confirm",
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": true,
+     "enumerateCalls": 3
+    }
+   ]
+  },
+  "F": {
+   "statesSeen": [
+    "checking",
+    "ok"
+   ],
+   "timeline": [
+    {
+     "step": "start: stored B = live B",
+     "request": 1,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "exact"
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": false,
+     "enumerateCalls": 1
+    },
+    {
+     "step": "100 verifications (READY / 繼續展示 / per-tick re-check)",
+     "request": 1,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "exact"
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": false,
+     "enumerateCalls": 1
+    },
+    {
+     "step": "stream restart (same camera)",
+     "request": 2,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "exact"
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": false,
+     "enumerateCalls": 2
+    },
+    {
+     "step": "devicechange while verified: request held",
+     "request": 3,
+     "list": "pending",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "exact"
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": false,
+     "enumerateCalls": 3
+    },
+    {
+     "step": "request completed: B",
+     "request": 3,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "exact"
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": false,
+     "enumerateCalls": 3
+    }
+   ]
+  }
+ },
+ "R44": {
+  "parameters": {
+   "RATE_WINDOW_MS": 2000,
+   "RATE_MIN_HZ": 9.5,
+   "RATE_JITTER_MS": 20
+  },
+  "reviewer matrix [fixed, seed 7, seed 99] — pre-history 2 s, render 30": {
+   "7 Hz": [
+    0,
+    0,
+    0
+   ],
+   "8 Hz": [
+    0,
+    0,
+    0
+   ],
+   "9 Hz": [
+    0,
+    0,
+    0
+   ],
+   "9.2 Hz": [
+    0,
+    534,
+    266
+   ],
+   "9.25 Hz": [
+    0,
+    833,
+    666
+   ],
+   "9.4 Hz": [
+    3000,
+    2301,
+    2632
+   ],
+   "9.5 Hz": [
+    3000,
+    3000,
+    3000
+   ],
+   "10 Hz": [
+    3000,
+    3000,
+    3000
+   ],
+   "15 Hz": [
+    3000,
+    3000,
+    3000
+   ]
+  },
+  "finer rows — pre-history 2 s, render 30": {
+   "8.5 Hz": [
+    0,
+    0,
+    0
+   ],
+   "8.8 Hz": [
+    0,
+    0,
+    0
+   ],
+   "9.1 Hz": [
+    0,
+    0,
+    0
+   ],
+   "9.3 Hz": [
+    0,
+    1700,
+    1466
+   ],
+   "9.6 Hz": [
+    3000,
+    3000,
+    3000
+   ],
+   "9.8 Hz": [
+    3000,
+    3000,
+    3000
+   ]
+  },
+  "no pre-history (the first 2 s of a run), render 30": {
+   "9 Hz": [
+    0,
+    34,
+    133
+   ],
+   "9.25 Hz": [
+    634,
+    1066,
+    1601
+   ],
+   "9.4 Hz": [
+    3000,
+    2567,
+    2833
+   ],
+   "10 Hz": [
+    3000,
+    3000,
+    3000
+   ]
+  },
+  "recovery: ms from the switch to the first accepted take": {
+   "8 → 10 Hz": 1334,
+   "8 → 12 Hz": 700,
+   "8 → 15 Hz": 434,
+   "9 → 10 Hz": 634,
+   "7 → 30 Hz": 234
+  },
+  "10 Hz, jitter beyond ±20 ms, seeds 1 – 20, pre-history 2 s, render 30 (accepted of 60,000)": {
+   "±30 ms": 60000,
+   "±40 ms": 60000,
+   "±50 ms": 57433
+  },
+  "9 Hz ±20 ms seeds 1 – 50 (accepted of 150,000), render 30": 0,
+  "AC 9 Hz ±20 ms seeds 1 – 50 (accepted of 150,000 per render rate)": {
+   "@30": 0,
+   "@60": 0,
+   "@120": 0
+  },
+  "AC fixed 9.25 Hz (accepted of 3000)": {
+   "@30": 0,
+   "@60": 0,
+   "@120": 0
+  },
+  "AC 10 Hz ±20 ms, 300 runs: runs below 3000": {}
+ }
+}

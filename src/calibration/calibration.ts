@@ -62,6 +62,9 @@ export interface CameraProfile {
   /** D07 R28: the calibrated camera's label (e.g. "Front Camera"); identifies it again when the browser reports a
    *  new deviceId, but only while no other available camera has the same label (spec §2.1 rule 5) */
   boundLabel: string | null;
+  /** D08 §2.5: 'basic' = the quick visual calibration was accepted at the basic tier (the left / right cross-check
+   *  passed only under a camera depth-model assumption); null = full (fine / advanced / stored before D08) */
+  calibrationLevel: 'basic' | null;
   version: 1;
 }
 
@@ -177,7 +180,7 @@ export function guessProfile(env: { hasSegmentsApi: boolean; segmentsCount: numb
 export function defaultCameraProfile(profileId: DeviceProfileId): CameraProfile {
   return {
     plane: 'upper', xMm: 0, yMm: -1, pitchDeg: 0, hfovDeg: DEVICE_PROFILES[profileId].hfovDeg, rotation: 0,
-    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, xGain: 1, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, boundDeviceId: null, boundLabel: null, version: 1,
+    mirrorX: true, depthScale: 1, k1: 0, calibrated: false, calibratedAt: null, mount: 'model', axisCalibrated: false, xCorrectionMm: 0, xGain: 1, axisPanel: null, distanceCalibrated: false, axisVersion: 0, directionConfirmed: false, centreCalibrated: false, centreResidualMm: null, centreBasisWmm: null, boundDeviceId: null, boundLabel: null, calibrationLevel: null, version: 1,
   };
 }
 
@@ -261,6 +264,7 @@ function sanitizeCamera(raw: unknown, d: CameraProfile): CameraProfile {
     centreBasisWmm: typeof r.centreBasisWmm === 'number' && Number.isFinite(r.centreBasisWmm) && r.centreBasisWmm > 0 ? r.centreBasisWmm : null,
     boundDeviceId: typeof r.boundDeviceId === 'string' && r.boundDeviceId.length > 0 && r.boundDeviceId.length <= 512 ? r.boundDeviceId : null,
     boundLabel: typeof r.boundLabel === 'string' && r.boundLabel.length > 0 && r.boundLabel.length <= 200 ? r.boundLabel : null,
+    calibrationLevel: r.calibrationLevel === 'basic' ? 'basic' : null,
     version: 1,
   };
 }

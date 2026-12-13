@@ -231,12 +231,15 @@ export const B_MAX_M = 0.025;
 /** §C12 R25: |1 − s| an unknown IPD may cause (the ±15 % IPD span stated in ScaleFit) — a bias of (1 − s)·c_i per alignment */
 export const IPD_REL_TOL = 0.15;
 
-export type VisualCode = 'ok' | 'insufficient' | 'mirrored' | 'span' | 'offset' | 'centre' | 'implausible';
+/** D08 §2.4: 'model' = left / right agree only under a bounded camera depth-model error (the basic tier) */
+export type VisualCode = 'ok' | 'insufficient' | 'mirrored' | 'span' | 'offset' | 'centre' | 'implausible' | 'model';
 export interface VisualSolve {
   /** applied: a significant change passed every check · unchanged: the current setting agrees with every alignment
    *  within the tolerance · rejected: a check failed (nothing is changed) · mirrored: the tracked motion runs against
-   *  the person's · insufficient: too few alignments */
-  outcome: 'applied' | 'unchanged' | 'rejected' | 'mirrored' | 'insufficient';
+   *  the person's · insufficient: too few alignments · basic (D08 §2.4, only with a camera basis): left / right agree
+   *  only under a depth-model error inside DEPTH_MODEL_RANGE and the held-out centre validates the offset — written
+   *  only when the person accepts it, labelled 基本 (never HIGH) */
+  outcome: 'applied' | 'unchanged' | 'rejected' | 'mirrored' | 'insufficient' | 'basic';
   /** why (§C12: each rejection reason has its own message) */
   code: VisualCode;
   s: number;
@@ -248,9 +251,65 @@ export interface VisualSolve {
   full: ScaleFit | null;
   validation: { residCurrentMm: number; residChosenMm: number; pass: boolean } | null;
   /** §C12 R25: every alignment against its OWN geometric expectation (mm) */
-  consistency: { bLeftMm: number; bRightMm: number; residLeftMm: number; residRightMm: number; tolLRMm: number; spanTrackedMm: number; spanExpectedMm: number } | null;
+  consistency: { bLeftMm: number; bRightMm: number; residLeftMm: number; residRightMm: number; tolLRMm: number; spanTrackedMm: number; spanExpectedMm: number; bCentreMm?: number; tolLCMm?: number; tolRCMm?: number } | null;
   update: { ipdMm: number; xCorrectionMm: number } | null;
   reason: string;
+  /** D08 §2.4: the depth-model reading of the left / right differential (null without a camera basis) */
+  depth?: DepthModel | null;
+  /** D08 §2.5 (R55): the targets the evidence points to for a partial retry (empty = none / not applicable) */
+  redo?: SightTarget['side'][];
+}
+
+// ---- D08 (docs/DIRECTIVE_08_SPEC.md §1.1 / §2.4): the camera depth model behind a left / right differential --------
+/**
+ * The estimator's lateral / vertical camera coordinates do not depend on the focal length; its depth along the camera
+ * axis does (z = IPD·f / ipdPx). A wrong HFOV therefore scales the eye along the camera's `out` axis only; on the tilted
+ * upper panel that is a HEIGHT error, and the side targets (x = a + k·y, k = ±0.272) move in opposite directions.
+ * d = the app's depth / the true depth (= tan(HFOV_true / 2) / tan(HFOV_app / 2) for an HFOV error). This range is the
+ * assumption a basic result may make (front-camera HFOV ≈ 51° – 80° around the app's 62°); device value 未確認.
+ */
+export const DEPTH_MODEL_RANGE = [0.8, 1.4] as const;
+export interface CameraBasis { out: readonly number[]; hfovDeg?: number }
+export interface DepthModel {
+  /** the depth scale under which left and right agree (null = not identifiable / non-physical) */
+  dHat: number | null;
+  /** the field of view that depth scale means for the app's HFOV (reported, never written) */
+  impliedHfovDeg: number | null;
+  /** mm of left − right differential per unit of (1 / d − 1) at these alignments */
+  sensMm: number;
+  inRange: boolean;
+  /** the common lateral offset of left and right under dHat (mm) */
+  bStarMm: number | null;
+}
+/** the corrected eye under 1 / d = u is tracked + out · Z · (u − 1) (Z = depth along `out`); each side's offset is linear
+ *  in u: b_i(u) = b_i + B_i (u − 1), B_i = Z_i (out.x − k_i out.y) */
+export function depthModel(left: SightObs, right: SightObs, cam: readonly number[], basis: CameraBasis, bL: number, bR: number): DepthModel {
+  const o = basis.out;
+  const Z = (x: SightObs) => (x.tracked[0] - cam[0]) * o[0] + (x.tracked[1] - cam[1]) * o[1] + (x.tracked[2] - cam[2]) * o[2];
+  const B = (x: SightObs) => Z(x) * (o[0] - x.plane.k * o[1]);
+  const BL = B(left), den = BL - B(right);
+  if (!(Math.abs(den) > 1e-6)) return { dHat: null, impliedHfovDeg: null, sensMm: den * 1000, inRange: false, bStarMm: null };
+  const u = 1 - (bL - bR) / den;
+  const dHat = u > 0 ? 1 / u : null;
+  const half = basis.hfovDeg ? (basis.hfovDeg * Math.PI) / 360 : null;
+  return {
+    dHat,
+    impliedHfovDeg: dHat !== null && half !== null ? (360 / Math.PI) * Math.atan(dHat * Math.tan(half)) : null,
+    sensMm: den * 1000,
+    inRange: dHat !== null && dHat >= DEPTH_MODEL_RANGE[0] && dHat <= DEPTH_MODEL_RANGE[1],
+    bStarMm: (bL + BL * (u - 1)) * 1000,
+  };
+}
+/**
+ * D08 §2.5 (R55): which targets to measure again — two alignments that agree within their pair tolerance outvote the
+ * third; when nothing can be told apart, left and right are measured again and the centre is kept.
+ */
+export function redoOf(bL: number, bR: number, bC: number, tol: { LR: number; LC: number; RC: number }): SightTarget['side'][] {
+  const agL = Math.abs(bL - bC) <= tol.LC, agR = Math.abs(bR - bC) <= tol.RC;
+  if (agR && !agL) return ['left'];
+  if (agL && !agR) return ['right'];
+  if (Math.abs(bL - bR) <= tol.LR) return ['centre'];
+  return ['left', 'right'];
 }
 /** the plane residual (m) of one alignment under the model (s, b) */
 export function sightResidual(o: SightObs, cam: readonly number[], s: number, b: number): number {
@@ -266,23 +325,35 @@ const expectedX = (o: SightObs) => o.plane.a + o.plane.k * o.tracked[1];
  * alignment must agree with its own geometric expectation — left and right are compared with each other before they
  * are averaged, so opposite errors cannot cancel; (3) the independent centre check.
  */
-export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null, cam: readonly number[], current: { ipdMm: number; xCorrectionMm: number }): VisualSolve {
-  const none = (outcome: VisualSolve['outcome'], code: VisualCode, reason: string, extra: Partial<VisualSolve> = {}): VisualSolve => ({ outcome, code, s: 1, b: 0, sdS: null, sdB: null, ipd: 'estimate', full: null, validation: null, consistency: null, update: null, reason, ...extra });
-  if (fitObs.length < 2 || !check) return none('insufficient', 'insufficient', 'need left, right and the centre check');
+export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null, cam: readonly number[], current: { ipdMm: number; xCorrectionMm: number }, basis?: CameraBasis | null): VisualSolve {
+  const none = (outcome: VisualSolve['outcome'], code: VisualCode, reason: string, extra: Partial<VisualSolve> = {}): VisualSolve => ({ outcome, code, s: 1, b: 0, sdS: null, sdB: null, ipd: 'estimate', full: null, validation: null, consistency: null, update: null, reason, depth: null, redo: [], ...extra });
+  if (fitObs.length < 2 || !check) return none('insufficient', 'insufficient', 'need left, right and the centre check', { redo: ['centre', 'left', 'right'] });
   const [left, right] = [fitObs[0], fitObs[fitObs.length - 1]];
-  if (![...fitObs, check].every((o) => o.tracked.every(Number.isFinite) && o.tracked[2] > 0)) return none('rejected', 'implausible', 'an alignment without a usable eye position');
+  if (![...fitObs, check].every((o) => o.tracked.every(Number.isFinite) && o.tracked[2] > 0)) return none('rejected', 'implausible', 'an alignment without a usable eye position', { redo: ['centre', 'left', 'right'] });
   // per alignment (s = 1): b_i = tracked.x − expected.x
   const bOf = (o: SightObs) => o.tracked[0] - expectedX(o);
-  const bL = bOf(left), bR = bOf(right);
+  const bL = bOf(left), bR = bOf(right), bC = bOf(check);
   const cOf = (o: SightObs) => cam[0] - o.plane.a - o.plane.k * cam[1];
-  const tolLR = SIGNIFICANCE_K * AIM_SIGMA_M * Math.SQRT2 + IPD_REL_TOL * Math.abs(cOf(left) - cOf(right));
+  const pairTol = (p: SightObs, q: SightObs) => SIGNIFICANCE_K * AIM_SIGMA_M * Math.SQRT2 + IPD_REL_TOL * Math.abs(cOf(p) - cOf(q));
+  const tolLR = pairTol(left, right);
+  const tolLC = pairTol(left, check), tolRC = pairTol(right, check);
   const spanT = right.tracked[0] - left.tracked[0], spanE = expectedX(right) - expectedX(left);
-  const consistency = { bLeftMm: bL * 1000, bRightMm: bR * 1000, residLeftMm: ((bL - bR) / 2) * 1000, residRightMm: ((bR - bL) / 2) * 1000, tolLRMm: tolLR * 1000, spanTrackedMm: spanT * 1000, spanExpectedMm: spanE * 1000 };
+  const consistency = { bLeftMm: bL * 1000, bRightMm: bR * 1000, residLeftMm: ((bL - bR) / 2) * 1000, residRightMm: ((bR - bL) / 2) * 1000, tolLRMm: tolLR * 1000, spanTrackedMm: spanT * 1000, spanExpectedMm: spanE * 1000, bCentreMm: bC * 1000, tolLCMm: tolLC * 1000, tolRCMm: tolRC * 1000 };
   const full = fitScaleOffset(fitObs, cam);
+  // D08 §2.4: reported with a camera basis (the decision below uses it only when the fine rule fails)
+  const depth = basis ? depthModel(left, right, cam, basis, bL, bR) : null;
+  const redo = redoOf(bL, bR, bC, { LR: tolLR, LC: tolLC, RC: tolRC });
   // a clearly reversed motion (at least half the expected span the wrong way) = mirrored; a person who did not move
   // (or moved the wrong amount) is not a mirrored camera → 'span' below
-  if (spanT <= -0.5 * Math.abs(spanE)) return none('mirrored', 'mirrored', 'tracked motion against the person\'s', { full, consistency });
-  if (Math.abs(bL - bR) > tolLR) return none('rejected', 'span', `left / right disagree by ${(Math.abs(bL - bR) * 1000).toFixed(1)} mm (tolerance ${(tolLR * 1000).toFixed(1)} mm)`, { full, consistency });
+  if (spanT <= -0.5 * Math.abs(spanE)) return none('mirrored', 'mirrored', 'tracked motion against the person\'s', { full, consistency, depth });
+  // fine tier: unchanged (§C12 R25). D08 basic tier: only a depth-model error inside DEPTH_MODEL_RANGE may explain a
+  // larger differential, and the offset it implies must still pass every rule below (held-out centre included)
+  let b = (bL + bR) / 2;
+  const basic = Math.abs(bL - bR) > tolLR;
+  if (basic) {
+    if (!depth?.inRange || depth.bStarMm === null) return none('rejected', 'span', `left / right disagree by ${(Math.abs(bL - bR) * 1000).toFixed(1)} mm (tolerance ${(tolLR * 1000).toFixed(1)} mm)${depth?.dHat ? `; a depth model ×${depth.dHat.toFixed(2)} is outside ${DEPTH_MODEL_RANGE.join(' – ')}` : ''}`, { full, consistency, depth, redo });
+    b = depth.bStarMm / 1000;
+  }
   // design matrix rows [c1, −1]: s·c1 − b = rhs (see fitScaleOffset); covariance σ²(AᵀA)⁻¹ — reported only
   let s11 = 0, s12 = 0;
   for (const o of fitObs) {
@@ -294,16 +365,16 @@ export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null,
   const sdS = det > 1e-12 ? AIM_SIGMA_M * Math.sqrt(s22 / det) : Infinity;
   // §C11.4: the scale (IPD) is NEVER written from STEP 4 (no alignment can check a distance change). s stays 1.
   const s = 1;
-  let b = (bL + bR) / 2;
   const sdB = AIM_SIGMA_M / Math.sqrt(fitObs.length);
-  if (Math.abs(b) > B_MAX_M) return none('rejected', 'offset', `offset ${(b * 1000).toFixed(1)} mm beyond ${B_MAX_M * 1000} mm`, { full, consistency });
+  if (Math.abs(b) > B_MAX_M) return none('rejected', 'offset', `offset ${(b * 1000).toFixed(1)} mm beyond ${B_MAX_M * 1000} mm`, { full, consistency, depth });
   const bSig = Math.abs(b) > SIGNIFICANCE_K * sdB;
   if (!bSig) b = 0;
   const rc = sightResidual(check, cam, 1, 0), rn = sightResidual(check, cam, s, b);
   const pass = Math.abs(rn) <= VALIDATE_TOL_M && Math.abs(rn) <= Math.abs(rc) + AIM_SIGMA_M;
   const validation = { residCurrentMm: rc * 1000, residChosenMm: rn * 1000, pass };
-  const base = { s, b, sdS, sdB, ipd: 'estimate' as VisualSolve['ipd'], full, validation, consistency };
-  if (!pass) return { ...base, outcome: 'rejected', code: 'centre', update: null, reason: `centre check ${(rn * 1000).toFixed(1)} mm (current ${(rc * 1000).toFixed(1)} mm)` };
+  const base = { s, b, sdS, sdB, ipd: 'estimate' as VisualSolve['ipd'], full, validation, consistency, depth, redo: [] as SightTarget['side'][] };
+  if (!pass) return { ...base, outcome: 'rejected', code: 'centre', update: null, redo, reason: `centre check ${(rn * 1000).toFixed(1)} mm (current ${(rc * 1000).toFixed(1)} mm)` };
+  if (basic) return { ...base, outcome: 'basic', code: 'model', update: bSig ? scaleOffsetUpdate({ s, b }, current) : null, reason: `left / right disagree by ${(Math.abs(bL - bR) * 1000).toFixed(1)} mm (tolerance ${(tolLR * 1000).toFixed(1)} mm); a camera depth model ×${depth!.dHat!.toFixed(3)} explains it (basic)` };
   if (!bSig) return { ...base, outcome: 'unchanged', code: 'ok', update: null, reason: 'the current setting agrees within the aim tolerance' };
   return { ...base, outcome: 'applied', code: 'ok', update: scaleOffsetUpdate({ s, b }, current), reason: 'offset significant' };
 }
@@ -429,6 +500,38 @@ export class SightSampler {
     return (last.t - b[i].t - 2 * RATE_JITTER_MS) / k > 1000 / RATE_MIN_HZ;
   }
   /**
+   * D08 §2.2: DISPLAY ONLY (the progress ring) — how far the current steady hold is, 0 … 1: the newest run of samples
+   * after the target appeared / the last loss whose alignment residual stays within HOLD_SPREAD_M, as a fraction of
+   * HOLD_SPAN_MS (and of HOLD_MS since the target appeared). take() alone decides.
+   */
+  progress(now: number, plane?: { a: number; k: number } | null): number {
+    let h0 = this.buf.length;
+    while (h0 > 0 && this.buf[h0 - 1].seenAt >= this.since) h0--;
+    const buf = this.buf.slice(h0);
+    const last = buf[buf.length - 1];
+    if (!last) return 0; // display only: one late frame does not empty the ring (take() still requires freshness)
+    const r = (x: { eye: readonly number[] }) => (plane ? x.eye[0] - (plane.a + plane.k * x.eye[1]) : x.eye[0]);
+    let lo = r(last), hi = lo, i = buf.length - 1;
+    while (i > 0 && buf[i].t - buf[i - 1].t <= HOLD_GAP_MS) {
+      const v = r(buf[i - 1]);
+      if (Math.max(hi, v) - Math.min(lo, v) > HOLD_SPREAD_M) break;
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+      i--;
+    }
+    return Math.max(0, Math.min(1, (last.t - buf[i].t) / HOLD_SPAN_MS, (now - this.since) / HOLD_MS));
+  }
+  /** D08 §2.7 diagnostics: the mean capture rate (Hz) of the newest continuous run inside RATE_WINDOW_MS; null = unknown */
+  rateHz(): number | null {
+    const b = this.buf;
+    if (b.length < 3) return null;
+    const last = b[b.length - 1];
+    let i = b.length - 1;
+    while (i > 0 && b[i].t - b[i - 1].t <= HOLD_GAP_MS && b[i - 1].t >= last.t - RATE_WINDOW_MS) i--;
+    const n = b.length - 1 - i, span = last.t - b[i].t;
+    return n >= 2 && span > 0 ? (n * 1000) / span : null;
+  }
+  /**
    * @param plane the shown target's sight plane x = a + k·y (sightPlane) — the residual the stability rule uses
    * D07 R40 / R40A (spec §11.3, §12.4): judged on the SAMPLES' capture times — the window is anchored on the newest
    * sample, so the verdict only changes when a new frame arrives or freshness runs out (no flicker between frames).
@@ -463,6 +566,88 @@ export class SightSampler {
   }
 }
 
+// ---- D08 (docs/DIRECTIVE_08_SPEC.md §2.1 – §2.3): ONE STEP 4 status, the kept sample, the movement check ----------
+/** a stable sample stays usable this long after the hold (time to look down and tap) — assumption, device value 未確認 */
+export const KEEP_MS = 1500;
+/** a side target is confirmable only when the tracked eye moved at least this fraction of the expected displacement
+ *  from the centre alignment (camera-model errors scale it by tens of %, never by 75 %) */
+export const MOVE_MIN = 0.25;
+/** after a side is recorded, a movement ratio outside this range is shown as a warning (never a verdict) */
+export const MOVE_WARN = [0.6, 1.5] as const;
+/** `move` / `wrong-way` longer than this offers the advanced calibration and the summary (no trap) */
+export const STUCK_MS = 8000;
+export const RECORDED_FLASH_MS = 1500;
+export const REFUSAL_FLASH_MS = 2500;
+export type SightStatusKind = 'lost' | 'rate' | 'move' | 'wrong-way' | 'tracking' | 'moving' | 'stable' | 'held';
+export interface SightMove {
+  /** moved / expected (1 = the whole expected displacement; negative = the other way) */
+  ratio: number;
+  movedMm: number;
+  expectedMm: number;
+}
+/**
+ * The lateral movement of an eye from the CENTRE alignment vs what the side target needs at that height (display
+ * geometry only: the target's straight position minus the centre target's). A mount offset cancels (both are tracked).
+ */
+export function sightMove(eye: readonly number[], centreTracked: readonly number[], plane: { a: number; k: number }, centrePlane: { a: number; k: number }): SightMove {
+  const y = eye[1];
+  const E = plane.a + plane.k * y - (centrePlane.a + centrePlane.k * y);
+  const D = eye[0] - centreTracked[0];
+  return { ratio: Math.abs(E) > 1e-6 ? D / E : 0, movedMm: D * 1000, expectedMm: E * 1000 };
+}
+export interface MoveRef { side: SightTarget['side']; tracked: readonly number[]; plane: { a: number; k: number } }
+export interface MoveCheck {
+  /** 'short' = not (yet) away from every other recorded target by MOVE_MIN of the expected displacement — not
+   *  confirmable; 'wrong' = moved since this target appeared, against the expected direction (a mirrored camera or the
+   *  other side) — confirmable only with a live stable hold (the solve then decides), never from a kept sample */
+  block: 'short' | 'wrong' | null;
+  /** guidance only: which way and roughly how far (display geometry) */
+  need: { dir: 'left' | 'right'; mm: number } | null;
+  /** side targets: the movement from the centre alignment (diagnostics, the note after a side is recorded) */
+  fromCentre: SightMove | null;
+}
+/**
+ * R50 / R54: a target is confirmable only away from every OTHER recorded target (the centre for the left target; the
+ * centre and the left for the right target; the kept ones in a partial retry) — so a person still standing where the
+ * previous target was can never record it again for this one. Mount offsets cancel (tracked vs tracked).
+ */
+export function moveCheck(side: SightTarget['side'], eye: readonly number[], plane: { a: number; k: number }, refs: readonly MoveRef[], entry: readonly number[] | null): MoveCheck {
+  const ms = refs.filter((r) => r.side !== side).map((r) => ({ r, m: sightMove(eye, r.tracked, plane, r.plane) }));
+  if (!ms.length) return { block: null, need: null, fromCentre: null };
+  const c = ms.find((x) => x.r.side === 'centre') ?? null;
+  const short = ms.some((x) => Math.abs(x.m.ratio) < MOVE_MIN);
+  const reversed = side !== 'centre' && !!c && c.m.ratio <= -MOVE_MIN;
+  // a reversed reading counts as a wrong-way MOVE only if the eye moved that way after this target appeared
+  const sinceEntry = reversed && entry && Math.abs(c!.m.expectedMm) > 1e-3 ? ((eye[0] - entry[0]) * 1000) / c!.m.expectedMm : 0;
+  const block: MoveCheck['block'] = short ? 'short' : reversed ? (sinceEntry <= -MOVE_MIN ? 'wrong' : 'short') : null;
+  // guidance from the centre (side targets) or from the other target still too close (the centre target)
+  const g = side !== 'centre' && c ? c : ms.reduce((a, b) => (Math.abs(b.m.ratio) < Math.abs(a.m.ratio) ? b : a));
+  const rem = g.m.expectedMm - g.m.movedMm;
+  return { block, need: block ? { dir: rem < 0 ? 'left' : 'right', mm: Math.abs(rem) } : null, fromCentre: c?.m ?? null };
+}
+export interface KeptSample { take: Extract<SightTake, { ok: true }>; at: number; side: SightTarget['side']; bind: object; stream: number }
+/** R51: a kept sample is used only for the SAME target, STEP 4 binding object (run, epoch, geometry) and stream, ≤ KEEP_MS */
+export function keptUsable(k: KeptSample | null, now: number, side: SightTarget['side'], bind: object | null, stream: number): boolean {
+  return !!k && !!bind && k.side === side && k.bind === bind && k.stream === stream && now >= k.at && now - k.at <= KEEP_MS;
+}
+/**
+ * The ONE status of a STEP 4 target and whether 「已經係直線」 may be pressed (R50 / R51): confirmable = a stable hold
+ * away from the other targets, or a usable kept sample. Stability is never called alignment (D07 R40B).
+ */
+export function sightStatus(i: { take: SightTake; kept: boolean; move: MoveCheck | null; tracking: boolean }): { kind: SightStatusKind; confirm: boolean } {
+  const b = i.move?.block ?? null;
+  if (i.take.ok && !b) return { kind: 'stable', confirm: true };
+  if (i.take.ok && b === 'wrong') return { kind: 'wrong-way', confirm: true };
+  if (i.kept) return { kind: 'held', confirm: true };
+  // 搵唔到你個樣 only when the tracker has no face — a frame that is late (stale / gap) is still "tracking"
+  if (!i.tracking) return { kind: 'lost', confirm: false };
+  if (b === 'short') return { kind: 'move', confirm: false };
+  if (b === 'wrong') return { kind: 'wrong-way', confirm: false };
+  if (!i.take.ok && i.take.reason === 'rate') return { kind: 'rate', confirm: false };
+  if (!i.take.ok && i.take.reason === 'moving') return { kind: 'moving', confirm: false };
+  return { kind: 'tracking', confirm: false };
+}
+
 // ---- §C12 R26: the projection geometry STEP 4 samples belong to --------------------------------------------------
 /** a geometry change that moves a target's straight position or the camera by more than σ / 2 drops the samples */
 export const GEOMETRY_TOL_M = AIM_SIGMA_M / 2;
@@ -486,10 +671,12 @@ export function geometryDriftM(a: SightGeometry, b: SightGeometry): number {
  * the calibrated flags; unchanged → the flags only (the current values passed every alignment and the held-out check);
  * anything else writes nothing (R20: a rejected result never marks anything calibrated).
  */
-export function writeVisual(store: { update(p: { ipdMm: number }): void; updateCamera(role: never, p: Record<string, unknown>, mark: boolean): void }, role: string, r: VisualSolve, axisVersion: number, centreBasisWmm: number): boolean {
-  if (r.outcome !== 'applied' && r.outcome !== 'unchanged') return false;
+export function writeVisual(store: { update(p: { ipdMm: number }): void; updateCamera(role: never, p: Record<string, unknown>, mark: boolean): void }, role: string, r: VisualSolve, axisVersion: number, centreBasisWmm: number, opts: { acceptBasic?: boolean } = {}): boolean {
+  // D08 §2.5: a basic result is written only after the person chose it (使用基本校準 / 改用基本校準), labelled basic
+  const basic = r.outcome === 'basic' && opts.acceptBasic === true;
+  if (r.outcome !== 'applied' && r.outcome !== 'unchanged' && !basic) return false;
   if (r.update) store.update({ ipdMm: r.update.ipdMm });
-  store.updateCamera(role as never, { ...(r.update ? { xCorrectionMm: r.update.xCorrectionMm } : {}), axisCalibrated: true, axisVersion, directionConfirmed: true, centreCalibrated: true, centreBasisWmm }, false);
+  store.updateCamera(role as never, { ...(r.update ? { xCorrectionMm: r.update.xCorrectionMm } : {}), axisCalibrated: true, axisVersion, directionConfirmed: true, centreCalibrated: true, centreBasisWmm, calibrationLevel: basic ? 'basic' : null }, false);
   return true;
 }
 
@@ -520,11 +707,46 @@ export function migrateVisualRecord(raw: unknown): Obj | null {
     solve: solve && {
       outcome: str(solve.outcome), code: str(solve.code), consistency: nums(solve.consistency), offsetMm: fin(solve.offsetMm), sdOffsetMm: fin(solve.sdOffsetMm),
       check: nums(solve.check), fitScale: fin(solve.fitScale), sdScale: fin(solve.sdScale), reason: str(solve.reason),
+      ...(isObj(solve.depth) ? { depth: nums(solve.depth) } : {}),
     },
     records: recs.filter(isObj).slice(0, 12).map((r) => ({
       side: str(r.side), role: str(r.role), at: fin(r.at), residualMm: fin(r.residualMm),
-      hold: isObj(r.hold) ? { frames: fin(r.hold.frames), spreadMm: fin(r.hold.spreadMm), ...(fin(r.hold.spanMs) !== null ? { spanMs: fin(r.hold.spanMs) } : {}) } : null,
+      hold: isObj(r.hold) ? { frames: fin(r.hold.frames), spreadMm: fin(r.hold.spreadMm), ...(fin(r.hold.spanMs) !== null ? { spanMs: fin(r.hold.spanMs) } : {}), ...(fin(r.hold.keptAgeMs) !== null ? { keptAgeMs: fin(r.hold.keptAgeMs) } : {}) } : null,
+      ...(fin(r.moveRatio) !== null ? { moveRatio: fin(r.moveRatio) } : {}),
     })),
     at: fin(raw.at),
+  };
+}
+
+// ---- D08 §2.7: the exportable calibration summary — an ALLOW-LIST of counts, residuals and parameters (R36) --------
+export const SUMMARY_VERSION = 1;
+const strs = (a: unknown, n = 40): string[] => (Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string').slice(0, n).map((x) => x.slice(0, 80)) : []);
+const SUMMARY_PARAMS = ['hfovDeg', 'depthScale', 'xCorrectionMm', 'xGain', 'mirrorX', 'rotation', 'mount', 'ipdMm', 'hingeDeg', 'hingeMode', 'cameraSide', 'insetMm', 'fromFoldMm', 'viewportW', 'viewportH', 'profile', 'calibrationLevel'] as const;
+const SUMMARY_TOLS = ['aimSigmaMm', 'validateMm', 'offsetMaxMm', 'moveWarn'] as const;
+const pickOf = (o: unknown, keys: readonly string[]): Obj | null => (isObj(o) ? Object.fromEntries(keys.filter((k) => k in o).map((k) => {
+  const v = o[k];
+  return [k, typeof v === 'number' ? fin(v) : typeof v === 'boolean' ? v : typeof v === 'string' ? v.slice(0, 40) : Array.isArray(v) ? v.filter((x) => typeof x === 'number').slice(0, 4) : null];
+})) : null);
+/**
+ * Only these fields leave the app: build, time, stage, camera role (never its deviceId), per target the attempts,
+ * refusal counts, hold quality, kept-sample age and movement ratio, the solves (outcome / code / reason / offset /
+ * residuals / depth-model reading / retry targets), tracking rates, parameters and tolerances. No image, landmark,
+ * eye position or sequence can pass: anything not named here is dropped.
+ */
+export function calibrationSummary(i: Obj): Obj {
+  const sol = isObj(i.solve) ? i.solve : null;
+  return {
+    kind: 'spatial-calibration-summary',
+    version: SUMMARY_VERSION,
+    build: str(i.build), at: str(i.at), stage: str(i.stage), step: str(i.step), role: str(i.role),
+    targets: (Array.isArray(i.targets) ? i.targets : []).filter(isObj).slice(0, 3).map((t) => ({
+      side: str(t.side), recordedNow: t.recordedNow === true, attempts: fin(t.attempts), recorded: fin(t.recorded),
+      refusals: nums(t.refusals), hold: nums(t.hold), keptAgeMs: fin(t.keptAgeMs), moveRatio: fin(t.moveRatio),
+    })),
+    solves: strs(i.solves), resets: strs(i.resets), partialTries: fin(i.partialTries),
+    solve: sol && { outcome: str(sol.outcome), code: str(sol.code), reason: str(sol.reason), offsetMm: fin(sol.offsetMm), consistency: nums(sol.consistency), check: nums(sol.check), depth: nums(sol.depth), redo: strs(sol.redo, 3) },
+    trackingHz: fin(i.trackingHz), trackerHz: fin(i.trackerHz), trackingStatus: str(i.trackingStatus),
+    params: pickOf(i.params, SUMMARY_PARAMS),
+    tolerances: pickOf(i.tolerances, SUMMARY_TOLS),
   };
 }

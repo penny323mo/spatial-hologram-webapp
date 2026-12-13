@@ -15,7 +15,8 @@ import type { CheckStatus } from '../setup/readiness';
 import type { ProofScene } from '../scenes/proof-scene';
 import { h, toast } from './dom';
 import { availableRoles } from '../calibration/availability';
-import { HOLD_HINT } from '../setup/visual-calibration';
+import type { SightSide } from '../setup/setup-controller';
+import { MOVE_WARN } from '../setup/visual-calibration';
 
 /** D07 R28 (docs/DIRECTIVE_07_SPEC.md §2.1 rule 3): why the live camera cannot be used for the show */
 const CAM_CHECK_MSG: Record<'uncalibrated' | 'other-device' | 'confirm' | 'devices' | 'denied' | 'error', string> = {
@@ -37,6 +38,15 @@ const ICON = {
 const STATUS_COLOR: Record<CheckStatus, string> = { PASS: 'ok', ADJUST: 'amber', UNVERIFIED: 'amber', UNAVAILABLE: 'grey', FAIL: 'red' };
 const CHECK_LABEL: Record<string, string> = { axis: '方向', position: '位置', latency: '延遲', device: '裝置', geometry: '屏幕大小', hinge: '角度', cameraPosition: '鏡頭位置', cameraIdentity: '鏡頭', face: '人面', distance: '距離', horizontal: '水平', vertical: '高度', lighting: '光線', projection: '投影', orientation: '方向（直放）' };
 const SIDE_ZH = (s: string) => (s === 'left' ? '左' : s === 'right' ? '右' : '？');
+const SIDE_ZH_UI: Record<SightSide, string> = { centre: '中間', left: '左邊', right: '右邊' };
+/** D08 §2.7: save a JSON file on the device (the person decides whether to send it; nothing is uploaded) */
+function downloadJson(name: string, data: unknown): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 
 /** directive §7 step 2 vocabulary for the angle source */
 export function angleSourceLabel(src: string | undefined): string {
@@ -149,8 +159,10 @@ export class SetupUI {
   // ---- Directive 06-C: quick visual calibration (STEP 1–4) — one question per screen, controls in the lower band ----
   private vcalUi = h('div', { class: 'plane-ui vcal-ui', 'data-testid': 'vcal-ui' });
   private vcalCard = h('div', { class: 'plane-card glass-panel', 'data-testid': 'vcal-card' });
-  /** D07 R40: STEP 4 live hold hint (已對準 / the reason) — part of the card, updated in place */
-  private vcalHoldEl = h('p', { class: 'vcal-hold', 'data-testid': 'vcal-hold', role: 'status' });
+  /** D07 R40 → D08 §2.1: the ONE STEP 4 status line (icon / progress ring + text) — part of the card, updated in place */
+  private vcalRing = h('span', { class: 'vcal-ring', 'data-testid': 'vcal-ring', 'aria-hidden': 'true' });
+  private vcalHoldText = h('span', { 'data-testid': 'vcal-status-text' });
+  private vcalHoldEl = h('p', { class: 'vcal-hold', 'data-testid': 'vcal-hold', role: 'status' }, this.vcalRing, this.vcalHoldText);
   private vcalBar = h('div', { class: 'plane-bar glass-panel', 'data-testid': 'vcal-bar', role: 'toolbar' });
   /** R24: the ordinary exits (返回 / 取消 / 重試 / 用估算值繼續) — a slim row in the lower band, above the main bar */
   private vcalExits = h('div', { class: 'vcal-exits', 'data-testid': 'vcal-exits', role: 'toolbar' });
@@ -180,13 +192,18 @@ export class SetupUI {
       b('vc-lr', '左右唔同', () => s.vcalGround('lr')), b('vc-unsure', '睇唔出', () => s.vcalGround('unsure')),
       b('vc-aligned', '已經係直線', () => s.vcalAligned(), 'primary'),
       b('vc-hide', '隱藏', () => document.body.classList.add('calib-hidden')),
-      b('vc-retry-main', '重試', () => s.vcalRetry(), 'primary'),
-      b('vc-advanced', '進階校準', () => { s.mode = 'advanced'; s.redoCamera('camera'); }),
+      // D08 §2.5: the result screen — the retry the evidence points to, the basic tier (accepted by the person only)
+      b('vc-use-basic', '使用基本校準', () => s.vcalUseBasic()),
+      b('vc-redo', '重新確認', () => s.vcalRedo()),
       b('vc-keep', '保留原有設定', () => s.vcalCancel()),
+      b('vc-retry-main', '由頭再做', () => s.vcalRetry()),
+      b('vc-advanced', '進階校準', () => { s.mode = 'advanced'; s.redoCamera('camera'); }),
     );
     this.vcalExits.append(
       b('vc-back', '‹ 返回', () => s.vcalBack(), 'ghost'),
       b('vc-retry', '重試', () => s.vcalRetry(), 'ghost'),
+      // D08 §2.7: the calibration summary a person can send (counts / residuals / parameters only — R36)
+      b('vc-export', '匯出摘要', () => downloadJson(`spatial-calibration-summary-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, s.vcalSummary()), 'ghost'),
       b('vc-estimate', '用估算值繼續', () => s.vcalEstimate(), 'ghost'),
       b('vc-cancel', '取消', () => s.vcalCancel(), 'ghost'),
     );
@@ -206,41 +223,82 @@ export class SetupUI {
       natural: ['自然觀看位置', !live ? (err ? (app.tracking.camera.state === 'denied' ? '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。' : '未能開啟鏡頭。可以再試一次，或者用模擬模式繼續（冇真實頭部追蹤，冇真正視差）。') : '需要用前置鏡頭跟住你嘅視點。影像只喺本機處理。') : tracking ? `用雙眼自然觀看就得。請坐喺螢幕正中，自然咁望住舞台（唔使坐喺鏡頭前面）。估計距離約 ${dist ?? '?'} 厘米。` : '用雙眼自然觀看就得。請望向手機，等鏡頭搵到你個樣。'],
       lines: ['直線對齊', v.note ? v.note : !v.compare ? '睇吓幾條光線、斜線同圓環過摺位嗰度係咪連續、唔屈？' : fine ? '用 ◀ ▶ 微調，直至幾條光線、斜線同圓環都連續、唔屈，然後撳「確認」。' : `撳 A、B、C 比較，揀最直、最連續嗰個，然後撳「揀呢個」。已經直就撳「確認」。（第 ${v.round + 1}/3 輪）`],
       ground: ['虛擬地面', v.note || '睇吓個地面同個球：成塊地係咪一塊平地？'],
-      'sight-centre': ['多視點確認 · 中', v.note || '坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，然後撳「已經係直線」。'],
-      'sight-left': ['多視點確認 · 左', v.note || '試吓慢慢向左移，直至條光線再變成一條直線，然後撳「已經係直線」。'],
-      'sight-right': ['多視點確認 · 右', v.note || '而家慢慢向右移，直至條光線再變成一條直線，然後撳「已經係直線」。'],
-      review: ['未能確認', v.note],
+      'sight-centre': ['多視點確認 · 中間（1/3）', v.note || '坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。'],
+      'sight-left': ['多視點確認 · 左邊（2/3）', v.note || '慢慢向左移，直至條光線再變成一條直線。'],
+      'sight-right': ['多視點確認 · 右邊（3/3）', v.note || `而家慢慢向右移，直至條光線再變成一條直線。${this.vcalSideInfo('left')}`],
+      review: [v.solve?.outcome === 'basic' ? '基本校準可用' : v.solve ? '未能完成交叉驗證' : '未能確認', v.note],
     };
     const [title, text] = lines[v.stage];
-    const key = `${v.stage}|${text}|${v.showing}|${v.round}|${v.compare}`;
+    const sight = v.stage.startsWith('sight-');
+    const recorded = new Set(v.records.map((r) => r.side));
+    const key = `${v.stage}|${text}|${v.showing}|${v.round}|${v.compare}|${[...recorded].join()}`;
     if (this.vcalCard.dataset.key !== key) {
       this.vcalCard.dataset.key = key;
       const sub = { natural: 1, lines: 2, ground: 3, 'sight-centre': 4, 'sight-left': 4, 'sight-right': 4, review: 4 }[v.stage];
+      // D08 R54: STEP 4 names its target (1/3 – 3/3) with three dots (recorded ✓)
+      const cur = v.stage.slice(6);
+      const dots = sight ? [h('span', { class: 'vcal-dots', 'data-testid': 'vcal-dots', 'aria-label': `已記錄 ${recorded.size}/3` }, ...(['centre', 'left', 'right'] as const).map((sd) => h('i', { class: recorded.has(sd) ? 'done' : sd === cur ? 'cur' : '' }, recorded.has(sd) ? '✓' : '●')))] : [];
       // AC-UX-09: a camera that cannot start gets the same clear notice as the camera step
-      this.vcalCard.replaceChildren(h('b', { 'data-testid': 'vcal-progress' }, `第 3/3 步 · ${title}（${sub}/4）`), h('p', v.stage === 'natural' && err ? { class: 'warn', 'data-testid': 'camera-denied' } : {}, text), this.vcalHoldEl);
+      this.vcalCard.replaceChildren(h('b', { 'data-testid': 'vcal-progress' }, sight ? `第 3/3 步 · ${title}` : `第 3/3 步 · ${title}（${sub}/4）`, ...dots), h('p', v.stage === 'natural' && err ? { class: 'warn', 'data-testid': 'camera-denied' } : {}, text), this.vcalHoldEl);
     }
-    const hold = v.stage.startsWith('sight-') && s.vcalHold ? HOLD_HINT[s.vcalHold] : '';
-    this.setText(this.vcalHoldEl, hold);
-    this.vcalHoldEl.classList.toggle('ok', s.vcalHold === 'ok');
-    const lns = v.stage === 'lines', sight = v.stage.startsWith('sight-'), rev = v.stage === 'review';
+    // D08 §2.1: ONE status line — what the controller decided (R50 / R52); the ring shows the hold progress
+    const st = sight ? s.vcalStatus : null;
+    this.setText(this.vcalHoldText, st ? `${st.text}${st.stuck ? ' 如果你已經移咗，可能係鏡頭設定問題：可以用「進階校準」檢查鏡頭，或者「匯出摘要」。' : ''}` : '');
+    this.vcalHoldEl.dataset.kind = st?.kind ?? '';
+    this.vcalHoldEl.classList.toggle('ok', !!st && (st.confirm || st.kind === 'recorded'));
+    this.vcalHoldEl.classList.toggle('empty', !st);
+    const ring = !!st && !st.confirm && (st.kind === 'tracking' || st.kind === 'moving');
+    this.vcalRing.hidden = !ring;
+    this.vcalRing.style.setProperty('--p', `${Math.round((st?.progress ?? 0) * 100)}%`);
+    const lns = v.stage === 'lines', rev = v.stage === 'review';
+    const stuck = !!st?.stuck;
+    // D08 §2.5: the review screen — the evidence's retry, the basic offer, or 由頭再做 / 進階校準 as the main action
+    const basicOffer = rev && v.solve?.outcome === 'basic';
+    const redoSides = rev ? s.vcalRedoSides : [];
+    const offset = rev && v.solve?.code === 'offset';
+    const primary = basicOffer ? (v.hadValid ? 'vc-keep' : 'vc-use-basic') : redoSides.length ? 'vc-redo' : offset ? 'vc-advanced' : rev ? 'vc-retry-main' : '';
     const vis: Record<string, boolean> = {
       'vc-camera': v.stage === 'natural' && !live, 'vc-sim': v.stage === 'natural' && err,
-      'vc-next': v.stage === 'natural' && live, 'vc-advanced': (v.stage === 'natural' && live) || rev,
+      'vc-next': v.stage === 'natural' && live, 'vc-advanced': (v.stage === 'natural' && live) || (rev && !basicOffer) || (sight && stuck),
       'vc-lines-ok': lns && !v.compare, 'vc-compare': lns && !v.compare,
       'vc-a': lns && v.compare && !fine, 'vc-b': lns && v.compare && !fine, 'vc-c': lns && v.compare && !fine, 'vc-pick': lns && v.compare && !fine,
       'vc-left': lns && fine, 'vc-right': lns && fine, 'vc-undo': lns && fine, 'vc-auto': lns && fine, 'vc-ok': lns && v.compare && (fine || v.round > 0),
       'vc-flat': v.stage === 'ground', 'vc-bulge': v.stage === 'ground', 'vc-dip': v.stage === 'ground', 'vc-lr': v.stage === 'ground', 'vc-unsure': v.stage === 'ground',
       'vc-aligned': sight, 'vc-hide': sight || (lns && fine),
+      'vc-use-basic': basicOffer, 'vc-redo': redoSides.length > 0,
       'vc-retry-main': rev, 'vc-keep': rev && v.hadValid,
       // R24 exits
       'vc-back': v.stage !== 'natural' && !rev, 'vc-cancel': !(rev && v.hadValid),
       'vc-retry': (lns && v.compare) || v.stage === 'ground' || sight,
+      'vc-export': rev || (sight && stuck),
       'vc-estimate': s.canEstimate && (v.stage === 'ground' || sight || rev),
     };
     for (const [id, el] of Object.entries(this.vcalBtns)) el.hidden = !vis[id];
     this.vcalBtns['vc-next'].disabled = !tracking;
     for (const [i, id] of (['vc-a', 'vc-b', 'vc-c'] as const).entries()) this.vcalBtns[id].setAttribute('aria-pressed', String(v.showing === i));
-    this.vcalBtns['vc-aligned'].disabled = !tracking;
+    // D08 R51: enabled exactly when a real sample would be recorded (stable hold or the kept sample)
+    this.vcalBtns['vc-aligned'].disabled = !st?.confirm;
+    for (const id of ['vc-use-basic', 'vc-redo', 'vc-keep', 'vc-retry-main', 'vc-advanced']) this.vcalBtns[id].classList.toggle('primary', id === primary);
+    this.setText(this.vcalBtns['vc-use-basic'], v.hadValid ? '改用基本校準' : '使用基本校準');
+    this.setText(this.vcalBtns['vc-redo'], `重新確認${redoSides.length === 2 ? '左右' : redoSides.length === 1 ? SIDE_ZH_UI[redoSides[0]] : ''}`);
+    this.vcalBtns['vc-redo'].dataset.redo = redoSides.join(',');
+    // the advanced calibration is the main action only for an offset result; otherwise it is an ordinary exit
+    const adv = this.vcalBtns['vc-advanced'];
+    const advHome = rev && !offset ? this.vcalExits : this.vcalBar;
+    if (adv.parentElement !== advHome) advHome.insertBefore(adv, advHome === this.vcalExits ? this.vcalBtns['vc-export'] : null);
+    adv.classList.toggle('ghost', advHome === this.vcalExits);
+    // one clear action: on the result screen the main action comes first in the bar
+    if (rev && primary && this.vcalBar.querySelector('.plane-btn:not([hidden])') !== this.vcalBtns[primary]) {
+      for (const id of [primary, ...['vc-use-basic', 'vc-redo', 'vc-keep', 'vc-retry-main'].filter((x) => x !== primary)]) this.vcalBar.append(this.vcalBtns[id]);
+    }
+  }
+  /** D08 R54: after a side is recorded, how far it is from the centre (vs the display geometry) — a warning, no verdict */
+  private vcalSideInfo(side: 'left' | 'right'): string {
+    const r = this.setup.vcal?.records.find((x) => x.side === side);
+    if (!r?.move || r.moveRatio === undefined) return '';
+    const cm = (x: number) => (Math.abs(x) / 10).toFixed(1);
+    const warn = r.moveRatio < MOVE_WARN[0] || r.moveRatio > MOVE_WARN[1];
+    return `\n${SIDE_ZH_UI[side]}已記錄：距離中間 ${cm(r.move.movedMm)} 厘米（按畫面幾何預期大約 ${cm(r.move.expectedMm)} 厘米）。${warn ? `如果覺得${SIDE_ZH_UI[side]}未對準，可以撳「‹ 返回」重新確認${SIDE_ZH_UI[side]}。` : ''}`;
   }
   /** Directive 06 AC-UX-09: skip / camera denied → the content builder in simulation (set by the consumer UI) */
   onSimulate: () => void = () => {};
@@ -645,6 +703,13 @@ export class SetupUI {
     const c = this.app.cal;
     if (!this.app.layout || this.setup.creaseNeeded) return false;
     return availableRoles(c, this.app.layout.mode === 'dual').length > 0;
+  }
+  /** D08 §2.5: every calibrated camera was accepted at the basic tier (Home 「已校準（基本）」) */
+  get calibratedBasic(): boolean {
+    if (!this.calibrated) return false;
+    const c = this.app.cal;
+    const roles = availableRoles(c, this.app.layout.mode === 'dual');
+    return roles.length > 0 && roles.every((r) => c.cameraProfiles[r].calibrationLevel === 'basic');
   }
   /** D07 §12.2: a valid stored profile whose crease line was aligned for another viewport height — only the short crease
    *  step is needed before the show (never "uncalibrated", never a recalibration) */

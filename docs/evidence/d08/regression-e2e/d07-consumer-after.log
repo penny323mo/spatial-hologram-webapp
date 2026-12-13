@@ -1,0 +1,16 @@
+=== R29a . R36
+
+Running 1 test using 1 worker
+
+[R29a] {"before":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]}},"done":{"title":"校準完成","upgrade":{"flag":false,"roles":[]},"calibrated":true},"session":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"reload":{"home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":false,"roles":[]}}}
+  ✓  1 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:355:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29a + R36: an upgraded (v2) profile recalibrated with the quick visual steps is calibrated in session and after reload; the record is minimal (6.8s)
+
+  1 passed (7.1s)
+=== R29c . R36
+
+Running 1 test using 1 worker
+
+[R29c] {"cancel":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]}},"sightRefusals":[],"rejected":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]},"recordResult":"rejected"},"estimate":{"done":{"mark":"≈","title":"用估算值繼續（未校準）","confidence":"校準可信程度：估算"},"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]}}}
+  ✓  1 [duo-chromium] › tests/e2e/d07-consumer.spec.ts:408:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29c + R36: cancel / rejection / estimate never clear the upgrade state; the rejected record is minimal (7.7s)
+
+  1 passed (7.9s)

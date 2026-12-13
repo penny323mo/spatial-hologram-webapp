@@ -1,0 +1,1227 @@
+{
+ "phase": "after",
+ "A": {
+  "cards": {
+   "centre": {
+    "step": "vcal",
+    "stage": "sight-centre",
+    "title": "第 3/3 步 · 多視點確認 · 中間（1/3）●●●",
+    "text": "坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+    "hold": "✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+    "holdOk": true,
+    "kind": "stable",
+    "aligned": {
+     "enabled": true
+    },
+    "records": [],
+    "visible": [
+     "vc-back",
+     "vc-retry",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-aligned",
+       "w": 269,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 271,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   },
+   "left": {
+    "step": "vcal",
+    "stage": "sight-left",
+    "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+    "text": "慢慢向左移，直至條光線再變成一條直線。",
+    "hold": "✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+    "holdOk": true,
+    "kind": "stable",
+    "aligned": {
+     "enabled": true
+    },
+    "records": [
+     "centre"
+    ],
+    "visible": [
+     "vc-back",
+     "vc-retry",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-aligned",
+       "w": 269,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 271,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   },
+   "right": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+    "text": "而家慢慢向右移，直至條光線再變成一條直線。\n左邊已記錄：距離中間 7.9 厘米（按畫面幾何預期大約 8.0 厘米）。",
+    "hold": "✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+    "holdOk": true,
+    "kind": "stable",
+    "aligned": {
+     "enabled": true
+    },
+    "records": [
+     "centre",
+     "left"
+    ],
+    "visible": [
+     "vc-back",
+     "vc-retry",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-aligned",
+       "w": 269,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 271,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   }
+  },
+  "calibrationTaps": 8,
+  "stored": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": true,
+   "setupComplete": true,
+   "vcal": {
+    "result": "unchanged",
+    "confidence": "high",
+    "solve": {
+     "outcome": "unchanged",
+     "code": "ok",
+     "consistency": {
+      "bLeftMm": 1.0250969055560084,
+      "bRightMm": -1.027094363150155,
+      "residLeftMm": 1.0260956343530816,
+      "residRightMm": -1.0260956343530816,
+      "tolLRMm": 10.536469348510183,
+      "spanTrackedMm": 157.9984553042221,
+      "spanExpectedMm": 160.0506465729283,
+      "bCentreMm": 0.06174584112873356,
+      "tolLCMm": 8.096661799001282,
+      "tolRCMm": 8.096661799001282
+     },
+     "offsetMm": 0,
+     "sdOffsetMm": 1.414213562373095,
+     "check": {
+      "residCurrentMm": 0.061745841128731105,
+      "residChosenMm": 0.061745841128731105,
+      "pass": true
+     },
+     "fitScale": 0.9369153746638996,
+     "sdScale": 0.08694621606473162,
+     "reason": "the current setting agrees within the aim tolerance",
+     "depth": {
+      "dHat": 1.0156796399090546,
+      "impliedHfovDeg": 62.789921933309806,
+      "sensMm": 132.93474218245993,
+      "inRange": true,
+      "bStarMm": -0.0009987292148583033
+     }
+    }
+   }
+  },
+  "contradictions": 0,
+  "statusSequence": [
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 0%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 20%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 30%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 50%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 70%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 80%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 90%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 100%",
+   "sight-centre|stable|E|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+   "sight-left|recorded|d|✓ 中間位置已成功記錄（1/3）",
+   "sight-left|moving|d|◌ 正在移動 · 對準之後停定半秒。",
+   "sight-left|stable|E|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+   "sight-right|recorded|d|✓ 左邊位置已成功記錄（2/3）",
+   "sight-right|stable|E|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。",
+   "sight-right|stable|E|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。"
+  ]
+ },
+ "R50": {
+  "atLeft": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+   "text": "慢慢向左移，直至條光線再變成一條直線。",
+   "hold": "⬅ 請慢慢向左移大約 8 厘米，直至條光線變直。（暫時未偵測到足夠嘅向左移動）",
+   "holdOk": false,
+   "kind": "move",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "stuck": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+   "text": "慢慢向左移，直至條光線再變成一條直線。",
+   "hold": "⬅ 請慢慢向左移大約 8 厘米，直至條光線變直。（暫時未偵測到足夠嘅向左移動） 如果你已經移咗，可能係鏡頭設定問題：可以用「進階校準」檢查鏡頭，或者「匯出摘要」。",
+   "holdOk": false,
+   "kind": "move",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide",
+    "vc-advanced"
+   ]
+  },
+  "leftSequence": [
+   "recorded|d|✓ 中間位置已成功記錄（1/3）",
+   "move|d|⬅ 請慢慢向左移大約 8 厘米，直至條光線變直。（暫時未偵測到足夠嘅向左移動）",
+   "move|d|⬅ 請慢慢向左移大約 8 厘米，直至條光線變直。（暫時未偵測到足夠嘅向左移動） 如果你已經移咗，可能",
+   "move|d|⬅ 請慢慢向左移大約 7 厘米，直至條光線變直。（暫時未偵測到足夠嘅向左移動） 如果你已經移咗，可能",
+   "move|d|⬅ 請慢慢向左移大約 6 厘米，直至條光線變直。（暫時未偵測到足夠嘅向左移動） 如果你已經移咗，可能",
+   "moving|d|◌ 正在移動 · 對準之後停定半秒。",
+   "stable|E|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係直線」。"
+  ],
+  "contradictions": 0
+ },
+ "R51": {
+  "lookDown": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+   "text": "慢慢向左移，直至條光線再變成一條直線。",
+   "hold": "✓ 已捕捉頭先穩定嘅位置 · 而家撳「已經係直線」有效。",
+   "holdOk": true,
+   "kind": "held",
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "afterLook": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移，直至條光線再變成一條直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 7.9 厘米）。",
+   "hold": "✓ 左邊位置已成功記錄（2/3）",
+   "holdOk": true,
+   "kind": "recorded",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "leftHold": {
+   "frames": 8,
+   "spreadMm": 2.8751558028784903,
+   "spanMs": 350.0999999999999,
+   "keptAgeMs": 301
+  },
+  "atArrival": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移，直至條光線再變成一條直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 7.9 厘米）。",
+   "hold": "✓ 左邊位置已成功記錄（2/3）",
+   "holdOk": true,
+   "kind": "recorded",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "afterTap": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移，直至條光線再變成一條直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 7.9 厘米）。",
+   "hold": "✓ 左邊位置已成功記錄（2/3）",
+   "holdOk": true,
+   "kind": "recorded",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "msToEnabledAfterArrival": 4,
+  "contradictions": 0
+ },
+ "R52": {
+  "after": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+   "text": "慢慢向左移，直至條光線再變成一條直線。",
+   "hold": "◌ 正在移動 · 對準之後停定半秒。",
+   "holdOk": false,
+   "kind": "moving",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "contradictions": [],
+  "sequence": [
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 0%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 20%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 30%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 50%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 70%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 80%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 90%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 100%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|stable|E|n0|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|held|E|n0|✓ 已捕捉頭先穩定嘅位置 · 而家撳「已經係直線」有效。|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|lost|d|n0|⚠ 搵唔到你個樣：請望住手機。|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 0%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 20%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 30%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 50%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 60%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 70%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 80%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|tracking|d|n0|◌ 正在追蹤 · 停定… 90%|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-centre|stable|E|n0|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係|坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "sight-left|recorded|d|n1|✓ 中間位置已成功記錄（1/3）|慢慢向左移，直至條光線再變成一條直線。",
+   "sight-left|moving|d|n1|◌ 正在移動 · 對準之後停定半秒。|慢慢向左移，直至條光線再變成一條直線。",
+   "sight-left|stable|E|n1|✓ 追蹤穩定，可以進行視覺確認：如果見到一條直線，撳「已經係|慢慢向左移，直至條光線再變成一條直線。"
+  ]
+ },
+ "R53_B": {
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 基本校準可用（4/4）",
+   "text": "三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 12.1 毫米（精確校準容許 10.5 毫米）：可能係鏡頭視角同預設唔同（估計約 67°，預設 62°），亦可能係左右停嘅位置有少少偏差。可以用基本校準繼續（會標示為「基本」），或者重新確認左右。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-use-basic",
+    "vc-redo",
+    "vc-retry-main"
+   ]
+  },
+  "solve": {
+   "outcome": "basic",
+   "code": "model",
+   "consistency": {
+    "bLeftMm": 6.0621224820754795,
+    "bRightMm": -6.038139788460378,
+    "residLeftMm": 6.050131135267929,
+    "residRightMm": -6.050131135267929,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 147.95038430238853,
+    "spanExpectedMm": 160.0506465729244,
+    "bCentreMm": -0.0015116279070137573,
+    "tolLCMm": 8.096661799001282,
+    "tolRCMm": 8.096661799001282
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": -0.0015116279070137573,
+    "residChosenMm": -0.0015116279070137573,
+    "pass": true
+   },
+   "fitScale": 0.6280363709535773,
+   "sdScale": 0.08694621606473162,
+   "reason": "left / right disagree by 12.1 mm (tolerance 10.5 mm); a camera depth model ×1.100 explains it (basic)",
+   "depth": {
+    "dHat": 1.100139151061073,
+    "impliedHfovDeg": 66.93182268084226,
+    "sensMm": 132.93474251449305,
+    "inRange": true,
+    "bStarMm": 0.011991329233170499
+   }
+  },
+  "profile": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": false,
+   "setupComplete": false
+  },
+  "redoStart": {
+   "step": "vcal",
+   "stage": "sight-left",
+   "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+   "text": "慢慢向左移，直至條光線再變成一條直線。",
+   "hold": "✓ 右邊位置已成功記錄（3/3）",
+   "holdOk": true,
+   "kind": "recorded",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "done": {
+   "title": "校準完成",
+   "confidence": "校準可信程度：高",
+   "stored": {
+    "role": "other",
+    "xCorrectionMm": 0,
+    "hfovDeg": 62,
+    "depthScale": 1,
+    "ipdMm": 63,
+    "level": null,
+    "axisCalibrated": true,
+    "setupComplete": true,
+    "vcal": {
+     "version": 3,
+     "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+     "result": "unchanged",
+     "confidence": "high",
+     "steps": {
+      "lines": "confirmed",
+      "ground": "confirmed",
+      "sight": "confirmed"
+     },
+     "resets": [],
+     "solve": {
+      "outcome": "unchanged",
+      "code": "ok",
+      "consistency": {
+       "bLeftMm": 0.0304820410468587,
+       "bRightMm": -0.03631330198099192,
+       "residLeftMm": 0.03339767151392531,
+       "residRightMm": -0.03339767151392531,
+       "tolLRMm": 10.536469348510183,
+       "spanTrackedMm": 159.98385122990064,
+       "spanExpectedMm": 160.0506465729285,
+       "bCentreMm": -0.0015116279070137573,
+       "tolLCMm": 8.096661799001282,
+       "tolRCMm": 8.096661799001282
+      },
+      "offsetMm": 0,
+      "sdOffsetMm": 1.414213562373095,
+      "check": {
+       "residCurrentMm": -0.0015116279070137573,
+       "residChosenMm": -0.0015116279070137573,
+       "pass": true
+      },
+      "fitScale": 0.9979467025060665,
+      "sdScale": 0.08694621606473162,
+      "reason": "the current setting agrees within the aim tolerance",
+      "depth": {
+       "dHat": 1.0005027197653305,
+       "impliedHfovDeg": 62.025428784536786,
+       "sensMm": 132.93474212833456,
+       "inRange": true,
+       "bStarMm": -0.002915630467066793
+      }
+     },
+     "records": [
+      {
+       "side": "centre",
+       "role": "check",
+       "at": 1797164414724,
+       "residualMm": 0.0001827184819942379,
+       "hold": {
+        "frames": 9,
+        "spreadMm": 0,
+        "spanMs": 400
+       }
+      },
+      {
+       "side": "left",
+       "role": "fit",
+       "at": 1797164420339,
+       "residualMm": -0.0036835810291435092,
+       "hold": {
+        "frames": 8,
+        "spreadMm": 0.01871327388504318,
+        "spanMs": 350.10000000000036
+       },
+       "moveRatio": 0.9996002056893998
+      },
+      {
+       "side": "right",
+       "role": "fit",
+       "at": 1797164422139,
+       "residualMm": 0.00438825569708868,
+       "hold": {
+        "frames": 9,
+        "spreadMm": 0.0360568424534885,
+        "spanMs": 400
+       },
+       "moveRatio": 0.9995651167324948
+      }
+     ],
+     "at": 1797164422156
+    }
+   }
+  },
+  "contradictions": 0
+ },
+ "R53_C": {
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能完成交叉驗證（4/4）",
+   "text": "中間位置未通過驗證：同左右計出嚟嘅位置差 6.8 毫米（容許 5 毫米）。左右兩邊已記錄，只需要重新確認中間。亦可以先用估算值繼續（會標示為未校準）。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-redo",
+    "vc-retry-main"
+   ]
+  },
+  "solve": {
+   "outcome": "rejected",
+   "code": "centre",
+   "consistency": {
+    "bLeftMm": 0.05406054265716387,
+    "bRightMm": -0.03285650131275297,
+    "residLeftMm": 0.04345852198495842,
+    "residRightMm": -0.04345852198495842,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 159.96372952895857,
+    "spanExpectedMm": 160.0506465729285,
+    "bCentreMm": 6.819780355390122,
+    "tolLCMm": 8.096661799001282,
+    "tolRCMm": 8.096661799001282
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": 6.819780355390124,
+    "residChosenMm": 6.819780355390124,
+    "pass": false
+   },
+   "fitScale": 0.9973281588135716,
+   "sdScale": 0.08694621606473162,
+   "reason": "centre check 6.8 mm (current 6.8 mm)",
+   "depth": {
+    "dHat": 1.000654260195185,
+    "impliedHfovDeg": 62.03309273640761,
+    "sensMm": 132.93474212879275,
+    "inRange": true,
+    "bStarMm": 0.01060202067205864
+   }
+  },
+  "profile": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": false,
+   "setupComplete": false
+  },
+  "redoStart": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "title": "第 3/3 步 · 多視點確認 · 中間（1/3）●✓✓",
+   "text": "坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線。",
+   "hold": "✓ 右邊位置已成功記錄（3/3）",
+   "holdOk": true,
+   "kind": "recorded",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "done": {
+   "title": "校準完成",
+   "confidence": "校準可信程度：高",
+   "stored": {
+    "role": "other",
+    "xCorrectionMm": 0,
+    "hfovDeg": 62,
+    "depthScale": 1,
+    "ipdMm": 63,
+    "level": null,
+    "axisCalibrated": true,
+    "setupComplete": true,
+    "vcal": {
+     "version": 3,
+     "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+     "result": "unchanged",
+     "confidence": "high",
+     "steps": {
+      "lines": "confirmed",
+      "ground": "confirmed",
+      "sight": "confirmed"
+     },
+     "resets": [],
+     "solve": {
+      "outcome": "unchanged",
+      "code": "ok",
+      "consistency": {
+       "bLeftMm": 0.05406054265716387,
+       "bRightMm": -0.03285650131275297,
+       "residLeftMm": 0.04345852198495842,
+       "residRightMm": -0.04345852198495842,
+       "tolLRMm": 10.536469348510183,
+       "spanTrackedMm": 159.96372952895857,
+       "spanExpectedMm": 160.0506465729285,
+       "bCentreMm": 0.02386130123843599,
+       "tolLCMm": 8.096661799001282,
+       "tolRCMm": 8.096661799001282
+      },
+      "offsetMm": 0,
+      "sdOffsetMm": 1.414213562373095,
+      "check": {
+       "residCurrentMm": 0.023861301238436994,
+       "residChosenMm": 0.023861301238436994,
+       "pass": true
+      },
+      "fitScale": 0.9973281588135716,
+      "sdScale": 0.08694621606473162,
+      "reason": "the current setting agrees within the aim tolerance",
+      "depth": {
+       "dHat": 1.000654260195185,
+       "impliedHfovDeg": 62.03309273640761,
+       "sensMm": 132.93474212879275,
+       "inRange": true,
+       "bStarMm": 0.01060202067205864
+      }
+     },
+     "records": [
+      {
+       "side": "left",
+       "role": "fit",
+       "at": 1797164429191,
+       "residualMm": -0.006532908641224894,
+       "hold": {
+        "frames": 9,
+        "spreadMm": 0.0902620900696538,
+        "spanMs": 400
+       },
+       "moveRatio": 1.0845447357771227
+      },
+      {
+       "side": "right",
+       "role": "fit",
+       "at": 1797164430958,
+       "residualMm": 0.003970521026910769,
+       "hold": {
+        "frames": 8,
+        "spreadMm": 0.01708879775629002,
+        "spanMs": 350
+       },
+       "moveRatio": 0.9143691449746139
+      },
+      {
+       "side": "centre",
+       "role": "check",
+       "at": 1797164433059,
+       "residualMm": -0.002883502336261932,
+       "hold": {
+        "frames": 8,
+        "spreadMm": 0.057659362655171825,
+        "spanMs": 350
+       }
+      }
+     ],
+     "at": 1797164433076
+    }
+   }
+  },
+  "contradictions": 0
+ },
+ "R53_D": {
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 基本校準可用（4/4）",
+   "text": "三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 16.4 毫米（精確校準容許 10.5 毫米）：可能係鏡頭視角同預設唔同（估計約 68°，預設 62°），亦可能係左右停嘅位置有少少偏差。可以用基本校準繼續（會標示為「基本」），或者重新確認左右。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-use-basic",
+    "vc-redo",
+    "vc-retry-main"
+   ]
+  },
+  "solve": {
+   "outcome": "basic",
+   "code": "model",
+   "consistency": {
+    "bLeftMm": 8.206879410287026,
+    "bRightMm": -8.1833571344834,
+    "residLeftMm": 8.195118272385212,
+    "residRightMm": -8.195118272385212,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 159.9543124645628,
+    "spanExpectedMm": 176.3445490093332,
+    "bCentreMm": -0.0015116279069513072,
+    "tolLCMm": 8.096661799001282,
+    "tolRCMm": 8.096661799001282
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": -0.0015116279069513072,
+    "residChosenMm": -0.0015116279069513072,
+    "pass": true
+   },
+   "fitScale": 0.49616200625938295,
+   "sdScale": 0.08694621606473162,
+   "reason": "left / right disagree by 16.4 mm (tolerance 10.5 mm); a camera depth model ×1.123 explains it (basic)",
+   "depth": {
+    "dHat": 1.1233847707671523,
+    "impliedHfovDeg": 68.03851645735091,
+    "sensMm": 149.22864474428422,
+    "inRange": true,
+    "bStarMm": 0.01176112804212974
+   }
+  },
+  "profile": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": false,
+   "setupComplete": false
+  },
+  "summary": {
+   "kind": "spatial-calibration-summary",
+   "version": 1,
+   "build": "66a4bf2e89a5d9a6fd047facfdf0b8bcf4276ec4",
+   "at": "2026-12-13T12:20:41.606Z",
+   "stage": "review",
+   "step": "vcal",
+   "role": "other",
+   "targets": [
+    {
+     "side": "centre",
+     "recordedNow": true,
+     "attempts": 1,
+     "recorded": 1,
+     "refusals": {},
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0,
+      "spanMs": 399.9000000000001
+     },
+     "keptAgeMs": null,
+     "moveRatio": null
+    },
+    {
+     "side": "left",
+     "recordedNow": true,
+     "attempts": 1,
+     "recorded": 1,
+     "refusals": {},
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0.10496506657542426,
+      "spanMs": 399.99999999999955
+     },
+     "keptAgeMs": null,
+     "moveRatio": 0.9069050777661457
+    },
+    {
+     "side": "right",
+     "recordedNow": true,
+     "attempts": 1,
+     "recorded": 1,
+     "refusals": {},
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0.03636793350511591,
+      "spanMs": 399.89999999999964
+     },
+     "keptAgeMs": null,
+     "moveRatio": 0.9072061421513699
+    }
+   ],
+   "solves": [
+    "basic:model"
+   ],
+   "resets": [],
+   "partialTries": 0,
+   "solve": {
+    "outcome": "basic",
+    "code": "model",
+    "reason": "left / right disagree by 16.4 mm (tolerance 10.5 mm); a camera depth model ×1.123 explains it (basic)",
+    "offsetMm": 0,
+    "consistency": {
+     "bLeftMm": 8.206879410287026,
+     "bRightMm": -8.1833571344834,
+     "residLeftMm": 8.195118272385212,
+     "residRightMm": -8.195118272385212,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 159.9543124645628,
+     "spanExpectedMm": 176.3445490093332,
+     "bCentreMm": -0.0015116279069513072,
+     "tolLCMm": 8.096661799001282,
+     "tolRCMm": 8.096661799001282
+    },
+    "check": {
+     "residCurrentMm": -0.0015116279069513072,
+     "residChosenMm": -0.0015116279069513072,
+     "pass": true
+    },
+    "depth": {
+     "dHat": 1.1233847707671523,
+     "impliedHfovDeg": 68.03851645735091,
+     "sensMm": 149.22864474428422,
+     "inRange": true,
+     "bStarMm": 0.01176112804212974
+    },
+    "redo": []
+   },
+   "trackingHz": 20.00300045006751,
+   "trackerHz": 20,
+   "trackingStatus": "tracking",
+   "params": {
+    "hfovDeg": 62,
+    "depthScale": 1,
+    "xCorrectionMm": 0,
+    "xGain": 1,
+    "mirrorX": true,
+    "rotation": 0,
+    "mount": "model",
+    "ipdMm": 63,
+    "hingeDeg": 120,
+    "hingeMode": "manual",
+    "cameraSide": "left",
+    "insetMm": 6,
+    "fromFoldMm": 18,
+    "viewportW": 669,
+    "viewportH": 951,
+    "profile": "iphone-duo-inner",
+    "calibrationLevel": null
+   },
+   "tolerances": {
+    "aimSigmaMm": 2,
+    "validateMm": 5,
+    "offsetMaxMm": 25,
+    "moveWarn": [
+     0.6,
+     1.5
+    ]
+   }
+  },
+  "done": {
+   "title": "校準完成（基本）",
+   "confidence": "校準可信程度：基本",
+   "crosscheck": "多視點確認：基本（中間已驗證；左右只喺鏡頭模型假設下一致）",
+   "stored": {
+    "role": "other",
+    "xCorrectionMm": 0,
+    "hfovDeg": 62,
+    "depthScale": 1,
+    "ipdMm": 63,
+    "level": "basic",
+    "axisCalibrated": true,
+    "setupComplete": true,
+    "vcal": {
+     "version": 3,
+     "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+     "result": "basic",
+     "confidence": "basic",
+     "steps": {
+      "lines": "confirmed",
+      "ground": "confirmed",
+      "sight": "basic"
+     },
+     "resets": [],
+     "solve": {
+      "outcome": "basic",
+      "code": "model",
+      "consistency": {
+       "bLeftMm": 8.206879410287026,
+       "bRightMm": -8.1833571344834,
+       "residLeftMm": 8.195118272385212,
+       "residRightMm": -8.195118272385212,
+       "tolLRMm": 10.536469348510183,
+       "spanTrackedMm": 159.9543124645628,
+       "spanExpectedMm": 176.3445490093332,
+       "bCentreMm": -0.0015116279069513072,
+       "tolLCMm": 8.096661799001282,
+       "tolRCMm": 8.096661799001282
+      },
+      "offsetMm": 0,
+      "sdOffsetMm": 1.414213562373095,
+      "check": {
+       "residCurrentMm": -0.0015116279069513072,
+       "residChosenMm": -0.0015116279069513072,
+       "pass": true
+      },
+      "fitScale": 0.49616200625938295,
+      "sdScale": 0.08694621606473162,
+      "reason": "left / right disagree by 16.4 mm (tolerance 10.5 mm); a camera depth model ×1.123 explains it (basic)",
+      "depth": {
+       "dHat": 1.1233847707671523,
+       "impliedHfovDeg": 68.03851645735091,
+       "sensMm": 149.22864474428422,
+       "inRange": true,
+       "bStarMm": 0.01176112804212974
+      }
+     },
+     "records": [
+      {
+       "side": "centre",
+       "role": "check",
+       "at": 1797164437756,
+       "residualMm": 0.00016080804594544073,
+       "hold": {
+        "frames": 9,
+        "spreadMm": 0,
+        "spanMs": 399.9000000000001
+       }
+      },
+      {
+       "side": "left",
+       "role": "fit",
+       "at": 1797164439508,
+       "residualMm": -0.8730037332015076,
+       "hold": {
+        "frames": 9,
+        "spreadMm": 0.10496506657542426,
+        "spanMs": 399.99999999999955
+       },
+       "moveRatio": 0.9069050777661457
+      },
+      {
+       "side": "right",
+       "role": "fit",
+       "at": 1797164441255,
+       "residualMm": 0.8705015598950187,
+       "hold": {
+        "frames": 9,
+        "spreadMm": 0.03636793350511591,
+        "spanMs": 399.89999999999964
+       },
+       "moveRatio": 0.9072061421513699
+      }
+     ],
+     "at": 1797164441652
+    }
+   },
+   "home": "● 已校準（基本）· 頭部追蹤可用"
+  },
+  "contradictions": 0
+ },
+ "R55_reset": {
+  "after": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "title": "第 3/3 步 · 多視點確認 · 中間（1/3）●●●",
+   "text": "手機摺角或者畫面改變咗，之前嘅對準已經清除，請由中間重新對準。",
+   "hold": "✓ 右邊位置已成功記錄（3/3）",
+   "holdOk": true,
+   "kind": "recorded",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "resets": [
+   "geometry"
+  ]
+ },
+ "R55_keep": {
+  "first": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": true,
+   "setupComplete": true
+  },
+  "review": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 基本校準可用（4/4）",
+   "text": "三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 16.4 毫米（精確校準容許 10.5 毫米）：可能係鏡頭視角同預設唔同（估計約 68°，預設 62°），亦可能係左右停嘅位置有少少偏差。原有設定會保留；如果想用今次結果，撳「改用基本校準」。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-export",
+    "vc-keep",
+    "vc-use-basic",
+    "vc-redo",
+    "vc-retry-main"
+   ]
+  },
+  "primary": [
+   "vc-keep"
+  ],
+  "kept": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": true,
+   "setupComplete": true
+  },
+  "home": "● 已校準 · 頭部追蹤可用"
+ }
+}
