@@ -435,3 +435,154 @@ Details and files: `docs/evidence/d07/REPORT.md` §6, `docs/evidence/d07/review/
   NOT counted as passed.
 - Found in the After screenshot: the R38 panel over the show overlapped the show bar and the position hint → the panel
   sits above the show bar and the hint is hidden while it is shown (CSS / one line in `SetupUI.render`).
+
+## 12. Independent review round 2 (baseline `1ee531b`, decision REQUEST CHANGES) — addendum before any fix
+Source: the reviewer's source audit and Chromium reproductions of `1ee531b`. §11 stays in force except where a rule
+below replaces it (named). R33 UI is accepted and not touched. Evidence of §11 is kept; this round writes to
+`docs/evidence/d07/review2/` (and new `D07_PHASE` names), never over an older file.
+
+### 12.1 R38a HIGH — the camera binding is verified BEFORE a sample is used
+Root cause: `App.frame` takes the eye (`tracking.sample()`, before `renderer.render()`), and only then emits `frame` →
+`setup.tick()` re-validates the check. A camera that changed under an `ok` check is used for the first frame(s), and
+`lastShown` becomes that camera's eye, so the following hold keeps it (reviewer: frame 38 = camera B, shownX 59.998 mm;
+frame 39 still 59.998 mm). Nothing runs while the show is paused / idle (no drawn frame → no tick → no panel).
+
+Rule (replaces the "tick sets profileHold" part of §11.1):
+- The tracking manager holds the show-entry gate `profileGate`: `null` (no show-entry check: developer / calibration /
+  simulation / static — unchanged), `'hold'` (check not ok) or the verified `CamBinding`. `sample()` compares the live
+  binding (camera state, role, deviceId, label, stream serial — fields already held; no enumeration, no restart, no
+  per-frame work beyond five comparisons) with the gate BEFORE a tracked eye is used. Mismatch → the eye is held at the
+  last TRUSTED eye; the check is re-validated at once (synchronous notification to the setup controller).
+- `lastShown` is written only from a trusted sample; `profileHeld` starts from it; `reacquire` blends from the held
+  eye when the same camera is verified again (unchanged).
+- Event path (no frame needed): camera state changes (`CameraEngine.onChange`) and identity re-reads
+  (`TrackingManager.onChange`: recheckCamera / devicechange / posture) re-validate the check and refresh the panel at
+  once, also while paused / idle (and request one frame).
+- `profileHold` stays readable (true ⇔ the gate holds the eye).
+AC-R38a (production UI, Chromium, deterministic camera seam; the render loop is held so the order is controlled):
+A verified, show running. In ONE task: the seam switches the track to camera B (other id + label, recheckCamera), B's
+sample is injected at +60 mm, then `app.frame` ×3 (each frame emits `frame` → `setup.tick`, as in the normal loop).
+Recorded per frame: `snapshot.eye`, `lastShown`, `profileHeld`, `profileHold`, `camCheck`. Pass: on every frame
+including the first, the shown eye x stays within 1 mm of camera A's last shown eye (never +60 mm), `lastShown`
+unchanged, `profileHold` true, `camCheck` not `ok`. Idle: with the render loop stopped, A→B → within one task turn of
+the camera event `camCheck` ≠ ok and the panel is in the DOM without any drawn frame. Kept: same-camera restart,
+hidden → visible, revoked (§11.1 e2e re-run).
+
+### 12.2 R38b HIGH — a consumer LIVE show entry is verified whatever steps come between (fail-closed)
+Root cause: `SetupUI.start()` begins the check and may then `go('crease')`; `go()` cleared `camCheck` for every step
+other than position / show, and `verifyCamBinding()` / the HUD treated `camCheck = null` as "no check" (pass).
+Reviewer: bound A, live B, crease ok or skip → position with `camCheck null`, 繼續展示 shown → show LIVE with B.
+Rule:
+- The show-entry FLOW = `position`, `show`, and `crease` when it continues into position / show (`creaseNext`).
+  Inside the flow the check is kept (an ok check stays bound to its stream and is re-validated, also during crease);
+  leaving the flow (any other step) ends it (check cleared, gate null).
+- `liveEntry` (the pending verification): set when the consumer asks for a LIVE show (`beginCamCheck`); kept through
+  the flow; cleared on leaving it, and by the explicit choices 用模擬模式繼續 / static view.
+- Fail-closed: in position / show with `liveEntry` and LIVE CAMERA, `camCheck = null` restarts the check (`checking`);
+  `verifyCamBinding()` returns false for null while `liveEntry`; 繼續展示 is shown only for an ok check (or, with no
+  consumer LIVE entry, as before — developer / test entry unchanged). READY auto-entry and 繼續展示 both verify.
+- Crease-only UX (clarified): a stored valid profile whose crease line was aligned for another viewport height is
+  NOT "uncalibrated". Before: Home 「○ 未校準」, the builder simulation-only, the status tap → full calibration. Now: Home
+  「● 已校準 · 畫面高度改變咗，開始展示前會請你再對準摺痕」, the builder offers head tracking, 開始展示 → the short crease
+  step → viewing position (check) → show. No recalibration. Settings sheet status says the same.
+AC-R38b (production UI, real taps, 669×951, other profile bound to A): (a) live B, builder step 3, viewport → 669×931,
+開始展示 → crease-ok → position: `camCheck` not null and not ok (`other-device`), panel shown, `hud-continue` hidden,
+eye held; (b) the same with crease-skip; (c) live A through the same crease path → ok → 繼續展示 → show LIVE (eye moves);
+(d) cold start at 669×931 with the 951 crease line, live A: Home not 「未校準」, builder not simulation-only,
+開始展示 → crease → check ok → show LIVE. Nothing recalibrated in (a) – (d).
+
+### 12.3 R39 HIGH — a confirmation is bound to the evidence it was asked on
+Root cause: the `confirm` panel stored role + deviceId only; `confirmCamCheck()` compared state / role / deviceId and
+wrote the binding with whatever label the camera reported at the tap (reviewer: label changed to "Other camera
+(test)" while the panel was up → recheck → tap → `ok`, bound to the new label; reclassified it is `different`).
+Rule: the panel keeps the full pending binding (`CamBinding`: role, deviceId, label, stream serial) + the class +
+the enumeration evidence key (the listed deviceId|label pairs). At the tap the controller re-reads the live binding
+and the enumeration and re-classifies (`profileApplies`). Anything changed — role, deviceId, label, serial, the class,
+or the enumeration key — → nothing is written; the check restarts and the panel for the CURRENT evidence is shown (a
+`different` camera gets the other-device panel). While the panel is up the same comparison runs on camera events and
+per tick. Unchanged evidence → one tap, stored (deviceId) or session-only (no deviceId, memory; no fingerprint).
+AC-R39 (production controller + real tap, Chromium seam): pending confirm → label change → tap: binding stays A,
+panel other-device; → stream restart: not written, confirm asked again for the new stream, one more tap stores B;
+→ duplicate label enumerated (no camera event) → tap: not written, other-device; → deviceId changes → tap: not
+written, reclassified; unchanged → one tap → `ok`, bound B. No stale confirmation overwrites the stored profile.
+
+### 12.4 R40A MEDIUM — STEP 4 sample time semantics and the tracking-rate policy
+Reviewer decision kept: AC-R40 7 Hz = 0/3000 (§11.3); no expectation is relaxed. Root cause: `vcalTick` pushed
+`t = render time`, so camera intervals were quantised to the render grid (7 Hz on 30 Hz render: three 133 ms steps
+fit in 400 ms → 166/3000); and "4 frames in 400 ms" only guarantees ≥ 7.5 Hz, not 10 Hz (8 Hz 375 ms, 9 Hz 333 ms).
+The §11.8 / REPORT statement that 8 – 9 Hz no longer pass was wrong (they passed 2600 – 3000/3000).
+
+Time semantics (replaces §11.3's sample time):
+- capture time `t` = `rawWorld.frameTs` = the tracking manager's `captureAt`: rVFC `captureTime`, else
+  `presentationTime`, else the callback time (each accepted only if 0 < x ≤ now; all on the `performance.now()`
+  clock) — used for the window, span, gaps and rate; `source` names which one;
+- arrival `seenAt` = the render time the sample was first seen — used for freshness (R25 rule unchanged:
+  now − seenAt(newest) ≤ 300 ms) and for "after the target appeared / after the last loss" (unchanged semantics);
+- tap time = `performance.now()` at the tap (the gate is evaluated then; the live hint per frame);
+- duplicates (same frame) and out-of-order / backwards samples are ignored; a backwards jump > 200 ms or a change of
+  `source` is a time-base reset: earlier samples are dropped (the run restarts); a sample delivered > 300 ms after its
+  capture, or with a capture time later than its arrival, is not used.
+Rate policy (10 Hz = the minimum supported rate, as READY's `minTrackingHz`):
+- the frame period P is measured on capture times over the newest continuous run (intervals ≤ 200 ms) inside the last
+  1000 ms: P = span / Σ kᵢ, kᵢ = max(1, round(Δᵢ / median Δ)) (a dropped frame counts as the frames it replaced);
+- `rate` refusal when the rate is PROVABLY below 9.5 Hz given the registered ±20 ms capture jitter:
+  (span − 40 ms) / Σ kᵢ > 1000 / 9.5 ms. The 4-frame rule (§11.3 rule 4) stays.
+- Consequences: sustained 7 / 8 / 9 Hz → refused `rate` (9 Hz once ≥ 7 intervals ≈ 0.8 s of the run are observed;
+  until then the data rules alone apply); ≥ 10 Hz with ±20 ms jitter, single drops and 15 Hz with every 7th frame
+  dropped → never `rate`; no new waiting at ≥ 10 Hz (nothing waits for a history). The rate history is kept across
+  STEP 4 targets and tracking losses (intervals across a loss are gaps) and fed from STEP 2 on; a camera / stream
+  change resets it.
+- Unchanged: 300 ms span, 400 ms hold, 4 frames, 200 ms gap, 300 ms fresh, 4 mm residual spread, every R25 / R30 rule.
+AC-R40A (unit, production `SightSampler` + the production push `sightSampleOf`, stationary eye, plane a 0.012 /
+k 0.272, take() at every ms 1000 – 3999 = 3000 points): 7 Hz 0/3000 (render 30 / 60 / 120); 8 Hz and 9 Hz 0/3000
+(refusals `rate`, `short` only before the rate is measurable); 10, 11, 12, 13, 14, 15, 20, 30 Hz 3000/3000 at render
+30 / 60 / 120 and capture phases 0, ¼, ½, ¾ of the period; ±20 ms jitter 10 / 15 Hz 3000/3000; 15 Hz every 7th
+dropped 3000/3000; 10 Hz one drop: refusals only within 400 ms after it. Time cases: duplicate ignored; out-of-order
+ignored; reset (−1 s) restarts the run; source change restarts the run; late (> 300 ms) not used; future not used.
+R25 / R30 unit cases unchanged. Before (`1ee531b` push = render time) reproduces 7 Hz 166/3000 and 8 / 9 Hz passing.
+
+### 12.5 R40B MEDIUM — stability is not alignment
+`HOLD_HINT.ok` claimed 「已對準」 from the residual spread alone (reviewer: x = +80 / 0 / −80 mm, residual 0 / −80 /
+−160 mm, all "已對準"). The gate is unchanged; the text says what was measured: 「✓ 追蹤穩定。請確認光線經過摺痕時仍然係
+一條直線，然後撳「已經係直線」。」 The tracked eye is not used to judge the alignment (no circular check); fixed side
+viewpoints and the independent centre check unchanged. AC-R40B (unit): the three positions → the stability verdict
+is `ok` for all three (unchanged) and the hint never says 已對準 / claims alignment.
+
+### 12.6 R41 MEDIUM — a character request belongs to the show flow it was made in
+Root cause: only 返回 (exit) cancelled a download in flight; 更多 → 重新校準 left the show without it (reviewer: Mint
+landed on stage and in storage during vcal). Rule: a request made in the show (切換) or committed at 開始展示 belongs to
+the show-entry flow (§12.2). Leaving the flow by ANY path (Home, 返回內容設定, 重新校準, 進階校準, …) cancels it in one
+place (`SetupController.go`): the late response is released, never put on stage, never stored, never in a new
+session. The in-show crease re-alignment stays inside the flow (not cancelled). Builder previews are untouched.
+AC-R41 (production UI, held response): Seed-san show → 切換 Mint (held) → close → 更多 → 重新校準 → vcal → release:
+stage and storage stay Seed-san. The five §11.4 cases are re-run unchanged.
+
+### 12.7 R42 — a diagnostic session = one formally started show
+Root cause: §11.5 ended a session only at Home / welcome; 更多 → 返回內容設定 → 開始展示 kept one session (reviewer: the
+meadow show kept the dots show's samples, first sample 3.62 s throughout). Rule: every confirmed 開始展示 (incl.
+繼續上次展示) increments `setup.showSession`; the recorder starts a new history session at the first show frame of a new
+`showSession` (Home / welcome still end one too). Pause, sheets, crease re-alignment, orientation (facing) and the
+background keep the session. A builder preview or a cancelled builder never clears the last show's history. No loop
+added. AC-R42 (production UI): dots show → 更多 → 返回內容設定 → meadow → 開始展示 → Home → useHistory(): every sample is
+from the meadow show (first sample time ≥ its start), session advanced; Home → builder → cancel → Home → the history
+is unchanged.
+
+### 12.8 R31 — verification split (no threshold changes)
+1. Deterministic (new e2e, labelled PERFORMANCE SEAM): the R31 flow (用估算值繼續 → advanced recalibration) with only
+   the READY latency inputs pinned (fps / tracking Hz / latency — environment-bound); every other READY check is
+   real. AC: after the advanced success runResult = calibrated / advanced / high, done title 校準完成, mark ✓,
+   confidence high, Home 已校準 — one consistent result.
+2. The original d07-consumer R31 once, alone, 1 worker, with GPU flags (opt-in `D07_GPU=1`, harness only). If the
+   environment does not reach 24 fps it stays NOT VERIFIED; no retries loop, no d07-consumer suite.
+
+### 12.9 Test scope and decision rules (G1)
+- New: `tests/unit/d07-review2.test.ts` (R40A, R40B, R42 recorder rule), `tests/e2e/d07-review2.spec.ts` (R38a, R38b,
+  R39, R41, R42, R31 deterministic). Run first on `1ee531b` (Before), then on the fix (After).
+- Re-run (directly affected, exact `file:line`): `d07-review` R38 ×3 + R39 + R41 ×5; unit files that use the sampler
+  or availability (`d07-review`, `d07-remediation`, `vcal-r25-r27`, `vcal-review`); `d07-consumer` R28 cold-start
+  table (the gate is on every LIVE entry); GPU Journey B and d06c §C11 / §C12 (STEP 4 sampler) — 1 worker.
+- The §11 unit scan models the production push; it now uses `sightSampleOf` (1ee531b pushed the render time) —
+  disclosed, no AC value changed.
+- Not run: Full Regression, VO, whole d07-consumer, PWA upgrade (no SW / storage migration change), R33 UI.
+- A failure is classified (product / harness / environment) before any re-run; an environment failure is reported as
+  NOT VERIFIED, never as passed.
