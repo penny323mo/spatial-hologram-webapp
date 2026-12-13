@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /private/tmp/claude-501/s/926911762759/scratchpad/d08-before
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed | 10 skipped (14)
+   Start at  20:10:55
+   Duration  171ms (tests 50%, transform 31%, import 18%, worker 2%)
+

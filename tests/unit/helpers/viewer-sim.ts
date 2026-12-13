@@ -46,10 +46,11 @@ export function rng(seed = 1) {
  * raw landmarks for an eye midpoint; the head faces `lookAt` (world) — its yaw rotates the iris baseline.
  * Returns the landmarks and the head yaw IN CAMERA SPACE (what the face transform reports).
  */
-export function observe(eye: V, truth: Truth, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; ipdM?: number; res?: { w: number; h: number } } = {}) {
+export function observe(eye: V, truth: Truth, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; ipdM?: number; res?: { w: number; h: number }; trueHfovDeg?: number } = {}) {
   const c = trueCamera(truth.side, truth.hingeDeg);
   const R = opts.res ?? RAW;
-  const f = R.w / 2 / Math.tan((TRUE.hfovDeg * Math.PI) / 360);
+  // D08 R53: the REAL camera's field of view may differ from the app's assumption (independent parameters)
+  const f = R.w / 2 / Math.tan(((opts.trueHfovDeg ?? TRUE.hfovDeg) * Math.PI) / 360);
   const ipd = opts.ipdM ?? TRUE.ipdM;
   // head yaw about world Y: the face normal points from the eye to lookAt (default: straight at −Z)
   const look = opts.lookAt ?? [eye[0], eye[1], eye[2] - 1];
@@ -117,8 +118,8 @@ export function layouts(truth: Truth, e: CalErr = {}) {
 }
 
 /** estimated eye (world, app layout) for a true eye — the existing estimator + camera-to-world */
-export function estimate(appLayout: SpatialLayout, eye: V, truth: Truth, e: CalErr = {}, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; useYaw?: boolean; res?: { w: number; h: number } } = {}): V {
-  const o = observe(eye, truth, { ...opts, ipdM: TRUE.ipdM });
+export function estimate(appLayout: SpatialLayout, eye: V, truth: Truth, e: CalErr = {}, opts: { lookAt?: V; noisePx?: number; gauss?: () => number; useYaw?: boolean; res?: { w: number; h: number }; trueHfovDeg?: number; trueIpdM?: number } = {}): V {
+  const o = observe(eye, truth, { ...opts, ipdM: opts.trueIpdM ?? TRUE.ipdM });
   const R = opts.res ?? RAW;
   const est = estimateEye(o.lms, R.w, R.h, { hfovDeg: TRUE.hfovDeg + (e.hfovErrDeg ?? 0), ipdM: TRUE.ipdM + (e.ipdErrM ?? 0), depthScale: 1, mirrorX: true, rotationDeg: 0 }, opts.useYaw === false ? 0 : o.yawCam);
   const p = est!.position;

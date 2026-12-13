@@ -1,0 +1,20 @@
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 88 modules transformed.
+
+(!) outDir /private/tmp/claude-501/s/926911762759/scratchpad/d08-before-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../d08-before-dist/index.html                             1.42 kB │ gzip:   0.58 kB
+../d08-before-dist/assets/index-B4bvJm07.css             39.82 kB │ gzip:   8.56 kB
+../d08-before-dist/assets/virtual-observer-B7hTDJOi.js    9.27 kB │ gzip:   4.07 kB
+../d08-before-dist/assets/vrm-D9WqPePA.js               146.81 kB │ gzip:  34.65 kB
+../d08-before-dist/assets/vision_bundle-CnWbrpHF.js     153.92 kB │ gzip:  45.35 kB
+../d08-before-dist/assets/index-odoYHFbh.js             392.96 kB │ gzip: 135.15 kB
+../d08-before-dist/assets/three-B6c24-1o.js             671.71 kB │ gzip: 168.95 kB
+
+✓ built in 152ms
+[precache] 26 files, version a47a5e94dc58
+exit 0
