@@ -368,3 +368,49 @@ back → stage tap success (video), a normal stage-tap journey, the new STEP 4 p
 No existing acceptance rule or existing test assertion was changed in this round (the new e2e's Before interaction was
 corrected before any After run: d433c19 already has the stage tap). No contradiction found in §8. Statuses:
 CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · CODE_REVIEW_PENDING · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.
+
+## 9. Independent Review Round 3 (PR #30 HEAD `d2441d9`) — REQUEST CHANGES (limited): R62
+Registered before any fix and before the Before evidence. Scope: R62 only. Kept unchanged (non-regression): the R61
+anchor rule and every R50 – R61 / A / B rule, R58 binding, R59 sample lifetime (`KEEP_MS` 1.5 s), the 4 mm materiality,
+the sampler's requirements and the tracking-rate rule, the fine / basic solver and its tolerances, the app's HFOV and IPD.
+
+### 9.1 Finding and root cause (verified on `d2441d9` with a probe of the production `SightHolds` / status)
+Right target, first stop 6 mm short (x 74, y 250), then the person lowers to y 225 and moves onto the sight plane at that
+height (x 73.2): the first eligible hold (window mean x 73.75, residual −6.25 mm) became the TRUSTED ANCHOR. The final
+position is truly aligned (filtered eye = true eye [73.2, 225, 420], residual ≈ 0) but, measured against the misaligned
+anchor, the move is downward (Δy −25), vertical (Δx −0.55) and material (Δresidual +6.25 mm > 4) → suspect → `realign`
+for good, because a downward-vertical move never moves the anchor (R61). After 9.6 s: `realign`, confirm false,
+progress 1, stuck false — `realign` is not part of the 8 s stuck timer, and the only retry in a target restarts all three
+targets (`vcalRetry` → `vcalSight('centre')`: right 2 records → 0, left 1 → 0). `d433c19` (before R61) completed the
+same input. Root cause: the anchor assumes the first still head was aligned; there is no user path to re-anchor.
+
+### 9.2 Rules
+- **R62a / R62b — an explicit, local recovery.** In `realign` the screen says 「⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返
+  畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。」 and shows 【重新對準呢個位置】 at once (the main action
+  of that state). `realign` also counts for the 8 s stuck timer (then 進階校準 / 匯出摘要 as for `move`).
+- **R62c — retry the current target** (【重新對準呢個位置】 and the new STEP 4 exit 「重試呢個位置」 are the same action):
+  the ONE binding rule first (camera, stream, epoch, geometry, live camera — invalid → the existing reset); then only
+  the current target: its anchor, candidate holds, kept sample, locked tap, entry position and the sampler's hold window
+  start again (only frames AFTER the retry count); the other targets' records, observations and binding are untouched;
+  nothing is recorded by the retry — the person holds still again (400 ms / 4 frames / 300 ms / 4 mm, rate, movement
+  rules) and confirms actively (the picture tap or the button). 「由頭再做」 (all three) stays a separate exit (the old
+  sight-stage 「重試」 renamed). Cancel / failure / reload never overwrite a valid stored calibration (the draft rule).
+- Not done: no automatic acceptance after a time, no acceptance because the tracked residual looks small (no circular
+  validation), no use of the simulated true eye or `straight()` in production, no change of the R61 anchor rule.
+
+### 9.3 Acceptance (AC-R62)
+| ID | Rule |
+|---|---|
+| 01 | Before (`d2441d9`): the six cases (left / right × 4 / 6 / 8 mm first stop, then y 225 on the sight plane, 9.6 s) stay `realign` (confirm false, progress 1, stuck false) with the filtered eye on the plane; reviewer controls (directly to the low aligned position; pure sideways 74 → 80; back to 80 / 250 after the refusal) complete |
+| 02 | After: the six cases complete through 【重新對準呢個位置】 + one confirmation (1 extra tap), recorded alignment error ≤ 4 mm, without returning to the original height and without redoing the centre or the other side |
+| 03 | retrying the right keeps 2 records, the left keeps 1 — record content and binding byte-identical |
+| 04 | taps right after the retry record nothing; the recorded sample's whole window was captured after the retry |
+| 05 | a camera / stream / epoch / geometry change during the retry resets by the existing rule (no mixing) |
+| 06 | R61: the reviewer's 5 durations × stage / button still refused |
+| 07 | direct alignment, sideways correction, lower natural eye height, look-down then back, along the aiming plane still complete |
+| 08 | real UI: centre → left → right first stop 6 mm off → lower and truly aligned → realign → 【重新對準呢個位置】 → 2 / 3 kept → fresh sample → picture tap → 校準完成 (screenshots + video; the button ≥ 44 px, not over the pattern, not across the crease) |
+
+### 9.4 Tests (G1)
+New `tests/unit/d08-review3.test.ts` (same file Before on `d2441d9` / After); controls `d08-review2` (R61) and
+`d08-review1` (R58 / R59 / binding) unit; e2e new `tests/e2e/d08-review3.spec.ts` (the AC 08 journey) and the R61
+slow-look-down recovery `d08-review2.spec.ts`; typecheck / build. No Full Regression, Virtual Observer, D06, D07.
