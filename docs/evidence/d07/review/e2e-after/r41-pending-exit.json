@@ -1,0 +1,17 @@
+{
+ "atExit": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "models": 1
+ },
+ "late": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "models": 1
+ },
+ "storedLate": "characters/seed-san.vrm"
+}

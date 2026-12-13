@@ -36,6 +36,10 @@ try {
     toast('正在記錄 10 秒空間數據（只存喺本機）…', 'info', 10500);
     setTimeout(() => downloadReport(buildSpatialReport(app, setup, recorder)), 10200);
   };
+  // D07 R42: back on Home / welcome = the show ended (the next show starts a new diagnostic history session)
+  setup.onChange(() => {
+    if (setup.step === 'home' || setup.step === 'welcome') recorder.endShow();
+  });
   app.on((w) => {
     if (w !== 'frame') return;
     const now = performance.now();

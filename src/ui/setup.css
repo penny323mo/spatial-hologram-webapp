@@ -184,3 +184,11 @@ body[data-setup="crease"] .dock { display: none; }
 .char-progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--cyan); transition: width .15s linear; }
 .chip-thumb { width: 22px; height: 40px; object-fit: cover; object-position: top; border-radius: 6px; margin-right: 6px; vertical-align: middle; }
 .show-choice:has(.chip-thumb) { display: inline-flex; align-items: center; padding-left: 6px; }
+/* D07 R40: STEP 4 live hold hint */
+.vcal-hold { margin: 4px 0 0; font-size: 13px; color: var(--amber, #ffc14d); }
+.vcal-hold:empty { display: none; }
+.vcal-hold.ok { color: var(--lime, #8dff6a); font-weight: 600; }
+/* D07 R38: the camera-check panel over the show — only the panel */
+.guide-hud.cam-only > :not(.cam-verify) { display: none !important; }
+/* over the show: above the show bar (返回 stays reachable) */
+body[data-setup="show"] .guide-hud.cam-only { bottom: calc(var(--dock-inset, 14px) + var(--bar-h, 56px) + 10px); }

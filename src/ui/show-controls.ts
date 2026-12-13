@@ -93,6 +93,8 @@ export class ShowControls {
       this.ps.playMotion(this.ps.charMotion);
     }
     if (!this.app.playing) this.app.togglePlay(); // re-entry starts playing, not paused
+    // D07 R41: a character still downloading when the show is left never lands later (stage or storage)
+    this.app.cancelCharacterLoad();
     this.setup.cancelSession();
     this.setup.go('home');
     await this.app.setTrackingMode('STATIC VIEW');

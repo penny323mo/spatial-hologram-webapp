@@ -1,0 +1,40 @@
+{
+ "before": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ },
+ "cards": {
+  "seed-san": "Seed-san原裝已下載",
+  "mint": "Mint雙馬尾偶像需要連線"
+ },
+ "failed": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": {
+   "url": "characters/extra/mint.vrm",
+   "label": "Mint",
+   "state": "error",
+   "error": "離線中，需要連線先可以下載"
+  },
+  "error": "離線中，需要連線先可以下載",
+  "models": 1
+ },
+ "ui": {
+  "text": "未能下載「Mint」：離線中，需要連線先可以下載。目前角色保留。",
+  "retry": true,
+  "mintPressed": "false"
+ },
+ "retried": {
+  "url": "characters/extra/mint.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ }
+}

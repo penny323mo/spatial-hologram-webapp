@@ -322,7 +322,25 @@ export const HOLD_GAP_MS = 200;
  *  plane, in depth, or vertically where k = 0 leaves r unchanged; without a plane: the x spread (previous rule) */
 export const HOLD_SPREAD_M = SIGNIFICANCE_K * AIM_SIGMA_M;
 export interface SightSample { t: number; frameTs: number; eye: readonly number[] }
-export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number } | { ok: false; reason: 'stale' | 'short' | 'gap' | 'moving'; frames: number };
+export type SightRefusal = 'stale' | 'short' | 'gap' | 'rate' | 'moving';
+export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number } | { ok: false; reason: SightRefusal; frames: number };
+/** the refusal note after a tap (R25-D / R30 texts; D07 R40 adds the real cause for a too-slow tracker) */
+export const HOLD_NOTE: Record<SightRefusal, string> = {
+  stale: '追蹤中斷咗，請望住手機再試一次。',
+  gap: '追蹤中斷咗，請望住手機再試一次。',
+  moving: '請對準之後停定唔郁，再撳「已經係直線」。',
+  short: '請對準之後停一停（大約半秒），再撳「已經係直線」。',
+  rate: '追蹤太慢（每秒少於約 10 格），請改善光線或者關閉其他 app，再試。',
+};
+/** D07 R40: the live hint while STEP 4 waits for the tap (the same gate the tap uses) */
+export const HOLD_HINT: Record<'ok' | SightRefusal, string> = {
+  ok: '✓ 已對準，可以撳「已經係直線」。',
+  short: '對準之後停定唔郁半秒…',
+  moving: '對準之後停定唔郁半秒…',
+  stale: '追蹤中斷咗，請望住手機。',
+  gap: '追蹤中斷咗，請望住手機。',
+  rate: HOLD_NOTE.rate,
+};
 export class SightSampler {
   private buf: SightSample[] = [];
   private since = 0;
@@ -345,15 +363,29 @@ export class SightSampler {
     this.buf.push(s);
     while (this.buf.length && this.buf[0].t < s.t - 2 * HOLD_MS) this.buf.shift();
   }
-  /** @param plane the shown target's sight plane x = a + k·y (sightPlane) — the residual the stability rule uses */
+  /**
+   * @param plane the shown target's sight plane x = a + k·y (sightPlane) — the residual the stability rule uses
+   * D07 R40 (spec §11.3): judged on the SAMPLES — the window is anchored on the newest sample, not on the tap time, so
+   * the verdict only changes when a new frame arrives or freshness runs out (no flicker between frames).
+   */
   take(now: number, plane?: { a: number; k: number } | null): SightTake {
-    const last = this.buf[this.buf.length - 1];
+    const buf = this.buf;
+    const last = buf[buf.length - 1];
     if (!last || now - last.t > FRESH_MS) return { ok: false, reason: 'stale', frames: 0 };
-    const win = this.buf.filter((x) => x.t >= now - HOLD_MS);
-    if (now - this.since < HOLD_MS || win.length < HOLD_MIN_FRAMES) return { ok: false, reason: 'short', frames: win.length };
-    const spanMs = win[win.length - 1].t - win[0].t;
+    if (now - this.since < HOLD_MS) return { ok: false, reason: 'short', frames: buf.length };
+    // anchored window [last.t − HOLD_MS, last.t]
+    let w0 = buf.length - 1;
+    while (w0 > 0 && buf[w0 - 1].t >= last.t - HOLD_MS) w0--;
+    for (let i = w0 + 1; i < buf.length; i++) if (buf[i].t - buf[i - 1].t > HOLD_GAP_MS) return { ok: false, reason: 'gap', frames: buf.length - w0 };
+    // fewer than HOLD_MIN_FRAMES in a full window = the tracking is slower than supported (a window that still reaches
+    // back before the target appeared is only short)
+    if (buf.length - w0 < HOLD_MIN_FRAMES) return { ok: false, reason: last.t - HOLD_MS >= this.since ? 'rate' : 'short', frames: buf.length - w0 };
+    // evaluation set: the anchored window, extended back over the continuous run until it spans HOLD_SPAN_MS
+    let e0 = w0;
+    while (last.t - buf[e0].t < HOLD_SPAN_MS && e0 > 0 && buf[e0].t - buf[e0 - 1].t <= HOLD_GAP_MS) e0--;
+    const win = buf.slice(e0);
+    const spanMs = last.t - win[0].t;
     if (spanMs < HOLD_SPAN_MS) return { ok: false, reason: 'short', frames: win.length };
-    for (let i = 1; i < win.length; i++) if (win[i].t - win[i - 1].t > HOLD_GAP_MS) return { ok: false, reason: 'gap', frames: win.length };
     const r = win.map((x) => (plane ? x.eye[0] - (plane.a + plane.k * x.eye[1]) : x.eye[0]));
     const spread = Math.max(...r) - Math.min(...r);
     if (spread > HOLD_SPREAD_M) return { ok: false, reason: 'moving', frames: win.length };

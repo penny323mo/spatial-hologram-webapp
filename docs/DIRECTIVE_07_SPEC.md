@@ -412,3 +412,26 @@ Unit first (R38 rule, R39, R40, R42). Targeted e2e only: new `d07-review.spec.ts
 hidden, R39 confirm tap, R41 ×5, R33-UI); re-run only the existing cases whose path changes: d07-consumer R28 cold-start
 cases that now need the confirm tap, Journey B, d06c §C12 sampler-related cases. No full d07-consumer, no Full
 Regression, no VO, no SwiftShader study, no repeat of the reviewer's PWA-upgrade run (migration / SW untouched).
+
+### 11.8 Verification results (written after the runs; no threshold or AC in §11.1 – §11.7 was changed)
+Details and files: `docs/evidence/d07/REPORT.md` §6, `docs/evidence/d07/review/`.
+- Every review finding reproduced on the unmodified `587c368` source (Before build = `fc19399`, docs-only difference):
+  R38 (an ok check survived A→B in position — READY then entered the show with camera B — and in the show the eye
+  followed B; hidden / revoked kept `ok`), R39 (null→null / A→null applied, A→B same label re-bound without asking),
+  R40 (render-quantised scan: 10 Hz 1900/3000, 11 Hz 1336/3000 …), R41 (show switch not stored; late download landed
+  after 返回), R42 (20 samples, 10 from the previous show), R33 UI (retry bottom 890.5 > body bottom 880).
+- **AC-R40 7 Hz NOT MET**: 166/3000 confirmation points pass (all refusals say `rate`). §11.3's "below 7.5 Hz it never
+  holds 4" ignored the render-tick quantisation of the sample time: a 7 Hz camera on a 30 Hz render grid gives
+  133.3 / 166.7 ms intervals, and three 133.3 ms intervals put 4 samples into the inclusive 400 ms window. The derivation
+  was wrong, not the rule; the test keeps the registered expectation (fails) — Reviewer decision. 10 – 30 Hz (render
+  30 / 60 / 120 Hz, jitter ±20 ms, dropped frames) meet their AC (3000/3000).
+- Test-harness defects found in the After runs (not product changes): `locator.textContent()` on an absent show hint
+  waited until the test timeout (R39 hung; R38 position was delayed until READY had entered the show with camera A) →
+  read without waiting; the camera seam pinned the track's deviceId but not the enumeration, so the live camera was
+  "not enumerated" (`unknown` instead of `probable`) → the seam pins both (a real browser lists the live camera).
+- `d07-consumer` R31 (advanced READY) fails in this session on the After build (×2) AND on the unmodified `587c368`
+  build (×1, render 17 – 20 fps < the 24 fps latency floor; host load average 18 from an unrelated process); it passed
+  once on `587c368` in the same session. Classified as environment (headless software-GL render rate at the threshold);
+  NOT counted as passed.
+- Found in the After screenshot: the R38 panel over the show overlapped the show bar and the position hint → the panel
+  sits above the show bar and the hint is hidden while it is shown (CSS / one line in `SetupUI.render`).

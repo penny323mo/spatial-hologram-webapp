@@ -1,0 +1,53 @@
+
+Running 1 test using 1 worker
+
+[1/1] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home)
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home)
+[DBG] {"step":"position","purpose":"calibrate","camCheck":null,"hold":false,"st":{"hz":13,"lat":14.099999999998545,"status":"tracking"},"fps":13,"lat":{"id":"latency","status":"ADJUST","priority":11,"instruction":"追蹤太慢：請關閉其他 App，或者喺設定降低畫質","detail":"13fps · 13Hz · -3ms"}}
+
+[DBG] {"step":"position","purpose":"calibrate","camCheck":null,"hold":false,"st":{"hz":17,"lat":13.900000000001455,"status":"tracking"},"fps":18,"lat":{"id":"latency","status":"ADJUST","priority":11,"instruction":"追蹤太慢：請關閉其他 App，或者喺設定降低畫質","detail":"18fps · 17Hz · 14ms"}}
+
+[DBG] {"step":"position","purpose":"calibrate","camCheck":null,"hold":false,"st":{"hz":17,"lat":13.700000000004366,"status":"tracking"},"fps":17,"lat":{"id":"latency","status":"ADJUST","priority":11,"instruction":"追蹤太慢：請關閉其他 App，或者喺設定降低畫質","detail":"17fps · 17Hz · -3ms"}}
+
+[DBG] {"step":"position","purpose":"calibrate","camCheck":null,"hold":false,"st":{"hz":15,"lat":-3.1000000000058208,"status":"tracking"},"fps":15,"lat":{"id":"latency","status":"ADJUST","priority":11,"instruction":"追蹤太慢：請關閉其他 App，或者喺設定降低畫質","detail":"15fps · 15Hz · -3ms"}}
+
+[DBG] {"step":"position","purpose":"calibrate","camCheck":null,"hold":false,"st":{"hz":8,"lat":31.10000000000582,"status":"tracking"},"fps":8,"lat":{"id":"latency","status":"ADJUST","priority":11,"instruction":"追蹤太慢：請關閉其他 App，或者喺設定降低畫質","detail":"8fps · 8Hz · 31ms"}}
+
+[DBG] {"step":"position","purpose":"calibrate","camCheck":null,"hold":false,"st":{"hz":14,"lat":31.89999999999418,"status":"tracking"},"fps":14,"lat":{"id":"latency","status":"ADJUST","priority":11,"instruction":"追蹤太慢：請關閉其他 App，或者喺設定降低畫質","detail":"14fps · 14Hz · 32ms"}}
+
+  1) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home) 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "done"
+    Received: "position"
+
+    Call Log:
+    - Timeout 90000ms exceeded while waiting on the predicate
+
+      481 |     await tap(page, 'plane-consistent', 30_000);
+      482 |     for (let i = 0; i < 6 && process.env.D07_DEBUG; i++) { await page.waitForTimeout(3000); console.log('[DBG]', JSON.stringify(await page.evaluate(() => { const w = (window as any).__spatial, t = w.app.tracking; return { step: w.setup.step, purpose: w.setup.purpose, camCheck: w.setup.camCheck, hold: t.profileHold, st: { hz: t.stats.hz, lat: t.stats.latencyMs, status: t.stats.status }, fps: w.app.perf.fps, lat: w.setup.state?.checks?.find((c: any) => c.id === 'latency') }; }))); }
+    > 483 |     await expect.poll(() => state(page).then((s) => s.step), { timeout: 90_000 }).toBe('done');
+          |                                                                                   ^
+      484 |     out.advanced = { done: await doneOf(), calibrated: (await state(page)).calibrated };
+      485 |     await tap(page, 'done-home');
+      486 |     (out.advanced as any).home = await atHome(page);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:483:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home) 

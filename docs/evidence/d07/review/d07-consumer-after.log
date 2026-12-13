@@ -1,0 +1,118 @@
+
+Running 21 tests using 1 worker
+
+[1/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 inner-valid
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 inner-valid
+[R28 inner-valid] {"case":"inner-valid","camera":"dev-inner-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":130,"role":"inner","deviceId":"dev-inner-sim","eyeX":-0.0000015116279070137573,"camCheck":{"state":"ok","match":"assigned","role":"inner","deviceId":"dev-inner-sim","bind":{"role":"inner","deviceId":"dev-inner-sim","label":"fake_device_0","serial":1}},"calibrated":true,"running":true,"panel":null,"continued":true},"confirmed":null,"live":{"mode":"LIVE CAMERA","status":"tracking","role":"inner","newFrames":35,"eyeMoveMm":60},"choice":null,"otherBoundAfter":null,"seconds":25}
+
+[2/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 outer-valid
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 outer-valid
+[R28 outer-valid] {"case":"outer-valid","camera":"dev-outer-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":134,"role":"outer","deviceId":"dev-outer-sim","eyeX":-0.0000015116279070137573,"camCheck":{"state":"ok","match":"assigned","role":"outer","deviceId":"dev-outer-sim","bind":{"role":"outer","deviceId":"dev-outer-sim","label":"fake_device_0","serial":1}},"calibrated":true,"running":true,"panel":null,"continued":true},"confirmed":null,"live":{"mode":"LIVE CAMERA","status":"tracking","role":"outer","newFrames":34,"eyeMoveMm":60},"choice":null,"otherBoundAfter":null,"seconds":24}
+
+[3/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-bound
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-bound
+[R28 other-valid-bound] {"case":"other-valid-bound","camera":"dev-x-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":92,"role":"other","deviceId":"dev-x-sim","eyeX":-0.0000015116279070137573,"camCheck":{"state":"ok","match":"exact","role":"other","deviceId":"dev-x-sim","bind":{"role":"other","deviceId":"dev-x-sim","label":"fake_device_0","serial":1}},"calibrated":true,"running":true,"panel":null,"continued":true},"confirmed":null,"live":{"mode":"LIVE CAMERA","status":"tracking","role":"other","newFrames":27,"eyeMoveMm":60},"choice":null,"otherBoundAfter":"dev-x-sim","seconds":26}
+
+[4/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-legacy-unbound
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 other-valid-legacy-unbound
+[R28 other-valid-legacy-unbound] {"case":"other-valid-legacy-unbound","camera":"dev-x-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":86,"role":"other","deviceId":"dev-x-sim","eyeX":-0.0000015116279070137573,"camCheck":{"state":"ok","match":"legacy","role":"other","deviceId":"dev-x-sim","bind":{"role":"other","deviceId":"dev-x-sim","label":"fake_device_0","serial":1}},"calibrated":true,"running":true,"panel":null,"continued":true},"confirmed":null,"live":{"mode":"LIVE CAMERA","status":"tracking","role":"other","newFrames":28,"eyeMoveMm":60},"choice":null,"otherBoundAfter":"dev-x-sim","seconds":30}
+
+[5/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 unassigned-camera
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 unassigned-camera
+[R28 unassigned-camera] {"case":"unassigned-camera","camera":"dev-new-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"position","mode":"LIVE CAMERA","camera":"active","status":"loading-model","frames":0,"role":"other","deviceId":"dev-new-sim","eyeX":0,"camCheck":{"state":"unverified","reason":"uncalibrated","role":"other","deviceId":"dev-new-sim"},"calibrated":true,"running":true,"panel":"呢個鏡頭未校準。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。係同一個鏡頭重試校準呢個鏡頭用模擬模式繼續","continued":false},"confirmed":null,"live":null,"choice":{"retry":true,"recalibrate":true,"sim":true,"after":{"step":"show","mode":"MANUAL SIMULATION","chip":"模擬（冇真實追蹤）"}},"otherBoundAfter":null,"seconds":24}
+
+[6/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 changed-deviceId
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 changed-deviceId
+[R28 changed-deviceId] {"case":"changed-deviceId","camera":"dev-b-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"position","mode":"LIVE CAMERA","camera":"active","status":"loading-model","frames":0,"role":"other","deviceId":"dev-b-sim","eyeX":0,"camCheck":{"state":"unverified","reason":"other-device","match":"different","role":"other","deviceId":"dev-b-sim"},"calibrated":true,"running":true,"panel":"而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。係同一個鏡頭重試校準呢個鏡頭用模擬模式繼續","continued":false},"confirmed":null,"live":null,"choice":{"retry":true,"recalibrate":true,"sim":true,"after":{"step":"show","mode":"MANUAL SIMULATION","chip":"模擬（冇真實追蹤）"}},"otherBoundAfter":"dev-a-sim","seconds":19}
+
+[7/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 changed-deviceId-same-label
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 changed-deviceId-same-label
+[R28 changed-deviceId-same-label] {"case":"changed-deviceId-same-label","camera":"dev-b-sim","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":75,"role":"other","deviceId":"dev-b-sim","eyeX":-0.0000015116279070137573,"camCheck":{"state":"ok","match":"unknown","role":"other","deviceId":"dev-b-sim","bind":{"role":"other","deviceId":"dev-b-sim","label":"fake_device_0","serial":1}},"calibrated":true,"running":true,"panel":null,"continued":false},"confirmed":{"boundBeforeTap":"dev-a-sim","match":"unknown"},"live":{"mode":"LIVE CAMERA","status":"tracking","role":"other","newFrames":34,"eyeMoveMm":60},"choice":null,"otherBoundAfter":"dev-b-sim","seconds":22}
+
+[8/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 no-valid-profile
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:202:5 › D07 R28 — cold start: stored availability vs the live camera identity › R28 no-valid-profile
+[R28 no-valid-profile] {"case":"no-valid-profile","camera":"dev-x-sim","home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":true,"on":"false"},"simLabel":true},"step":"show","mode":"MANUAL SIMULATION","camera":"idle","status":"off","frames":0,"role":"inner","deviceId":null,"eyeX":-0.07075411215615092,"camCheck":null,"calibrated":false,"running":true,"panel":null,"continued":false},"confirmed":null,"live":{"mode":"MANUAL SIMULATION","status":"off","role":"inner","newFrames":0,"eyeMoveMm":41},"choice":null,"otherBoundAfter":null,"seconds":17}
+
+[9/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:269:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 valid profile after a PWA reload (service worker) — Journey B with the actual tracking mode
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:269:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 valid profile after a PWA reload (service worker) — Journey B with the actual tracking mode
+[R28 reload] [{"pass":"first","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"step":"show","mode":"LIVE CAMERA","camCheck":{"state":"ok","match":"legacy","role":"other","deviceId":"dev-x-sim","bind":{"role":"other","deviceId":"dev-x-sim","label":"fake_device_0","serial":1}}},"live":{"mode":"LIVE CAMERA","status":"tracking","role":"other","newFrames":17,"eyeMoveMm":60},"back":{"step":"home","camera":"idle","mode":"STATIC VIEW"},"sw":true},{"pass":"after-reload","home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"step":"show","mode":"LIVE CAMERA","camCheck":{"state":"ok","match":"exact","role":"other","deviceId":"dev-x-sim","bind":{"role":"other","deviceId":"dev-x-sim","label":"fake_device_0","serial":1}}},"live":{"mode":"LIVE CAMERA","status":"tracking","role":"other","newFrames":34,"eyeMoveMm":60},"back":{"step":"home","camera":"idle","mode":"STATIC VIEW"},"sw":true}]
+
+[10/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:298:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 camera permission denied (WebKit, real NotAllowedError)
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:298:3 › D07 R28 — cold start: stored availability vs the live camera identity › R28 camera permission denied (WebKit, real NotAllowedError)
+[R28 denied] {"home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"entry":{"builder":{"tracking":{"disabled":false,"on":"true"},"simLabel":false},"step":"position","mode":"LIVE CAMERA","camera":"denied","status":"error","frames":0,"role":"inner","deviceId":null,"eyeX":0,"camCheck":{"state":"blocked","reason":"denied"},"calibrated":true,"running":true,"panel":"鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。係同一個鏡頭重試校準呢個鏡頭用模擬模式繼續","continued":false},"after":{"step":"show","mode":"MANUAL SIMULATION"}}
+
+[11/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:354:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29a + R36: an upgraded (v2) profile recalibrated with the quick visual steps is calibrated in session and after reload; the record is minimal
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:354:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29a + R36: an upgraded (v2) profile recalibrated with the quick visual steps is calibrated in session and after reload; the record is minimal
+[R29a] {"before":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]}},"done":{"title":"校準完成","upgrade":{"flag":false,"roles":[]},"calibrated":true},"session":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"reload":{"home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":false,"roles":[]}}}
+
+[12/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:390:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29b: one old (v2) profile does not block a valid one
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:390:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29b: one old (v2) profile does not block a valid one
+[R29b] {"home":{"status":"● 已校準 · 頭部追蹤可用","calibrated":true,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["outer"]},"entry":{"step":"show","mode":"LIVE CAMERA"},"live":{"mode":"LIVE CAMERA","status":"tracking","role":"inner","newFrames":34,"eyeMoveMm":60}}
+
+[13/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:407:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29c + R36: cancel / rejection / estimate never clear the upgrade state; the rejected record is minimal
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:407:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R29c + R36: cancel / rejection / estimate never clear the upgrade state; the rejected record is minimal
+[R29c] {"cancel":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]}},"sightRefusals":[],"rejected":{"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]},"recordResult":"rejected"},"estimate":{"done":{"mark":"≈","title":"用估算值繼續（未校準）","confidence":"校準可信程度：估算"},"home":{"status":"○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）","calibrated":false,"camera":"idle","mode":"STATIC VIEW"},"upgrade":{"flag":true,"roles":["other"]}}}
+
+[14/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home)
+  1) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home) 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "done"
+    Received: "position"
+
+    Call Log:
+    - Timeout 90000ms exceeded while waiting on the predicate
+
+      480 |     await tap(page, 'plane-ok');
+      481 |     await tap(page, 'plane-consistent', 30_000);
+    > 482 |     await expect.poll(() => state(page).then((s) => s.step), { timeout: 90_000 }).toBe('done');
+          |                                                                                   ^
+      483 |     out.advanced = { done: await doneOf(), calibrated: (await state(page)).calibrated };
+      484 |     await tap(page, 'done-home');
+      485 |     (out.advanced as any).home = await atHome(page);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:482:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[15/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:501:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R36: 清除資料 removes the diagnostic record; camera pairing survives the migration
+[16/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:544:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→seed: the last choice wins
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:544:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→seed: the last choice wins
+[R32 mint→seed] {"start":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"mid":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"final":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1}}
+
+[17/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:544:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→vivi: the last choice wins
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:544:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→vivi: the last choice wins
+[R32 mint→vivi] {"start":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"mid":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"characters/extra/vivi.vrm","download":{"url":"characters/extra/vivi.vrm","label":"Vivi","state":"loading","error":""},"error":"","models":1},"final":{"url":"characters/extra/vivi.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1}}
+
+[18/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:544:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→leave: the last choice wins
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:544:66 › D07 R32 – R35 — characters, builder draft, diagnostics › R32 A→mint→leave: the last choice wins
+[R32 mint→leave] {"start":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"mid":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"final":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1}}
+
+[19/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:575:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R33: offline, an un-downloaded character fails visibly with a retry and the current character stays
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:575:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R33: offline, an un-downloaded character fails visibly with a retry and the current character stays
+[R33] {"before":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1},"cards":{"seed-san":"Seed-san原裝已下載","mint":"Mint雙馬尾偶像需要連線"},"failed":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":{"url":"characters/extra/mint.vrm","label":"Mint","state":"error","error":"離線中，需要連線先可以下載"},"error":"離線中，需要連線先可以下載","models":1},"ui":{"text":"未能下載「Mint」：離線中，需要連線先可以下載。目前角色保留。","retry":true,"mintPressed":"false"},"retried":{"url":"characters/extra/mint.vrm","state":"ready","loadingUrl":"","download":null,"error":"","models":1}}
+
+[20/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:611:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R34: an abandoned builder preview never replaces the last show
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:611:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R34: an abandoned builder preview never replaces the last show
+[R34] {"shown":{"scene":"dots","motion":"Wave","url":"characters/seed-san.vrm"},"prefs":{"scene":"dots","motion":"Wave","tracking":true,"controls":true,"shown":true},"resumed":{"scene":"dots","motion":"Wave","url":"characters/seed-san.vrm"}}
+
+[21/21] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:648:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R35: Home export carries the last show's history without starting the camera; no history → reason
+[duo-chromium] › tests/e2e/d07-consumer.spec.ts:648:3 › D07 R32 – R35 — characters, builder draft, diagnostics › R35: Home export carries the last show's history without starting the camera; no history → reason
+[R35] {"none":{"ms":39,"recordingLength":0,"source":"none","note":"冇最近展示嘅數據：請喺展示入面撳「更多 → 匯出診斷報告」錄製 10 秒。","cameraEverActive":false,"loopEverRunning":false},"withHistory":{"ms":32,"recordingLength":34,"source":"last-show","note":null,"cameraEverActive":false,"loopEverRunning":false}}
+
+  1 failed
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home) 
+  20 passed (11.4m)

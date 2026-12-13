@@ -38,6 +38,13 @@ export class SpatialRecorder {
   static readonly HISTORY_S = 30;
   private history: RecSample[] = [];
   private lastHist = 0;
+  /** D07 R42: the history belongs to ONE show — Home / welcome ends it, the next show frame starts a new session
+   *  (pause, sheets and the background keep step 'show' → the same session) */
+  session = 0;
+  private ended = false;
+  endShow(): void {
+    if (this.history.length) this.ended = true;
+  }
   get active(): boolean {
     return performance.now() < this.until;
   }
@@ -73,8 +80,14 @@ export class SpatialRecorder {
   }
   tick(app: App, setup: SetupController): void {
     const now = performance.now();
+    if (setup.step === 'home' || setup.step === 'welcome') this.endShow();
     if (setup.step === 'show' && now - this.lastHist >= 100) {
       this.lastHist = now;
+      if (this.ended || this.session === 0) {
+        this.history = [];
+        this.session++;
+        this.ended = false;
+      }
       this.history.push(this.sample(app, setup, now));
       const from = now / 1000 - SpatialRecorder.HISTORY_S;
       while (this.history.length && (this.history[0].t < from || this.history.length > SpatialRecorder.HISTORY_S * 10)) this.history.shift();
@@ -221,6 +234,7 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
     performance: { fps: app.perf.fps, frameMs: app.perf.frameMs, quality: app.perf.current.level, contextLosses: app.renderer.contextLossCount, webglError: glError, thermal: app.thermalDiagnostics() },
     recording: rec.samples,
     recordingSource: rec.source,
+    recordingSession: rec.source === 'none' ? null : rec.session, // D07 R42: the show the history belongs to
     recordingAgeS: rec.ageS,
     recordingNote: rec.note,
   };

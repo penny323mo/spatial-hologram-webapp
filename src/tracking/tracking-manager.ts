@@ -677,20 +677,41 @@ export class TrackingManager {
       return { world: this.simEye, mode: this.mode, valid: true };
     }
     this.heldTarget = layout.defaultEye;
+    // D07 R38: the live camera is not (yet) verified for the show → its eye is never used; the last shown eye is held
+    // in world space and eased to the default eye (the tracking-loss hold) — never a switch to simulation
+    if (this.profileHold) {
+      this.profileHeld ??= { eye: this.lastShown ?? layout.defaultEye, since: nowMs };
+      return { world: heldEye(this.profileHeld.eye, layout.defaultEye, nowMs - this.profileHeld.since), mode: this.mode, valid: false };
+    }
+    if (this.profileHeld) {
+      // verified again: blend from the held eye (never a jump)
+      this.reacquire = { from: heldEye(this.profileHeld.eye, layout.defaultEye, nowMs - this.profileHeld.since), at: nowMs };
+      this.profileHeld = null;
+    }
     if (!this.filtered) return { world: layout.defaultEye, mode: this.mode, valid: false };
+    const s = this.sampleTracked(nowMs, layout);
+    this.lastShown = s.world;
+    return s;
+  }
+  /** D07 R38: set by the setup controller while the show-entry camera check is not ok */
+  profileHold = false;
+  private profileHeld: { eye: Vec3; since: number } | null = null;
+  private lastShown: Vec3 | null = null;
+  private sampleTracked(nowMs: number, layout: SpatialLayout): EyeSample {
+    const filtered = this.filtered!;
     if (this.stats.status === 'tracking') {
       this.stats.latencyMs = nowMs - this.lastCaptureAt;
-      let world = this.filtered;
+      let world = filtered;
       if (this.reacquire) {
         const k = (nowMs - this.reacquire.at) / REACQUIRE_MS;
         if (k >= 1) this.reacquire = null;
-        else world = reacquireEye(this.reacquire.from, this.filtered, k);
+        else world = reacquireEye(this.reacquire.from, filtered, k);
       }
       return { world, mode: this.mode, valid: true };
     }
     // Lost / interrupted: the eye is held in WORLD space (not camera space) so hinge changes do
     // not drag it around; then ease back to the default eye.
-    return { world: heldEye(this.filtered, layout.defaultEye, nowMs - this.lostSince), mode: this.mode, valid: false };
+    return { world: heldEye(filtered, layout.defaultEye, nowMs - this.lostSince), mode: this.mode, valid: false };
   }
   private heldTarget: Vec3 | null = null;
   /** raw face geometry of the last detection (for automatic axis calibration); never exported */

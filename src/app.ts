@@ -532,6 +532,11 @@ export class App {
     if (this.character.loaded) this.characterState = 'ready';
     this.emit('character');
   }
+  /** D07 R41: 開始展示 while the chosen character is still downloading — it is remembered when it lands, if still current */
+  private commitSeq = -1;
+  commitCharacterOnLoad(): void {
+    if (this.characterDownload?.state === 'loading') this.commitSeq = this.loadSeq;
+  }
   /** @param remember store it as the remembered character (false: a builder preview, committed when the show starts) */
   async loadCharacter(url: string, label: string, isUserFile = false, remember = true): Promise<void> {
     const seq = ++this.loadSeq; // a newer choice supersedes a download still in flight
@@ -562,7 +567,7 @@ export class App {
       this.characterUrl = isUserFile ? '' : url;
       this.characterError = '';
       this.characterDownload = null;
-      if (!isUserFile && remember) this.rememberCharacter(url);
+      if (!isUserFile && (remember || seq === this.commitSeq)) this.rememberCharacter(url);
       this.relayout();
       this.active.activate?.();
     } catch (e) {

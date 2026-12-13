@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[1/1] [duo-chromium] › tests/e2e/d07-review.spec.ts:189:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 A→B during the show: the panel over the show, the eye of camera B is never used, no silent simulation
+[duo-chromium] › tests/e2e/d07-review.spec.ts:189:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 A→B during the show: the panel over the show, the eye of camera B is never used, no silent simulation
+[R38 show] {"inShow":{"step":"show","mode":"LIVE CAMERA"},"liveA":{"mode":"LIVE CAMERA","status":"tracking","newFrames":21,"eyeMoveMm":60},"afterSwitch":{"state":{"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":129,"role":"other","deviceId":"dev-b-sim","eyeX":0,"camCheck":{"state":"unverified","reason":"other-device","match":"different"},"profileHold":true,"serial":1},"ui":{"panel":"而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。","confirm":false,"cont":false,"hint":"請向後移少少"}},"eyeMoveWithBmm":0,"modeAfter":"LIVE CAMERA"}
+
+  1 passed (46.0s)

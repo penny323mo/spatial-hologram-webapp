@@ -186,15 +186,16 @@ const LIVE_OK = (l: { mode: string; status: string; newFrames: number; eyeMoveMm
 
 // ============================================================================================ R28 cold start
 test.describe('D07 R28 — cold start: stored availability vs the live camera identity', () => {
-  const CASES: { name: string; cal: () => any; camera: string; expect: 'live' | 'uncalibrated' | 'other-device' | 'sim'; home: boolean }[] = [
+  const CASES: { name: string; cal: () => any; camera: string; expect: 'live' | 'confirm' | 'uncalibrated' | 'other-device' | 'sim'; home: boolean }[] = [
     { name: 'inner-valid', cal: () => calWith({ inner: {} }, { 'dev-inner-sim': 'inner' }), camera: 'dev-inner-sim', expect: 'live', home: true },
     { name: 'outer-valid', cal: () => calWith({ outer: {} }, { 'dev-outer-sim': 'outer' }), camera: 'dev-outer-sim', expect: 'live', home: true },
     { name: 'other-valid-bound', cal: () => calWith({ other: { boundDeviceId: 'dev-x-sim' } }), camera: 'dev-x-sim', expect: 'live', home: true },
     { name: 'other-valid-legacy-unbound', cal: () => calWith({ other: {} }), camera: 'dev-x-sim', expect: 'live', home: true },
     { name: 'unassigned-camera', cal: () => calWith({ inner: {} }, { 'dev-inner-sim': 'inner' }), camera: 'dev-new-sim', expect: 'uncalibrated', home: true },
     { name: 'changed-deviceId', cal: () => calWith({ other: { boundDeviceId: 'dev-a-sim' } }), camera: 'dev-b-sim', expect: 'other-device', home: true },
-    // a new deviceId for the same camera: its label (Chromium's fake device, the only camera) identifies it again
-    { name: 'changed-deviceId-same-label', cal: () => calWith({ other: { boundDeviceId: 'dev-a-sim', boundLabel: 'fake_device_0' } }), camera: 'dev-b-sim', expect: 'live', home: true },
+    // a new deviceId for the same camera: the label is supporting evidence only — the user confirms ONCE (spec §11.2,
+    // review R39; superseded: automatic re-bind), then LIVE
+    { name: 'changed-deviceId-same-label', cal: () => calWith({ other: { boundDeviceId: 'dev-a-sim', boundLabel: 'fake_device_0' } }), camera: 'dev-b-sim', expect: 'confirm', home: true },
     { name: 'no-valid-profile', cal: () => calWith({}), camera: 'dev-x-sim', expect: 'sim', home: false },
   ];
   for (const c of CASES) {
@@ -207,7 +208,19 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
       await installViewer(page);
       const home = await atHome(page);
       if (c.name === 'other-valid-legacy-unbound' || c.name === 'no-valid-profile') await shot(page, `r28-${c.name}-home`);
-      const entry = await showEntry(page);
+      let entry = await showEntry(page);
+      let confirmed: unknown = null;
+      if (c.expect === 'confirm' && entry.camCheck?.state === 'confirm') {
+        // the one 「係同一個鏡頭」 tap, then the viewing-position check → show
+        const boundBeforeTap = (await stored(page, CAL_KEY))?.cameraProfiles?.other?.boundDeviceId ?? null;
+        await shot(page, `r28-${c.name}-confirm`);
+        await tap(page, 'cam-confirm');
+        await until(() => state(page), (s) => s.camCheck?.state === 'ok', 10_000);
+        if ((await state(page)).step === 'position' && (await visible(page, 'hud-continue'))) await tap(page, 'hud-continue', 5_000).catch(() => {});
+        const s = await until(() => state(page), (x) => x.step === 'show', 20_000);
+        confirmed = { boundBeforeTap, match: entry.camCheck?.match ?? null };
+        entry = { ...entry, ...s, panel: null };
+      }
       const live = entry.step === 'show' ? await liveCheck(page) : null;
       let choice: unknown = null;
       if (entry.panel !== null) {
@@ -219,7 +232,7 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
         (choice as any).after = { step: after.step, mode: after.mode, chip: await page.getByTestId('mode-chip').textContent().catch(() => null) };
       }
       const bound = (await stored(page, CAL_KEY))?.cameraProfiles?.other?.boundDeviceId ?? null;
-      const out = { case: c.name, camera: c.camera, home, entry, live, choice, otherBoundAfter: bound, seconds: Math.round((Date.now() - t0) / 1000) };
+      const out = { case: c.name, camera: c.camera, home, entry, confirmed, live, choice, otherBoundAfter: bound, seconds: Math.round((Date.now() - t0) / 1000) };
       evidence(`r28-${c.name}`, out);
       console.log(`[R28 ${c.name}]`, JSON.stringify(out));
       // AC-R28h: Home never opens the camera
@@ -227,12 +240,17 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
       expect(home.mode).not.toBe('LIVE CAMERA');
       expect(home.calibrated, 'Home status = stored availability').toBe(c.home);
       expect(home.status?.startsWith('●'), home.status ?? '').toBe(c.home);
-      if (c.expect === 'live') {
+      if (c.expect === 'confirm') {
+        expect(confirmed, 'the 「係同一個鏡頭」 panel was shown').not.toBeNull();
+        expect((confirmed as any).boundBeforeTap, 'nothing re-bound before the tap').toBe('dev-a-sim');
+        expect(entry.step).toBe('show');
+        expect(live && LIVE_OK(live), JSON.stringify(live)).toBe(true);
+        expect(bound, 're-bound to the confirmed deviceId').toBe('dev-b-sim');
+      } else if (c.expect === 'live') {
         expect(entry.builder.tracking?.disabled).toBe(false);
         expect(entry.step).toBe('show');
         expect(live && LIVE_OK(live), JSON.stringify(live)).toBe(true);
         if (c.name === 'other-valid-legacy-unbound') expect(bound, 'AC-R28g: the legacy profile is bound to the first verified camera').toBe('dev-x-sim');
-        if (c.name === 'changed-deviceId-same-label') expect(bound, 'rebound to the new deviceId').toBe('dev-b-sim');
       } else if (c.expect === 'sim') {
         expect(entry.builder.tracking?.disabled).toBe(true);
         expect(entry.builder.simLabel).toBe(true);

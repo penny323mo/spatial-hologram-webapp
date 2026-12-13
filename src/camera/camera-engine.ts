@@ -53,6 +53,8 @@ export class CameraEngine {
   settings: ActualSettings | null = null;
   requested: { deviceId: string | null; profile: ResolutionProfileId } = { deviceId: null, profile: 'B' };
   interruptions = 0;
+  /** D07 R38: incremented each time a NEW stream becomes active (start, retry, restart, resume after hidden) */
+  streamSerial = 0;
   private stream: MediaStream | null = null;
   private listeners = new Set<(s: CameraState) => void>();
   private deviceListeners = new Set<() => void>();
@@ -173,6 +175,7 @@ export class CameraEngine {
         this.set('ended', 'Camera stopped while starting (another app, system interruption, or device change).');
         return this.state;
       }
+      this.streamSerial++; // D07 R38: a camera check is bound to ONE stream
       this.set('active');
     } catch (e) {
       // T1-A-R06: a failed start releases the stream IT acquired (never a newer one)

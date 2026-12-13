@@ -265,6 +265,13 @@ test('Journey B: cold start (calibrated) → Home → another scene + character 
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.characterUrl), { timeout: 90_000 }).toBe('characters/extra/vivi.vrm');
   await tap('builder-next');
   await tap('builder-go');
+  // D07 §11.2 (review R39): Chromium's fake camera reports a new deviceId on every page load; its label is only
+  // supporting evidence → the user's ONE 「係同一個鏡頭」 tap (recorded), never an automatic re-bind
+  const confirm = page.getByTestId('cam-confirm');
+  await expect.poll(async () => (await step()) === 'show' || (await confirm.isVisible().catch(() => false)), { timeout: 60_000 }).toBe(true);
+  const confirmTapped = await confirm.isVisible().catch(() => false);
+  if (confirmTapped) await tap('cam-confirm');
+  console.log('[Journey B camera confirm]', JSON.stringify({ confirmTapped }));
   await expect.poll(step, { timeout: 60_000 }).toBe('show');
   await page.waitForTimeout(1000);
   await shot('b-show');

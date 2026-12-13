@@ -62,18 +62,19 @@ describe('R28 — stored availability vs the live camera (availability.ts)', () 
     };
     evidence.R28 = { moduleExists: true, ...r };
     save();
-    expect(r).toEqual({ available: ['other'], sameDevice: { applies: true }, otherDevice: { applies: false, reason: 'other-device' }, innerFresh: { applies: false, reason: 'uncalibrated' }, legacy: { applies: true, adopt: true }, boundKeptAfterReload: 'dev-a' });
+    // §11.2 (review R39) adds the evidence class to every result; the decisions are unchanged
+    expect(r).toEqual({ available: ['other'], sameDevice: { applies: true, match: 'exact' }, otherDevice: { applies: false, reason: 'other-device', match: 'different' }, innerFresh: { applies: false, reason: 'uncalibrated' }, legacy: { applies: true, match: 'legacy', adopt: true }, boundKeptAfterReload: 'dev-a' });
   });
 });
 
-describe('R28 — a new deviceId for the same camera (spec §2.1 rule 5, found during verification)', () => {
+describe('R28 — a new deviceId for the same camera (spec §2.1 rule 5, superseded by §11.2)', () => {
   it('the bound label identifies the camera again only when no other available camera has that label', async () => {
     const AV = await availability();
     expect(AV).not.toBeNull();
     const cal = stored({ other: { ...VALID, boundDeviceId: 'dev-a', boundLabel: 'Front Camera' } }).value;
     const id = { role: 'other' as const, identified: false, deviceId: 'dev-new' };
     const r = {
-      uniqueLabel: AV!.profileApplies(cal, id, true, { label: 'Front Camera', labels: ['Front Camera', 'Back Camera'] }),
+      uniqueLabel: AV!.profileApplies(cal, id, true, { label: 'Front Camera', labels: ['Front Camera', 'Back Camera'], devices: [{ deviceId: 'dev-new', label: 'Front Camera' }, { deviceId: 'dev-r', label: 'Back Camera' }] } as never),
       sharedLabel: AV!.profileApplies(cal, id, true, { label: 'Front Camera', labels: ['Front Camera', 'Front Camera'] }),
       otherLabel: AV!.profileApplies(cal, id, true, { label: 'Back Camera', labels: ['Front Camera', 'Back Camera'] }),
       noLiveInfo: AV!.profileApplies(cal, id, true),
@@ -81,7 +82,9 @@ describe('R28 — a new deviceId for the same camera (spec §2.1 rule 5, found d
     };
     evidence.R28label = r;
     save();
-    expect(r).toEqual({ uniqueLabel: { applies: true, rebind: true }, sharedLabel: { applies: false, reason: 'other-device' }, otherLabel: { applies: false, reason: 'other-device' }, noLiveInfo: { applies: false, reason: 'other-device' }, unlabelledBinding: { applies: false, reason: 'other-device' } });
+    // SUPERSEDED by §11.2 (review R39): a unique label is supporting evidence only — the user confirms once (no
+    // automatic re-bind); the other decisions are unchanged
+    expect(r).toEqual({ uniqueLabel: { applies: false, reason: 'confirm', match: 'probable' }, sharedLabel: { applies: false, reason: 'other-device', match: 'different' }, otherLabel: { applies: false, reason: 'other-device', match: 'different' }, noLiveInfo: { applies: false, reason: 'other-device', match: 'different' }, unlabelledBinding: { applies: false, reason: 'other-device', match: 'different' } });
   });
 });
 

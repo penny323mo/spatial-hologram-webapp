@@ -311,7 +311,11 @@ export class ConsumerUI {
     const a = this.app;
     // D07 R34: 開始展示 commits the draft as the last show (scene, motion, character, switches)
     this.savePrefs({ shown: true, motion: this.ps.charMotion as ProceduralMotion, scene: this.ps.consumerScene, tracking: this.draft.tracking, controls: this.draft.controls });
-    if (!a.importedCharacter) a.rememberCharacter(a.characterUrl);
+    if (!a.importedCharacter) {
+      a.rememberCharacter(a.characterUrl);
+      // D07 R41: the builder's choice still downloading → stored when it lands (a failure keeps the one above)
+      a.commitCharacterOnLoad();
+    }
     this.showSnap = null;
     this.setupUi.hidePending = !this.prefs.controls;
     if (this.simOnly) {
@@ -438,6 +442,7 @@ export class ConsumerUI {
   private charCards: Record<string, { btn: HTMLButtonElement; bar: HTMLElement }> = {};
   private charState = h('p', { class: 'b-note', 'data-testid': 'char-state' });
   private charRetry = h('button', { class: 'btn', 'data-testid': 'char-retry', type: 'button' }, '再試一次');
+  private errKey = '';
   private catTabs: Record<string, HTMLButtonElement> = {};
   private motionRow = h('div', { class: 'chip-row', role: 'listbox', 'aria-label': '動作' });
   private motionChips: Record<string, HTMLButtonElement> = {};
@@ -594,7 +599,9 @@ export class ConsumerUI {
   /** one tap: load (download once, cached afterwards) — never re-downloads a loaded character */
   private pick(c: CharacterEntry): void {
     this.lastPicked = c.url;
-    this.show.pickCharacter(c, false); // D07 R34: remembered when the show starts
+    // D07 R34: a builder preview is remembered when the show starts; R41: a switch IN the show is remembered once it
+    // is on stage (loadCharacter stores it only on success, and only while it is still the current request)
+    this.show.pickCharacter(c, this.setup.step === 'show');
     this.sync();
   }
 
@@ -740,6 +747,11 @@ export class ConsumerUI {
       : a.characterState === 'error' ? `載入失敗：${a.characterError || '網絡問題'}` : '';
     if (this.charState.textContent !== text) this.charState.textContent = text;
     this.charRetry.hidden = !err;
+    // D07 R33: a new failure brings the message + 再試一次 into the builder body's visible area (the body scrolls,
+    // the builder never moves over the character / the crease)
+    const errKey = err && !this.builder.hidden && this.bStep === 1 ? `${dl?.url ?? ''}|${text}` : '';
+    if (errKey && errKey !== this.errKey) this.charRetry.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    this.errKey = errKey;
     // 已下載 (in the offline cache) / 需要連線 (not cached while offline) — from the Cache Storage, no request
     for (const c of CHARACTERS) {
       const tag = this.cacheTags[c.id];
