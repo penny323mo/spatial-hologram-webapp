@@ -105,7 +105,7 @@ export async function vcalRig(o: RigOpts = {}) {
     moveTo(from[0], from[1] - dyMm / 1000, from[2] - dzMm / 1000, ms);
   }
   const stage = () => setup.vcal?.stage as string | undefined;
-  const status = () => setup.vcalStatus as { kind: string; confirm: boolean; text: string } | null;
+  const status = () => setup.vcalStatus as { kind: string; confirm: boolean; text: string; progress: number; stuck: boolean } | null;
   /** wait (≤ maxMs) until the shown target is confirmable */
   function untilConfirmable(maxMs = 6000) {
     const end = clock.now + maxMs;

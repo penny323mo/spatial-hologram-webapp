@@ -1,0 +1,247 @@
+{
+ "phase": "d433c19",
+ "cases": [
+  {
+   "side": "left",
+   "off": 4,
+   "at9600": {
+    "anchor": null,
+    "status": {
+     "kind": "stable",
+     "confirm": true,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 1,
+    "stage": "sight-left"
+   },
+   "result": {
+    "step": "done",
+    "stage": "sight-right",
+    "outcome": "unchanged",
+    "code": "ok"
+   }
+  },
+  {
+   "side": "left",
+   "off": 6,
+   "at9600": {
+    "anchor": null,
+    "status": {
+     "kind": "stable",
+     "confirm": true,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 1,
+    "stage": "sight-left"
+   },
+   "result": {
+    "step": "done",
+    "stage": "sight-right",
+    "outcome": "unchanged",
+    "code": "ok"
+   }
+  },
+  {
+   "side": "left",
+   "off": 8,
+   "at9600": {
+    "anchor": null,
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 1,
+    "stage": "sight-left"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "outcome": null,
+    "code": null
+   }
+  },
+  {
+   "side": "right",
+   "off": 4,
+   "at9600": {
+    "anchor": null,
+    "status": {
+     "kind": "stable",
+     "confirm": true,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 2,
+    "stage": "sight-right"
+   },
+   "result": {
+    "step": "done",
+    "stage": "sight-right",
+    "outcome": "unchanged",
+    "code": "ok"
+   }
+  },
+  {
+   "side": "right",
+   "off": 6,
+   "at9600": {
+    "anchor": null,
+    "status": {
+     "kind": "stable",
+     "confirm": true,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 2,
+    "stage": "sight-right"
+   },
+   "result": {
+    "step": "done",
+    "stage": "sight-right",
+    "outcome": "unchanged",
+    "code": "ok"
+   }
+  },
+  {
+   "side": "right",
+   "off": 8,
+   "at9600": {
+    "anchor": null,
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 2,
+    "stage": "sight-right"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "outcome": null,
+    "code": null
+   }
+  }
+ ],
+ "controls": {
+  "directLow": {
+   "step": "done",
+   "stage": "sight-right",
+   "outcome": "unchanged",
+   "code": "ok"
+  },
+  "sideways": {
+   "step": "done",
+   "stage": "sight-right",
+   "outcome": "unchanged",
+   "code": "ok"
+  },
+  "backToOriginal": {
+   "step": "done",
+   "stage": "sight-right",
+   "outcome": "unchanged",
+   "code": "ok"
+  }
+ },
+ "retry": {
+  "left": {
+   "before": 1,
+   "after": {
+    "n": 0,
+    "stage": "sight-centre",
+    "recsSame": false,
+    "bindSame": false
+   },
+   "tapsRecorded": [
+    0,
+    0,
+    0
+   ]
+  },
+  "right": {
+   "before": 2,
+   "after": {
+    "n": 0,
+    "stage": "sight-centre",
+    "recsSame": false,
+    "bindSame": false
+   },
+   "tapsRecorded": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

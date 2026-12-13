@@ -1,0 +1,186 @@
+{
+ "phase": "before",
+ "R62": {
+  "kept": [
+   {
+    "side": "centre",
+    "eyeYmm": 249.9,
+    "eyeXmm": 0,
+    "alignErrMm": 0,
+    "source": "live",
+    "frames": 9
+   },
+   {
+    "side": "left",
+    "eyeYmm": 250.1,
+    "eyeXmm": -80,
+    "alignErrMm": 0.03,
+    "source": "live",
+    "frames": 9
+   }
+  ],
+  "realign": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移。望住條光線，直到佢變成一直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+   "hold": "⚠ 頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。",
+   "holdOk": false,
+   "kind": "realign",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "cover": {
+   "hits": 0,
+   "n": 6,
+   "crossesFold": false,
+   "btns": [
+    {
+     "id": "vc-back",
+     "w": 59,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-retry",
+     "w": 50,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-export",
+     "w": 74,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-estimate",
+     "w": 98,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-cancel",
+     "w": 50,
+     "h": 44,
+     "bottom": 72
+    },
+    {
+     "id": "vc-aligned",
+     "w": 270,
+     "h": 48,
+     "bottom": 11
+    },
+    {
+     "id": "vc-hide",
+     "w": 270,
+     "h": 48,
+     "bottom": 11
+    }
+   ]
+  },
+  "at9600": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移。望住條光線，直到佢變成一直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+   "hold": "⚠ 頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。",
+   "holdOk": false,
+   "kind": "realign",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  }
+ },
+ "R62c": {
+  "visible": [
+   "vc-back",
+   "vc-retry",
+   "vc-export",
+   "vc-estimate",
+   "vc-cancel",
+   "vc-aligned",
+   "vc-hide"
+  ],
+  "btns": [
+   {
+    "id": "vc-back",
+    "w": 59,
+    "h": 44,
+    "bottom": 72
+   },
+   {
+    "id": "vc-retry",
+    "w": 50,
+    "h": 44,
+    "bottom": 72
+   },
+   {
+    "id": "vc-export",
+    "w": 74,
+    "h": 44,
+    "bottom": 72
+   },
+   {
+    "id": "vc-estimate",
+    "w": 98,
+    "h": 44,
+    "bottom": 72
+   },
+   {
+    "id": "vc-cancel",
+    "w": 50,
+    "h": 44,
+    "bottom": 72
+   },
+   {
+    "id": "vc-aligned",
+    "w": 270,
+    "h": 48,
+    "bottom": 11
+   },
+   {
+    "id": "vc-hide",
+    "w": 270,
+    "h": 48,
+    "bottom": 11
+   }
+  ],
+  "hits": 0,
+  "crossesFold": false,
+  "labels": {
+   "vc-back": "‹ 返回",
+   "vc-retry": "重試",
+   "vc-export": "匯出摘要",
+   "vc-estimate": "用估算值繼續",
+   "vc-cancel": "取消"
+  }
+ }
+}

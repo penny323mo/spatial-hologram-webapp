@@ -1,0 +1,117 @@
+{
+ "straightRight250": 79.99999999999996,
+ "straightRight225": 73.19999999999999,
+ "plane": {
+  "a": 12.000000000000135,
+  "k": 0.27199999999999924
+ },
+ "afterFirstStop": {
+  "anchor": {
+   "y": 250,
+   "x": 73.75,
+   "r0": -6.25
+  },
+  "cur": {
+   "y": 250,
+   "x": 73.75,
+   "r0": -6.25,
+   "suspect": false
+  },
+  "status": "recorded"
+ },
+ "trace": [
+  {
+   "t": 200,
+   "kind": "stable",
+   "confirm": true,
+   "progress": 1,
+   "stuck": false,
+   "anchor": {
+    "y": 250,
+    "x": 73.75,
+    "r0": -6.25
+   },
+   "cur": {
+    "y": 250,
+    "x": 73.75,
+    "r0": -6.25,
+    "suspect": false
+   }
+  },
+  {
+   "t": 600,
+   "kind": "stable",
+   "confirm": true,
+   "progress": 1,
+   "stuck": false,
+   "anchor": {
+    "y": 250,
+    "x": 73.75,
+    "r0": -6.25
+   },
+   "cur": {
+    "y": 238.8,
+    "x": 73.64,
+    "r0": -3.32,
+    "suspect": false
+   }
+  },
+  {
+   "t": 800,
+   "kind": "realign",
+   "confirm": false,
+   "progress": 1,
+   "stuck": false,
+   "anchor": {
+    "y": 250,
+    "x": 73.75,
+    "r0": -6.25
+   },
+   "cur": {
+    "y": 232.7,
+    "x": 73.45,
+    "r0": -1.84,
+    "suspect": true
+   }
+  },
+  {
+   "t": 1000,
+   "kind": "realign",
+   "confirm": false,
+   "progress": 1,
+   "stuck": false,
+   "anchor": {
+    "y": 250,
+    "x": 73.75,
+    "r0": -6.25
+   },
+   "cur": {
+    "y": 227.2,
+    "x": 73.27,
+    "r0": -0.54,
+    "suspect": true
+   }
+  }
+ ],
+ "final": {
+  "status": {
+   "kind": "realign",
+   "confirm": false,
+   "progress": 1,
+   "text": "⚠ 頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。",
+   "stuck": false
+  },
+  "eye": [
+   73.19999999999999,
+   225,
+   420
+  ],
+  "filtered": [
+   73.2,
+   225,
+   420
+  ],
+  "records": 2,
+  "stage": "sight-right"
+ }
+}

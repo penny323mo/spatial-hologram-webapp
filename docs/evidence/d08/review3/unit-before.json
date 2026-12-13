@@ -1,0 +1,271 @@
+{
+ "phase": "before",
+ "cases": [
+  {
+   "side": "left",
+   "off": 4,
+   "at9600": {
+    "anchor": {
+     "xMm": -75.63,
+     "yMm": 250,
+     "residualMm": 4.37
+    },
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 1,
+    "stage": "sight-left"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-left",
+    "outcome": null,
+    "code": null
+   }
+  },
+  {
+   "side": "left",
+   "off": 6,
+   "at9600": {
+    "anchor": {
+     "xMm": -73.63,
+     "yMm": 250,
+     "residualMm": 6.37
+    },
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 1,
+    "stage": "sight-left"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-left",
+    "outcome": null,
+    "code": null
+   }
+  },
+  {
+   "side": "left",
+   "off": 8,
+   "at9600": {
+    "anchor": {
+     "xMm": -71.62,
+     "yMm": 250,
+     "residualMm": 8.38
+    },
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     -73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 1,
+    "stage": "sight-left"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-left",
+    "outcome": null,
+    "code": null
+   }
+  },
+  {
+   "side": "right",
+   "off": 4,
+   "at9600": {
+    "anchor": {
+     "xMm": 75.75,
+     "yMm": 250,
+     "residualMm": -4.25
+    },
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 2,
+    "stage": "sight-right"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "outcome": null,
+    "code": null
+   }
+  },
+  {
+   "side": "right",
+   "off": 6,
+   "at9600": {
+    "anchor": {
+     "xMm": 73.75,
+     "yMm": 250,
+     "residualMm": -6.25
+    },
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 2,
+    "stage": "sight-right"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "outcome": null,
+    "code": null
+   }
+  },
+  {
+   "side": "right",
+   "off": 8,
+   "at9600": {
+    "anchor": {
+     "xMm": 71.75,
+     "yMm": 250,
+     "residualMm": -8.25
+    },
+    "status": {
+     "kind": "realign",
+     "confirm": false,
+     "progress": 1,
+     "stuck": false
+    },
+    "trueEyeMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredMm": [
+     73.2,
+     225,
+     420
+    ],
+    "filteredAlignErrMm": 0,
+    "records": 2,
+    "stage": "sight-right"
+   },
+   "result": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "outcome": null,
+    "code": null
+   }
+  }
+ ],
+ "controls": {
+  "directLow": {
+   "step": "done",
+   "stage": "sight-right",
+   "outcome": "unchanged",
+   "code": "ok"
+  },
+  "sideways": {
+   "step": "done",
+   "stage": "sight-right",
+   "outcome": "unchanged",
+   "code": "ok"
+  },
+  "backToOriginal": {
+   "step": "done",
+   "stage": "sight-right",
+   "outcome": "unchanged",
+   "code": "ok"
+  }
+ },
+ "retry": {
+  "left": {
+   "before": 1,
+   "after": {
+    "n": 0,
+    "stage": "sight-centre",
+    "recsSame": false,
+    "bindSame": false
+   },
+   "tapsRecorded": [
+    0,
+    0,
+    0
+   ]
+  },
+  "right": {
+   "before": 2,
+   "after": {
+    "n": 0,
+    "stage": "sight-centre",
+    "recsSame": false,
+    "bindSame": false
+   },
+   "tapsRecorded": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}
