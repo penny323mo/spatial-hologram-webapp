@@ -204,7 +204,8 @@ export class SetupUI {
       b('vc-flat', '平坦', () => s.vcalGround('flat'), 'primary'),
       b('vc-bulge', '摺位凸起', () => s.vcalGround('bulge')), b('vc-dip', '摺位凹陷', () => s.vcalGround('dip')),
       b('vc-lr', '左右唔同', () => s.vcalGround('lr')), b('vc-unsure', '睇唔出', () => s.vcalGround('unsure')),
-      b('vc-aligned', '已經係直線', () => s.vcalAligned(), 'primary'),
+      // R61 UX: a plain fallback — the picture tap is the STEP 4 action
+      b('vc-aligned', '已經係直線', () => s.vcalAligned()),
       b('vc-hide', '隱藏', () => document.body.classList.add('calib-hidden')),
       // D08 §2.5: the result screen — the retry the evidence points to, the basic tier (accepted by the person only)
       b('vc-use-basic', '使用基本校準', () => s.vcalUseBasic()),
@@ -245,9 +246,9 @@ export class SetupUI {
       lines: ['直線對齊', v.note ? v.note : !v.compare ? '睇吓幾條光線、斜線同圓環過摺位嗰度係咪連續、唔屈？' : fine ? '用 ◀ ▶ 微調，直至幾條光線、斜線同圓環都連續、唔屈，然後撳「確認」。' : `撳 A、B、C 比較，揀最直、最連續嗰個，然後撳「揀呢個」。已經直就撳「確認」。（第 ${v.round + 1}/3 輪）`],
       ground: ['虛擬地面', v.note || '睇吓個地面同個球：成塊地係咪一塊平地？'],
       // R56: the picture is the confirmation surface — no need to look down for the button
-      'sight-centre': ['多視點確認 · 中間（1/3）', v.note || '坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，就輕觸畫面確認（唔使低頭搵掣）。'],
-      'sight-left': ['多視點確認 · 左邊（2/3）', v.note || '慢慢向左移，直至條光線再變成一條直線，就輕觸畫面確認。'],
-      'sight-right': ['多視點確認 · 右邊（3/3）', v.note || `而家慢慢向右移，直至條光線再變成一條直線，就輕觸畫面確認。${this.vcalSideInfo('left')}`],
+      'sight-centre': ['多視點確認 · 中間（1/3）', v.note || '坐返正中。望住條光線，直到佢變成一直線。'],
+      'sight-left': ['多視點確認 · 左邊（2/3）', v.note || '慢慢向左移。望住條光線，直到佢變成一直線。'],
+      'sight-right': ['多視點確認 · 右邊（3/3）', v.note || `而家慢慢向右移。望住條光線，直到佢變成一直線。${this.vcalSideInfo('left')}`],
       // R60: the result screen shows the plan's title and text — the same decision as its buttons
       review: [v.plan?.title ?? (v.solve?.outcome === 'basic' ? '基本校準可用' : v.solve ? '未能完成交叉驗證' : '未能確認'), v.picking ? '揀一個位置重做（其餘位置會保留）：' : v.note],
     };
@@ -273,6 +274,8 @@ export class SetupUI {
     this.vcalHoldEl.classList.toggle('ready', !!st && st.confirm && st.kind !== 'recorded');
     this.vcalHoldEl.classList.toggle('warn', st?.kind === 'realign');
     this.vcalHoldEl.classList.toggle('empty', !st);
+    // R61 UX: a short, clear green frame while 「✓ …位置已成功記錄」 shows, then the next target
+    this.vcalCard.classList.toggle('recorded', st?.kind === 'recorded');
     const ring = !!st && !st.confirm && (st.kind === 'tracking' || st.kind === 'moving');
     this.vcalRing.hidden = !ring;
     this.vcalRing.style.setProperty('--p', `${Math.round((st?.progress ?? 0) * 100)}%`);

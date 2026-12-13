@@ -100,8 +100,9 @@ export function vcalStatusText(kind: SightStatusKind, side: SightSide, confirm: 
     case 'moving': return '◌ 正在移動 · 對準之後停定半秒。';
     case 'tracking': return `◌ 正在追蹤 · 停定… ${Math.round(progress * 100)}%`;
     // D08 review 1 A: neutral — green ✓ is only for a recorded target and the cross-check
-    case 'stable': return '◉ 追蹤穩定，可以進行視覺確認：見到一條直線就輕觸畫面（或者撳「已經係直線」）。';
-    case 'held': return '◉ 已捕捉頭先穩定嘅位置：而家確認有效。';
+    // R61 UX (spec §8.4): the picture tap is THE action — no need to look down for a button
+    case 'stable': return '◉ 追蹤穩定：保持望住條線，輕觸畫面確認。';
+    case 'held': return '◉ 已捕捉頭先穩定嘅位置：保持望住條線，輕觸畫面確認。';
     case 'realign': return '⚠ 頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。';
   }
 }

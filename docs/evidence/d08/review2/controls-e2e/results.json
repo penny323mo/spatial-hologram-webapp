@@ -1,0 +1,309 @@
+{
+ "phase": "review2-controls",
+ "R56": {
+  "at900": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移。望住條光線，直到佢變成一直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+   "hold": "⚠ 頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。",
+   "holdOk": false,
+   "kind": "realign",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "after": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移。望住條光線，直到佢變成一直線。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+   "hold": "⚠ 頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。",
+   "holdOk": false,
+   "kind": "realign",
+   "aligned": {
+    "enabled": false
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "records": [
+   {
+    "side": "centre",
+    "keptAgeMs": null,
+    "captureToArrivalMs": 9,
+    "eyeYmm": 250.1
+   },
+   {
+    "side": "left",
+    "keptAgeMs": null,
+    "captureToArrivalMs": 9,
+    "eyeYmm": 250.1
+   }
+  ],
+  "final": {
+   "records": [
+    {
+     "side": "centre",
+     "keptAgeMs": null,
+     "captureToArrivalMs": 9,
+     "eyeYmm": 250.1
+    },
+    {
+     "side": "left",
+     "keptAgeMs": null,
+     "captureToArrivalMs": 9,
+     "eyeYmm": 250.1
+    },
+    {
+     "side": "right",
+     "keptAgeMs": null,
+     "captureToArrivalMs": 26,
+     "eyeYmm": 250.1
+    }
+   ],
+   "crosscheck": "多視點確認：三個位置交叉驗證完成"
+  }
+ },
+ "R56_stageTap": {
+  "afterDrag": [],
+  "afterTap": [
+   "centre"
+  ],
+  "stage": "sight-left",
+  "hint": "慢慢向左移。望住條光線，直到佢變成一直線。"
+ },
+ "R57": {
+  "first": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能完成交叉驗證（4/4）",
+   "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.5 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main"
+   ],
+   "redo": "重新確認右邊",
+   "solve": {
+    "outcome": "rejected",
+    "code": "centre",
+    "consistency": {
+     "bLeftMm": 0.03243602418767644,
+     "bRightMm": -7.028799789684043,
+     "residLeftMm": 3.5306179069358596,
+     "residRightMm": -3.5306179069358596,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 152.98941075905665,
+     "spanExpectedMm": 160.0506465729284,
+     "bCentreMm": -0.0015116279070137573,
+     "tolLCMm": 8.096661799001282,
+     "tolRCMm": 8.096661799001282
+    },
+    "offsetMm": -3.498181882748183,
+    "sdOffsetMm": 1.414213562373095,
+    "check": {
+     "residCurrentMm": -0.0015116279070137573,
+     "residChosenMm": 3.4966702548411694,
+     "pass": false,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 3.4951586269341557,
+     "regressionLimitMm": 2,
+     "regressionPass": false
+    },
+    "fitScale": 0.7829366967296356,
+    "sdScale": 0.08694621606473162,
+    "reason": "centre check 3.5 mm (current -0.0 mm)",
+    "depth": {
+     "dHat": 1.056097871735058,
+     "impliedHfovDeg": 64.79577838280497,
+     "sensMm": 132.93474216043856,
+     "inRange": true,
+     "bStarMm": -3.4981818836008314
+    }
+   }
+  },
+  "done": {
+   "title": "校準完成",
+   "records": [
+    {
+     "side": "centre",
+     "keptAgeMs": null,
+     "captureToArrivalMs": 9,
+     "eyeYmm": 250.1
+    },
+    {
+     "side": "left",
+     "keptAgeMs": null,
+     "captureToArrivalMs": 26,
+     "eyeYmm": 250.1
+    },
+    {
+     "side": "right",
+     "keptAgeMs": null,
+     "captureToArrivalMs": 9,
+     "eyeYmm": 250.1
+    }
+   ]
+  }
+ },
+ "R58": {
+  "offered": "第 3/3 步 · 基本校準可用（4/4）",
+  "before": {
+   "setupComplete": false,
+   "level": null
+  },
+  "after": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "setupComplete": false,
+   "level": null
+  },
+  "reload": {
+   "setupComplete": false,
+   "home": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）"
+  }
+ },
+ "AB": {
+  "stable": {
+   "cls": "vcal-hold ready",
+   "color": "rgb(53, 224, 255)",
+   "text": "◉ 追蹤穩定：保持望住條線，輕觸畫面確認。"
+  },
+  "lostVisible": [
+   "vc-back",
+   "vc-retry",
+   "vc-export",
+   "vc-estimate",
+   "vc-cancel",
+   "vc-aligned",
+   "vc-hide"
+  ],
+  "lostKind": "lost",
+  "lostSummary": {
+   "kind": "spatial-calibration-summary",
+   "version": 1,
+   "build": "e1dfaeb68edca2cf4dc3f4f461113e3300137a06",
+   "at": "2026-12-13T15:56:19.536Z",
+   "stage": "sight-left",
+   "step": "vcal",
+   "role": "other",
+   "targets": [
+    {
+     "side": "centre",
+     "recordedNow": true,
+     "attempts": 1,
+     "recorded": 1,
+     "refusals": {},
+     "hold": {
+      "frames": 9,
+      "spreadMm": 0,
+      "spanMs": 399.89999999999964
+     },
+     "keptAgeMs": null,
+     "moveRatio": null
+    },
+    {
+     "side": "left",
+     "recordedNow": false,
+     "attempts": 0,
+     "recorded": 0,
+     "refusals": {},
+     "hold": null,
+     "keptAgeMs": null,
+     "moveRatio": null
+    },
+    {
+     "side": "right",
+     "recordedNow": false,
+     "attempts": 0,
+     "recorded": 0,
+     "refusals": {},
+     "hold": null,
+     "keptAgeMs": null,
+     "moveRatio": null
+    }
+   ],
+   "solves": [],
+   "resets": [],
+   "partialTries": 0,
+   "solve": null,
+   "trackingHz": 19.99833347221065,
+   "trackerHz": 21,
+   "trackingStatus": "lost",
+   "params": {
+    "hfovDeg": 62,
+    "depthScale": 1,
+    "xCorrectionMm": 0,
+    "xGain": 1,
+    "mirrorX": true,
+    "rotation": 0,
+    "mount": "model",
+    "ipdMm": 63,
+    "hingeDeg": 120,
+    "hingeMode": "manual",
+    "cameraSide": "left",
+    "insetMm": 6,
+    "fromFoldMm": 18,
+    "viewportW": 669,
+    "viewportH": 951,
+    "profile": "iphone-duo-inner",
+    "calibrationLevel": null
+   },
+   "tolerances": {
+    "aimSigmaMm": 2,
+    "validateMm": 5,
+    "offsetMaxMm": 25,
+    "moveWarn": [
+     0.6,
+     1.5
+    ]
+   }
+  },
+  "settingsButton": true,
+  "settingsSummary": {
+   "kind": "spatial-calibration-summary",
+   "stage": "sight-left",
+   "targets": 3,
+   "resets": []
+  }
+ }
+}

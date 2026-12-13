@@ -678,18 +678,28 @@ export interface SightHold {
 }
 export type SightDecision = { ok: true; take: TakeOk; source: 'live' | 'kept'; ageMs: number } | { ok: false; reason: SightRefusal | 'not-moved' | 'realign' | 'adjusting' };
 /**
- * R56: consecutive eligible still takes form a HOLD; a new hold reached from the last NON-suspect hold (`ref`) by a move
- * that is downward (Δy ≤ −5 mm), vertical-dominant (|Δy| ≥ 2|Δx|) and material for this target (|Δresidual| > 2σ) is
- * SUSPECT: neither it nor the earlier hold is used — the person is asked to look back and re-align (no earlier sample is
- * assumed right, the first hold is never frozen). A hold reached by any other move (sideways = a re-adjustment, back up)
- * is eligible and becomes `ref`.
+ * R56 / R61 (spec §7.2, §8.2): consecutive eligible still takes form a HOLD. The TRUSTED ANCHOR is the target's first
+ * eligible hold, or a later hold reached from the anchor by a move that is NOT downward-vertical (sideways, upward, back
+ * to the anchor). Every hold and every sample a confirmation would use is measured against the anchor with the
+ * CUMULATIVE displacement: downward (Δy ≤ −5 mm), vertical-dominant (|Δy| ≥ 2|Δx|) and material for this target
+ * (|Δresidual| > 2σ) = SUSPECT (looking down) → re-align, nothing recorded. A downward-vertical move never moves the
+ * anchor, so a slow descent cannot carry the reference down in sub-threshold steps (R61); the anchor is never frozen
+ * either (it follows sideways / upward / returning moves), and a re-alignment at a lower height along the sight plane
+ * brings the residual back and is eligible.
  */
 export class SightHolds {
   cur: SightHold | null = null;
-  ref: SightHold | null = null;
+  anchor: SightHold | null = null;
   reset(): void {
     this.cur = null;
-    this.ref = null;
+    this.anchor = null;
+  }
+  /** a downward, vertical, material change of an eye (window mean) from the anchor (R56 / R61) */
+  private lookedDown(eye: readonly number[], plane: { a: number; k: number }, a: SightHold | null): boolean {
+    if (!a) return false;
+    const r = eye[0] - (plane.a + plane.k * eye[1]);
+    const dy = eye[1] - a.eye[1], dx = eye[0] - a.eye[0];
+    return dy <= -HOLD_Y_TOL_M && Math.abs(dy) >= 2 * Math.abs(dx) && Math.abs(r - a.r0) > HOLD_SPREAD_M;
   }
   private same(h: SightHold | null, ctx: { side: SightTarget['side']; bind: object; stream: number }): h is SightHold {
     return !!h && h.side === ctx.side && h.bind === ctx.bind && h.stream === ctx.stream;
@@ -703,11 +713,13 @@ export class SightHolds {
       c.lastSeenAt = Math.max(c.lastSeenAt, take.lastSeenAt);
       return;
     }
-    const ref = this.same(this.ref, ctx) ? this.ref : null;
-    const dy = ref ? e[1] - ref.eye[1] : 0, dx = ref ? e[0] - ref.eye[0] : 0;
-    const suspect = !!ref && dy <= -HOLD_Y_TOL_M && Math.abs(dy) >= 2 * Math.abs(dx) && Math.abs(r - ref.r0) > HOLD_SPREAD_M;
+    const a = this.same(this.anchor, ctx) ? this.anchor : null;
+    const suspect = this.lookedDown(e, plane, a);
     this.cur = { eye: [e[0], e[1], e[2]], r0: r, take, lastSeenAt: take.lastSeenAt, suspect, side: ctx.side, bind: ctx.bind, stream: ctx.stream };
-    if (!suspect) this.ref = this.cur;
+    // R61: only a move that is not downward-vertical moves the anchor (material or not)
+    const dy = a ? e[1] - a.eye[1] : 0, dx = a ? e[0] - a.eye[0] : 0;
+    const downVertical = !!a && dy < 0 && Math.abs(dy) >= 2 * Math.abs(dx);
+    if (!a || !downVertical) this.anchor = this.cur;
   }
   /**
    * The sample a confirmation NOW would record (the same rule drives the button state, R51): a live eligible take of a
@@ -717,7 +729,10 @@ export class SightHolds {
   decide(now: number, live: SightTake, block: MoveCheck['block'] | null, eye: readonly number[] | null, plane: { a: number; k: number }, ctx: { side: SightTarget['side']; bind: object; stream: number }): SightDecision {
     if (live.ok && block === 'wrong') return { ok: true, take: live, source: 'live', ageMs: now - live.lastSeenAt };
     const c = this.same(this.cur, ctx) ? this.cur : null;
-    if (live.ok && !block) return c?.suspect ? { ok: false, reason: 'realign' } : { ok: true, take: live, source: 'live', ageMs: now - live.lastSeenAt };
+    const a = this.same(this.anchor, ctx) ? this.anchor : null;
+    // R61: the SAMPLE itself is measured against the anchor too (a hold's latest take may have drifted inside the hold)
+    if (live.ok && !block) return c?.suspect || this.lookedDown(live.eye, plane, a) ? { ok: false, reason: 'realign' } : { ok: true, take: live, source: 'live', ageMs: now - live.lastSeenAt };
+    if (c && !c.suspect && this.lookedDown(c.take.eye, plane, a)) return { ok: false, reason: 'realign' };
     if (c && !c.suspect && now >= c.lastSeenAt && now - c.lastSeenAt <= KEEP_MS) {
       if (eye) {
         const r = eye[0] - (plane.a + plane.k * eye[1]);
