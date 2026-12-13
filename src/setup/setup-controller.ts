@@ -50,7 +50,7 @@ export interface VcalState {
   /** STEP 4 fit alignments (left, right) and the held-out centre check (§C11 R19) */
   obs: (SightObs & { side: 'left' | 'right' })[];
   check: SightObs | null;
-  records: { side: SightSide; role: 'check' | 'fit'; at: number; raw: { eyeMid: { x: number; y: number }; ipd: number } | null; filtered: number[]; expected: { nominal: number[]; x: number; zFront: number; zBack: number }; truthX: number; residualMm: number; hold?: { frames: number; spreadMm: number; spanMs?: number; keptAgeMs?: number; source?: 'live' | 'kept'; sampleAgeMs?: number; captureToArrivalMs?: number }; session?: VcalBinding & { epoch: number }; moveRatio?: number; move?: { movedMm: number; expectedMm: number } }[];
+  records: { side: SightSide; role: 'check' | 'fit'; at: number; raw: { eyeMid: { x: number; y: number }; ipd: number } | null; filtered: number[]; expected: { nominal: number[]; x: number; zFront: number; zBack: number }; truthX: number; residualMm: number; hold?: { frames: number; spreadMm: number; spanMs?: number; keptAgeMs?: number; source?: 'live' | 'kept'; sampleAgeMs?: number; captureToArrivalMs?: number; firstT?: number; lastT?: number; lastSeenAt?: number; confirmAt?: number }; session?: VcalBinding & { epoch: number }; moveRatio?: number; move?: { movedMm: number; expectedMm: number } }[];
   confidence: { lines: string; ground: string; sight: string };
   /** a valid calibration was stored when this run started (R20 / R21: it is what a failure / cancel keeps) */
   hadValid: boolean;
@@ -810,7 +810,9 @@ export class SetupController {
       expected: { nominal: [...t.nominal], x: t.x, zFront: t.zFront, zBack: t.zBack },
       truthX,
       residualMm: sightBreak(t, [Ek[0], Ek[1], Ek[2]], app.layout.planes) * 1000,
-      hold: { frames: take.frames, spreadMm: take.spreadMm, spanMs: take.spanMs, source: dec.source, sampleAgeMs, captureToArrivalMs, ...(dec.source === 'kept' ? { keptAgeMs: sampleAgeMs } : {}) }, session: { ...v.bind!, epoch: v.sightBind.epoch },
+      // R63 / R64: the unrounded window times (capture of the first / newest frame, arrival, the confirmation's
+      // pointerdown) stay in memory only — the stored record keeps its allow-list (R36)
+      hold: { frames: take.frames, spreadMm: take.spreadMm, spanMs: take.spanMs, source: dec.source, sampleAgeMs, captureToArrivalMs, ...(dec.source === 'kept' ? { keptAgeMs: sampleAgeMs } : {}), firstT: take.firstT, lastT: take.lastT, lastSeenAt: take.lastSeenAt, confirmAt: l.at }, session: { ...v.bind!, epoch: v.sightBind.epoch },
       ...(move?.fromCentre ? { moveRatio: move.fromCentre.ratio, move: { movedMm: move.fromCentre.movedMm, expectedMm: move.fromCentre.expectedMm } } : {}),
     });
     d.recorded++;
@@ -982,7 +984,7 @@ export class SetupController {
       targets: (['centre', 'left', 'right'] as const).map((side) => ({ side, recordedNow: done.has(side), ...(v?.diag[side] ?? {}) })),
       solves: v?.solves ?? [], resets: v?.resets ?? [], partialTries: v?.partialTries ?? 0,
       solve: r && { outcome: r.outcome, code: r.code, reason: r.reason, offsetMm: r.b * 1000, consistency: r.consistency, check: r.validation, depth: r.depth ?? null, redo: r.redo ?? [] },
-      trackingHz: this.sampler.rateHz(), trackerHz: app.tracking.stats.hz, trackingStatus: app.tracking.stats.status,
+      trackingHz: this.sampler.rateHz(), trackerHz: app.tracking.stats.hz, trackingStatus: app.tracking.stats.status, timeSource: app.tracking.stats.captureTimeSource ?? null,
       params: {
         hfovDeg: cp.hfovDeg, depthScale: cp.depthScale, xCorrectionMm: cp.xCorrectionMm, xGain: cp.xGain, mirrorX: cp.mirrorX, rotation: cp.rotation, mount: cp.mount,
         ipdMm: app.cal.ipdMm, hingeDeg: app.cal.hingeAngleDeg, hingeMode: app.cal.hingeMode, cameraSide: app.cal.cameraSideWhenUp, insetMm: app.cal.cameraEdgeInsetMm, fromFoldMm: app.cal.cameraFromFoldMm,

@@ -422,8 +422,9 @@ export function sightSampleOf(rw: { frameTs: number; source?: string | null }, e
   return { t: rw.frameTs, frameTs: rw.frameTs, seenAt: now, eye, ...(rw.source ? { source: rw.source } : {}) };
 }
 export type SightRefusal = 'stale' | 'short' | 'gap' | 'rate' | 'moving';
-/** an ok take carries the capture time (`lastT`) and the arrival time (`lastSeenAt`) of its NEWEST sample (D08 R59) */
-export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number; lastT: number; lastSeenAt: number } | { ok: false; reason: SightRefusal; frames: number };
+/** an ok take carries the capture time (`lastT`) and the arrival time (`lastSeenAt`) of its NEWEST sample (D08 R59) and
+ *  the capture time of its FIRST sample (`firstT`, D08 R63) */
+export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number; lastT: number; lastSeenAt: number; firstT: number } | { ok: false; reason: SightRefusal; frames: number };
 /** the refusal note after a tap (R25-D / R30 texts; D07 R40 adds the real cause for a too-slow tracker) */
 export const HOLD_NOTE: Record<SightRefusal, string> = {
   stale: '追蹤中斷咗，請望住手機再試一次。',
@@ -447,14 +448,26 @@ export class SightSampler {
   private buf: { t: number; frameTs: number; eye: readonly number[]; seenAt: number }[] = [];
   /** arrival time from which samples count for the hold (the target appeared / the last tracking loss) */
   private since = 0;
+  /** D08 review 4 R63 (spec §10.2): the FRAME-TIME boundary of the last (re)start — a sample counts for the hold only when
+   *  its frame time is at or after it (exact for 'captureTime'; for the fallback sources the same-clock presentation /
+   *  callback time). Frames captured before a retry but arriving after it never enter the window. */
+  private sinceT = -Infinity;
   private lastFrame = -Infinity;
   private lastT = -Infinity;
   private source: string | null = null;
   /** arrival time of the first sample of the current time base (a reset run is young, not slow) */
   private runFrom = -Infinity;
-  /** a new target is shown (or an alignment was accepted): only frames that arrive later count for the hold */
+  /** a new target is shown (or an alignment was accepted, or the target is retried): only frames that arrive later AND
+   *  were captured at or after `now` count for the hold (R25-D, D08 R63); the rate history stays */
   restart(now: number): void {
     this.since = now;
+    this.sinceT = now;
+  }
+  /** the first index of the hold samples: arrived after `since` and framed at or after `sinceT` (take / progress alike) */
+  private holdStart(): number {
+    let h0 = this.buf.length;
+    while (h0 > 0 && this.buf[h0 - 1].seenAt >= this.since && this.buf[h0 - 1].t >= this.sinceT) h0--;
+    return h0;
   }
   /** tracking lost / not live: the hold restarts after the re-acquisition (no held or blended eye); the rate history
    *  stays (intervals across the loss are gaps and are never counted) */
@@ -515,9 +528,7 @@ export class SightSampler {
    * HOLD_SPAN_MS (and of HOLD_MS since the target appeared). take() alone decides.
    */
   progress(now: number, plane?: { a: number; k: number } | null): number {
-    let h0 = this.buf.length;
-    while (h0 > 0 && this.buf[h0 - 1].seenAt >= this.since) h0--;
-    const buf = this.buf.slice(h0);
+    const buf = this.buf.slice(this.holdStart());
     const last = buf[buf.length - 1];
     if (!last) return 0; // display only: one late frame does not empty the ring (take() still requires freshness)
     const r = (x: { eye: readonly number[] }) => (plane ? x.eye[0] - (plane.a + plane.k * x.eye[1]) : x.eye[0]);
@@ -547,9 +558,7 @@ export class SightSampler {
    * sample, so the verdict only changes when a new frame arrives or freshness runs out (no flicker between frames).
    */
   take(now: number, plane?: { a: number; k: number } | null): SightTake {
-    let h0 = this.buf.length;
-    while (h0 > 0 && this.buf[h0 - 1].seenAt >= this.since) h0--;
-    const buf = this.buf.slice(h0);
+    const buf = this.buf.slice(this.holdStart());
     const last = buf[buf.length - 1];
     if (!last || now - last.seenAt > FRESH_MS) return { ok: false, reason: 'stale', frames: 0 };
     if (now - this.since < HOLD_MS) return { ok: false, reason: 'short', frames: buf.length };
@@ -572,7 +581,7 @@ export class SightSampler {
     const spread = Math.max(...r) - Math.min(...r);
     if (spread > HOLD_SPREAD_M) return { ok: false, reason: 'moving', frames: win.length };
     const m = (i: number) => win.reduce((a, x) => a + x.eye[i], 0) / win.length;
-    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000, spanMs, lastT: last.t, lastSeenAt: last.seenAt };
+    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000, spanMs, lastT: last.t, lastSeenAt: last.seenAt, firstT: win[0].t };
   }
 }
 
@@ -881,7 +890,7 @@ export function calibrationSummary(i: Obj): Obj {
     })),
     solves: strs(i.solves), resets: strs(i.resets), partialTries: fin(i.partialTries),
     solve: sol && { outcome: str(sol.outcome), code: str(sol.code), reason: str(sol.reason), offsetMm: fin(sol.offsetMm), consistency: nums(sol.consistency), check: nums(sol.check), depth: nums(sol.depth), redo: strs(sol.redo, 3) },
-    trackingHz: fin(i.trackingHz), trackerHz: fin(i.trackerHz), trackingStatus: str(i.trackingStatus),
+    trackingHz: fin(i.trackingHz), trackerHz: fin(i.trackerHz), trackingStatus: str(i.trackingStatus), timeSource: str(i.timeSource),
     params: pickOf(i.params, SUMMARY_PARAMS),
     tolerances: pickOf(i.tolerances, SUMMARY_TOLS),
   };

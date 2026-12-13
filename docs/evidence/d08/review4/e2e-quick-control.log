@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:214:1 › A — success journey: titles, one status, recorded feedback, pattern never covered, buttons ≥ 44 px, ≤ 12 taps (8.7s)
+
+  1 passed (9.0s)

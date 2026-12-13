@@ -1,0 +1,497 @@
+{
+ "phase": "after",
+ "R63_01": [
+  {
+   "latencyMs": 20,
+   "confirmAt": 410,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 24826.667,
+    "pointerup": 24911.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24799.99999999981,
+    "lastArrival": 24826.66666666649
+   },
+   "window": {
+    "frames": 12,
+    "spanMs": 366.6666666666533,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 27
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 16,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 20,
+   "confirmAt": 500,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 24916.667,
+    "pointerup": 25001.667,
+    "firstCapture": 24466.66666666649,
+    "lastCapture": 24866.666666666475,
+    "lastArrival": 24899.999999999858
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "windowStartRelMs": 50,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 50,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 20,
+   "confirmAt": 600,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24566.666666666486,
+    "lastCapture": 24966.66666666647,
+    "lastArrival": 24999.999999999865
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "windowStartRelMs": 150,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 150,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 80,
+   "confirmAt": 410,
+   "confirmableAtPlan": false,
+   "waitedMs": 33.3,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 24860,
+    "pointerup": 24945,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24766.66666666648,
+    "lastArrival": 24859.999999999825
+   },
+   "window": {
+    "frames": 11,
+    "spanMs": 333.3333333333212,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 93
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 80,
+   "confirmAt": 500,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 24916.667,
+    "pointerup": 25001.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24833.333333333143,
+    "lastArrival": 24916.66666666649
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 83
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 80,
+   "confirmAt": 600,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24533.333333333154,
+    "lastCapture": 24933.33333333314,
+    "lastArrival": 25016.66666666649
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 83
+   },
+   "windowStartRelMs": 116.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 117,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 150,
+   "confirmAt": 410,
+   "confirmableAtPlan": false,
+   "waitedMs": 100,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 24926.667,
+    "pointerup": 25011.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24766.66666666648,
+    "lastArrival": 24926.666666666497
+   },
+   "window": {
+    "frames": 11,
+    "spanMs": 333.3333333333212,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 160
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 150,
+   "confirmAt": 500,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 24916.667,
+    "pointerup": 25001.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24766.66666666648,
+    "lastArrival": 24916.66666666649
+   },
+   "window": {
+    "frames": 11,
+    "spanMs": 333.3333333333212,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 150
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 150,
+   "confirmAt": 600,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24466.66666666649,
+    "lastCapture": 24866.666666666475,
+    "lastArrival": 25016.66666666649
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 150
+   },
+   "windowStartRelMs": 50,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 50,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 250,
+   "confirmAt": 410,
+   "confirmableAtPlan": false,
+   "waitedMs": 200,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25026.667,
+    "pointerup": 25111.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24766.66666666648,
+    "lastArrival": 25026.666666666504
+   },
+   "window": {
+    "frames": 11,
+    "spanMs": 333.3333333333212,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 260
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 250,
+   "confirmAt": 500,
+   "confirmableAtPlan": false,
+   "waitedMs": 100,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24766.66666666648,
+    "lastArrival": 25016.666666666497
+   },
+   "window": {
+    "frames": 11,
+    "spanMs": 333.3333333333212,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 250
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  {
+   "latencyMs": 250,
+   "confirmAt": 600,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24766.66666666648,
+    "lastArrival": 25016.66666666649
+   },
+   "window": {
+    "frames": 11,
+    "spanMs": 333.3333333333212,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 250
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 73.2,
+   "step": "done"
+  }
+ ],
+ "R63_02": [
+  {
+   "latencyMs": 80,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24533.333333333154,
+    "lastCapture": 24933.33333333314,
+    "lastArrival": 25016.66666666649
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 83
+   },
+   "windowStartRelMs": 116.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 117,
+   "recordedXmm": 73.72,
+   "step": "done",
+   "recordedMinusP2mm": 0.52,
+   "filterLagAtFirstPostRetryFrameMm": 1.89
+  },
+  {
+   "latencyMs": 150,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24466.66666666649,
+    "lastCapture": 24866.666666666475,
+    "lastArrival": 25016.66666666649
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 150
+   },
+   "windowStartRelMs": 50,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 50,
+   "recordedXmm": 74.03,
+   "step": "done",
+   "recordedMinusP2mm": 0.83,
+   "filterLagAtFirstPostRetryFrameMm": 1.89
+  },
+  {
+   "latencyMs": 250,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25016.667,
+    "pointerup": 25101.667,
+    "firstCapture": 24433.333333333157,
+    "lastCapture": 24766.66666666648,
+    "lastArrival": 25016.66666666649
+   },
+   "window": {
+    "frames": 11,
+    "spanMs": 333.3333333333212,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 250
+   },
+   "windowStartRelMs": 16.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 17,
+   "recordedXmm": 74.39,
+   "step": "done",
+   "recordedMinusP2mm": 1.19,
+   "filterLagAtFirstPostRetryFrameMm": 1.89
+  }
+ ],
+ "R63_03": {
+  "trackingStop": {
+   "duringStop": {
+    "confirm": false
+   },
+   "stopTapRecorded": false,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25316.667,
+    "pointerup": 25401.667,
+    "firstCapture": 24766.66666666648,
+    "lastCapture": 25166.666666666464,
+    "lastArrival": 25316.66666666649
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 150
+   },
+   "windowStartRelMs": 350,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 350,
+   "recordedXmm": 73.2,
+   "step": "done"
+  },
+  "sameFrame": {
+   "frozen": {
+    "confirm": false,
+    "kind": "tracking"
+   },
+   "frozenTapRecorded": false,
+   "confirmableAtPlan": true,
+   "waitedMs": 0,
+   "recorded": true,
+   "times": {
+    "retryAt": 24416.667,
+    "pointerdown": 25816.667,
+    "pointerup": 25901.667,
+    "firstCapture": 25333.333333333125,
+    "lastCapture": 25733.33333333311,
+    "lastArrival": 25816.66666666649
+   },
+   "window": {
+    "frames": 13,
+    "spanMs": 399.99999999998545,
+    "sampleAgeMs": 0,
+    "captureToArrivalMs": 83
+   },
+   "windowStartRelMs": 916.667,
+   "windowStartFrom": "raw firstT",
+   "windowStartRoundedRelMs": 917,
+   "recordedXmm": 73.2,
+   "step": "done"
+  }
+ },
+ "R63_04": [
+  {
+   "side": "left",
+   "off": 4,
+   "toConfirmableMs": 400,
+   "step": "done"
+  },
+  {
+   "side": "left",
+   "off": 6,
+   "toConfirmableMs": 400,
+   "step": "done"
+  },
+  {
+   "side": "left",
+   "off": 8,
+   "toConfirmableMs": 400,
+   "step": "done"
+  },
+  {
+   "side": "right",
+   "off": 4,
+   "toConfirmableMs": 400,
+   "step": "done"
+  },
+  {
+   "side": "right",
+   "off": 6,
+   "toConfirmableMs": 400,
+   "step": "done"
+  },
+  {
+   "side": "right",
+   "off": 8,
+   "toConfirmableMs": 400,
+   "step": "done"
+  }
+ ]
+}

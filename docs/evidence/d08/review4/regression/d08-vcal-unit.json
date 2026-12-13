@@ -1,0 +1,1152 @@
+{
+ "phase": "review4-controls",
+ "d08Source": true,
+ "straightMm": [
+  0,
+  -80,
+  80
+ ],
+ "trackedD": [
+  [
+   0,
+   280,
+   471.9
+  ],
+  [
+   -80,
+   280,
+   471.9
+  ],
+  [
+   80,
+   280,
+   471.9
+  ]
+ ],
+ "R53_fine": {
+  "A": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "offsetMm": 0,
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 160,
+   "centreMm": 0,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": null,
+   "redo": []
+  },
+  "B": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 12,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 148,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": null,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "C": {
+   "outcome": "rejected",
+   "code": "centre",
+   "offsetMm": 0,
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 160,
+   "centreMm": 7,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": null,
+   "redo": [
+    "centre"
+   ]
+  },
+  "D": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 16.29,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 176.29,
+   "centreMm": null,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": null,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "control": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 160,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 0,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": null,
+   "redo": [
+    "left",
+    "right"
+   ]
+  }
+ },
+ "R53_after": {
+  "A": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "offsetMm": 0,
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 160,
+   "centreMm": 0,
+   "dHat": 1,
+   "impliedHfovDeg": 62,
+   "depthInRange": true,
+   "redo": []
+  },
+  "B": {
+   "outcome": "basic",
+   "code": "model",
+   "offsetMm": 0,
+   "lrDiffMm": 12,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 148,
+   "spanExpectedMm": 160,
+   "centreMm": 0,
+   "dHat": 1.0992,
+   "impliedHfovDeg": 66.9,
+   "depthInRange": true,
+   "redo": []
+  },
+  "C": {
+   "outcome": "rejected",
+   "code": "centre",
+   "offsetMm": 0,
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 160,
+   "centreMm": 7,
+   "dHat": 1,
+   "impliedHfovDeg": 62,
+   "depthInRange": true,
+   "redo": [
+    "centre"
+   ]
+  },
+  "D": {
+   "outcome": "basic",
+   "code": "model",
+   "offsetMm": 0,
+   "lrDiffMm": 16.29,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 176.29,
+   "centreMm": 0,
+   "dHat": 1.1226,
+   "impliedHfovDeg": 68,
+   "depthInRange": true,
+   "redo": []
+  },
+  "control": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 160,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 0,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": false,
+   "redo": [
+    "left",
+    "right"
+   ]
+  }
+ },
+ "R55_partial": {
+  "B_sidesAgain": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "offsetMm": 0,
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 160,
+   "centreMm": 0,
+   "dHat": 1,
+   "impliedHfovDeg": 62,
+   "depthInRange": true,
+   "redo": []
+  },
+  "C_centreAgain": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "offsetMm": 0,
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 160,
+   "centreMm": 0,
+   "dHat": 1,
+   "impliedHfovDeg": 62,
+   "depthInRange": true,
+   "redo": []
+  }
+ },
+ "R55_singleSide": {
+  "left30": {
+   "outcome": "rejected",
+   "code": "centre",
+   "offsetMm": 15,
+   "lrDiffMm": 30,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 130,
+   "spanExpectedMm": 160,
+   "centreMm": -15,
+   "dHat": 1.2914,
+   "impliedHfovDeg": 75.6,
+   "depthInRange": true,
+   "redo": [
+    "left"
+   ]
+  },
+  "right30": {
+   "outcome": "rejected",
+   "code": "centre",
+   "offsetMm": -15,
+   "lrDiffMm": 30,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 130,
+   "spanExpectedMm": 160,
+   "centreMm": 15,
+   "dHat": 1.2914,
+   "impliedHfovDeg": 75.6,
+   "depthInRange": true,
+   "redo": [
+    "right"
+   ]
+  }
+ },
+ "sensitivity": [
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "52°",
+   "lrDiffMm": -25.03,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 0.8117,
+   "impliedHfovDeg": 52
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "56°",
+   "lrDiffMm": -15.3,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 0.8849,
+   "impliedHfovDeg": 56
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "59°",
+   "lrDiffMm": -7.76,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 0.9416,
+   "impliedHfovDeg": 59
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "62°",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "65°",
+   "lrDiffMm": 8.01,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1.0603,
+   "impliedHfovDeg": 65
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "68°",
+   "lrDiffMm": 16.29,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.1226,
+   "impliedHfovDeg": 68
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "71°",
+   "lrDiffMm": 24.87,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.1871,
+   "impliedHfovDeg": 71
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "74°",
+   "lrDiffMm": 33.78,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.2541,
+   "impliedHfovDeg": 74
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "78°",
+   "lrDiffMm": 46.22,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.3477,
+   "impliedHfovDeg": 78
+  },
+  {
+   "group": "true HFOV (app 62°)",
+   "value": "82°",
+   "lrDiffMm": 59.39,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "rejected:span",
+   "dHat": 1.4467,
+   "impliedHfovDeg": 82
+  },
+  {
+   "group": "true IPD (app 63 mm)",
+   "value": "55 mm",
+   "lrDiffMm": -4.72,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 0.9699,
+   "impliedHfovDeg": 60.5
+  },
+  {
+   "group": "true IPD (app 63 mm)",
+   "value": "59 mm",
+   "lrDiffMm": -2.2,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 0.9847,
+   "impliedHfovDeg": 61.2
+  },
+  {
+   "group": "true IPD (app 63 mm)",
+   "value": "63 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "true IPD (app 63 mm)",
+   "value": "67 mm",
+   "lrDiffMm": 1.94,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 1.0158,
+   "impliedHfovDeg": 62.8
+  },
+  {
+   "group": "true IPD (app 63 mm)",
+   "value": "71 mm",
+   "lrDiffMm": 3.66,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 1.032,
+   "impliedHfovDeg": 63.6
+  },
+  {
+   "group": "app lens inset error",
+   "value": "-4 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "app lens inset error",
+   "value": "-2 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": -2,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "app lens inset error",
+   "value": "2 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 2,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "app lens inset error",
+   "value": "4 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "app lens-to-crease error",
+   "value": "-6 mm",
+   "lrDiffMm": -2.83,
+   "tolLRMm": 10.1,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 0.9792,
+   "impliedHfovDeg": 60.9
+  },
+  {
+   "group": "app lens-to-crease error",
+   "value": "-3 mm",
+   "lrDiffMm": -1.41,
+   "tolLRMm": 10.32,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 0.9895,
+   "impliedHfovDeg": 61.5
+  },
+  {
+   "group": "app lens-to-crease error",
+   "value": "3 mm",
+   "lrDiffMm": 1.41,
+   "tolLRMm": 10.74,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1.0107,
+   "impliedHfovDeg": 62.5
+  },
+  {
+   "group": "app lens-to-crease error",
+   "value": "6 mm",
+   "lrDiffMm": 2.83,
+   "tolLRMm": 10.95,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1.0217,
+   "impliedHfovDeg": 63.1
+  },
+  {
+   "group": "eye height",
+   "value": "200 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "eye height",
+   "value": "300 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "eye distance",
+   "value": "350 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "eye distance",
+   "value": "550 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "aim: short on both sides",
+   "value": "2 mm",
+   "lrDiffMm": 4,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1.031,
+   "impliedHfovDeg": 63.6
+  },
+  {
+   "group": "aim: short on both sides",
+   "value": "4 mm",
+   "lrDiffMm": 8,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1.064,
+   "impliedHfovDeg": 65.2
+  },
+  {
+   "group": "aim: short on both sides",
+   "value": "6 mm",
+   "lrDiffMm": 12,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.0992,
+   "impliedHfovDeg": 66.9
+  },
+  {
+   "group": "aim: short on both sides",
+   "value": "8 mm",
+   "lrDiffMm": 16,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.1368,
+   "impliedHfovDeg": 68.7
+  },
+  {
+   "group": "aim: short on both sides",
+   "value": "12 mm",
+   "lrDiffMm": 24,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.2203,
+   "impliedHfovDeg": 72.5
+  },
+  {
+   "group": "aim: overshoot on both sides",
+   "value": "2 mm",
+   "lrDiffMm": -4,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 0.9708,
+   "impliedHfovDeg": 60.5
+  },
+  {
+   "group": "aim: overshoot on both sides",
+   "value": "4 mm",
+   "lrDiffMm": -8,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 0.9432,
+   "impliedHfovDeg": 59.1
+  },
+  {
+   "group": "aim: overshoot on both sides",
+   "value": "6 mm",
+   "lrDiffMm": -12,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 0.9172,
+   "impliedHfovDeg": 57.7
+  },
+  {
+   "group": "aim: overshoot on both sides",
+   "value": "8 mm",
+   "lrDiffMm": -16,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 0.8926,
+   "impliedHfovDeg": 56.4
+  },
+  {
+   "group": "aim: overshoot on both sides",
+   "value": "12 mm",
+   "lrDiffMm": -24,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 0.8471,
+   "impliedHfovDeg": 53.9
+  },
+  {
+   "group": "aim: same direction (all three)",
+   "value": "+3 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "aim: same direction (all three)",
+   "value": "+5 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "aim: same direction (all three)",
+   "value": "+8 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 0,
+   "fine": "applied:ok",
+   "withBasis": "applied:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "aim: centre only",
+   "value": "+4 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 4,
+   "fine": "unchanged:ok",
+   "withBasis": "unchanged:ok",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "aim: centre only",
+   "value": "+6 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 6,
+   "fine": "rejected:centre",
+   "withBasis": "rejected:centre",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "aim: centre only",
+   "value": "+8 mm",
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "centreMm": 8,
+   "fine": "rejected:centre",
+   "withBasis": "rejected:centre",
+   "dHat": 1,
+   "impliedHfovDeg": 62
+  },
+  {
+   "group": "combined: HFOV 68° + 4 mm short",
+   "value": "68° / 4",
+   "lrDiffMm": 24.29,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.1945,
+   "impliedHfovDeg": 71.3
+  },
+  {
+   "group": "combined: HFOV 68° + IPD 59",
+   "value": "68° / 59",
+   "lrDiffMm": 15.2,
+   "tolLRMm": 10.53,
+   "centreMm": null,
+   "fine": "rejected:span",
+   "withBasis": "basic:model",
+   "dHat": 1.1054,
+   "impliedHfovDeg": 67.2
+  }
+ ],
+ "R25_withBasis": {
+  "[0,-1,1]": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 158,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 2,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": false,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "[0,-5,5]": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 150,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 10,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": false,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "[0,-40,40]": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 80,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 80,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": 2.5113,
+   "impliedHfovDeg": 112.9,
+   "depthInRange": false,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "[0,-150,150]": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": -140,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 300,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": 0.4871,
+   "impliedHfovDeg": 32.6,
+   "depthInRange": false,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "[0,-5,7]": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 148,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 12,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": null,
+   "impliedHfovDeg": null,
+   "depthInRange": false,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "[2,-10,20]": {
+   "outcome": "rejected",
+   "code": "span",
+   "offsetMm": 0,
+   "lrDiffMm": 130,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 30,
+   "spanExpectedMm": 160,
+   "centreMm": null,
+   "dHat": 45.2969,
+   "impliedHfovDeg": 175.8,
+   "depthInRange": false,
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "[0,-80,80]": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "offsetMm": 0,
+   "lrDiffMm": 0,
+   "tolLRMm": 10.53,
+   "spanTrackedMm": 160,
+   "spanExpectedMm": 160,
+   "centreMm": 0,
+   "dHat": 1,
+   "impliedHfovDeg": 62,
+   "depthInRange": true,
+   "redo": []
+  }
+ },
+ "R25d_withBasis": {
+  "correctCases": 162,
+  "wrongBasic": 0,
+  "failures": []
+ },
+ "status": {
+  "checks": {
+   "centreFirst": {
+    "block": null,
+    "need": null,
+    "fromCentre": null
+   },
+   "leftStillAtCentre": {
+    "block": "short",
+    "need": {
+     "dir": "left",
+     "mm": 79.99999999999994
+    },
+    "fromCentre": {
+     "ratio": 0,
+     "movedMm": 0,
+     "expectedMm": -79.99999999999994
+    }
+   },
+   "leftThere": {
+    "block": null,
+    "need": null,
+    "fromCentre": {
+     "ratio": 1.0000000000000007,
+     "movedMm": -80,
+     "expectedMm": -79.99999999999994
+    }
+   },
+   "rightStillAtLeft": {
+    "block": "short",
+    "need": {
+     "dir": "right",
+     "mm": 159.99999999999994
+    },
+    "fromCentre": {
+     "ratio": -1.0000000000000007,
+     "movedMm": -80,
+     "expectedMm": 79.99999999999994
+    }
+   },
+   "rightThere": {
+    "block": null,
+    "need": null,
+    "fromCentre": {
+     "ratio": 1.0000000000000007,
+     "movedMm": 80,
+     "expectedMm": 79.99999999999994
+    }
+   },
+   "mirroredLeft": {
+    "block": "wrong",
+    "need": {
+     "dir": "left",
+     "mm": 159.99999999999994
+    },
+    "fromCentre": {
+     "ratio": -1.0000000000000007,
+     "movedMm": 80,
+     "expectedMm": -79.99999999999994
+    }
+   },
+   "mirroredRight": {
+    "block": "wrong",
+    "need": {
+     "dir": "right",
+     "mm": 159.99999999999994
+    },
+    "fromCentre": {
+     "ratio": -1.0000000000000007,
+     "movedMm": -80,
+     "expectedMm": 79.99999999999994
+    }
+   },
+   "redoLeftFromRight": {
+    "block": "short",
+    "need": {
+     "dir": "left",
+     "mm": 159.99999999999994
+    },
+    "fromCentre": {
+     "ratio": -1.0000000000000007,
+     "movedMm": 80,
+     "expectedMm": -79.99999999999994
+    }
+   },
+   "redoCentreFromRight": {
+    "block": "short",
+    "need": {
+     "dir": "left",
+     "mm": 79.99999999999994
+    },
+    "fromCentre": null
+   },
+   "redoCentreThere": {
+    "block": null,
+    "need": null,
+    "fromCentre": null
+   }
+  },
+  "table": {
+   "centreStable": {
+    "kind": "stable",
+    "confirm": true
+   },
+   "leftNotMoved": {
+    "kind": "move",
+    "confirm": false
+   },
+   "leftMoved": {
+    "kind": "stable",
+    "confirm": true
+   },
+   "rightStillAtLeft": {
+    "kind": "move",
+    "confirm": false
+   },
+   "rightMoved": {
+    "kind": "stable",
+    "confirm": true
+   },
+   "mirroredLeft": {
+    "kind": "wrong-way",
+    "confirm": true
+   },
+   "mirroredRight": {
+    "kind": "wrong-way",
+    "confirm": true
+   },
+   "redoLeftFromRight": {
+    "kind": "move",
+    "confirm": false
+   },
+   "redoCentreFromRight": {
+    "kind": "move",
+    "confirm": false
+   },
+   "redoCentreThere": {
+    "kind": "stable",
+    "confirm": true
+   },
+   "lookDownKept": {
+    "kind": "held",
+    "confirm": true
+   },
+   "moving": {
+    "kind": "moving",
+    "confirm": false
+   },
+   "short": {
+    "kind": "tracking",
+    "confirm": false
+   },
+   "lost": {
+    "kind": "lost",
+    "confirm": false
+   },
+   "lostKept": {
+    "kind": "held",
+    "confirm": true
+   },
+   "lateFrame": {
+    "kind": "tracking",
+    "confirm": false
+   },
+   "rate": {
+    "kind": "rate",
+    "confirm": false
+   }
+  }
+ },
+ "kept": {
+  "KEEP_MS": 1500,
+  "same": true,
+  "tooOld": false,
+  "otherTarget": false,
+  "otherBinding": false,
+  "otherStream": false,
+  "noBinding": false,
+  "beforeIt": false,
+  "none": false
+ },
+ "move": {
+  "full": {
+   "ratio": 1.0000000000000007,
+   "movedMm": -80,
+   "expectedMm": -79.99999999999994
+  },
+  "none": {
+   "ratio": 0,
+   "movedMm": 0,
+   "expectedMm": -79.99999999999994
+  }
+ },
+ "progress": [
+  0,
+  0.14,
+  0.26,
+  0.39,
+  0.51,
+  0.64,
+  0.76,
+  0.89,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "summary": {
+  "kind": "spatial-calibration-summary",
+  "version": 1,
+  "build": "abc",
+  "at": "2026-12-13T00:00:00Z",
+  "stage": "review",
+  "step": "vcal",
+  "role": "other",
+  "targets": [
+   {
+    "side": "left",
+    "recordedNow": true,
+    "attempts": 2,
+    "recorded": 1,
+    "refusals": {
+     "moving": 1
+    },
+    "hold": {
+     "frames": 6,
+     "spreadMm": 1.2,
+     "spanMs": 400
+    },
+    "keptAgeMs": 520,
+    "moveRatio": 0.93,
+    "retries": null
+   }
+  ],
+  "solves": [
+   "rejected:span"
+  ],
+  "resets": [
+   "stream"
+  ],
+  "partialTries": 1,
+  "solve": {
+   "outcome": "basic",
+   "code": "model",
+   "reason": "r",
+   "offsetMm": 1,
+   "consistency": {
+    "bLeftMm": 8,
+    "bRightMm": -8
+   },
+   "check": {
+    "residChosenMm": 1,
+    "pass": true
+   },
+   "depth": {
+    "dHat": 1.12,
+    "impliedHfovDeg": 68,
+    "inRange": true
+   },
+   "redo": [
+    "left",
+    "right"
+   ]
+  },
+  "trackingHz": 29.7,
+  "trackerHz": 30,
+  "trackingStatus": "tracking",
+  "timeSource": null,
+  "params": {
+   "hfovDeg": 62,
+   "ipdMm": 63,
+   "viewportW": 669
+  },
+  "tolerances": {
+   "aimSigmaMm": 2,
+   "moveWarn": [
+    0.6,
+    1.5
+   ]
+  }
+ }
+}

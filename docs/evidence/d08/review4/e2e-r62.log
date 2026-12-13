@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d08-review3.spec.ts:218:1 › R62 — first stop 6 mm off → lower viewing height on the sight plane → realign → 重新對準呢個位置 → 校準完成 (13.2s)
+
+  1 passed (13.6s)
