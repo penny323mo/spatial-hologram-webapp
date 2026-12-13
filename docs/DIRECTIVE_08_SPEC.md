@@ -171,5 +171,18 @@ tracking, geometry). R36 minimisation: no image, no landmark, no raw or absolute
 CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING. A simulated
 viewer completing the calibration is never reported as a person completing it.
 
-## 6. Verification results
-Written after the runs.
+## 6. Verification results (`docs/evidence/d08/REPORT.md`)
+| AC | Result (simulated viewer, Chromium, local GPU — not a person) |
+|---|---|
+| AC-R50 | Before: green 追蹤穩定 + enabled at the left / right targets while never moving, rejected at the end. After: `move`, disabled, nothing recorded; 8 s → 進階校準 + 匯出摘要; statuses 正在追蹤 / 正在移動 / 追蹤穩定，可以進行視覺確認 / 位置已成功記錄 (n/3) / 「多視點確認：三個位置交叉驗證完成」 on 校準完成 — PASS |
+| AC-R51 | Before: enabled at arrival, the tap recorded nothing; look-down refused. After: disabled at arrival, enabled when a sample would be recorded; look-down 450 ms → `held`, recorded (kept 301 ms); unit: other target / binding / stream / > 1.5 s never used — PASS |
+| AC-R52 | Before: both messages on screen. After: 0 contradictory frames in 9 journeys — PASS |
+| AC-R53 | (a) reproduced (unit 12.0 / 10.53, 7.0, 160.0 vs 176.3, 160; UI 12.1 / 10.54, 6.9, 16.4); (b) A fine, B basic → sides again → fine, C centre → centre again → fine, D basic d̂ 1.123 / 68.0° (nothing written but the offset), control blocked; (c) R19 / R25 / R25d (162 + wrong patterns) / R26 / R27 kept; (d) sensitivity table recorded — PASS |
+| AC-R54 | titles 1/3 – 3/3 + dots, recorded feedback, `move` / `wrong-way` guidance, reasons with numbers + next step — PASS |
+| AC-R55 | partial retries keep the others; geometry change → full reset; valid setting kept by default; basic labelled 基本 on 校準完成 and Home, never HIGH — PASS |
+| AC-DIAG | allow-list summary; deviceId / landmarks / images / eye arrays never pass (unit + downloaded file) — PASS |
+| AC-UX | pattern covered 0 / 0 / 0, buttons ≥ 44 px, not across the crease, 8 calibration taps (≤ 12) — PASS |
+
+Implementation notes (no rule changed): 搵唔到你個樣 only when the tracker has no face (a late frame stays 正在追蹤);
+the progress ring is display only (`take()` decides); existing tests changed: D06-C R25f, D07 R29c (REPORT §6).
+Statuses: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.

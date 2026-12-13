@@ -2,6 +2,17 @@
 
 Last updated: 2026-12-11 (Directive 05.1 coded on `feat/directive-05`; b642b2e LIVE_VERIFIED). Owner: penny323mo.
 
+## Directive 08 — visual calibration usability & robustness (branch `feat/d08-vcal-usability`, Draft PR, 2026-12-13)
+| Item | Status |
+|---|---|
+| Spec | `docs/DIRECTIVE_08_SPEC.md` (before the fix; Before evidence on the unmodified `42a7cd2`) |
+| Root cause of "straight to the eye but never completes" | the HFOV scales the estimator's depth only → height error on the tilted panel → opposite left / right expectations; a true HFOV outside ≈ 59 – 65° fails the fine tier for a perfect person (device HFOV 未確認 — the new summary reports it) |
+| R50 – R55 + summary export + UX | CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated viewer: unit 292 / 292 related, e2e d08 9 / 9, D06-C 11 / 11, D07 R29a / c) — `docs/evidence/d08/REPORT.md` |
+| Basic tier | camera depth-model explanation d̂ 0.80 – 1.40 only; labelled 基本 (never HIGH); offered, valid setting kept by default |
+| DEVICE_VALIDATION | DEVICE_VALIDATION_PENDING — real front-camera HFOV (summary `d̂`), 1.5 s kept sample / looking down, real aim error, summary download on iOS |
+| VISUAL_ACCEPTANCE | VISUAL_ACCEPTANCE_PENDING — a person completes STEP 4; simulated completion is not a person's |
+| Owner | not merged, not deployed — waiting for the Independent Reviewer and the Owner |
+
 ## Directive 07 — audit remediation R28 – R37 (branch `feat/d07-audit-remediation`, Draft PR, 2026-12-13)
 | Item | Status |
 |---|---|
