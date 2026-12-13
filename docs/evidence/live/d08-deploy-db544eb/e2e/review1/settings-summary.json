@@ -1,0 +1,84 @@
+{
+ "kind": "spatial-calibration-summary",
+ "version": 1,
+ "build": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+ "at": "2026-12-13T23:49:06.218Z",
+ "stage": "sight-left",
+ "step": "vcal",
+ "role": "other",
+ "targets": [
+  {
+   "side": "centre",
+   "recordedNow": true,
+   "attempts": 1,
+   "recorded": 1,
+   "refusals": {},
+   "hold": {
+    "frames": 9,
+    "spreadMm": 0,
+    "spanMs": 399.8000000000002
+   },
+   "keptAgeMs": null,
+   "moveRatio": null,
+   "retries": 0
+  },
+  {
+   "side": "left",
+   "recordedNow": false,
+   "attempts": 0,
+   "recorded": 0,
+   "refusals": {},
+   "hold": null,
+   "keptAgeMs": null,
+   "moveRatio": null,
+   "retries": 0
+  },
+  {
+   "side": "right",
+   "recordedNow": false,
+   "attempts": 0,
+   "recorded": 0,
+   "refusals": {},
+   "hold": null,
+   "keptAgeMs": null,
+   "moveRatio": null,
+   "retries": 0
+  }
+ ],
+ "solves": [],
+ "resets": [],
+ "partialTries": 0,
+ "solve": null,
+ "trackingHz": null,
+ "trackerHz": 21,
+ "trackingStatus": "tracking",
+ "timeSource": "captureTime",
+ "params": {
+  "hfovDeg": 62,
+  "depthScale": 1,
+  "xCorrectionMm": 0,
+  "xGain": 1,
+  "mirrorX": true,
+  "rotation": 0,
+  "mount": "model",
+  "ipdMm": 63,
+  "hingeDeg": 120,
+  "hingeMode": "manual",
+  "cameraSide": "left",
+  "insetMm": 6,
+  "fromFoldMm": 18,
+  "viewportW": 669,
+  "viewportH": 951,
+  "profile": "iphone-duo-inner",
+  "calibrationLevel": null
+ },
+ "tolerances": {
+  "aimSigmaMm": 2,
+  "validateMm": 5,
+  "offsetMaxMm": 25,
+  "moveWarn": [
+   0.6,
+   1.5
+  ]
+ }
+}

@@ -1,0 +1,306 @@
+{
+ "base": "https://penny323mo.github.io/spatial-hologram-webapp/",
+ "expectSha": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+ "localBuildSha": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+ "at": "2026-12-13T23:46:50Z",
+ "checks": [
+  {
+   "name": "build-info.json sha = the merge commit",
+   "ok": true,
+   "detail": {
+    "version": "6c61e1569d09",
+    "sha": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+    "files": 26,
+    "builtAt": "2026-12-13T23:44:48.632Z"
+   }
+  },
+  {
+   "name": "sw.js VERSION = build-info version (cache spatial-hologram-<version>)",
+   "ok": true,
+   "detail": "6c61e1569d09"
+  },
+  {
+   "name": "precache: same entries except the two build-constant chunks",
+   "ok": true,
+   "detail": {
+    "entries": 27,
+    "sameNames": 25,
+    "buildConstantChunks": {
+     "assets/index-BQPcZCKV.js": "assets/index-aKU4jjGe.js",
+     "assets/virtual-observer-Cez6YIBi.js": "assets/virtual-observer-BoTtWfNo.js"
+    }
+   }
+  },
+  {
+   "name": "./: HTTP 200, identical after normalising the main chunk name",
+   "ok": true,
+   "detail": {
+    "bytes": 1427
+   }
+  },
+  {
+   "name": "assets/index-BQPcZCKV.js: HTTP 200, identical after normalising build sha / build time / chunk names",
+   "ok": true,
+   "detail": {
+    "bytes": 419934
+   }
+  },
+  {
+   "name": "assets/index-BQTYEP8x.css: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 40696,
+    "sha256": "c04119d28187453b",
+    "type": "text/css; charset=utf-8"
+   }
+  },
+  {
+   "name": "assets/three-B6c24-1o.js: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 671714,
+    "sha256": "214ce5880f853791",
+    "type": "application/javascript; charset=utf-8"
+   }
+  },
+  {
+   "name": "assets/virtual-observer-Cez6YIBi.js: HTTP 200, identical after normalising build sha / build time / chunk names",
+   "ok": true,
+   "detail": {
+    "bytes": 9274
+   }
+  },
+  {
+   "name": "assets/vision_bundle-CnWbrpHF.js: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 153922,
+    "sha256": "3da0b1257b598296",
+    "type": "application/javascript; charset=utf-8"
+   }
+  },
+  {
+   "name": "assets/vrm-D9WqPePA.js: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 146818,
+    "sha256": "51c1c9a758141a20",
+    "type": "application/javascript; charset=utf-8"
+   }
+  },
+  {
+   "name": "characters/seed-san.vrm: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 10917800,
+    "sha256": "624d0d554bc205bb",
+    "type": "application/octet-stream"
+   }
+  },
+  {
+   "name": "characters/thumbs/mint.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 34466,
+    "sha256": "3b6e15449ccbe59a",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "characters/thumbs/seed-san.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 36599,
+    "sha256": "6c12dd4976053dd1",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "characters/thumbs/shibu.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 38143,
+    "sha256": "a56d1c0524b497cc",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "characters/thumbs/shino.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 31759,
+    "sha256": "cb171dd0551906a3",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "characters/thumbs/vita.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 34309,
+    "sha256": "fed76e1c60d61195",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "characters/thumbs/vivi.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 33032,
+    "sha256": "e64a5690c76c710a",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "icons/apple-touch-icon.png: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 9267,
+    "sha256": "5bd687a6479a3334",
+    "type": "image/png"
+   }
+  },
+  {
+   "name": "icons/icon-192.png: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 10349,
+    "sha256": "8394655be9d24318",
+    "type": "image/png"
+   }
+  },
+  {
+   "name": "icons/icon-512-maskable.png: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 31448,
+    "sha256": "78df9bbcb07b5b8a",
+    "type": "image/png"
+   }
+  },
+  {
+   "name": "icons/icon-512.png: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 39228,
+    "sha256": "0e2584c92e0955af",
+    "type": "image/png"
+   }
+  },
+  {
+   "name": "index.html: HTTP 200, identical after normalising the main chunk name",
+   "ok": true,
+   "detail": {
+    "bytes": 1427
+   }
+  },
+  {
+   "name": "manifest.webmanifest: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 597,
+    "sha256": "237c92bef5c9282e",
+    "type": "application/manifest+json; charset=utf-8"
+   }
+  },
+  {
+   "name": "mediapipe/LICENSE.txt: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 12331,
+    "sha256": "8707eef0533987ef",
+    "type": "text/plain; charset=utf-8"
+   }
+  },
+  {
+   "name": "mediapipe/vision_wasm_internal.js: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 336957,
+    "sha256": "63ccda62678e13d5",
+    "type": "application/javascript; charset=utf-8"
+   }
+  },
+  {
+   "name": "mediapipe/vision_wasm_internal.wasm: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 14936533,
+    "sha256": "c17c385bfc000085",
+    "type": "application/wasm"
+   }
+  },
+  {
+   "name": "models/face_landmarker.task: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 3758596,
+    "sha256": "64184e229b263107",
+    "type": "application/octet-stream"
+   }
+  },
+  {
+   "name": "scenes/thumbs/dots.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 55494,
+    "sha256": "ae6c5884970f651a",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "scenes/thumbs/garden.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 70098,
+    "sha256": "f47b7bf10a3b4ad2",
+    "type": "image/jpeg"
+   }
+  },
+  {
+   "name": "scenes/thumbs/meadow.jpg: HTTP 200, byte-identical",
+   "ok": true,
+   "detail": {
+    "bytes": 68258,
+    "sha256": "a2298c86a6b9bc78",
+    "type": "image/jpeg"
+   }
+  }
+ ],
+ "buildInfo": {
+  "version": "6c61e1569d09",
+  "sha": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+  "files": 26,
+  "builtAt": "2026-12-13T23:44:48.632Z"
+ },
+ "precache": [
+  "./",
+  "assets/index-BQPcZCKV.js",
+  "assets/index-BQTYEP8x.css",
+  "assets/three-B6c24-1o.js",
+  "assets/virtual-observer-Cez6YIBi.js",
+  "assets/vision_bundle-CnWbrpHF.js",
+  "assets/vrm-D9WqPePA.js",
+  "characters/seed-san.vrm",
+  "characters/thumbs/mint.jpg",
+  "characters/thumbs/seed-san.jpg",
+  "characters/thumbs/shibu.jpg",
+  "characters/thumbs/shino.jpg",
+  "characters/thumbs/vita.jpg",
+  "characters/thumbs/vivi.jpg",
+  "icons/apple-touch-icon.png",
+  "icons/icon-192.png",
+  "icons/icon-512-maskable.png",
+  "icons/icon-512.png",
+  "index.html",
+  "manifest.webmanifest",
+  "mediapipe/LICENSE.txt",
+  "mediapipe/vision_wasm_internal.js",
+  "mediapipe/vision_wasm_internal.wasm",
+  "models/face_landmarker.task",
+  "scenes/thumbs/dots.jpg",
+  "scenes/thumbs/garden.jpg",
+  "scenes/thumbs/meadow.jpg"
+ ],
+ "totalPrecacheBytes": 31900476
+}

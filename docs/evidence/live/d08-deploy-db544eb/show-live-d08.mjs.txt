@@ -1,0 +1,60 @@
+// D08 live — Phase C: the upgraded profile (after Phase B) enters the show through the real UI:
+// Home → 開始體驗 → 選場景 → 選角色 → 體驗設定 → 開始展示 → (LIVE CAMERA viewing-position check) → 繼續展示 → show.
+// Chromium's fake camera has no face: the viewing-position check reports 未追蹤到人面; 繼續展示 is the real consumer path.
+// Usage: PROFILE=<dir> OUT=<dir> EXPECT_SHA=<sha> node show-live-d08.mjs
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+const require = createRequire('/Users/penny323/Spatial/package.json');
+const { chromium } = require('@playwright/test');
+const URL = 'https://penny323mo.github.io/spatial-hologram-webapp/';
+const { PROFILE, OUT, EXPECT_SHA } = process.env;
+const ctx = await chromium.launchPersistentContext(PROFILE, { headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'], viewport: { width: 669, height: 951 }, deviceScaleFactor: 1, hasTouch: true, permissions: ['camera'] });
+const page = ctx.pages()[0] ?? (await ctx.newPage());
+const errors = [], failed = [], bad = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('requestfailed', (r) => failed.push({ url: r.url(), error: r.failure()?.errorText ?? null }));
+page.on('response', (r) => { if (r.status() >= 400) bad.push({ url: r.url(), status: r.status() }); });
+const out = { phase: 'C', url: URL, at: new Date().toISOString(), checks: [], errors, failedRequests: failed, httpErrors: bad };
+const check = (name, ok, detail) => { out.checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} — ${JSON.stringify(detail)?.slice(0, 300)}`); };
+const where = () => page.evaluate(() => ({ step: window.__spatial?.setup?.step, visible: [...document.querySelectorAll('[data-testid]')].filter((e) => e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility !== 'hidden').map((e) => e.dataset.testid).filter((t) => /^(home|builder|hud|set-|pos)/.test(t)).slice(0, 25) }));
+const tap = async (id) => { out.trail = out.trail ?? []; out.trail.push({ before: id, ...(await where()) }); const el = page.getByTestId(id); await el.waitFor({ state: 'visible', timeout: 60000 }); const b = await el.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+try {
+  await page.goto(URL);
+  await page.waitForFunction(() => window.__spatial?.app?.offline?.state?.kind === 'ready', null, { timeout: 180000 });
+  const build = await page.evaluate(() => document.documentElement.dataset.build);
+  check('the upgraded profile opens the deployed build', build === EXPECT_SHA, build);
+  await tap('home-start'); await tap('builder-next'); await tap('builder-next'); await tap('builder-go');
+  await page.waitForFunction(() => window.__spatial.setup.step === 'position', null, { timeout: 60000 });
+  // D07 R39 (unchanged by D08): Chromium's fake camera reports a NEW deviceId on every page load — the same unique
+  // label with a new id is 'probable' → the person is asked once 「係同一個鏡頭」 (a label never applies a profile alone)
+  const first = await Promise.race([
+    page.getByTestId('hud-continue').waitFor({ state: 'visible', timeout: 60000 }).then(() => 'continue'),
+    page.getByTestId('cam-confirm').waitFor({ state: 'visible', timeout: 60000 }).then(() => 'confirm'),
+  ]).catch(() => 'none');
+  out.cameraCheck = await page.evaluate(() => { const c = window.__spatial.setup.camCheck; return c ? { state: c.state, reason: c.reason ?? null, match: c.match ?? null } : null; });
+  check('at 開始展示 the camera check is decided (verified, or the one-time 「係同一個鏡頭」 question for a new deviceId)', first !== 'none', { first, camCheck: out.cameraCheck });
+  if (first === 'confirm') {
+    await page.screenshot({ path: `${OUT}/C-camera-confirm.png` });
+    await tap('cam-confirm');
+    await page.getByTestId('hud-continue').waitFor({ state: 'visible', timeout: 60000 });
+    out.afterConfirm = await page.evaluate(() => { const c = window.__spatial.setup.camCheck; const p = window.__spatial.app.cal.cameraProfiles.other; return { camCheck: c ? { state: c.state, match: c.match ?? null } : null, stillCalibrated: p.axisCalibrated, bound: p.boundDeviceId !== null }; });
+    check('「係同一個鏡頭」 (one tap) verifies the camera; the stored calibration is kept', out.afterConfirm.camCheck?.state === 'ok' && out.afterConfirm.stillCalibrated && out.afterConfirm.bound, out.afterConfirm);
+  }
+  await tap('hud-continue');
+  const show = await page.waitForFunction(() => window.__spatial.setup.step === 'show', null, { timeout: 60000 }).then(() => true).catch(() => false);
+  const f0 = await page.evaluate(() => window.__spatial.app.tracking.stats.processedFrames);
+  await page.waitForTimeout(3000);
+  const s = await page.evaluate(() => { const w = window.__spatial, t = w.app.tracking; return { step: w.setup.step, mode: t.mode, camera: t.camera.state, frames: t.stats.processedFrames, body: document.body.dataset.setup ?? null }; });
+  out.show = { ...s, framesIn3s: s.frames - f0 };
+  await page.screenshot({ path: `${OUT}/C-show.png` });
+  check('繼續展示 enters the show with LIVE CAMERA (frames processed)', show && s.step === 'show' && s.mode === 'LIVE CAMERA' && out.show.framesIn3s > 0, out.show);
+} catch (e) {
+  out.atFailure = await where().catch(() => null);
+  await page.screenshot({ path: `${OUT}/C-failure.png` }).catch(() => {});
+  check(`aborted: ${String(e?.message ?? e).split('\n')[0]}`, false, null);
+}
+check('no page errors', errors.length === 0, errors);
+check('no failed resource loads / HTTP errors', failed.length === 0 && bad.length === 0, { failed, http: bad });
+writeFileSync(`${OUT}/phase-C.json`, JSON.stringify(out, null, 1));
+await ctx.close();
+console.log(`${out.checks.filter((c) => c.ok).length}/${out.checks.length} checks passed`);
