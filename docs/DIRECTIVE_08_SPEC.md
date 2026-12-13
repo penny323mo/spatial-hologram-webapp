@@ -53,7 +53,10 @@ Each target card shows exactly ONE status line (+ an icon and, while steadying, 
 from: tracking (fresh sample), the sampler verdict, the kept sample (§2.2), the movement check (§2.3) and transient
 results. States and texts (Traditional Chinese, Cantonese):
 - `lost` 搵唔到你個樣：請望住手機。 · `rate` (existing 追蹤太慢 note)
-- `move` ⬅ / ➡ 請慢慢向左 / 右移（大約 N 厘米），直至條光線變直。 (centre: 請坐返正中。 when |x| > 40 mm)
+- `move` ⬅ / ➡ 請慢慢向左 / 右移（大約 N 厘米），直至條光線變直。（暫時未偵測到向左 / 右移動） — side targets only.
+  Amendment (before any fix): no `move` state for the centre target — a wrong camera side or mount offset shifts the
+  tracked centre by up to ~100 mm, so a block there would trap exactly the users the `offset` / `centre` rules send to
+  the advanced calibration
 - `wrong-way` 方向相反：請向左 / 右移（你嘅左 / 右手邊）。 (warning; confirming stays possible — the solve still flags a
   mirrored camera, §C12)
 - `tracking` 正在追蹤 · 停定… p % (the hold is not complete yet) · `moving` 正在移動 · 停定先。
@@ -75,14 +78,23 @@ card text never keeps a tap error after recovery. Persistent stage notes (bindin
   hold as a fraction of the hold rules (frames, span, time).
 
 ### 2.3 R54 — early guidance with evidence
-- Left / right: movement ratio m = D / E, D = tracked x now − the centre record's tracked x, E = the target's expected
-  straight x at the current tracked height − the centre's (geometry only). m < 0.25 → `move` and NOT confirmable (the
-  line cannot look straight 60 mm away from its viewpoint; camera-model errors scale the span by tens of %, not 75 %);
-  m ≤ −0.25 → `wrong-way` (warning only). The confirm uses the same check on the sample being recorded.
+- Movement ratio against a recorded target j: m_j = D_j / E_j, D_j = tracked x now − j's tracked x, E_j = this target's
+  expected straight x at the current tracked height − j's (display geometry only; mount offsets cancel). A target is
+  confirmable only when |m_j| ≥ 0.25 for EVERY other recorded target (amendment: not only the centre — so a person
+  still standing at the previous target, e.g. entering the right target at the left position, or entering a partial
+  retry at the opposite side, can never record that position again); otherwise `move` with the direction and rough
+  distance. The line cannot look straight 60 mm away from its viewpoint; camera-model errors scale spans by tens of %,
+  not 75 %. `wrong-way` = a side target whose ratio to the centre is ≤ −0.25 AND the eye moved that way after this
+  target appeared (a mirrored camera, or the other side); confirmable only with a live stable hold (the solve then
+  reports mirrored → advanced, §C12 unchanged), never from a kept sample, and it offers 進階校準 at once. The tap uses
+  the same check on the sample it records; only fully eligible holds are kept (§2.2).
 - After a side is recorded, its displacement from the centre is shown on the next card (「左邊距離中間 7.9 厘米」); a ratio
   outside 0.6 – 1.5 is shown as a warning with 「‹ 返回」 to re-confirm that side — the user is not told they moved
   wrongly (the camera model can also cause it, §1.1).
 - Titles: 多視點確認 · 中間（1/3） / 左邊（2/3） / 右邊（3/3）, three target dots (recorded ✓).
+- No trap (amendment): `move` / `wrong-way` for longer than `STUCK_MS` = 8 s adds 「如果你已經移咗，可能係鏡頭設定問
+  題」 with 進階校準 and 匯出摘要 — the tracker can be wrong (rotation, gain), so the message never claims the person
+  did not move (R54: 不可無證據假定使用者移動不足).
 
 ### 2.4 R53 — solver: fine tier unchanged, a bounded camera-depth-model explanation for the basic tier
 `solveVisual(fitObs, check, cam, current, camBasis?)` — with the camera basis (production passes `layout.camera`):
@@ -112,7 +124,9 @@ card text never keeps a tap error after recovery. Persistent stage notes (bindin
   `span` → 左右相距 x 厘米，預期大約 y 厘米 → 重新確認左右 (keeps the centre); `offset` → 鏡頭位置偏差 x mm → 進階校準;
   plus 由頭再做, 進階校準, keep / estimate as before (R20 / R21 unchanged).
 - Partial retry: allowed only while the STEP 4 binding (camera, stream, epoch, geometry) still holds; re-measures the
-  listed targets only, then solves again; any binding change resets every target (§C12 R26, unchanged).
+  listed targets only, then solves again; any binding change resets every target (§C12 R26, unchanged). The same
+  failure again after a partial retry makes 由頭再做 the primary action (the centre code cannot tell a wrong centre from
+  left and right wrong in the same direction).
 - Advanced calibration success clears `calibrationLevel` (no stale 基本).
 
 ### 2.6 UX
