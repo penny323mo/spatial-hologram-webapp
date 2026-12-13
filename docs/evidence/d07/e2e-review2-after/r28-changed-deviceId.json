@@ -1,0 +1,59 @@
+{
+ "case": "changed-deviceId",
+ "camera": "dev-b-sim",
+ "home": {
+  "status": "● 已校準 · 頭部追蹤可用",
+  "calibrated": true,
+  "camera": "idle",
+  "mode": "STATIC VIEW"
+ },
+ "entry": {
+  "builder": {
+   "tracking": {
+    "disabled": false,
+    "on": "true"
+   },
+   "simLabel": false
+  },
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "loading-model",
+  "frames": 0,
+  "role": "other",
+  "deviceId": "dev-b-sim",
+  "eyeX": 0,
+  "camCheck": {
+   "state": "unverified",
+   "reason": "other-device",
+   "match": "different",
+   "role": "other",
+   "deviceId": "dev-b-sim",
+   "bind": {
+    "role": "other",
+    "deviceId": "dev-b-sim",
+    "label": "fake_device_0",
+    "serial": 1
+   },
+   "key": "59e36532603e8df5e5de7f376dee35eb6fef6ce7e72ff65a05afebee60193757|fake_device_0"
+  },
+  "calibrated": true,
+  "running": true,
+  "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。係同一個鏡頭重試校準呢個鏡頭用模擬模式繼續",
+  "continued": false
+ },
+ "confirmed": null,
+ "live": null,
+ "choice": {
+  "retry": true,
+  "recalibrate": true,
+  "sim": true,
+  "after": {
+   "step": "show",
+   "mode": "MANUAL SIMULATION",
+   "chip": "模擬（冇真實追蹤）"
+  }
+ },
+ "otherBoundAfter": "dev-a-sim",
+ "seconds": 14
+}

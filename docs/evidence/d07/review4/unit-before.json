@@ -1,0 +1,1013 @@
+{
+ "cases": {
+  "R45-A": [
+   {
+    "step": "start: stored B = live B",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "exact"
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "restart of the same camera: its request held",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "devicechange: a newer request held",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 3,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   },
+   {
+    "step": "the newer request succeeded: B",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 3,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   },
+   {
+    "step": "10 s later (the old request never settles)",
+    "ms": 10000,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 3,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   }
+  ],
+  "R45-B": [
+   {
+    "step": "restart: request held",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "2999 ms",
+    "ms": 2999,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "3000 ms",
+    "ms": 3000,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "10 s",
+    "ms": 10000,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   }
+  ],
+  "R45-C": [
+   {
+    "step": "start: stored A, live B (same label)",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "restart: request held",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "3000 ms: no answer",
+    "ms": 3000,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "confirm handler",
+    "ms": 3000,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "重試 (a new stream, a new request)",
+    "ms": 3000,
+    "camera": "active",
+    "serial": 2,
+    "request": 3,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   }
+  ],
+  "R45-D-label": [
+   {
+    "step": "the newer request failed (the old one pending)",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 3,
+    "list": "failed",
+    "devices": [],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   }
+  ],
+  "R45-D-exact": [
+   {
+    "step": "the newer request failed (the old one pending)",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 3,
+    "list": "failed",
+    "devices": [],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   }
+  ],
+  "R45-E": [
+   {
+    "step": "the newer request settled: B + C",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 3,
+    "list": "fresh",
+    "devices": [
+     "dev-b",
+     "dev-c"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   },
+   {
+    "step": "the old request settled late: B",
+    "ms": 0,
+    "camera": "active",
+    "serial": 2,
+    "request": 3,
+    "list": "fresh",
+    "devices": [
+     "dev-b",
+     "dev-c"
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "exact"
+    },
+    "memory": "dev-b",
+    "stored": "dev-b",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   }
+  ],
+  "R45-F": [
+   {
+    "step": "Home while the start waits",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": null,
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": null,
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "the newer list settled",
+    "ms": 0,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 3,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": null,
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": null,
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 3
+   }
+  ],
+  "R45-G": {
+   "statesAfterStop": [
+    "idle"
+   ],
+   "timeline": [
+    {
+     "step": "camera stopped while the start waits",
+     "ms": 0,
+     "camera": "idle",
+     "serial": 1,
+     "request": 2,
+     "list": "pending",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "checking",
+      "reason": null,
+      "match": null
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": true,
+     "gate": "hold",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 0,
+     "enumerateCalls": 2
+    },
+    {
+     "step": "the newer list settled",
+     "ms": 0,
+     "camera": "idle",
+     "serial": 1,
+     "request": 3,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "checking",
+      "reason": null,
+      "match": null
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": true,
+     "gate": "hold",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 0,
+     "enumerateCalls": 3
+    },
+    {
+     "step": "the old request settled; 3 s later",
+     "ms": 3000,
+     "camera": "idle",
+     "serial": 1,
+     "request": 3,
+     "list": "fresh",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "checking",
+      "reason": null,
+      "match": null
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": true,
+     "gate": "hold",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 0,
+     "enumerateCalls": 3
+    }
+   ]
+  },
+  "R45-H": [
+   {
+    "step": "3000 ms: no answer",
+    "ms": 3000,
+    "camera": "requesting",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "checking",
+     "reason": null,
+     "match": null
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "the same (still newest) request answers late: B",
+    "ms": 3000,
+    "camera": "active",
+    "serial": 2,
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   }
+  ],
+  "R46-A": [
+   {
+    "step": "start: no deviceId, unique label",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     ""
+    ],
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "「係同一個鏡頭」 (session only)",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     ""
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "devicechange (same stream): request held",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 2,
+    "list": "pending",
+    "devices": [
+     ""
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "the list: a second camera with the same label",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "",
+     ""
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "re-entry on the same stream",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "",
+     ""
+    ],
+    "camCheck": {
+     "state": "unverified",
+     "reason": "other-device",
+     "match": "different"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": true,
+    "gate": "hold",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   }
+  ],
+  "R46-B": {
+   "emitted": [],
+   "timeline": [
+    {
+     "step": "session ok",
+     "ms": 0,
+     "camera": "active",
+     "serial": 1,
+     "request": 1,
+     "list": "fresh",
+     "devices": [
+      ""
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": false,
+     "gate": "bound",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 1,
+     "enumerateCalls": 1
+    },
+    {
+     "step": "devicechange: request held",
+     "ms": 0,
+     "camera": "active",
+     "serial": 1,
+     "request": 2,
+     "list": "pending",
+     "devices": [
+      ""
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": false,
+     "gate": "bound",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 1,
+     "enumerateCalls": 2
+    },
+    {
+     "step": "the list: another camera with another label",
+     "ms": 0,
+     "camera": "active",
+     "serial": 1,
+     "request": 2,
+     "list": "fresh",
+     "devices": [
+      "",
+      ""
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": false,
+     "gate": "bound",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 1,
+     "enumerateCalls": 2
+    }
+   ]
+  },
+  "R46-C": [
+   {
+    "step": "session ok",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     ""
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "stream replaced",
+    "ms": 0,
+    "camera": "active",
+    "serial": 2,
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     ""
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   },
+   {
+    "step": "one tap",
+    "ms": 0,
+    "camera": "active",
+    "serial": 2,
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     ""
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "probable"
+    },
+    "memory": "dev-a",
+    "stored": "dev-a",
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   }
+  ],
+  "R46-D": {
+   "emitted": [
+    "null",
+    "null",
+    "ok"
+   ],
+   "timeline": [
+    {
+     "step": "session ok",
+     "ms": 0,
+     "camera": "active",
+     "serial": 1,
+     "request": 1,
+     "list": "fresh",
+     "devices": [
+      ""
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": false,
+     "gate": "bound",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 1,
+     "enumerateCalls": 1
+    },
+    {
+     "step": "re-entry on the same stream",
+     "ms": 0,
+     "camera": "active",
+     "serial": 1,
+     "request": 1,
+     "list": "fresh",
+     "devices": [
+      ""
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "probable"
+     },
+     "memory": "dev-a",
+     "stored": "dev-a",
+     "profileHold": false,
+     "gate": "bound",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 1,
+     "enumerateCalls": 1
+    }
+   ]
+  },
+  "R46-E": {
+   "emitted": [],
+   "timeline": [
+    {
+     "step": "devicechange: request held",
+     "ms": 0,
+     "camera": "active",
+     "serial": 1,
+     "request": 2,
+     "list": "pending",
+     "devices": [
+      "dev-b"
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "exact"
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": false,
+     "gate": "bound",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 1,
+     "enumerateCalls": 2
+    },
+    {
+     "step": "the list: a second camera with B's label",
+     "ms": 0,
+     "camera": "active",
+     "serial": 1,
+     "request": 2,
+     "list": "fresh",
+     "devices": [
+      "dev-b",
+      "dev-c"
+     ],
+     "camCheck": {
+      "state": "ok",
+      "reason": null,
+      "match": "exact"
+     },
+     "memory": "dev-b",
+     "stored": "dev-b",
+     "profileHold": false,
+     "gate": "bound",
+     "mode": "LIVE CAMERA",
+     "liveTracks": 1,
+     "enumerateCalls": 2
+    }
+   ]
+  },
+  "R46-F": [
+   {
+    "step": "start: B assigned as inner",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 1,
+    "list": "fresh",
+    "devices": [
+     "dev-b"
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "assigned"
+    },
+    "memory": null,
+    "stored": null,
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 1
+   },
+   {
+    "step": "devicechange: B + C",
+    "ms": 0,
+    "camera": "active",
+    "serial": 1,
+    "request": 2,
+    "list": "fresh",
+    "devices": [
+     "dev-b",
+     "dev-c"
+    ],
+    "camCheck": {
+     "state": "ok",
+     "reason": null,
+     "match": "assigned"
+    },
+    "memory": null,
+    "stored": null,
+    "profileHold": false,
+    "gate": "bound",
+    "mode": "LIVE CAMERA",
+    "liveTracks": 1,
+    "enumerateCalls": 2
+   }
+  ]
+ }
+}

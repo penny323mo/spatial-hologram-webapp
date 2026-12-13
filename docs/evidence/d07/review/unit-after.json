@@ -1,0 +1,222 @@
+{
+ "R38": {
+  "same camera, same stream": true,
+  "A→B (other deviceId and label)": false,
+  "same role, different deviceId": false,
+  "inner→outer (role changed)": false,
+  "stream restart, same camera (serial)": false,
+  "hidden → released (idle)": false,
+  "permission revoked": false,
+  "identity unavailable (no deviceId)": false,
+  "label changed only": false
+ },
+ "R39": {
+  "null→null (legacy profile, live camera without id)": {
+   "applies": false,
+   "reason": "confirm",
+   "match": "unknown"
+  },
+  "A→null (bound, live camera without id, same unique label)": {
+   "applies": false,
+   "reason": "confirm",
+   "match": "probable"
+  },
+  "null→B (legacy profile, first upgrade)": {
+   "applies": true,
+   "match": "legacy",
+   "adopt": true
+  },
+  "A→B same unique label, B enumerated": {
+   "applies": false,
+   "reason": "confirm",
+   "match": "probable"
+  },
+  "A→B duplicate label": {
+   "applies": false,
+   "reason": "other-device",
+   "match": "different"
+  },
+  "A→B different label": {
+   "applies": false,
+   "reason": "other-device",
+   "match": "different"
+  },
+  "A→B same label, B not in the (partial) enumeration": {
+   "applies": false,
+   "reason": "confirm",
+   "match": "unknown"
+  },
+  "A→A exact": {
+   "applies": true,
+   "match": "exact"
+  },
+  "bindProfile": {
+   "noId": false,
+   "afterNoId": "dev-a",
+   "withId": true,
+   "bound": "dev-b",
+   "reopen": {
+    "applies": true,
+    "match": "exact"
+   },
+   "legacyNull": false,
+   "legacyStillUnbound": null
+  }
+ },
+ "R40": {
+  "10 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "11 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "12 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "13 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "14 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "15 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "20 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "30 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "7 Hz @30": {
+   "ok": 166,
+   "of": 3000,
+   "reasons": {
+    "rate": 2834
+   }
+  },
+  "8 Hz @30": {
+   "ok": 2600,
+   "of": 3000,
+   "reasons": {
+    "rate": 400
+   }
+  },
+  "9 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "10 Hz @60": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "11 Hz @60": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "13 Hz @60": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "15 Hz @60": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "30 Hz @60": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "10 Hz @120": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "11 Hz @120": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "13 Hz @120": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "15 Hz @120": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "30 Hz @120": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "7 Hz @30 (rate)": {
+   "ok": 166,
+   "of": 3000,
+   "reasons": {
+    "rate": 2834
+   }
+  },
+  "10 Hz ±20 ms @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "15 Hz ±20 ms @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "15 Hz drop 1/7 @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "10 Hz one drop @30": {
+   "ok": 2800,
+   "of": 3000,
+   "reasons": {
+    "rate": 200
+   }
+  }
+ },
+ "R42": {
+  "twoShows": {
+   "source": "last-show",
+   "samples": 10,
+   "fromShow1": 0,
+   "session": 2
+  },
+  "oneShow": {
+   "source": "last-show",
+   "samples": 10
+  },
+  "noShow": {
+   "source": "none",
+   "note": "冇最近展示嘅數據：請喺展示入面撳「更多 → 匯出診斷報告」錄製 10 秒。"
+  }
+ }
+}

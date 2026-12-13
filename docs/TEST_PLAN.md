@@ -183,11 +183,13 @@ Selection table (first match per file; changed spec files always run themselves)
 | `package*.json`, vite / ts / playwright config | 1 ⚠ | all unit · smoke — risk: library upgrades are release-acceptance candidates (Owner decides) |
 | `src/core`, `src/render` | 2 | projection · viewport-scale · reference-stage · Observer `reconstruction`, `fault injection`, `decorated consumer stage` |
 | `src/hinge`, `src/fusion` | 2 | hinge-camera · projection · Observer `reconstruction`, `fault injection` |
-| `src/tracking`, `src/camera` | 2 | hinge-camera · robustness · Observer `viewing path` (long: ≈ 10+ min on CI) |
-| `src/calibration`, `src/setup` | 2 | screen-centred-setup · crease-calibration · setup-hud |
+| `src/tracking`, `src/camera` | 2 | hinge-camera · robustness · **d07-consumer** (Chromium) · Observer `viewing path` (long: ≈ 10+ min on CI) |
+| `src/calibration`, `src/setup` | 2 | screen-centred-setup · crease-calibration · setup-hud · **d07-consumer** (Chromium) |
 | `src/device/**` | 2 | viewport-scale · ui-layout · Observer `reconstruction` |
 | `src/verify/**` | 2 | Observer `reconstruction`, `fault injection`, `decorated consumer stage` |
 | unmapped file | 1 ⚠ | smoke — listed as a risk in the job summary |
 
 Targets (efficiency goals, not time-outs): small 1–3 min · feature 3–5 min · core 5–10 min; beyond 10 min the job summary lists each run with its time and reason. All tests, thresholds and Observer cases are kept for Level 3.
-Report states: TARGETED_TESTS_PASSED · FULL_REGRESSION_NOT_RUN · FULL_REGRESSION_PASSED · FULL_REGRESSION_FAILED · DEPLOYED · LIVE_VERIFIED · DEVICE_VALIDATION_PENDING. A run that did not happen is NOT RUN, never PASS.
+D07 R37: **d07-consumer** (`tests/e2e/d07-consumer.spec.ts`) is the deterministic consumer regression — cold start per stored camera profile, the show-entry camera check, actual tracking mode, live samples, eye movement, back to Home, R29 – R36; Chromium + fake camera + labelled landmarker stub, no GPU. It is also selected by `src/ui/**`, `src/app.ts`, `src/main.ts`, `src/diagnostics/**`, `src/character/**`. The D06-C GPU journeys (`d06c-calibration`, `d06-journeys`) stay local evidence runs and are never selected for daily CI (selector self-check `tests/unit/select-tests.test.ts`). A run that exits 0 but executed no test is **TARGETED_TESTS_INCOMPLETE**, never passed.
+
+Report states: TARGETED_TESTS_PASSED · TARGETED_TESTS_INCOMPLETE · FULL_REGRESSION_NOT_RUN · FULL_REGRESSION_PASSED · FULL_REGRESSION_FAILED · DEPLOYED · LIVE_VERIFIED · DEVICE_VALIDATION_PENDING. A run that did not happen is NOT RUN, never PASS.

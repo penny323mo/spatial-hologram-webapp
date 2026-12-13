@@ -1,0 +1,40 @@
+
+Running 1 test using 1 worker
+
+[1/1] [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home)
+  1) [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home) 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "done"
+    Received: "position"
+
+    Call Log:
+    - Timeout 90000ms exceeded while waiting on the predicate
+
+      480 |     await tap(page, 'plane-ok');
+      481 |     await tap(page, 'plane-consistent', 30_000);
+    > 482 |     await expect.poll(() => state(page).then((s) => s.step), { timeout: 90_000 }).toBe('done');
+          |                                                                                   ^
+      483 |     out.advanced = { done: await doneOf(), calibrated: (await state(page)).calibrated };
+      484 |     await tap(page, 'done-home');
+      485 |     (out.advanced as any).home = await atHome(page);
+        at /Users/penny323/Spatial/tests/e2e/d07-consumer.spec.ts:482:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-consumer-D07-R29-R31-R-f5ba2-title-mark-confidence-Home--duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    [duo-chromium] › tests/e2e/d07-consumer.spec.ts:453:3 › D07 R29 / R31 / R36 — recovery after an upgrade, one run result, the stored diagnostic record › R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home) 

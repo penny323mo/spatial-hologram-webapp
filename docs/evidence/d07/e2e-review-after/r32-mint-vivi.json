@@ -1,0 +1,31 @@
+{
+ "start": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ },
+ "mid": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "characters/extra/vivi.vrm",
+  "download": {
+   "url": "characters/extra/vivi.vrm",
+   "label": "Vivi",
+   "state": "loading",
+   "error": ""
+  },
+  "error": "",
+  "models": 1
+ },
+ "final": {
+  "url": "characters/extra/vivi.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ }
+}

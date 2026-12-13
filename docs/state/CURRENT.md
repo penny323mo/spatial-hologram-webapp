@@ -2,6 +2,28 @@
 
 Last updated: 2026-12-11 (Directive 05.1 coded on `feat/directive-05`; b642b2e LIVE_VERIFIED). Owner: penny323mo.
 
+## Directive 07 — audit remediation R28 – R37 (branch `feat/d07-audit-remediation`, Draft PR, 2026-12-13)
+| Item | Status |
+|---|---|
+| Spec | `docs/DIRECTIVE_07_SPEC.md` (written before the fix; Before evidence on `af7bc2f`) |
+| R28 – R37 | CODED · TESTED (simulated: unit 382/382 related, d07-consumer 21/21, affected D06 / D06-C journeys) — `docs/evidence/d07/REPORT.md` |
+| Found on the live `2072bd4` | every first-use quick calibration stored only the `other` profile → returning users saw 未校準 and a simulated show (R28) — not caught by the D06-C live journey (it checked Home, not its status) |
+| Pre-existing, untouched | `d06-layout` Journey E · 800 "Home 設定 sheet on top" fails on `af7bc2f` too |
+| Not run | pwa-upgrade (fixtures), Full Regression, Linux CI |
+| Review addendum R38 – R42 + R33 UI (spec §11) | CODED · TESTED (simulated) — R38 / R39 / R41 / R42 / R33 UI fixed; R40 10 – 30 Hz 3000/3000, **registered 7 Hz AC not met** (166/3000); d07-consumer R31 not verified this session (render fps < 24 on both builds) — `REPORT.md` §6 |
+| Review round 2 R38a – R42 + R31 (spec §12) | CODED · TESTED (simulated) — R38a / R38b (+ crease-only UX) / R39 / R40A (7 Hz AC met; FIXED 8 – 9 Hz refused — jittered 9 Hz and fixed 9.2 – 9.4 Hz were still accepted, corrected in `REPORT.md` §8.8) / R40B / R41 / R42 fixed; R31 deterministic pass + original R31 pass with GPU; device items NOT VERIFIED — `REPORT.md` §7 |
+| Review round 3 R43 + R44 (spec §13) | CODED · TESTED (simulated) — R43 camera-list request order (stale at devicechange, newest request publishes, label verdicts / confirmation only on a fresh list, failure keeps the profile + 重試): A – F pass (unit + production-UI e2e); R44 `RATE_WINDOW_MS` 1000 → 2000: 9 Hz ±20 ms and fixed 9.25 Hz now refused, 10 Hz unchanged; **known limitation**: grey zone just below 9.5 Hz (not every rate < 9.5 Hz is refused); device items NOT VERIFIED — `REPORT.md` §8 |
+| Round-3 conditions R45 – R47 (spec §14) | CODED · TESTED (simulated) — R45 the camera start never waits for an out-of-date list request (newest list or 3 s; a timeout = 未能讀取鏡頭清單 + 重試, never a confirmation); R46 a session-only confirmation holds for its stream and evidence class only; R47 the camera panel replaces the position guidance (HUD top 781 – 804 vs soles 678; was 508 – 549) — `REPORT.md` §9 |
+| Round-4 UI correction R48 + R49 (spec §15) | CODED · TESTED (simulated) — the viewing-position HUD lives in the dock (real Character Protected Area + 8 px, hinge zone, safe area); 查看問題 replaces the guidance (收起問題); one action row; 0 character pixels under the HUD on 669×951 / 626×860 / 669×800 / 669×800 + safe 34 × 5 states (Before up to 4091) — `REPORT.md` §10 |
+| PWA upgrade baseline | live `2072bd4` kept before any deploy: worktree `.baselines/live-2072bd4` (built) + manifest `docs/evidence/d07/upgrade-baseline/live-2072bd4.json`; fixture `tests/e2e/fixtures/d07-storage.json` |
+| CODE_REVIEW_ACCEPTED | R28 – R49 (independent review rounds 1 – 4 and the final acceptance of `b64d706`; the only follow-up is a documentation correction of §15.4 / REPORT §10.1) |
+| PROTOTYPE_DEPLOYMENT_APPROVED | YES — Owner, D07 final acceptance |
+| DEPLOYED · LIVE_VERIFIED | pending — the merge of PR #28 runs build → deploy → verify-live (recorded after the run) |
+| PWA_UPGRADE_VERIFIED | pending — `2072bd4` → the deployed build on the live origin (Chromium) after the deploy; reviewer: local origin, Chromium, passed |
+| DEVICE_VALIDATION | PENDING — old calibration kept + LIVE CAMERA after the PWA upgrade from `2072bd4`; background return / camera recovery; STEP 4 real tracking rate and waiting time; camera deviceId / label stability and devicechange / enumerateDevices timing on iOS; heat / battery |
+| VISUAL_ACCEPTANCE | PENDING — dot field continuity across the crease; upper / lower grass consistency; character foot drift and side tilt; controls never covering the stage. Simulated results do not establish the glasses-free 3D effect |
+| Owner | PROTOTYPE_DEPLOYMENT_APPROVED · GATE-R7 = DEVICE_VALIDATION_PENDING (camera deviceId / label stability on the device 未確認) |
+
 ## Owner device feedback with Directive 05 (2026-12-11, build up to `b642b2e`)
 Calibration flow basically satisfactory · perspective / head tracking good · one-eye viewing already gives a
 depth illusion · overall ≈ 70 % of the expectation · main gaps: character, scene, art, interactivity.

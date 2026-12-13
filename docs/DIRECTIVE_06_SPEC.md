@@ -1,5 +1,8 @@
 # DIRECTIVE 06 — Mobile App UX Redesign & MVP Readiness (SPEC)
 
+> Directive 07 (R28 – R37) supersedes the parts listed in `docs/DIRECTIVE_07_SPEC.md` §9 (STEP 4 tap gate, show-entry
+> camera check, done-screen result); that file holds those rules now.
+
 Status: SPEC (written and committed BEFORE any product change; acceptance numbers below are fixed here and
 are not tuned after implementation). Baseline: `6a90190` (code at `bd49e64`, which only adds tracking
 diagnostics on top of it). Scope: the existing PWA only (no native app, no App Store, no engine change, no

@@ -1,0 +1,11 @@
+### G1 test selection — Level 2
+changed files: 2
+- calibration / setup (src/setup/visual-calibration.ts)
+- UI (src/ui/consumer-ui.ts)
+unit: related to 2 file(s)
+- e2e **smoke**: `npx playwright test tests/e2e/boot.spec.ts tests/e2e/d05-experience.spec.ts --project=duo-chromium --grep "boots, renders|manifest and service worker|U1:"`
+- e2e **affected specs (L1)**: `npx playwright test tests/e2e/ui-layout.spec.ts tests/e2e/show-controls.spec.ts --project=duo-chromium --project=duo-webkit`
+- e2e **affected core specs (L2, both engines)**: `npx playwright test tests/e2e/screen-centred-setup.spec.ts tests/e2e/crease-calibration.spec.ts tests/e2e/setup-hud.spec.ts --project=duo-chromium --project=duo-webkit`
+- e2e **consumer regression (chromium, fake camera, one worker)**: `npx playwright test tests/e2e/d07-consumer.spec.ts --project=duo-chromium --workers=1`
+- e2e **affected cases in d05-experience.spec.ts**: `npx playwright test tests/e2e/d05-experience.spec.ts --project=duo-chromium --project=duo-webkit --grep U2`
+FULL_REGRESSION_NOT_RUN (G1 — Full Regression is a manual, Owner-requested release acceptance only)

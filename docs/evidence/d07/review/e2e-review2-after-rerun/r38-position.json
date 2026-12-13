@@ -1,0 +1,54 @@
+{
+ "before": {
+  "state": {
+   "step": "position",
+   "mode": "LIVE CAMERA",
+   "camera": "active",
+   "status": "loading-model",
+   "frames": 0,
+   "role": "other",
+   "deviceId": "dev-a-sim",
+   "eyeX": 0,
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "profileHold": false,
+   "serial": 1
+  },
+  "ui": {
+   "panel": null,
+   "confirm": false,
+   "cont": true,
+   "hint": null
+  }
+ },
+ "after": {
+  "state": {
+   "step": "position",
+   "mode": "LIVE CAMERA",
+   "camera": "active",
+   "status": "tracking",
+   "frames": 43,
+   "role": "other",
+   "deviceId": "dev-b-sim",
+   "eyeX": -7.684574785798072e-9,
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "profileHold": true,
+   "serial": 1
+  },
+  "ui": {
+   "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+   "confirm": false,
+   "cont": false,
+   "hint": null
+  },
+  "verify": false
+ },
+ "continued": null
+}

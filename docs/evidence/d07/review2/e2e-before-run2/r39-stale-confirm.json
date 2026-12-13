@@ -1,0 +1,145 @@
+{
+ "first": {
+  "camCheck": {
+   "state": "confirm",
+   "reason": "confirm",
+   "match": "probable"
+  },
+  "ui": {
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。",
+   "confirm": true,
+   "cont": false
+  }
+ },
+ "label": {
+  "atTap": {
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "probable"
+   },
+   "bound": {
+    "id": "dev-b-sim",
+    "label": "Other camera (test)"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "probable"
+   },
+   "ui": {
+    "panel": null,
+    "confirm": false,
+    "cont": true
+   }
+  },
+  "stored": {
+   "id": "dev-b-sim",
+   "label": "Other camera (test)"
+  },
+  "restored": {
+   "state": "ok",
+   "reason": null,
+   "match": "exact"
+  }
+ },
+ "duplicate": {
+  "atTap": {
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "bound": {
+    "id": "dev-b-sim",
+    "label": "Other camera (test)"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "ui": {
+    "panel": null,
+    "confirm": false,
+    "cont": false
+   }
+  },
+  "stored": {
+   "id": "dev-b-sim",
+   "label": "Other camera (test)"
+  },
+  "restored": {
+   "state": "ok",
+   "reason": null,
+   "match": "exact"
+  }
+ },
+ "device": {
+  "atTap": {
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "bound": {
+    "id": "dev-b-sim",
+    "label": "Other camera (test)"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "ui": {
+    "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+    "confirm": false,
+    "cont": false
+   }
+  },
+  "stored": {
+   "id": "dev-b-sim",
+   "label": "Other camera (test)"
+  },
+  "restored": {
+   "state": "unverified",
+   "reason": "other-device",
+   "match": "different"
+  }
+ },
+ "stream": {
+  "atTap": {
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "bound": {
+    "id": "dev-b-sim",
+    "label": "Other camera (test)"
+   }
+  },
+  "later": {
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "ui": {
+    "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+    "confirm": false,
+    "cont": false
+   }
+  },
+  "stored": {
+   "id": "dev-b-sim",
+   "label": "Other camera (test)"
+  }
+ }
+}

@@ -508,7 +508,11 @@ export class AppUI {
     }
     if (what === 'context-lost') toast('Graphics context lost — restoring…', 'error');
     if (what === 'context-restored') toast('Graphics restored.');
-    if (what === 'character-error') toast(`Model failed to load: ${this.app.characterError}`, 'error', 6000);
+    // D07 R33: one Traditional-Chinese message; the builder also shows it with 再試一次 (the character on stage stays)
+    if (what === 'character-error') {
+      const d = this.app.characterDownload;
+      toast(`未能下載「${d?.label ?? '角色'}」：${this.app.characterError}${this.app.character.loaded ? '。目前角色保留。' : ''}`, 'error', 6000);
+    }
     if (what === 'layout' || what === 'quality') this.calibSync?.();
     this.refresh();
     if (this.openSheet && this.openSheet !== 'calibrate' && (what === 'tracking' || what === 'character' || what === 'offline' || what === 'scene')) this.renderSheet();

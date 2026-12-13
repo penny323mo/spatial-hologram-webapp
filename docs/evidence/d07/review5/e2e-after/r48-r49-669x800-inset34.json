@@ -1,0 +1,874 @@
+{
+ "rows": [
+  {
+   "state": "normal",
+   "viewport": {
+    "name": "669x800-inset34",
+    "w": 669,
+    "h": 800,
+    "inset": 34
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 368,
+    "hezBottom": 432,
+    "upper": [
+     0,
+     368
+    ],
+    "lower": [
+     432,
+     766
+    ]
+   },
+   "foldYCss": 400,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 272,
+    "top": 213,
+    "right": 395,
+    "bottom": 566
+   },
+   "feetNow": {
+    "left": 297,
+    "top": 493,
+    "right": 372,
+    "bottom": 566
+   },
+   "cpa": {
+    "left": 241,
+    "top": 146,
+    "right": 426,
+    "bottom": 571
+   },
+   "charBox": {
+    "left": 196,
+    "top": 164,
+    "right": 606,
+    "bottom": 550
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 121,
+    "right": 394,
+    "bottom": 240
+   },
+   "hud": {
+    "x": 95,
+    "y": 594,
+    "w": 480,
+    "h": 164,
+    "right": 575,
+    "bottom": 758
+   },
+   "hudClass": "guide-hud",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": null,
+   "message": null,
+   "guidanceShown": {
+    "instruction": true,
+    "distance": true,
+    "progress": true,
+    "continue": true,
+    "recalibrate": true,
+    "problems": true,
+    "export": true
+   },
+   "buttons": [
+    {
+     "id": "hud-continue",
+     "text": "繼續展示",
+     "box": {
+      "x": 112,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 217,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "hud-recalibrate",
+     "text": "重新校準",
+     "box": {
+      "x": 225,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 331,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-problems",
+     "text": "查看問題",
+     "box": {
+      "x": 339,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 444,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-export",
+     "text": "匯出診斷報告",
+     "box": {
+      "x": 452,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 558,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    }
+   ],
+   "appDock": {
+    "top": 591,
+    "bottom": 758,
+    "height": 167,
+    "compact": false
+   },
+   "appCpa": {
+    "left": 222.26822074739977,
+    "top": 133.44423992430123,
+    "right": 458.5768117693315,
+    "bottom": 582.8419430831227
+   },
+   "toggle": "查看問題",
+   "listShown": false,
+   "instructionShown": true,
+   "safeBottom": "34px",
+   "pixels": {
+    "under": {
+     ".guide-hud": 0
+    },
+    "charPx": 6624,
+    "charTopCss": 176,
+    "charBottomCss": 548
+   }
+  },
+  {
+   "state": "problems",
+   "viewport": {
+    "name": "669x800-inset34",
+    "w": 669,
+    "h": 800,
+    "inset": 34
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 368,
+    "hezBottom": 432,
+    "upper": [
+     0,
+     368
+    ],
+    "lower": [
+     432,
+     766
+    ]
+   },
+   "foldYCss": 400,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 267,
+    "top": 213,
+    "right": 398,
+    "bottom": 566
+   },
+   "feetNow": {
+    "left": 297,
+    "top": 493,
+    "right": 372,
+    "bottom": 566
+   },
+   "cpa": {
+    "left": 236,
+    "top": 146,
+    "right": 429,
+    "bottom": 571
+   },
+   "charBox": {
+    "left": 196,
+    "top": 164,
+    "right": 606,
+    "bottom": 550
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 121,
+    "right": 394,
+    "bottom": 240
+   },
+   "hud": {
+    "x": 95,
+    "y": 591,
+    "w": 480,
+    "h": 167,
+    "right": 575,
+    "bottom": 758
+   },
+   "hudClass": "guide-hud problems-open",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": null,
+   "message": null,
+   "guidanceShown": {
+    "instruction": false,
+    "distance": false,
+    "progress": false,
+    "continue": true,
+    "recalibrate": true,
+    "problems": true,
+    "export": true
+   },
+   "buttons": [
+    {
+     "id": "hud-continue",
+     "text": "繼續展示",
+     "box": {
+      "x": 112,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 217,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "hud-recalibrate",
+     "text": "重新校準",
+     "box": {
+      "x": 225,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 331,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-problems",
+     "text": "收起問題",
+     "box": {
+      "x": 339,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 444,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-export",
+     "text": "匯出診斷報告",
+     "box": {
+      "x": 452,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 558,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    }
+   ],
+   "appDock": {
+    "top": 591,
+    "bottom": 758,
+    "height": 167,
+    "compact": false
+   },
+   "appCpa": {
+    "left": 218.61342157184484,
+    "top": 133.4213946978211,
+    "right": 458.5768117693315,
+    "bottom": 582.8419430831227
+   },
+   "toggle": "收起問題",
+   "listShown": true,
+   "instructionShown": false,
+   "safeBottom": "34px",
+   "pixels": {
+    "under": {
+     ".guide-hud": 0
+    },
+    "charPx": 6624,
+    "charTopCss": 176,
+    "charBottomCss": 548
+   }
+  },
+  {
+   "state": "closed",
+   "viewport": {
+    "name": "669x800-inset34",
+    "w": 669,
+    "h": 800,
+    "inset": 34
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 368,
+    "hezBottom": 432,
+    "upper": [
+     0,
+     368
+    ],
+    "lower": [
+     432,
+     766
+    ]
+   },
+   "foldYCss": 400,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 267,
+    "top": 214,
+    "right": 407,
+    "bottom": 566
+   },
+   "feetNow": {
+    "left": 297,
+    "top": 493,
+    "right": 372,
+    "bottom": 566
+   },
+   "cpa": {
+    "left": 236,
+    "top": 147,
+    "right": 438,
+    "bottom": 571
+   },
+   "charBox": {
+    "left": 196,
+    "top": 164,
+    "right": 606,
+    "bottom": 550
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 121,
+    "right": 394,
+    "bottom": 240
+   },
+   "hud": {
+    "x": 95,
+    "y": 594,
+    "w": 480,
+    "h": 164,
+    "right": 575,
+    "bottom": 758
+   },
+   "hudClass": "guide-hud",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": null,
+   "message": null,
+   "guidanceShown": {
+    "instruction": true,
+    "distance": true,
+    "progress": true,
+    "continue": true,
+    "recalibrate": true,
+    "problems": true,
+    "export": true
+   },
+   "buttons": [
+    {
+     "id": "hud-continue",
+     "text": "繼續展示",
+     "box": {
+      "x": 112,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 217,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "hud-recalibrate",
+     "text": "重新校準",
+     "box": {
+      "x": 225,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 331,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-problems",
+     "text": "查看問題",
+     "box": {
+      "x": 339,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 444,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-export",
+     "text": "匯出診斷報告",
+     "box": {
+      "x": 452,
+      "y": 691,
+      "w": 106,
+      "h": 52,
+      "right": 558,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    }
+   ],
+   "appDock": {
+    "top": 591,
+    "bottom": 758,
+    "height": 167,
+    "compact": false
+   },
+   "appCpa": {
+    "left": 218.61342157184484,
+    "top": 133.4213946978211,
+    "right": 458.5768117693315,
+    "bottom": 582.8419430831227
+   },
+   "toggle": "查看問題",
+   "listShown": false,
+   "instructionShown": true,
+   "safeBottom": "34px",
+   "pixels": {
+    "under": {
+     ".guide-hud": 0
+    },
+    "charPx": 6695,
+    "charTopCss": 174,
+    "charBottomCss": 548
+   }
+  },
+  {
+   "state": "confirm",
+   "viewport": {
+    "name": "669x800-inset34",
+    "w": 669,
+    "h": 800,
+    "inset": 34
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 368,
+    "hezBottom": 432,
+    "upper": [
+     0,
+     368
+    ],
+    "lower": [
+     432,
+     766
+    ]
+   },
+   "foldYCss": 400,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 270,
+    "top": 214,
+    "right": 402,
+    "bottom": 566
+   },
+   "feetNow": {
+    "left": 297,
+    "top": 493,
+    "right": 372,
+    "bottom": 566
+   },
+   "cpa": {
+    "left": 238,
+    "top": 146,
+    "right": 433,
+    "bottom": 571
+   },
+   "charBox": {
+    "left": 196,
+    "top": 164,
+    "right": 606,
+    "bottom": 550
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 121,
+    "right": 394,
+    "bottom": 240
+   },
+   "hud": {
+    "x": 95,
+    "y": 596,
+    "w": 480,
+    "h": 162,
+    "right": 575,
+    "bottom": 758
+   },
+   "hudClass": "guide-hud cam-only",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": {
+    "x": 112,
+    "y": 611,
+    "w": 446,
+    "h": 132,
+    "right": 558,
+    "bottom": 743
+   },
+   "message": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。",
+   "guidanceShown": {
+    "instruction": false,
+    "distance": false,
+    "progress": false,
+    "continue": false,
+    "recalibrate": false,
+    "problems": false,
+    "export": false
+   },
+   "buttons": [
+    {
+     "id": "cam-confirm",
+     "text": "係同一個鏡頭",
+     "box": {
+      "x": 112,
+      "y": 690,
+      "w": 106,
+      "h": 53,
+      "right": 217,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-retry",
+     "text": "重試",
+     "box": {
+      "x": 225,
+      "y": 690,
+      "w": 106,
+      "h": 53,
+      "right": 331,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-recalibrate",
+     "text": "校準呢個鏡頭",
+     "box": {
+      "x": 339,
+      "y": 690,
+      "w": 106,
+      "h": 53,
+      "right": 444,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "cam-sim",
+     "text": "用模擬模式繼續",
+     "box": {
+      "x": 452,
+      "y": 690,
+      "w": 106,
+      "h": 53,
+      "right": 558,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    }
+   ],
+   "appDock": {
+    "top": 591,
+    "bottom": 758,
+    "height": 167,
+    "compact": false
+   },
+   "appCpa": {
+    "left": 218.61342157184484,
+    "top": 133.4213946978211,
+    "right": 458.5768117693315,
+    "bottom": 582.8419430831227
+   },
+   "toggle": "查看問題",
+   "listShown": false,
+   "instructionShown": false,
+   "safeBottom": "34px",
+   "pixels": {
+    "under": {
+     ".guide-hud": 0
+    },
+    "charPx": 6728,
+    "charTopCss": 176,
+    "charBottomCss": 548
+   }
+  },
+  {
+   "state": "devices",
+   "viewport": {
+    "name": "669x800-inset34",
+    "w": 669,
+    "h": 800,
+    "inset": 34
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "unverified",
+    "reason": "devices",
+    "match": null
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 368,
+    "hezBottom": 432,
+    "upper": [
+     0,
+     368
+    ],
+    "lower": [
+     432,
+     766
+    ]
+   },
+   "foldYCss": 400,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 274,
+    "top": 212,
+    "right": 390,
+    "bottom": 566
+   },
+   "feetNow": {
+    "left": 297,
+    "top": 493,
+    "right": 372,
+    "bottom": 566
+   },
+   "cpa": {
+    "left": 242,
+    "top": 145,
+    "right": 422,
+    "bottom": 571
+   },
+   "charBox": {
+    "left": 196,
+    "top": 164,
+    "right": 606,
+    "bottom": 550
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 121,
+    "right": 394,
+    "bottom": 240
+   },
+   "hud": {
+    "x": 95,
+    "y": 597,
+    "w": 480,
+    "h": 161,
+    "right": 575,
+    "bottom": 758
+   },
+   "hudClass": "guide-hud cam-only",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": {
+    "x": 112,
+    "y": 612,
+    "w": 446,
+    "h": 131,
+    "right": 558,
+    "bottom": 743
+   },
+   "message": "未能讀取鏡頭清單，暫時確認唔到呢個係咪你上次校準嗰個鏡頭（原本嘅校準冇改動）。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+   "guidanceShown": {
+    "instruction": false,
+    "distance": false,
+    "progress": false,
+    "continue": false,
+    "recalibrate": false,
+    "problems": false,
+    "export": false
+   },
+   "buttons": [
+    {
+     "id": "cam-retry",
+     "text": "重試",
+     "box": {
+      "x": 112,
+      "y": 691,
+      "w": 143,
+      "h": 52,
+      "right": 255,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-recalibrate",
+     "text": "校準呢個鏡頭",
+     "box": {
+      "x": 263,
+      "y": 691,
+      "w": 143,
+      "h": 52,
+      "right": 406,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "cam-sim",
+     "text": "用模擬模式繼續",
+     "box": {
+      "x": 414,
+      "y": 691,
+      "w": 143,
+      "h": 52,
+      "right": 557,
+      "bottom": 743
+     },
+     "hit": true,
+     "primary": false
+    }
+   ],
+   "appDock": {
+    "top": 591,
+    "bottom": 758,
+    "height": 167,
+    "compact": false
+   },
+   "appCpa": {
+    "left": 218.61342157184484,
+    "top": 133.4213946978211,
+    "right": 458.5768117693315,
+    "bottom": 582.8419430831227
+   },
+   "toggle": "查看問題",
+   "listShown": false,
+   "instructionShown": false,
+   "safeBottom": "34px",
+   "pixels": {
+    "under": {
+     ".guide-hud": 0
+    },
+    "charPx": 6654,
+    "charTopCss": 176,
+    "charBottomCss": 548
+   }
+  }
+ ]
+}

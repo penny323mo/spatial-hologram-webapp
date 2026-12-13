@@ -1,0 +1,54 @@
+{
+ "before": {
+  "state": {
+   "step": "position",
+   "mode": "LIVE CAMERA",
+   "camera": "active",
+   "status": "loading-model",
+   "frames": 0,
+   "role": "other",
+   "deviceId": "dev-a-sim",
+   "eyeX": 0,
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": null
+   },
+   "profileHold": "n/a (Before)",
+   "serial": "n/a (Before)"
+  },
+  "ui": {
+   "panel": null,
+   "confirm": false,
+   "cont": true,
+   "hint": "位置合適，請保持兩秒"
+  }
+ },
+ "after": {
+  "state": {
+   "step": "show",
+   "mode": "LIVE CAMERA",
+   "camera": "active",
+   "status": "tracking",
+   "frames": 914,
+   "role": "other",
+   "deviceId": "dev-b-sim",
+   "eyeX": -0.0000015116279070137573,
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": null
+   },
+   "profileHold": "n/a (Before)",
+   "serial": "n/a (Before)"
+  },
+  "ui": {
+   "panel": null,
+   "confirm": false,
+   "cont": false,
+   "hint": "位置合適，請保持兩秒"
+  },
+  "verify": "n/a (Before)"
+ },
+ "continued": null
+}

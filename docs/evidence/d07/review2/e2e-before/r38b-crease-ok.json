@@ -1,0 +1,57 @@
+{
+ "pre": {
+  "creaseNeeded": true,
+  "simOnly": false
+ },
+ "atPosition": {
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "tracking",
+  "frames": 271,
+  "role": "other",
+  "deviceId": "dev-b-sim",
+  "eyeX": -0.0000015116279070137573,
+  "camCheck": null,
+  "profileHold": false,
+  "serial": 1,
+  "calibrated": true,
+  "bound": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  }
+ },
+ "later": {
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "tracking",
+  "frames": 288,
+  "role": "other",
+  "deviceId": "dev-b-sim",
+  "eyeX": -0.0000015116279070137573,
+  "camCheck": null,
+  "profileHold": false,
+  "serial": 1,
+  "calibrated": true,
+  "bound": {
+   "id": "dev-a-sim",
+   "label": "fake_device_0"
+  }
+ },
+ "ui": {
+  "panel": null,
+  "confirm": false,
+  "cont": true
+ },
+ "continued": {
+  "step": "show",
+  "mode": "LIVE CAMERA",
+  "deviceId": "dev-b-sim",
+  "camCheck": null
+ },
+ "stored": {
+  "id": "dev-a-sim",
+  "label": "fake_device_0"
+ }
+}

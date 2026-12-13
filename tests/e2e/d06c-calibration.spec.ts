@@ -577,6 +577,9 @@ const profs = (p: Page) => p.evaluate(() => {
 });
 const vcalInfo = (p: Page) => p.evaluate(() => { const w = (window as any).__spatial; const v = w.setup.vcal; return { step: w.setup.step as string, stage: v?.stage as string | undefined, note: v?.note as string | undefined, records: (v?.records ?? []).map((r: any) => ({ side: r.side, role: r.session?.role ?? null, stream: r.session?.stream ?? null, epoch: r.session?.epoch ?? null })), resets: v?.resets ?? null }; });
 const vcalRecord = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem('spatial-hologram.visual-calibration') || 'null'));
+/** D07 R36: the STORED record keeps no session (deviceId / stream); the run's per-alignment binding is read from the
+ *  run in memory (setup.vcal stays readable on 校準完成) — the R26 assertions are unchanged */
+const runRecords = async (p: Page) => (await vcalInfo(p)).records.map((r) => ({ side: r.side, session: r.role === null ? null : { role: r.role, stream: r.stream, epoch: r.epoch } }));
 /** one STEP 4 target like a person (wait for it, move until straight, hold, tap) */
 async function alignOne(s: Awaited<ReturnType<typeof session>>, side: string) {
   await expect.poll(() => stage(s.page), { timeout: 15_000 }).toBe(`sight-${side}`);
@@ -706,7 +709,7 @@ test.describe(`§C12 R25 – R27 through the real UI (${C12})`, () => {
     if ((await vcalInfo(s.page)).stage === 'sight-right') await alignOne(s, 'right');
     await expect.poll(() => step(s.page), { timeout: 30_000 }).not.toBe('vcal');
     const end = await vcalRecord(s.page);
-    obs.finish = { step: await step(s.page), result: end?.result, records: (end?.records ?? []).map((r: any) => ({ side: r.side, session: r.session ?? null })), resets: end?.resets ?? null, seconds: Math.round((Date.now() - t0) / 1000) };
+    obs.finish = { step: await step(s.page), result: end?.result, records: await runRecords(s.page), resets: end?.resets ?? null, seconds: Math.round((Date.now() - t0) / 1000) };
     c12.R26same = obs;
     console.log('[C12 R26 same camera]', JSON.stringify(obs));
     await s.ctx.close();
@@ -748,7 +751,7 @@ test.describe(`§C12 R25 – R27 through the real UI (${C12})`, () => {
       await alignOne(s, 'right');
       await expect.poll(() => step(s.page), { timeout: 30_000 }).not.toBe('vcal');
       const rec = await vcalRecord(s.page);
-      sw1.finish = { step: await step(s.page), result: rec?.result, confidence: rec?.confidence, records: rec?.records?.map((r: any) => ({ side: r.side, session: r.session ?? null })), profiles: await profs(s.page) };
+      sw1.finish = { step: await step(s.page), result: rec?.result, confidence: rec?.confidence, records: await runRecords(s.page), profiles: await profs(s.page) };
     } else await s.tap('vc-cancel');
     await reloadHome(s.page);
     sw1.afterReload = await profs(s.page);
@@ -767,7 +770,7 @@ test.describe(`§C12 R25 – R27 through the real UI (${C12})`, () => {
     else { await s.tap('vc-lines-ok'); await s.tap('vc-flat'); await alignAll(s); }
     await expect.poll(() => step(s.page), { timeout: 30_000 }).not.toBe('vcal');
     const rec2 = await vcalRecord(s.page);
-    sw2.finish = { step: await step(s.page), result: rec2?.result, records: rec2?.records?.map((r: any) => ({ side: r.side, session: r.session ?? null })), profiles: await profs(s.page) };
+    sw2.finish = { step: await step(s.page), result: rec2?.result, records: await runRecords(s.page), profiles: await profs(s.page) };
     await reloadHome(s.page);
     sw2.afterReload = await profs(s.page);
     c12.R26switch = { setUp: set, committed, innerToOuter: sw1, outerToInner: sw2, seconds: Math.round((Date.now() - t0) / 1000) };

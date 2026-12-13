@@ -1,0 +1,28 @@
+{
+ "before": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "",
+  "models": 1
+ },
+ "cards": {
+  "seed-san": "Seed-san原裝",
+  "mint": "Mint雙馬尾偶像"
+ },
+ "failed": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "error": "Failed to fetch",
+  "models": 1
+ },
+ "ui": {
+  "text": "",
+  "retry": false,
+  "mintPressed": "false"
+ },
+ "retried": null
+}

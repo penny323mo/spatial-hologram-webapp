@@ -1,0 +1,104 @@
+{
+ "serial0": 1,
+ "restart": {
+  "seen": [
+   "checking",
+   "ok"
+  ],
+  "panel": false
+ },
+ "afterRestart": {
+  "step": "show",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "tracking",
+  "frames": 61,
+  "role": "other",
+  "deviceId": "dev-a-sim",
+  "eyeX": -0.0000015116279070137573,
+  "camCheck": {
+   "state": "ok",
+   "reason": null,
+   "match": "exact"
+  },
+  "profileHold": false,
+  "serial": 2
+ },
+ "liveRestart": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 33,
+  "eyeMoveMm": 60
+ },
+ "hidden": {
+  "state": {
+   "step": "show",
+   "mode": "LIVE CAMERA",
+   "camera": "idle",
+   "status": "tracking",
+   "frames": 174,
+   "role": "other",
+   "deviceId": "dev-a-sim",
+   "eyeX": 4.727414474129647e-7,
+   "camCheck": {
+    "state": "checking",
+    "reason": null,
+    "match": null
+   },
+   "profileHold": true,
+   "serial": 2
+  },
+  "ui": {
+   "panel": null,
+   "confirm": false,
+   "cont": false,
+   "hint": "確認緊鏡頭…"
+  }
+ },
+ "resumed": {
+  "step": "show",
+  "camCheck": {
+   "state": "ok",
+   "reason": null,
+   "match": "exact"
+  },
+  "serial": 3
+ },
+ "resumeTrace": {
+  "seen": [
+   "ok"
+  ],
+  "panel": false
+ },
+ "liveResume": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 34,
+  "eyeMoveMm": 60
+ },
+ "revoked": {
+  "state": {
+   "step": "show",
+   "mode": "LIVE CAMERA",
+   "camera": "revoked",
+   "status": "error",
+   "frames": 323,
+   "role": "other",
+   "deviceId": "dev-a-sim",
+   "eyeX": 1.8359573599213733e-7,
+   "camCheck": {
+    "state": "blocked",
+    "reason": "denied",
+    "match": null
+   },
+   "profileHold": true,
+   "serial": 3
+  },
+  "ui": {
+   "panel": "鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。",
+   "confirm": false,
+   "cont": false,
+   "hint": null
+  }
+ }
+}

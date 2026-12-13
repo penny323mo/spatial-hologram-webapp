@@ -1,0 +1,18 @@
+{
+ "atVcal": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "models": 1
+ },
+ "late": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "models": 1,
+  "step": "vcal",
+  "stored": "characters/seed-san.vrm"
+ }
+}

@@ -1,0 +1,56 @@
+
+Running 9 tests using 1 worker
+
+[R38 position] {"before":{"state":{"step":"position","mode":"LIVE CAMERA","camera":"active","status":"loading-model","frames":0,"role":"other","deviceId":"dev-a-sim","eyeX":0,"camCheck":{"state":"ok","reason":null,"match":"exact"},"profileHold":false,"serial":1},"ui":{"panel":null,"confirm":false,"cont":true,"hint":null}},"after":{"state":{"step":"position","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":43,"role":"other","deviceId":"dev-b-sim","eyeX":-7.684574785798072e-9,"camCheck":{"state":"unverified","reason":"other-device","match":"different"},"profileHold":true,"serial":1},"ui":{"panel":"而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。","confirm":false,"cont":false,"hint":null},"verify":false},"continued":null}
+  ✓  1 [duo-chromium] › tests/e2e/d07-review.spec.ts:156:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 A→B during the viewing-position step: the old ok is dropped; 繼續展示 / READY never enter the show (21.7s)
+[R38 show] {"inShow":{"step":"show","mode":"LIVE CAMERA"},"liveA":{"mode":"LIVE CAMERA","status":"tracking","newFrames":20,"eyeMoveMm":60},"afterSwitch":{"state":{"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":151,"role":"other","deviceId":"dev-b-sim","eyeX":0,"camCheck":{"state":"unverified","reason":"other-device","match":"different"},"profileHold":true,"serial":1},"ui":{"panel":"而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。","confirm":false,"cont":false,"hint":null}},"eyeMoveWithBmm":0,"modeAfter":"LIVE CAMERA"}
+  ✓  2 [duo-chromium] › tests/e2e/d07-review.spec.ts:189:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 A→B during the show: the panel over the show, the eye of camera B is never used, no silent simulation (26.7s)
+[R38 same camera] {"serial0":1,"restart":{"seen":["checking","ok"],"panel":false},"afterRestart":{"step":"show","mode":"LIVE CAMERA","camera":"active","status":"tracking","frames":94,"role":"other","deviceId":"dev-a-sim","eyeX":-0.0000015111634612626367,"camCheck":{"state":"ok","reason":null,"match":"exact"},"profileHold":false,"serial":2},"liveRestart":{"mode":"LIVE CAMERA","status":"tracking","newFrames":26,"eyeMoveMm":60},"hidden":{"state":{"step":"show","mode":"LIVE CAMERA","camera":"idle","status":"tracking","frames":177,"role":"other","deviceId":"dev-a-sim","eyeX":6.775849434471229e-7,"camCheck":{"state":"checking","reason":null,"match":null},"profileHold":true,"serial":2},"ui":{"panel":null,"confirm":false,"cont":false,"hint":"確認緊鏡頭…"}},"resumed":{"step":"show","camCheck":{"state":"ok","reason":null,"match":"exact"},"serial":3},"resumeTrace":{"seen":["ok"],"panel":false},"liveResume":{"mode":"LIVE CAMERA","status":"tracking","newFrames":9,"eyeMoveMm":60},"revoked":{"state":{"step":"show","mode":"LIVE CAMERA","camera":"revoked","status":"error","frames":235,"role":"other","deviceId":"dev-a-sim","eyeX":0,"camCheck":{"state":"blocked","reason":"denied","match":null},"profileHold":true,"serial":3},"ui":{"panel":"鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。","confirm":false,"cont":false,"hint":null}}}
+  ✘  3 [duo-chromium] › tests/e2e/d07-review.spec.ts:221:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 same camera: stream restart and hidden → visible re-verify without a panel; permission revoked → blocked (1.3m)
+[R39] {"check":{"step":"position","mode":"LIVE CAMERA","camera":"active","status":"loading-model","frames":0,"role":"other","deviceId":"dev-b-sim","eyeX":0,"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"profileHold":true,"serial":1},"ui":{"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。","confirm":true,"cont":false,"hint":null},"boundBeforeTap":"dev-a-sim","tapped":true,"show":{"step":"show","mode":"LIVE CAMERA","camCheck":{"state":"ok","reason":null,"match":"probable"}},"live":{"mode":"LIVE CAMERA","status":"tracking","newFrames":23,"eyeMoveMm":60},"boundAfter":"dev-b-sim"}
+  ✓  4 [duo-chromium] › tests/e2e/d07-review.spec.ts:271:3 › D07 R39 — a probable camera is confirmed once, never re-bound silently › R39 bound A, live B with the same unique label → 「係同一個鏡頭」 → LIVE; the binding moves to B only after the tap (45.0s)
+[R41 show A→B] {"storedInShow":"characters/extra/mint.vrm","resumed":{"url":"characters/extra/mint.vrm","state":"ready","loadingUrl":"","download":null,"models":1}}
+  ✓  5 [duo-chromium] › tests/e2e/d07-review.spec.ts:346:3 › D07 R41 — a character switched in the show is remembered once it is on stage › R41 show A→B → Home → reload → 繼續上次展示 = B (54.7s)
+  ✓  6 [duo-chromium] › tests/e2e/d07-review.spec.ts:364:3 › D07 R41 — a character switched in the show is remembered once it is on stage › R41 builder A→B → cancel → 繼續上次展示 = A (a preview is not committed) (29.3s)
+  ✓  7 [duo-chromium] › tests/e2e/d07-review.spec.ts:384:3 › D07 R41 — a character switched in the show is remembered once it is on stage › R41 show A→B fails → 繼續上次展示 = A (25.8s)
+  ✓  8 [duo-chromium] › tests/e2e/d07-review.spec.ts:402:3 › D07 R41 — a character switched in the show is remembered once it is on stage › R41 show A→B→C → 繼續上次展示 = C (48.3s)
+[R41 pending exit] {"atExit":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"models":1},"late":{"url":"characters/seed-san.vrm","state":"ready","loadingUrl":"","download":null,"models":1},"storedLate":"characters/seed-san.vrm"}
+  ✓  9 [duo-chromium] › tests/e2e/d07-review.spec.ts:420:3 › D07 R41 — a character switched in the show is remembered once it is on stage › R41 show A→B still downloading → 返回 → the late B never lands (stage or storage) (34.5s)
+
+
+  1) [duo-chromium] › tests/e2e/d07-review.spec.ts:221:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 same camera: stream restart and hidden → visible re-verify without a panel; permission revoked → blocked 
+
+    Error: {"mode":"LIVE CAMERA","status":"tracking","newFrames":9,"eyeMoveMm":60}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      260 |     expect(resumed.camCheck?.state).toBe('ok');
+      261 |     expect(resumeTrace.panel).toBe(false);
+    > 262 |     expect(LIVE_OK(liveResume), JSON.stringify(liveResume)).toBe(true);
+          |                                                             ^
+      263 |     expect(revoked.state.camCheck).toMatchObject({ state: 'blocked', reason: 'denied' });
+      264 |     expect(revoked.ui.panel).toContain('鏡頭權限被拒絕');
+      265 |     expect(revoked.state.step).toBe('show');
+        at /Users/penny323/Spatial/tests/e2e/d07-review.spec.ts:262:61
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review-D07-R38-—-a-cam-d66da-ermission-revoked-→-blocked-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review-D07-R38-—-a-cam-d66da-ermission-revoked-→-blocked-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review-D07-R38-—-a-cam-d66da-ermission-revoked-→-blocked-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review-D07-R38-—-a-cam-d66da-ermission-revoked-→-blocked-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [duo-chromium] › tests/e2e/d07-review.spec.ts:221:3 › D07 R38 — a camera check is bound to one stream of one camera › R38 same camera: stream restart and hidden → visible re-verify without a panel; permission revoked → blocked 
+  8 passed (6.2m)
+D07_PHASE=review2-after-rerun npx playwright test           --workers=1   1001.36s user 209.48s system 326% cpu 6:11.01 total

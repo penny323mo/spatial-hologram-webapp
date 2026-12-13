@@ -2,6 +2,7 @@
  * Tracking Manager — three explicit modes, decoupled tracking loop, WP-UDC camera handling,
  * and the camera→world step delegated to SpatialPoseFusion (hinge-angle-at-capture-time).
  */
+import { bindingHolds, type CamBinding } from '../calibration/availability';
 import { CameraEngine } from '../camera/camera-engine';
 import { estimateBackgroundMotion, framingVerdict, GrayGrabber, MIN_TEXTURE, textureEnergy, type FramingVerdict, type Gray } from '../camera/framing-integrity';
 import type { Calibration, CameraRole, PreprocessMode } from '../calibration/calibration';
@@ -464,7 +465,7 @@ export class TrackingManager {
     if (this.invalidations.length > 8) this.invalidations.shift();
   }
   /** per-camera-frame UNFILTERED world eye with the mapping epoch it was computed in */
-  rawWorld: { world: [number, number, number]; camera: [number, number, number]; uprightCx: number; frameTs: number; epoch: number } | null = null;
+  rawWorld: { world: [number, number, number]; camera: [number, number, number]; uprightCx: number; frameTs: number; epoch: number; source: 'captureTime' | 'presentationTime' | 'callback' } | null = null;
   /**
    * Aspect (w/h) of the UPRIGHT camera frame actually delivered (Directive 04 WP-05) — the viewing
    * volume used to assume 4:3. Falls back to 4:3 only when no frame size is known yet.
@@ -553,7 +554,8 @@ export class TrackingManager {
       this.filter.reset();
     }
     this.filtered = this.filter.filter(fused.world, captureAt / 1000);
-    this.rawWorld = { world: fused.world as [number, number, number], camera: est.position, uprightCx: est.centre[0], frameTs: captureAt, epoch: this.epoch };
+    // D07 R40A: which clock the capture time came from (a change of source is a new time base for STEP 4)
+    this.rawWorld = { world: fused.world as [number, number, number], camera: est.position, uprightCx: est.centre[0], frameTs: captureAt, epoch: this.epoch, source: this.stats.captureTimeSource ?? 'callback' };
     this.lastCaptureAt = captureAt;
     this.noteRate(captureAt, fused.world as Vec3);
     // Heuristic confidence (never a physical accuracy claim)
@@ -677,20 +679,66 @@ export class TrackingManager {
       return { world: this.simEye, mode: this.mode, valid: true };
     }
     this.heldTarget = layout.defaultEye;
+    // D07 R38 / R38a (spec §12.1): the show-entry gate is checked HERE, before a tracked eye is used — a camera that is
+    // not (or no longer) the verified one never reaches a frame, not even the first. The last TRUSTED eye is held in
+    // world space and eased to the default eye (the tracking-loss hold) — never a switch to simulation.
+    if (!this.gateOpen()) {
+      if (this.profileGate !== null && this.profileGate !== 'hold' && !this.breakQueued) {
+        // the verified binding broke (camera / label / stream / state): the setup controller re-validates at once
+        this.breakQueued = true;
+        queueMicrotask(() => {
+          this.breakQueued = false;
+          this.onGateBreak?.();
+        });
+      }
+      this.profileHeld ??= { eye: this.lastShown ?? layout.defaultEye, since: nowMs };
+      return { world: heldEye(this.profileHeld.eye, layout.defaultEye, nowMs - this.profileHeld.since), mode: this.mode, valid: false };
+    }
+    if (this.profileHeld) {
+      // verified again: blend from the held eye (never a jump)
+      this.reacquire = { from: heldEye(this.profileHeld.eye, layout.defaultEye, nowMs - this.profileHeld.since), at: nowMs };
+      this.profileHeld = null;
+    }
     if (!this.filtered) return { world: layout.defaultEye, mode: this.mode, valid: false };
+    const s = this.sampleTracked(nowMs, layout);
+    this.lastShown = s.world;
+    return s;
+  }
+  /** D07 R38a (spec §12.1): the show-entry gate, set by the setup controller — null = no show-entry check (developer /
+   *  calibration / simulation / static), 'hold' = not verified, a binding = verified for that ONE stream of that camera */
+  profileGate: CamBinding | 'hold' | null = null;
+  /** told (once per break, after the current frame) when the verified binding no longer matches the live camera */
+  onGateBreak: (() => void) | null = null;
+  private breakQueued = false;
+  /** the live camera as a binding sees it — fields already held (no enumeration, no restart) */
+  liveBinding(): CamBinding & { state: string } {
+    return { state: this.camera.state, role: this.identity.role, deviceId: this.camera.settings?.deviceId ?? null, label: this.camera.settings?.label || null, serial: this.camera.streamSerial };
+  }
+  private gateOpen(): boolean {
+    const g = this.profileGate;
+    return g === null || (g !== 'hold' && bindingHolds(g, this.liveBinding()));
+  }
+  /** true ⇔ the gate holds the tracked eye (read-only; the setup controller owns the gate) */
+  get profileHold(): boolean {
+    return !this.gateOpen();
+  }
+  private profileHeld: { eye: Vec3; since: number } | null = null;
+  private lastShown: Vec3 | null = null;
+  private sampleTracked(nowMs: number, layout: SpatialLayout): EyeSample {
+    const filtered = this.filtered!;
     if (this.stats.status === 'tracking') {
       this.stats.latencyMs = nowMs - this.lastCaptureAt;
-      let world = this.filtered;
+      let world = filtered;
       if (this.reacquire) {
         const k = (nowMs - this.reacquire.at) / REACQUIRE_MS;
         if (k >= 1) this.reacquire = null;
-        else world = reacquireEye(this.reacquire.from, this.filtered, k);
+        else world = reacquireEye(this.reacquire.from, filtered, k);
       }
       return { world, mode: this.mode, valid: true };
     }
     // Lost / interrupted: the eye is held in WORLD space (not camera space) so hinge changes do
     // not drag it around; then ease back to the default eye.
-    return { world: heldEye(this.filtered, layout.defaultEye, nowMs - this.lostSince), mode: this.mode, valid: false };
+    return { world: heldEye(filtered, layout.defaultEye, nowMs - this.lostSince), mode: this.mode, valid: false };
   }
   private heldTarget: Vec3 | null = null;
   /** raw face geometry of the last detection (for automatic axis calibration); never exported */

@@ -1,0 +1,36 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ ❯ tests/unit/d07-review.test.ts (25 tests | 1 failed) 64ms
+   ❯ R40 — STEP 4 hold: acceptance-window coverage over the sampling phase (spec §11.3) (5)
+     × 7 Hz (below the supported rate) → never ok, the refusal names the rate 4ms
+(node:35830) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/d07-review.test.ts > R40 — STEP 4 hold: acceptance-window coverage over the sampling phase (spec §11.3) > 7 Hz (below the supported rate) → never ok, the refusal names the rate
+AssertionError: expected 166 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 166
+
+ ❯ tests/unit/d07-review.test.ts:154:18
+    152|     const c = coverage(7, 30);
+    153|     rec('7 Hz @30 (rate)', c);
+    154|     expect(c.ok).toBe(0);
+       |                  ^
+    155|     expect(Object.keys(c.reasons)).toEqual(['rate']);
+    156|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 25 passed (26)
+      Tests  1 failed | 333 passed (334)
+   Start at  11:09:36
+   Duration  630ms (tests 78%, import 11%, transform 8%, worker 2%)
+

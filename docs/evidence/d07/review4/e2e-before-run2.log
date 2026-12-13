@@ -1,0 +1,194 @@
+
+Running 1 test using 1 worker
+
+[R47] [{"state":"normal","check":{"state":"ok","reason":null,"match":"exact"},"hud":{"x":95,"y":725,"w":480,"h":218,"right":575,"bottom":943},"cpaBottom":678,"charBox":{"left":166,"top":191,"right":664,"bottom":654},"feet":673,"target":273,"buttons":["hud-continue@816-868","hud-recalibrate@816-868","hud-problems@876-928","hud-export@876-928"]},{"state":"other-device","check":{"state":"unverified","reason":"other-device","match":"different"},"hud":{"x":95,"y":549,"w":480,"h":394,"right":575,"bottom":943},"cpaBottom":678,"charBox":{"left":166,"top":191,"right":664,"bottom":654},"feet":673,"target":273,"buttons":["cam-retry@669-721","cam-recalibrate@669-721","cam-sim@669-721","hud-recalibrate@816-868","hud-problems@816-868","hud-export@876-928"]},{"state":"confirm","check":{"state":"confirm","reason":"confirm","match":"probable"},"hud":{"x":95,"y":508,"w":480,"h":435,"right":575,"bottom":943},"cpaBottom":678,"charBox":{"left":166,"top":191,"right":664,"bottom":654},"feet":673,"target":273,"buttons":["cam-confirm@627-679","cam-retry@627-679","cam-recalibrate@627-679","cam-sim@687-739","hud-recalibrate@835-887","hud-problems@835-887","hud-export@895-947"]},{"state":"devices","check":{"state":"unverified","reason":"devices","match":null},"hud":{"x":95,"y":519,"w":480,"h":424,"right":575,"bottom":943},"cpaBottom":678,"charBox":{"left":166,"top":191,"right":664,"bottom":654},"feet":673,"target":273,"buttons":["cam-retry@669-721","cam-recalibrate@669-721","cam-sim@669-721","hud-recalibrate@816-868","hud-problems@816-868","hud-export@876-928"]},{"state":"denied","check":{"state":"blocked","reason":"denied","match":null},"hud":{"x":95,"y":549,"w":480,"h":394,"right":575,"bottom":943},"cpaBottom":678,"charBox":{"left":166,"top":191,"right":664,"bottom":654},"feet":673,"target":273,"buttons":["cam-retry@669-721","cam-recalibrate@669-721","cam-sim@669-721","hud-recalibrate@816-868","hud-problems@816-868","hud-export@876-928"]}] {"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"list":"fresh","request":3}
+  ✘  1 [duo-chromium] › tests/e2e/d07-review4.spec.ts:222:3 › D07 §14.3 R47 — the camera panel in the viewing-position step › R47 normal / other-device / confirm / devices / denied: the panel replaces the guidance, never covers the feet or crosses the fold, every button reachable (26.6s)
+
+
+  1) [duo-chromium] › tests/e2e/d07-review4.spec.ts:222:3 › D07 §14.3 R47 — the camera panel in the viewing-position step › R47 normal / other-device / confirm / devices / denied: the panel replaces the guidance, never covers the feet or crosses the fold, every button reachable 
+
+    Error: [other-device] HUD top ≥ the character's protected area (soles) + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 686
+    Received:    549
+
+      260 |       const err = r.state !== 'normal';
+      261 |       const tag = `[${r.state}]`;
+    > 262 |       expect.soft(r.hud.y, `${tag} HUD top ≥ the character's protected area (soles) + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                                                      ^
+      263 |       expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      264 |       expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD (0 < alpha < 1: ${r.background.color} / ${r.background.image})`).toBe(true);
+      265 |       for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:262:102
+
+    Error: [other-device] only the camera panel (no guidance / progress / normal actions)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "instruction",
+    +   "distance",
+    +   "progress",
+    +   "recalibrate",
+    +   "problems",
+    +   "export",
+    + ]
+
+      272 |       if (!err) continue;
+      273 |       expect.soft(r.message, `${tag} the reason is shown`).toBeTruthy();
+    > 274 |       expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `${tag} only the camera panel (no guidance / progress / normal actions)`).toEqual([]);
+          |                                                                                                                                                                   ^
+      275 |       for (const id of PRIMARY[r.state]) expect.soft(r.buttons.some((b: any) => b.id === id), `${tag} primary action ${id} visible`).toBe(true);
+      276 |     }
+      277 |     expect.soft(retry.camCheck?.reason, 'a real touch on 重試 started the retry (the list was read again)').not.toBe('devices');
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:274:163
+
+    Error: [confirm] HUD top ≥ the character's protected area (soles) + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 686
+    Received:    508
+
+      260 |       const err = r.state !== 'normal';
+      261 |       const tag = `[${r.state}]`;
+    > 262 |       expect.soft(r.hud.y, `${tag} HUD top ≥ the character's protected area (soles) + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                                                      ^
+      263 |       expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      264 |       expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD (0 < alpha < 1: ${r.background.color} / ${r.background.image})`).toBe(true);
+      265 |       for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:262:102
+
+    Error: [confirm] only the camera panel (no guidance / progress / normal actions)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "instruction",
+    +   "distance",
+    +   "progress",
+    +   "recalibrate",
+    +   "problems",
+    +   "export",
+    + ]
+
+      272 |       if (!err) continue;
+      273 |       expect.soft(r.message, `${tag} the reason is shown`).toBeTruthy();
+    > 274 |       expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `${tag} only the camera panel (no guidance / progress / normal actions)`).toEqual([]);
+          |                                                                                                                                                                   ^
+      275 |       for (const id of PRIMARY[r.state]) expect.soft(r.buttons.some((b: any) => b.id === id), `${tag} primary action ${id} visible`).toBe(true);
+      276 |     }
+      277 |     expect.soft(retry.camCheck?.reason, 'a real touch on 重試 started the retry (the list was read again)').not.toBe('devices');
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:274:163
+
+    Error: [devices] HUD top ≥ the character's protected area (soles) + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 686
+    Received:    519
+
+      260 |       const err = r.state !== 'normal';
+      261 |       const tag = `[${r.state}]`;
+    > 262 |       expect.soft(r.hud.y, `${tag} HUD top ≥ the character's protected area (soles) + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                                                      ^
+      263 |       expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      264 |       expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD (0 < alpha < 1: ${r.background.color} / ${r.background.image})`).toBe(true);
+      265 |       for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:262:102
+
+    Error: [devices] only the camera panel (no guidance / progress / normal actions)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "instruction",
+    +   "distance",
+    +   "progress",
+    +   "recalibrate",
+    +   "problems",
+    +   "export",
+    + ]
+
+      272 |       if (!err) continue;
+      273 |       expect.soft(r.message, `${tag} the reason is shown`).toBeTruthy();
+    > 274 |       expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `${tag} only the camera panel (no guidance / progress / normal actions)`).toEqual([]);
+          |                                                                                                                                                                   ^
+      275 |       for (const id of PRIMARY[r.state]) expect.soft(r.buttons.some((b: any) => b.id === id), `${tag} primary action ${id} visible`).toBe(true);
+      276 |     }
+      277 |     expect.soft(retry.camCheck?.reason, 'a real touch on 重試 started the retry (the list was read again)').not.toBe('devices');
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:274:163
+
+    Error: [denied] HUD top ≥ the character's protected area (soles) + 8 px
+
+    expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 686
+    Received:    549
+
+      260 |       const err = r.state !== 'normal';
+      261 |       const tag = `[${r.state}]`;
+    > 262 |       expect.soft(r.hud.y, `${tag} HUD top ≥ the character's protected area (soles) + ${MARGIN} px`).toBeGreaterThanOrEqual(r.cpa.bottom + MARGIN);
+          |                                                                                                      ^
+      263 |       expect.soft(r.centreTarget ? r.centreTarget.bottom < r.hud.y : true, `${tag} the centre target is not covered`).toBe(true);
+      264 |       expect.soft(r.background.visible && r.background.maxAlpha < 1, `${tag} translucent HUD (0 < alpha < 1: ${r.background.color} / ${r.background.image})`).toBe(true);
+      265 |       for (const b of r.buttons) {
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:262:102
+
+    Error: [denied] only the camera panel (no guidance / progress / normal actions)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "instruction",
+    +   "distance",
+    +   "progress",
+    +   "recalibrate",
+    +   "problems",
+    +   "export",
+    + ]
+
+      272 |       if (!err) continue;
+      273 |       expect.soft(r.message, `${tag} the reason is shown`).toBeTruthy();
+    > 274 |       expect.soft(Object.entries(r.guidanceShown).filter(([, v]) => v).map(([k]) => k), `${tag} only the camera panel (no guidance / progress / normal actions)`).toEqual([]);
+          |                                                                                                                                                                   ^
+      275 |       for (const id of PRIMARY[r.state]) expect.soft(r.buttons.some((b: any) => b.id === id), `${tag} primary action ${id} visible`).toBe(true);
+      276 |     }
+      277 |     expect.soft(retry.camCheck?.reason, 'a real touch on 重試 started the retry (the list was read again)').not.toBe('devices');
+        at /Users/penny323/Spatial/tests/e2e/d07-review4.spec.ts:274:163
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review4-D07-§14-3-R47--f1bb4-fold-every-button-reachable-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review4-D07-§14-3-R47--f1bb4-fold-every-button-reachable-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review4-D07-§14-3-R47--f1bb4-fold-every-button-reachable-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review4-D07-§14-3-R47--f1bb4-fold-every-button-reachable-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [duo-chromium] › tests/e2e/d07-review4.spec.ts:222:3 › D07 §14.3 R47 — the camera panel in the viewing-position step › R47 normal / other-device / confirm / devices / denied: the panel replaces the guidance, never covers the feet or crosses the fold, every button reachable 
+D07_PHASE=before-run2 npx playwright test tests/e2e/d07-review4.spec.ts     143.02s user 42.19s system 651% cpu 28.411 total

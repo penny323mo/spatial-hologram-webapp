@@ -1,0 +1,23 @@
+{
+ "atVcal": {
+  "url": "characters/seed-san.vrm",
+  "state": "ready",
+  "loadingUrl": "characters/extra/mint.vrm",
+  "download": {
+   "url": "characters/extra/mint.vrm",
+   "label": "Mint",
+   "state": "loading",
+   "error": ""
+  },
+  "models": 1
+ },
+ "late": {
+  "url": "characters/extra/mint.vrm",
+  "state": "ready",
+  "loadingUrl": "",
+  "download": null,
+  "models": 1,
+  "step": "vcal",
+  "stored": "characters/extra/mint.vrm"
+ }
+}

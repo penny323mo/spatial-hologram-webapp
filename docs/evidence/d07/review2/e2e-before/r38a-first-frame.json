@@ -1,0 +1,80 @@
+{
+ "inShow": {
+  "step": "show",
+  "mode": "LIVE CAMERA"
+ },
+ "liveA": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 8,
+  "eyeMoveMm": 60
+ },
+ "rows": [
+  {
+   "k": "A: last drawn frame",
+   "frameId": 179,
+   "eyeXmm": 0.029,
+   "lastShownXmm": -0.002,
+   "profileHeldXmm": null,
+   "profileHold": false,
+   "camCheck": {
+    "state": "ok",
+    "reason": null
+   },
+   "deviceId": "dev-a-sim"
+  },
+  {
+   "k": "frame 1 (camera B)",
+   "frameId": 184,
+   "eyeXmm": 51.803,
+   "lastShownXmm": 59.998,
+   "profileHeldXmm": 59.998,
+   "profileHold": true,
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device"
+   },
+   "deviceId": "dev-b-sim"
+  },
+  {
+   "k": "frame 2 (camera B)",
+   "frameId": 185,
+   "eyeXmm": 51.702,
+   "lastShownXmm": 59.998,
+   "profileHeldXmm": 59.998,
+   "profileHold": true,
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device"
+   },
+   "deviceId": "dev-b-sim"
+  },
+  {
+   "k": "frame 3 (camera B)",
+   "frameId": 186,
+   "eyeXmm": 51.648,
+   "lastShownXmm": 59.998,
+   "profileHeldXmm": 59.998,
+   "profileHold": true,
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device"
+   },
+   "deviceId": "dev-b-sim"
+  }
+ ],
+ "idle": {
+  "framesDrawn": "some",
+  "camCheck": {
+   "state": "unverified",
+   "reason": "other-device"
+  },
+  "panel": true,
+  "profileHold": true
+ },
+ "panelAfter": {
+  "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+  "confirm": false,
+  "cont": false
+ }
+}

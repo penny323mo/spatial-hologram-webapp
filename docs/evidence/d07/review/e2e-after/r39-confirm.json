@@ -1,0 +1,43 @@
+{
+ "check": {
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "loading-model",
+  "frames": 0,
+  "role": "other",
+  "deviceId": "dev-b-sim",
+  "eyeX": 0,
+  "camCheck": {
+   "state": "confirm",
+   "reason": "confirm",
+   "match": "probable"
+  },
+  "profileHold": true,
+  "serial": 1
+ },
+ "ui": {
+  "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。",
+  "confirm": true,
+  "cont": false,
+  "hint": null
+ },
+ "boundBeforeTap": "dev-a-sim",
+ "tapped": true,
+ "show": {
+  "step": "show",
+  "mode": "LIVE CAMERA",
+  "camCheck": {
+   "state": "ok",
+   "reason": null,
+   "match": "probable"
+  }
+ },
+ "live": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 34,
+  "eyeMoveMm": 60
+ },
+ "boundAfter": "dev-b-sim"
+}

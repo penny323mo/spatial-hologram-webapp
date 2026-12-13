@@ -35,6 +35,7 @@ async function installViewer(p: Page) {
     const sim = { x: 0, from: 0, target: 0, t0: 0, key: '', log: [] as string[], cStart: 0, calls: 0, y: 0.26, z: 0.3, followed: [] as string[] };
     (window as any).__viewer = sim;
     const targetFor = (now: number): [string, number] => {
+      if ((sim as any).hold !== undefined) return ['HOLD_TEST', (sim as any).hold]; // D07: a deliberate head move
       const s = w.setup;
       if (s.axisActive) {
         const st = s.axisStatus?.state ?? 'CENTRE';
@@ -264,9 +265,31 @@ test('Journey B: cold start (calibrated) → Home → another scene + character 
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.characterUrl), { timeout: 90_000 }).toBe('characters/extra/vivi.vrm');
   await tap('builder-next');
   await tap('builder-go');
+  // D07 §11.2 (review R39): Chromium's fake camera reports a new deviceId on every page load; its label is only
+  // supporting evidence → the user's ONE 「係同一個鏡頭」 tap (recorded), never an automatic re-bind
+  const confirm = page.getByTestId('cam-confirm');
+  await expect.poll(async () => (await step()) === 'show' || (await confirm.isVisible().catch(() => false)), { timeout: 60_000 }).toBe(true);
+  const confirmTapped = await confirm.isVisible().catch(() => false);
+  if (confirmTapped) await tap('cam-confirm');
+  console.log('[Journey B camera confirm]', JSON.stringify({ confirmTapped }));
   await expect.poll(step, { timeout: 60_000 }).toBe('show');
   await page.waitForTimeout(1000);
   await shot('b-show');
+  // D07 R28: not only "the show is open" — the ACTUAL tracking mode, live camera samples and the eye following a
+  // 60 mm head move (simulated viewer, labelled)
+  const live = async () => page.evaluate(() => { const a = (window as any).__spatial.app; return { mode: a.tracking.mode, status: a.tracking.stats.status, frames: a.tracking.stats.processedFrames, eyeX: a.eye[0] }; });
+  const l0 = await live();
+  await page.waitForTimeout(1500);
+  const l1 = await live();
+  await page.evaluate(() => { (window as any).__viewer.hold = 0.06; });
+  await page.waitForTimeout(2000);
+  const l2 = await live();
+  await page.evaluate(() => { delete (window as any).__viewer.hold; });
+  console.log('[Journey B live]', JSON.stringify({ l0, l1, l2 }));
+  expect(l1.mode).toBe('LIVE CAMERA');
+  expect(l1.status).toBe('tracking');
+  expect(l1.frames - l0.frames).toBeGreaterThanOrEqual(10);
+  expect((l2.eyeX - l1.eyeX) * 1000).toBeGreaterThanOrEqual(30);
   await tap('bar-back');
   await expect(page.getByTestId('home')).toBeVisible();
 });

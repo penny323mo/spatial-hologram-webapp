@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+[1/2] [duo-chromium] › tests/e2e/d06-journeys.spec.ts:172:1 › Journey A: first launch → setup → left camera → calibrate → 校準完成 → Home → builder (蝴蝶花園 · Mint · dance · facing) → show → pause → change motion → Home
+[2/2] [duo-chromium] › tests/e2e/d06-journeys.spec.ts:254:1 › Journey B: cold start (calibrated) → Home → another scene + character → show → exit
+[duo-chromium] › tests/e2e/d06-journeys.spec.ts:254:1 › Journey B: cold start (calibrated) → Home → another scene + character → show → exit
+[Journey B camera confirm] {"confirmTapped":true}
+
+[Journey B live] {"l0":{"mode":"LIVE CAMERA","status":"tracking","frames":90,"eyeX":8.3221535960666e-17},"l1":{"mode":"LIVE CAMERA","status":"tracking","frames":120,"eyeX":8.3221535960666e-17},"l2":{"mode":"LIVE CAMERA","status":"tracking","frames":160,"eyeX":0.059965354441702215}}
+
+  2 passed (49.0s)

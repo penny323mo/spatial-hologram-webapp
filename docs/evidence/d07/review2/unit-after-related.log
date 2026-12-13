@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+
+ Test Files  9 passed (9)
+      Tests  123 passed (123)
+   Start at  13:08:46
+   Duration  958ms (tests 75%, transform 17%, import 7%, worker 1%)
+
+D07_PHASE=review2-after npx vitest run ${=FILES}  3.43s user 0.43s system 235% cpu 1.639 total

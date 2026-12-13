@@ -1,0 +1,144 @@
+{
+ "rows": [
+  {
+   "step": "start: stored A, live B (same label), listed B",
+   "t": 10891,
+   "request": 1,
+   "list": "fresh",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 1,
+   "setupStep": "position",
+   "confirmShown": true,
+   "retryShown": true,
+   "panel": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"
+  },
+  {
+   "step": "devicechange: request #1 held",
+   "t": 11842,
+   "request": 2,
+   "list": "pending",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "checking",
+    "reason": null,
+    "match": null
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": false,
+   "panel": null
+  },
+  {
+   "step": "「係同一個鏡頭」 while request #1 is pending",
+   "t": 15227,
+   "request": 2,
+   "list": "pending",
+   "devices": [
+    "B (live)"
+   ],
+   "camCheck": {
+    "state": "checking",
+    "reason": null,
+    "match": null
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": false,
+   "panel": null,
+   "tapMethod": "button handler (button hidden)"
+  },
+  {
+   "step": "request #1 completed: B + C (same label)",
+   "t": 16846,
+   "request": 2,
+   "list": "fresh",
+   "devices": [
+    "B (live)",
+    "C"
+   ],
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": true,
+   "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。"
+  },
+  {
+   "step": "later (nothing queued)",
+   "t": 19122,
+   "request": 2,
+   "list": "fresh",
+   "devices": [
+    "B (live)",
+    "C"
+   ],
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "memory": "A",
+   "stored": "A",
+   "storedLabel": "fake_device_0",
+   "profileHold": true,
+   "enumerateCalls": 2,
+   "setupStep": "position",
+   "confirmShown": false,
+   "retryShown": true,
+   "panel": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。"
+  }
+ ],
+ "enumLog": [
+  {
+   "t": 9471,
+   "ev": "enumerateDevices call 1 (real)"
+  },
+  {
+   "t": 11685,
+   "ev": "devicechange dispatched"
+  },
+  {
+   "t": 11685,
+   "ev": "enumerateDevices call 2 held as request #1"
+  },
+  {
+   "t": 15996,
+   "ev": "request #1 resolved",
+   "video": [
+    "B:fake_device_0",
+    "C:fake_device_0"
+   ]
+  }
+ ]
+}

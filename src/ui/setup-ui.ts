@@ -14,6 +14,19 @@ import { afterSkip } from '../setup/flow';
 import type { CheckStatus } from '../setup/readiness';
 import type { ProofScene } from '../scenes/proof-scene';
 import { h, toast } from './dom';
+import { availableRoles } from '../calibration/availability';
+import { HOLD_HINT } from '../setup/visual-calibration';
+
+/** D07 R28 (docs/DIRECTIVE_07_SPEC.md §2.1 rule 3): why the live camera cannot be used for the show */
+const CAM_CHECK_MSG: Record<'uncalibrated' | 'other-device' | 'confirm' | 'devices' | 'denied' | 'error', string> = {
+  confirm: '鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。',
+  // D07 R43 (§13.1): the camera list could not be read — nothing is confirmed on no evidence; the stored calibration stays
+  devices: '未能讀取鏡頭清單，暫時確認唔到呢個係咪你上次校準嗰個鏡頭（原本嘅校準冇改動）。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
+  uncalibrated: '呢個鏡頭未校準。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
+  'other-device': '而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。',
+  denied: '鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。',
+  error: '未能開啟鏡頭。可以重試，或者用模擬模式繼續（冇真實頭部追蹤）。',
+};
 
 const ICON = {
   tabletop: `<svg viewBox="0 0 120 80" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 66h92" stroke="#35e0ff" stroke-width="4"/><path d="M60 66 L44 16" stroke="#8dff6a" stroke-width="4"/><path d="M22 74h76" stroke="#ffffff22" stroke-width="2"/><text x="66" y="30" fill="#ffc14d" font-size="10" font-family="system-ui">θ</text></svg>`,
@@ -136,6 +149,8 @@ export class SetupUI {
   // ---- Directive 06-C: quick visual calibration (STEP 1–4) — one question per screen, controls in the lower band ----
   private vcalUi = h('div', { class: 'plane-ui vcal-ui', 'data-testid': 'vcal-ui' });
   private vcalCard = h('div', { class: 'plane-card glass-panel', 'data-testid': 'vcal-card' });
+  /** D07 R40: STEP 4 live hold hint (已對準 / the reason) — part of the card, updated in place */
+  private vcalHoldEl = h('p', { class: 'vcal-hold', 'data-testid': 'vcal-hold', role: 'status' });
   private vcalBar = h('div', { class: 'plane-bar glass-panel', 'data-testid': 'vcal-bar', role: 'toolbar' });
   /** R24: the ordinary exits (返回 / 取消 / 重試 / 用估算值繼續) — a slim row in the lower band, above the main bar */
   private vcalExits = h('div', { class: 'vcal-exits', 'data-testid': 'vcal-exits', role: 'toolbar' });
@@ -202,8 +217,11 @@ export class SetupUI {
       this.vcalCard.dataset.key = key;
       const sub = { natural: 1, lines: 2, ground: 3, 'sight-centre': 4, 'sight-left': 4, 'sight-right': 4, review: 4 }[v.stage];
       // AC-UX-09: a camera that cannot start gets the same clear notice as the camera step
-      this.vcalCard.replaceChildren(h('b', { 'data-testid': 'vcal-progress' }, `第 3/3 步 · ${title}（${sub}/4）`), h('p', v.stage === 'natural' && err ? { class: 'warn', 'data-testid': 'camera-denied' } : {}, text));
+      this.vcalCard.replaceChildren(h('b', { 'data-testid': 'vcal-progress' }, `第 3/3 步 · ${title}（${sub}/4）`), h('p', v.stage === 'natural' && err ? { class: 'warn', 'data-testid': 'camera-denied' } : {}, text), this.vcalHoldEl);
     }
+    const hold = v.stage.startsWith('sight-') && s.vcalHold ? HOLD_HINT[s.vcalHold] : '';
+    this.setText(this.vcalHoldEl, hold);
+    this.vcalHoldEl.classList.toggle('ok', s.vcalHold === 'ok');
     const lns = v.stage === 'lines', sight = v.stage.startsWith('sight-'), rev = v.stage === 'review';
     const vis: Record<string, boolean> = {
       'vc-camera': v.stage === 'natural' && !live, 'vc-sim': v.stage === 'natural' && err,
@@ -246,8 +264,22 @@ export class SetupUI {
   private hudProgress = h('div', { class: 'guide-progress' });
   private hudReady = h('div', { class: 'guide-ready' });
   private hudCamFix!: HTMLButtonElement;
+  private camVerify = h('div', { class: 'cam-verify', 'data-testid': 'cam-verify', role: 'alert' });
+  private camVerifyMsg = h('p', { class: 'guide-msg', 'data-testid': 'cam-verify-msg' });
+  /** D07 R39: the user's one-tap confirmation for a camera whose identity evidence is only probable / unknown */
+  private camConfirm = h('button', { class: 'btn primary hud-btn', 'data-testid': 'cam-confirm', type: 'button', onclick: () => this.setup.confirmCamCheck() }, '係同一個鏡頭') as HTMLButtonElement;
+  /** D07 R28 用模擬模式繼續: the user's explicit choice — a labelled simulation show (never chosen silently) */
+  private async camSim(): Promise<void> {
+    this.setup.cancelSession();
+    this.setup.endLiveEntry(); // the explicit choice: no camera profile is used (R38b)
+    await this.app.setTrackingMode('MANUAL SIMULATION');
+    this.app.tracking.simAuto = true;
+    this.setup.go('show');
+  }
   private hudProblems = h('div', { class: 'hud-problems', 'data-testid': 'hud-problem-list' });
   private problemsOpen = false;
+  /** D07 R48 (§15): 查看問題 / 收起問題 — one control opens and closes the list */
+  private hudProblemsBtn!: HTMLElement;
   // Directive 04.2A WP-00: crease-line overlay (created ONCE; a rebuilt node would drop the drag)
   private crease = h('div', { class: 'crease', 'data-testid': 'crease-overlay', role: 'dialog', 'aria-label': '對準摺痕' });
   private creaseLine = h('div', { class: 'crease-line', 'data-testid': 'crease-line' });
@@ -333,6 +365,8 @@ export class SetupUI {
 
   /** HUD 繼續展示 (show entry: into the show without READY, as before) / 稍後再試 (calibration run: back home, not calibrated) */
   private continueAnyway(): void {
+    // D07 R38: 繼續展示 re-checks the camera binding at the tap (a stale check never enters the show)
+    if (this.setup.purpose === 'show' && !this.setup.verifyCamBinding()) return this.renderHud();
     this.setup.cancelSession();
     if (this.setup.purpose === 'show') this.setup.go('show');
     else this.setup.go('home');
@@ -363,16 +397,15 @@ export class SetupUI {
     if (!c.deviceConfirmed) return this.setup.go('device');
     if (!c.setupComplete && this.setup.purpose === 'calibrate') return this.setup.go('placement');
     void this.app.setTrackingMode('LIVE CAMERA');
-    const cp = c.cameraProfiles[this.app.tracking.identity.role];
     if (this.app.calibration.axisInvalidatedByUpgrade && !this.upgradeNoticeShown) {
       this.upgradeNoticeShown = true;
       toast('校準方式已更新（螢幕中央校準）：舊嘅鏡頭校準已失效，請重新校準一次。其他設定已保留。', 'info', 7000);
     }
-    // returning user without a valid (current-method) calibration → straight to the camera step
-    const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
-    const calibrated = cp.axisCalibrated && cp.directionConfirmed && !centreMissing;
-    // Directive 06-C: a calibration run uses the quick visual steps (normal) or the full camera steps (advanced)
-    const next = this.setup.purpose === 'calibrate' || !calibrated ? (this.setup.mode === 'normal' ? 'vcal' : 'camera') : 'position';
+    // D07 R28: a show entry never decides from the DEFAULT camera identity — the live camera is verified first
+    // (setup.camCheck, in the viewing-position step); a calibration run uses the quick visual steps (normal) or the
+    // full camera steps (advanced) (Directive 06-C)
+    if (this.setup.purpose === 'show') this.setup.beginCamCheck();
+    const next = this.setup.purpose === 'calibrate' ? (this.setup.mode === 'normal' ? 'vcal' : 'camera') : 'position';
     // Directive 04.2A WP-00: earlier versions never measured the crease → returning users align it once
     if (this.setup.creaseNeeded) {
       this.setup.creaseNext = next;
@@ -409,7 +442,12 @@ export class SetupUI {
     this.sheet.style.display = sheetStep ? '' : 'none';
     this.sheet.classList.toggle('compact', step === 'camera' && s.foldAligning);
     this.stage.style.display = sheetStep ? '' : 'none';
-    this.hud.style.display = step === 'position' ? '' : 'none';
+    // D07 R38: a camera that changed during the show gets the same panel over the show (the rest of the HUD hidden);
+    // D07 R47 (§14.3): in the viewing-position step the panel REPLACES the guidance as well (one message, feet free)
+    const camStop = this.camStop();
+    const showStop = step === 'show' && camStop;
+    this.hud.style.display = step === 'position' || showStop ? '' : 'none';
+    this.hud.classList.toggle('cam-only', showStop || (step === 'position' && camStop));
     this.crease.style.display = step === 'crease' ? '' : 'none';
     if (step === 'crease') this.renderCrease();
     // fixed centre target on the stage centreline while the viewer is asked to sit at the centre
@@ -433,7 +471,14 @@ export class SetupUI {
     }
     this.lastStep = step;
     if (step === 'position') return this.renderHud();
-    if (step === 'show') return this.renderShowHint();
+    if (step === 'show') {
+      if (showStop) {
+        this.renderCamVerify();
+        this.showHint.classList.remove('on'); // the panel speaks; no position hint over it
+        return;
+      }
+      return this.renderShowHint();
+    }
     this.showHint.classList.remove('on');
     if (!sheetStep) return;
     // build OFF-SCREEN and swap only when the content changed (Directive 03 fix); the footer is
@@ -593,13 +638,20 @@ export class SetupUI {
     }
   }
 
-  /** a valid, current-method calibration exists (Home status, builder 頭部追蹤, cold start → Home) */
+  /** D07 R28 / R29: a valid, current-method calibration is STORED for some camera (Home status, builder 頭部追蹤,
+   *  cold start → Home). No camera is needed; the live camera is verified when the show starts (setup.camCheck).
+   *  The upgrade notice is not part of it. */
   get calibrated(): boolean {
     const c = this.app.cal;
-    if (!this.app.layout || !c.deviceConfirmed || !c.setupComplete || this.setup.creaseNeeded) return false;
-    const cp = c.cameraProfiles[this.app.tracking.identity.role];
-    const centreMissing = this.app.layout.mode === 'dual' && cp.mount !== 'custom' && !cp.centreCalibrated;
-    return cp.axisCalibrated && cp.directionConfirmed && !centreMissing && !this.app.calibration.axisInvalidatedByUpgrade;
+    if (!this.app.layout || this.setup.creaseNeeded) return false;
+    return availableRoles(c, this.app.layout.mode === 'dual').length > 0;
+  }
+  /** D07 §12.2: a valid stored profile whose crease line was aligned for another viewport height — only the short crease
+   *  step is needed before the show (never "uncalibrated", never a recalibration) */
+  get creaseOnly(): boolean {
+    const c = this.app.cal;
+    if (!this.app.layout || !this.setup.creaseNeeded) return false;
+    return availableRoles(c, this.app.layout.mode === 'dual').length > 0;
   }
   /** applied when the show step is entered: start with the controls hidden (builder 顯示操作列 off) */
   hidePending = false;
@@ -758,6 +810,12 @@ export class SetupUI {
   private renderShowHint(): void {
     const st = this.setup.state;
     const now = performance.now();
+    // D07 R38: the camera is being verified again (restart, back from the background, identity change)
+    if (this.setup.purpose === 'show' && this.setup.camCheck?.state === 'checking') {
+      this.setText(this.showHint, '確認緊鏡頭…');
+      this.showHint.classList.add('on');
+      return;
+    }
     const live = this.app.tracking.mode === 'LIVE CAMERA';
     const off = live && st && !st.ready && st.instruction;
     if (off) this.offSince ??= now;
@@ -775,9 +833,17 @@ export class SetupUI {
     const s = this.setup;
     this.hudProgress.append(this.hudBar);
     this.hudCamFix = h('button', { class: 'btn primary hud-camfix', 'data-testid': 'hud-camfix', onclick: () => s.redoCamera() }, '重新設定鏡頭位置') as HTMLButtonElement;
+    // D07 R28: the live camera could not be verified for the show → one panel, three explicit choices
+    this.camVerify.append(this.camVerifyMsg, h('div', { class: 'hud-actions' },
+      this.camConfirm,
+      h('button', { class: 'btn primary hud-btn', 'data-testid': 'cam-retry', type: 'button', onclick: () => s.retryCamCheck() }, '重試'),
+      h('button', { class: 'btn hud-btn', 'data-testid': 'cam-recalibrate', type: 'button', onclick: () => { s.purpose = 'calibrate'; s.mode = 'normal'; s.redoCamera('vcal'); } }, '校準呢個鏡頭'),
+      h('button', { class: 'btn hud-btn', 'data-testid': 'cam-sim', type: 'button', onclick: () => void this.camSim() }, '用模擬模式繼續')));
+    this.camVerify.hidden = true;
     const btn = (id: string, label: string, fn: () => void, primary = false) => h('button', { class: `btn hud-btn${primary ? ' primary' : ''}`, 'data-testid': id, type: 'button', onclick: fn }, label);
     this.hudProblems.hidden = true;
     this.hud.append(
+      this.camVerify,
       this.hudMsg,
       this.hudCamFix,
       this.hudSub,
@@ -788,10 +854,10 @@ export class SetupUI {
       h('div', { class: 'hud-actions' },
         btn('hud-continue', '繼續展示', () => this.continueAnyway(), true),
         btn('hud-recalibrate', '重新校準', () => s.redoCamera()),
-        btn('hud-problems', '查看問題', () => {
+        (this.hudProblemsBtn = btn('hud-problems', '查看問題', () => {
           this.problemsOpen = !this.problemsOpen;
           this.renderHud();
-        }),
+        })),
         btn('hud-export', '匯出診斷報告', () => this.onExport())),
     );
   }
@@ -800,6 +866,19 @@ export class SetupUI {
     if (el.textContent !== t) el.textContent = t;
   }
 
+  /** D07 R28 / R38 / R39: the camera-check panel (viewing-position step and, after a camera change, over the show) */
+  private camStop(): boolean {
+    const cc = this.setup.purpose === 'show' ? this.setup.camCheck : null;
+    return !!cc && (cc.state === 'unverified' || cc.state === 'blocked' || cc.state === 'confirm');
+  }
+  private renderCamVerify() {
+    const cc = this.setup.purpose === 'show' ? this.setup.camCheck : null;
+    const stop = this.camStop();
+    this.camVerify.hidden = !stop;
+    this.camConfirm.hidden = cc?.state !== 'confirm';
+    if (stop) this.setText(this.camVerifyMsg, CAM_CHECK_MSG[cc!.reason ?? 'error']);
+    return cc;
+  }
   /** update-only: text, status and progress — never re-creates the controls */
   private renderHud(): void {
     const s = this.setup;
@@ -807,10 +886,16 @@ export class SetupUI {
     const v = s.volume;
     const app = this.app;
     this.setText(this.hudMsg, st?.instruction ?? '…');
+    // D07 R28: unverified / blocked camera → the panel replaces 繼續展示 (another camera's profile is never used)
+    const cc = this.renderCamVerify();
+    if (cc?.state === 'checking') this.setText(this.hudMsg, '確認緊鏡頭…');
     // Directive 06: during a calibration run this button ends the session (back home, not calibrated); on the
     // way into the show it continues into the show
     const cont = this.hud.querySelector<HTMLElement>('[data-testid="hud-continue"]');
-    if (cont) this.setText(cont, s.purpose === 'show' ? '繼續展示' : '稍後再試，返主畫面');
+    if (cont) {
+      this.setText(cont, s.purpose === 'show' ? '繼續展示' : '稍後再試，返主畫面');
+      cont.hidden = !s.camEntryOk; // D07 R38b: only a verified camera (no consumer LIVE entry — developer / test: unchanged)
+    }
     const camFail = !!st?.checks.find((c) => c.id === 'cameraPosition' && c.status === 'FAIL');
     this.hudCamFix.hidden = !camFail;
     const eye = app.eye;
@@ -835,6 +920,9 @@ export class SetupUI {
     const w = `${Math.min(100, ((st?.stableForMs ?? 0) / 1800) * 100)}%`;
     if (this.hudBar.style.width !== w) this.hudBar.style.width = w;
     this.hudProblems.hidden = !this.problemsOpen;
+    // D07 R48 (§15): the open list REPLACES the guidance (nothing stacks above it); the same control closes it
+    this.hud.classList.toggle('problems-open', this.problemsOpen);
+    this.setText(this.hudProblemsBtn, this.problemsOpen ? '收起問題' : '查看問題');
     if (this.problemsOpen) {
       const bad = (st?.checks ?? []).filter((c) => c.status !== 'PASS');
       const key = bad.map((c) => `${c.id}:${c.status}:${c.instruction ?? ''}`).join('|') + `|${app.scale.status}`;

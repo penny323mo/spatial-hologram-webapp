@@ -1,0 +1,182 @@
+{
+ "before": {
+  "home": {
+   "status": "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）",
+   "calibrated": false,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": true,
+   "roles": [
+    "other"
+   ]
+  }
+ },
+ "migratedV2": {
+  "version": 3,
+  "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+  "result": "unchanged",
+  "confidence": "high",
+  "steps": {
+   "lines": "confirmed",
+   "ground": "confirmed",
+   "sight": "confirmed"
+  },
+  "resets": [],
+  "solve": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "consistency": {
+    "bLeftMm": 0.04723878388297742,
+    "bRightMm": -0.030775762776158455,
+    "residLeftMm": 0.03900727332956794,
+    "residRightMm": -0.03900727332956794,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 159.97263202626934,
+    "spanExpectedMm": 160.0506465729285
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": -0.0015116279070137573,
+    "residChosenMm": -0.0015116279070137573,
+    "pass": true
+   },
+   "fitScale": 0.9976018227336774,
+   "sdScale": 0.08694621606473162,
+   "reason": "the current setting agrees within the aim tolerance"
+  },
+  "records": [
+   {
+    "side": "centre",
+    "role": "check",
+    "at": 1797095440883,
+    "residualMm": 0.00018267162204933478,
+    "hold": {
+     "frames": 8,
+     "spreadMm": 0
+    }
+   },
+   {
+    "side": "left",
+    "role": "fit",
+    "at": 1797095442670,
+    "residualMm": -0.0057085379513712835,
+    "hold": {
+     "frames": 9,
+     "spreadMm": 0.060547356083379134
+    }
+   },
+   {
+    "side": "right",
+    "role": "fit",
+    "at": 1797095444483,
+    "residualMm": 0.003719075627035664,
+    "hold": {
+     "frames": 8,
+     "spreadMm": 0.009710640345314547
+    }
+   }
+  ],
+  "at": 1797095444507
+ },
+ "refusals": [],
+ "done": {
+  "title": "校準完成",
+  "upgrade": {
+   "flag": false,
+   "roles": []
+  },
+  "calibrated": true
+ },
+ "session": {
+  "status": "● 已校準 · 頭部追蹤可用",
+  "calibrated": true,
+  "camera": "idle",
+  "mode": "STATIC VIEW"
+ },
+ "reload": {
+  "home": {
+   "status": "● 已校準 · 頭部追蹤可用",
+   "calibrated": true,
+   "camera": "idle",
+   "mode": "STATIC VIEW"
+  },
+  "upgrade": {
+   "flag": false,
+   "roles": []
+  }
+ },
+ "record": {
+  "version": 3,
+  "key": "iphone-duo-inner|669x951|landscape-primary|other|manual",
+  "result": "unchanged",
+  "confidence": "high",
+  "steps": {
+   "lines": "confirmed",
+   "ground": "confirmed",
+   "sight": "confirmed"
+  },
+  "resets": [],
+  "solve": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "consistency": {
+    "bLeftMm": 0.036816882123841266,
+    "bRightMm": -0.02947116184701115,
+    "residLeftMm": 0.03314402198542621,
+    "residRightMm": -0.03314402198542621,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 159.98435852895764,
+    "spanExpectedMm": 160.0506465729285
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": -0.0015116279070137573,
+    "residChosenMm": -0.0015116279070137573,
+    "pass": true
+   },
+   "fitScale": 0.9979622969447671,
+   "sdScale": 0.08694621606473162,
+   "reason": "the current setting agrees within the aim tolerance"
+  },
+  "records": [
+   {
+    "side": "centre",
+    "role": "check",
+    "at": 1797102450782,
+    "residualMm": 0.00018267162204933478,
+    "hold": {
+     "frames": 8,
+     "spreadMm": 0,
+     "spanMs": 333.60000002384186
+    }
+   },
+   {
+    "side": "left",
+    "role": "fit",
+    "at": 1797102452631,
+    "residualMm": -0.004449110488866524,
+    "hold": {
+     "frames": 8,
+     "spreadMm": 0.02758407420298814,
+     "spanMs": 334.40000000596046
+    }
+   },
+   {
+    "side": "right",
+    "role": "fit",
+    "at": 1797102454483,
+    "residualMm": 0.0035614220359972623,
+    "hold": {
+     "frames": 8,
+     "spreadMm": 0.005835506439108573,
+     "spanMs": 333.80000001192093
+    }
+   }
+  ],
+  "at": 1797102454496
+ }
+}

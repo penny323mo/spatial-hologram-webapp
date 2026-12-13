@@ -308,48 +308,158 @@ export function solveVisual(fitObs: readonly SightObs[], check: SightObs | null,
   return { ...base, outcome: 'applied', code: 'ok', update: scaleOffsetUpdate({ s, b }, current), reason: 'offset significant' };
 }
 
-// ---- §C12 R25-D: the tap gate — fresh, stable, never reused samples ---------------------------------------------
+// ---- §C12 R25-D + D07 R30: the tap gate — fresh, stable, never reused samples (docs/DIRECTIVE_07_SPEC.md §3) ------
 /** the newest sample must be this recent (the existing per-frame "fresh" rule) */
 export const FRESH_MS = 300;
 /** the hold window: every sample of the last HOLD_MS, all after the target appeared / the last tracking loss */
 export const HOLD_MS = 400;
 export const HOLD_MIN_FRAMES = 4;
-/** lateral peak-to-peak inside the hold window (a head moving more than the aim tolerance is not one alignment) */
+/** D07 R30: the window's samples must really span this long (3 frame intervals at 10 Hz, the lowest supported rate) */
+export const HOLD_SPAN_MS = 300;
+/** D07 R30: no gap between consecutive samples longer than this (2 frame intervals at 10 Hz) — a tracker freeze */
+export const HOLD_GAP_MS = 200;
+/** peak-to-peak of the ALIGNMENT RESIDUAL r = x − (a + k·y) inside the hold window (2 σ). Moving along the sight
+ *  plane, in depth, or vertically where k = 0 leaves r unchanged; without a plane: the x spread (previous rule) */
 export const HOLD_SPREAD_M = SIGNIFICANCE_K * AIM_SIGMA_M;
-export interface SightSample { t: number; frameTs: number; eye: readonly number[] }
-export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number } | { ok: false; reason: 'stale' | 'short' | 'moving'; frames: number };
+/** D07 R40A (§12.4): the decision parameter — a rate PROVEN below this (given the capture jitter) is refused. Not the
+ *  acceptance boundary (§13.2): the supported minimum is 10 Hz; the accepted range is measured (grey zone just below 9.5) */
+export const RATE_MIN_HZ = 9.5;
+/** the registered capture-time jitter bound (± ms) the rate measurement tolerates */
+export const RATE_JITTER_MS = 20;
+/** the rate is measured over the newest continuous run inside this capture-time window. D07 R44 (§13.2): 2000 ms (was
+ *  1000) — the jitter allowance is spread over twice the intervals; the history exists from STEP 2, so nothing waits at
+ *  ≥ 10 Hz (after a slow patch the fast rate must be seen for longer) */
+export const RATE_WINDOW_MS = 2000;
+/**
+ * One STEP 4 sample. `t` = the camera frame's CAPTURE time (ms, performance.now() clock: rVFC captureTime, else
+ * presentationTime, else the callback time) — window, span, gaps and rate; `seenAt` = when the app first saw it (the
+ * render time; default `t`) — freshness and "after the target appeared"; `frameTs` = the frame's identity (a frame never
+ * counts twice); `source` = which clock `t` came from (a change is a new time base).
+ */
+export interface SightSample { t: number; frameTs: number; eye: readonly number[]; seenAt?: number; source?: string }
+/** D07 R40A: THE production push (setup-controller vcalTick) — capture time + the render time it was seen at */
+export function sightSampleOf(rw: { frameTs: number; source?: string | null }, eye: readonly number[], now: number): SightSample {
+  return { t: rw.frameTs, frameTs: rw.frameTs, seenAt: now, eye, ...(rw.source ? { source: rw.source } : {}) };
+}
+export type SightRefusal = 'stale' | 'short' | 'gap' | 'rate' | 'moving';
+export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number; spanMs: number } | { ok: false; reason: SightRefusal; frames: number };
+/** the refusal note after a tap (R25-D / R30 texts; D07 R40 adds the real cause for a too-slow tracker) */
+export const HOLD_NOTE: Record<SightRefusal, string> = {
+  stale: '追蹤中斷咗，請望住手機再試一次。',
+  gap: '追蹤中斷咗，請望住手機再試一次。',
+  moving: '請對準之後停定唔郁，再撳「已經係直線」。',
+  short: '請對準之後停一停（大約半秒），再撳「已經係直線」。',
+  rate: '追蹤太慢（每秒少於約 10 格），請改善光線或者關閉其他 app，再試。',
+};
+/** D07 R40: the live hint while STEP 4 waits for the tap (the same gate the tap uses) */
+export const HOLD_HINT: Record<'ok' | SightRefusal, string> = {
+  // D07 R40B (§12.5): the gate measures STABILITY only — the alignment is the user's own judgement
+  ok: '✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。',
+  short: '對準之後停定唔郁半秒…',
+  moving: '對準之後停定唔郁半秒…',
+  stale: '追蹤中斷咗，請望住手機。',
+  gap: '追蹤中斷咗，請望住手機。',
+  rate: HOLD_NOTE.rate,
+};
 export class SightSampler {
-  private buf: SightSample[] = [];
+  /** accepted samples in capture order (the rate history: kept across targets and tracking losses) */
+  private buf: { t: number; frameTs: number; eye: readonly number[]; seenAt: number }[] = [];
+  /** arrival time from which samples count for the hold (the target appeared / the last tracking loss) */
   private since = 0;
   private lastFrame = -Infinity;
-  /** a new target is shown (or an alignment was accepted): only later frames count */
+  private lastT = -Infinity;
+  private source: string | null = null;
+  /** arrival time of the first sample of the current time base (a reset run is young, not slow) */
+  private runFrom = -Infinity;
+  /** a new target is shown (or an alignment was accepted): only frames that arrive later count for the hold */
   restart(now: number): void {
-    this.buf = [];
     this.since = now;
   }
-  /** tracking lost / not live: the hold restarts after the re-acquisition (no held or blended eye) */
+  /** tracking lost / not live: the hold restarts after the re-acquisition (no held or blended eye); the rate history
+   *  stays (intervals across the loss are gaps and are never counted) */
   lost(now: number): void {
-    this.buf = [];
     this.since = now;
   }
-  /** one sample per NEW camera frame (a repeated frameTs is ignored) */
-  push(s: SightSample): void {
-    if (!(s.frameTs > this.lastFrame)) return;
-    this.lastFrame = s.frameTs;
-    if (s.t < this.since) return;
-    this.buf.push(s);
-    while (this.buf.length && this.buf[0].t < s.t - 2 * HOLD_MS) this.buf.shift();
+  /** D07 R40A: another camera / stream — the rate history starts again */
+  resetRate(): void {
+    this.buf = [];
+    this.lastT = -Infinity;
+    this.source = null;
+    this.runFrom = Infinity; // set by the next sample
   }
-  take(now: number): SightTake {
-    const last = this.buf[this.buf.length - 1];
-    if (!last || now - last.t > FRESH_MS) return { ok: false, reason: 'stale', frames: 0 };
-    const win = this.buf.filter((x) => x.t >= now - HOLD_MS);
-    if (now - this.since < HOLD_MS || win.length < HOLD_MIN_FRAMES) return { ok: false, reason: 'short', frames: win.length };
-    const xs = win.map((x) => x.eye[0]);
-    const spread = Math.max(...xs) - Math.min(...xs);
+  /** one sample per NEW camera frame (D07 R40A time rules, spec §12.4) */
+  push(s: SightSample): void {
+    const seen = s.seenAt ?? s.t;
+    // a new time base — another capture-time source, or a jump back of more than one gap: earlier samples are dropped
+    const src = s.source ?? '';
+    if ((this.source !== null && src !== this.source) || s.t < this.lastT - HOLD_GAP_MS) {
+      this.buf = [];
+      this.lastT = -Infinity;
+      this.lastFrame = -Infinity;
+      this.runFrom = seen;
+    }
+    this.source = src;
+    if (this.runFrom === Infinity) this.runFrom = seen;
+    // a capture time later than its arrival, or a frame delivered more than FRESH_MS after its capture, is no evidence of
+    // where the eye is now: not used
+    if (!(s.t <= seen) || seen - s.t > FRESH_MS) return;
+    // the same frame again, or an out-of-order / late frame: ignored
+    if (!(s.frameTs > this.lastFrame) || !(s.t > this.lastT)) return;
+    this.lastFrame = s.frameTs;
+    this.lastT = s.t;
+    this.buf.push({ t: s.t, frameTs: s.frameTs, eye: s.eye, seenAt: seen });
+    const keep = Math.max(RATE_WINDOW_MS, 2 * HOLD_MS);
+    while (this.buf.length && this.buf[0].t < s.t - keep) this.buf.shift();
+  }
+  /**
+   * D07 R40A: the newest continuous run (no gap > HOLD_GAP_MS) inside the last RATE_WINDOW_MS of capture time is
+   * PROVABLY slower than RATE_MIN_HZ given ±RATE_JITTER_MS capture jitter: (span − 2·jitter) / Σk > 1000 / RATE_MIN_HZ,
+   * kᵢ = max(1, round(Δᵢ / median Δ)) — a dropped frame counts as the frames it replaced.
+   */
+  private provablySlow(): boolean {
+    const b = this.buf;
+    const last = b[b.length - 1];
+    let i = b.length - 1;
+    while (i > 0 && b[i].t - b[i - 1].t <= HOLD_GAP_MS && b[i - 1].t >= last.t - RATE_WINDOW_MS) i--;
+    if (b.length - i < 3) return false;
+    const d: number[] = [];
+    for (let j = i + 1; j < b.length; j++) d.push(b[j].t - b[j - 1].t);
+    const med = [...d].sort((p, q) => p - q)[d.length >> 1];
+    const k = d.reduce((a, x) => a + Math.max(1, Math.round(x / med)), 0);
+    return (last.t - b[i].t - 2 * RATE_JITTER_MS) / k > 1000 / RATE_MIN_HZ;
+  }
+  /**
+   * @param plane the shown target's sight plane x = a + k·y (sightPlane) — the residual the stability rule uses
+   * D07 R40 / R40A (spec §11.3, §12.4): judged on the SAMPLES' capture times — the window is anchored on the newest
+   * sample, so the verdict only changes when a new frame arrives or freshness runs out (no flicker between frames).
+   */
+  take(now: number, plane?: { a: number; k: number } | null): SightTake {
+    let h0 = this.buf.length;
+    while (h0 > 0 && this.buf[h0 - 1].seenAt >= this.since) h0--;
+    const buf = this.buf.slice(h0);
+    const last = buf[buf.length - 1];
+    if (!last || now - last.seenAt > FRESH_MS) return { ok: false, reason: 'stale', frames: 0 };
+    if (now - this.since < HOLD_MS) return { ok: false, reason: 'short', frames: buf.length };
+    // anchored window [last.t − HOLD_MS, last.t] (capture time)
+    let w0 = buf.length - 1;
+    while (w0 > 0 && buf[w0 - 1].t >= last.t - HOLD_MS) w0--;
+    for (let i = w0 + 1; i < buf.length; i++) if (buf[i].t - buf[i - 1].t > HOLD_GAP_MS) return { ok: false, reason: 'gap', frames: buf.length - w0 };
+    // fewer than HOLD_MIN_FRAMES in a full window = the tracking is slower than supported (a window that still reaches
+    // back before the target appeared / the last loss is only short)
+    if (buf.length - w0 < HOLD_MIN_FRAMES) return { ok: false, reason: last.seenAt - HOLD_MS >= Math.max(this.since, this.runFrom) ? 'rate' : 'short', frames: buf.length - w0 };
+    // D07 R40A: a sustained rate below the supported minimum (10 Hz target) is refused for what it is
+    if (this.provablySlow()) return { ok: false, reason: 'rate', frames: buf.length - w0 };
+    // evaluation set: the anchored window, extended back over the continuous run until it spans HOLD_SPAN_MS
+    let e0 = w0;
+    while (last.t - buf[e0].t < HOLD_SPAN_MS && e0 > 0 && buf[e0].t - buf[e0 - 1].t <= HOLD_GAP_MS) e0--;
+    const win = buf.slice(e0);
+    const spanMs = last.t - win[0].t;
+    if (spanMs < HOLD_SPAN_MS) return { ok: false, reason: 'short', frames: win.length };
+    const r = win.map((x) => (plane ? x.eye[0] - (plane.a + plane.k * x.eye[1]) : x.eye[0]));
+    const spread = Math.max(...r) - Math.min(...r);
     if (spread > HOLD_SPREAD_M) return { ok: false, reason: 'moving', frames: win.length };
     const m = (i: number) => win.reduce((a, x) => a + x.eye[i], 0) / win.length;
-    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000 };
+    return { ok: true, eye: [m(0), m(1), m(2)], frames: win.length, spreadMm: spread * 1000, spanMs };
   }
 }
 
@@ -381,4 +491,40 @@ export function writeVisual(store: { update(p: { ipdMm: number }): void; updateC
   if (r.update) store.update({ ipdMm: r.update.ipdMm });
   store.updateCamera(role as never, { ...(r.update ? { xCorrectionMm: r.update.xCorrectionMm } : {}), axisCalibrated: true, axisVersion, directionConfirmed: true, centreCalibrated: true, centreBasisWmm }, false);
   return true;
+}
+
+// ---- D07 R36: the stored visual-calibration diagnostic record — summary only (docs/DIRECTIVE_07_SPEC.md §4.5 / §6) ----
+export const VISUAL_RECORD_VERSION = 3;
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
+const fin = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const str = (x: unknown): string | null => (typeof x === 'string' ? x.slice(0, 200) : null);
+/** numbers of an object, one level (consistency / check residuals) */
+const nums = (o: unknown): Obj | null => (isObj(o) ? Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [k, typeof v === 'number' ? fin(v) : v])) : null);
+/**
+ * The ONE shape that is stored: result, confidence, step confidences, plane key, reset reasons, the solver summary and
+ * per alignment { side, role, residualMm, hold }. Never deviceIds, raw eye mid-points, IPD readings, filtered eye
+ * positions or stream numbers. Accepts the current in-memory form or any older record (migration); null = unusable.
+ */
+export function migrateVisualRecord(raw: unknown): Obj | null {
+  if (!isObj(raw)) return null;
+  const solve = isObj(raw.solve) ? raw.solve : null;
+  const recs = Array.isArray(raw.records) ? raw.records : [];
+  return {
+    version: VISUAL_RECORD_VERSION,
+    key: str(raw.key),
+    result: str(raw.result),
+    confidence: str(raw.confidence),
+    steps: isObj(raw.steps) ? Object.fromEntries(Object.entries(raw.steps).map(([k, v]) => [k, str(v)])) : null,
+    resets: Array.isArray(raw.resets) ? raw.resets.filter((x): x is string => typeof x === 'string').slice(0, 20) : [],
+    solve: solve && {
+      outcome: str(solve.outcome), code: str(solve.code), consistency: nums(solve.consistency), offsetMm: fin(solve.offsetMm), sdOffsetMm: fin(solve.sdOffsetMm),
+      check: nums(solve.check), fitScale: fin(solve.fitScale), sdScale: fin(solve.sdScale), reason: str(solve.reason),
+    },
+    records: recs.filter(isObj).slice(0, 12).map((r) => ({
+      side: str(r.side), role: str(r.role), at: fin(r.at), residualMm: fin(r.residualMm),
+      hold: isObj(r.hold) ? { frames: fin(r.hold.frames), spreadMm: fin(r.hold.spreadMm), ...(fin(r.hold.spanMs) !== null ? { spanMs: fin(r.hold.spanMs) } : {}) } : null,
+    })),
+    at: fin(raw.at),
+  };
 }

@@ -1,0 +1,157 @@
+
+Running 4 tests using 1 worker
+
+[R43-A] [{"step":"start: stored A, live B (same label), listed B","t":29731,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":1,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"devicechange: request #1 held","t":31252,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":2,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"「係同一個鏡頭」 while request #1 is pending","t":36219,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"probable"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":2,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null,"tapMethod":"real touch (button shown)"},{"step":"request #1 completed: B + C (same label)","t":39007,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)","C"],"camCheck":{"state":"ok","reason":null,"match":"probable"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":2,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null},{"step":"later (nothing queued)","t":41770,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)","C"],"camCheck":{"state":"ok","reason":null,"match":"probable"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":2,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null}]
+  ✘  1 [duo-chromium] › tests/e2e/d07-review3.spec.ts:136:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-A devicechange, request pending → 「係同一個鏡頭」 → nothing written; the list completes with B + C (same label) → A kept (47.0s)
+[R43-B/C] [{"step":"start: stored A, live B (same label), listed B","t":28177,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":1,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"two devicechanges: requests #1 and #2 held","t":30300,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":3,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"request #2 (newer) completed: B + C","t":34048,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)","C"],"camCheck":{"state":"unverified","reason":"other-device","match":"different"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":3,"setupStep":"position","confirmShown":false,"retryShown":true,"panel":"而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。"},{"step":"request #1 (older) completed late: B only","t":39019,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":3,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"the confirmation came back → real tap","t":49071,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"probable"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":3,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null}]
+  ✘  2 [duo-chromium] › tests/e2e/d07-review3.spec.ts:167:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-B/C two devicechanges, the newer request completes first (B + C), the older late (B only) → the newer list stands, no confirmation, A kept (55.5s)
+[R43-E] [{"step":"start: stored A, live B (same label), listed B","t":21402,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":1,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"devicechange: request #1 held","t":22299,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":2,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"request #1 failed","t":23845,"request":"n/a (Before)","list":"n/a (Before)","devices":[],"camCheck":{"state":"confirm","reason":"confirm","match":"unknown"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":2,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"a confirmation was offered → real tap","t":27511,"request":"n/a (Before)","list":"n/a (Before)","devices":[],"camCheck":{"state":"ok","reason":null,"match":"unknown"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":2,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null}]
+  ✘  3 [duo-chromium] › tests/e2e/d07-review3.spec.ts:199:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-E enumeration failure → profile kept, no confirmation, 重試 re-enumerates; storage A until the user confirms (30.3s)
+[R43-D/F] [{"step":"start: stored A, live B (same label), listed B","t":9761,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":1,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"devicechange: request #1 held","t":10727,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"confirm","reason":"confirm","match":"probable"},"memory":"A","stored":"A","storedLabel":"fake_device_0","profileHold":true,"enumerateCalls":2,"setupStep":"position","confirmShown":true,"retryShown":true,"panel":"鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。"},{"step":"「係同一個鏡頭」 while request #1 is pending","t":15665,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"probable"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":2,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null,"tapMethod":"real touch (button shown)"},{"step":"request #1 completed: B only","t":16993,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"probable"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":2,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null},{"step":"3 s of frames / ticks in the viewing-position step","t":21497,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"probable"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":2,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null},{"step":"stream restart of the same camera","t":26751,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"exact"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":3,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null,"statesSeen":["checking","ok"],"panelSeen":false},{"step":"devicechange while verified: request held","t":27476,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"exact"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":4,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null},{"step":"request completed: B","t":29162,"request":"n/a (Before)","list":"n/a (Before)","devices":["B (live)"],"camCheck":{"state":"ok","reason":null,"match":"exact"},"memory":"B (live)","stored":"B (live)","storedLabel":"fake_device_0","profileHold":false,"enumerateCalls":4,"setupStep":"position","confirmShown":false,"retryShown":false,"panel":null}]
+  ✘  4 [duo-chromium] › tests/e2e/d07-review3.spec.ts:234:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-D/F a tap during the request is not queued, one real tap on the fresh list stores B; the same camera then restarts and sees a devicechange without being asked (32.3s)
+
+
+  1) [duo-chromium] › tests/e2e/d07-review3.spec.ts:136:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-A devicechange, request pending → 「係同一個鏡頭」 → nothing written; the list completes with B + C (same label) → A kept 
+
+    Error: no confirmation on a list that is being replaced
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      156 |     const [first, held, atTap, done, later] = rows as any[];
+      157 |     expect(first.camCheck).toMatchObject({ state: 'confirm', match: 'probable' });
+    > 158 |     expect(held.confirmShown, 'no confirmation on a list that is being replaced').toBe(false);
+          |                                                                                   ^
+      159 |     expect({ memory: atTap.memory, stored: atTap.stored }, 'nothing written at the tap').toEqual({ memory: 'A', stored: 'A' });
+      160 |     expect(atTap.camCheck?.state).not.toBe('ok');
+      161 |     expect(atTap.profileHold).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review3.spec.ts:158:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--0aa69-ith-B-C-same-label-→-A-kept-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review3-D07-§13-1-R43--0aa69-ith-B-C-same-label-→-A-kept-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--0aa69-ith-B-C-same-label-→-A-kept-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review3-D07-§13-1-R43--0aa69-ith-B-C-same-label-→-A-kept-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [duo-chromium] › tests/e2e/d07-review3.spec.ts:167:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-B/C two devicechanges, the newer request completes first (B + C), the older late (B only) → the newer list stands, no confirmation, A kept 
+
+    Error: the late older list is never published
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        "B (live)",
+    -   "C",
+      ]
+
+      191 |     const fin = R[R.length - 1];
+      192 |     expect(R[2].camCheck).toMatchObject({ state: 'unverified', match: 'different' });
+    > 193 |     expect(older.devices, 'the late older list is never published').toEqual(['B (live)', 'C']);
+          |                                                                     ^
+      194 |     expect(older.confirmShown, 'the confirm button does not reappear').toBe(false);
+      195 |     expect(fin.camCheck).toMatchObject({ state: 'unverified', reason: 'other-device', match: 'different' });
+      196 |     expect(fin).toMatchObject({ memory: 'A', ...STORED_A });
+        at /Users/penny323/Spatial/tests/e2e/d07-review3.spec.ts:193:69
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--197b6-ands-no-confirmation-A-kept-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review3-D07-§13-1-R43--197b6-ands-no-confirmation-A-kept-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--197b6-ands-no-confirmation-A-kept-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review3-D07-§13-1-R43--197b6-ands-no-confirmation-A-kept-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [duo-chromium] › tests/e2e/d07-review3.spec.ts:199:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-E enumeration failure → profile kept, no confirmation, 重試 re-enumerates; storage A until the user confirms 
+
+    Error: expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "reason": "devices",
+    -   "state": "unverified",
+    +   "reason": "confirm",
+    +   "state": "confirm",
+      }
+
+      223 |     await save();
+      224 |     console.log('[R43-E]', JSON.stringify(rows));
+    > 225 |     expect(failed.camCheck).toMatchObject({ state: 'unverified', reason: 'devices' });
+          |                             ^
+      226 |     expect(failed.confirmShown).toBe(false);
+      227 |     expect(failed.panel).toContain('鏡頭清單');
+      228 |     expect(failed.retryShown).toBe(true);
+        at /Users/penny323/Spatial/tests/e2e/d07-review3.spec.ts:225:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--754b0-e-A-until-the-user-confirms-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review3-D07-§13-1-R43--754b0-e-A-until-the-user-confirms-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--754b0-e-A-until-the-user-confirms-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review3-D07-§13-1-R43--754b0-e-A-until-the-user-confirms-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [duo-chromium] › tests/e2e/d07-review3.spec.ts:234:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-D/F a tap during the request is not queued, one real tap on the fresh list stores B; the same camera then restarts and sees a devicechange without being asked 
+
+    Error: the tap during the pending request wrote nothing
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "A"
+    Received: "B (live)"
+
+      279 |     console.log('[R43-D/F]', JSON.stringify(rows));
+      280 |     const atTap = rows[2] as any;
+    > 281 |     expect(atTap.stored, 'the tap during the pending request wrote nothing').toBe('A');
+          |                                                                              ^
+      282 |     expect(asked.camCheck).toMatchObject({ state: 'confirm', match: 'probable' });
+      283 |     expect(asked.stored, 'the earlier tap was not queued').toBe('A');
+      284 |     expect(once?.camCheck?.state).toBe('ok');
+        at /Users/penny323/Spatial/tests/e2e/d07-review3.spec.ts:281:78
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--470c4-echange-without-being-asked-duo-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/d07-review3-D07-§13-1-R43--470c4-echange-without-being-asked-duo-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/d07-review3-D07-§13-1-R43--470c4-echange-without-being-asked-duo-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/d07-review3-D07-§13-1-R43--470c4-echange-without-being-asked-duo-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [duo-chromium] › tests/e2e/d07-review3.spec.ts:136:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-A devicechange, request pending → 「係同一個鏡頭」 → nothing written; the list completes with B + C (same label) → A kept 
+    [duo-chromium] › tests/e2e/d07-review3.spec.ts:167:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-B/C two devicechanges, the newer request completes first (B + C), the older late (B only) → the newer list stands, no confirmation, A kept 
+    [duo-chromium] › tests/e2e/d07-review3.spec.ts:199:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-E enumeration failure → profile kept, no confirmation, 重試 re-enumerates; storage A until the user confirms 
+    [duo-chromium] › tests/e2e/d07-review3.spec.ts:234:3 › D07 §13.1 R43 — a pairing is never confirmed on an out-of-date camera list › R43-D/F a tap during the request is not queued, one real tap on the fresh list stores B; the same camera then restarts and sees a devicechange without being asked 
+D07_PHASE=before npx playwright test tests/e2e/d07-review3.spec.ts     556.88s user 120.60s system 387% cpu 2:54.86 total

@@ -1,0 +1,19 @@
+{
+ "shown": {
+  "scene": "dots",
+  "motion": "Wave",
+  "url": "characters/seed-san.vrm"
+ },
+ "storedAfterPreview": {
+  "scene": "meadow",
+  "motion": "Idle",
+  "tracking": true,
+  "controls": true,
+  "shown": true
+ },
+ "resumed": {
+  "scene": "meadow",
+  "motion": "Idle",
+  "url": "characters/seed-san.vrm"
+ }
+}

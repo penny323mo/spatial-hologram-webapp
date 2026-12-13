@@ -1,0 +1,842 @@
+{
+ "R25f": {
+  "validBefore": {
+   "role": "other",
+   "live": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    }
+   },
+   "stored": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    },
+    "setupComplete": true
+   }
+  },
+  "wrongAlignment": {
+   "step": "vcal",
+   "stage": "review",
+   "note": "左右觀看位置未能確認，請重新對準。原有設定會保留。可以重試，或者用進階校準。",
+   "records": [
+    {
+     "side": "centre",
+     "role": "other",
+     "stream": 2,
+     "epoch": 8
+    },
+    {
+     "side": "left",
+     "role": "other",
+     "stream": 2,
+     "epoch": 8
+    },
+    {
+     "side": "right",
+     "role": "other",
+     "stream": 2,
+     "epoch": 8
+    }
+   ],
+   "resets": [],
+   "record": {
+    "outcome": "rejected",
+    "code": "span",
+    "consistency": {
+     "bLeftMm": 75.10465793629632,
+     "bRightMm": -75.1223291946457,
+     "residLeftMm": 75.113493565471,
+     "residRightMm": -75.113493565471,
+     "tolLRMm": 10.536469348510183,
+     "spanTrackedMm": 9.82365944198635,
+     "spanExpectedMm": 160.0506465729284
+    },
+    "offsetMm": 0,
+    "sdOffsetMm": null,
+    "check": null,
+    "fitScale": -3.617997037138667,
+    "sdScale": null,
+    "reason": "left / right disagree by 150.2 mm (tolerance 10.5 mm)"
+   },
+   "result": "rejected",
+   "confidence": "estimated",
+   "profiles": {
+    "role": "other",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "afterReload": {
+   "role": "inner",
+   "live": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    }
+   },
+   "stored": {
+    "inner": {
+     "x": 0,
+     "valid": false
+    },
+    "outer": {
+     "x": 0,
+     "valid": false
+    },
+    "other": {
+     "x": 0,
+     "valid": true
+    },
+    "setupComplete": true
+   }
+  },
+  "calibrationKeyByteIdentical": true,
+  "diagnosticRecordWritten": "rejected",
+  "rapidTaps": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "note": "請對準之後停一停（大約半秒），再撳「已經係直線」。",
+   "records": [],
+   "resets": []
+  },
+  "seconds": 14
+ },
+ "R26same": {
+  "afterTweaks": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": "other",
+     "stream": 1,
+     "epoch": 11
+    },
+    {
+     "side": "left",
+     "role": "other",
+     "stream": 1,
+     "epoch": 11
+    }
+   ],
+   "resets": []
+  },
+  "geometry": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "note": "手機摺角或者畫面改變咗，之前嘅對準已經清除，請由中間重新對準。",
+   "records": [],
+   "resets": [
+    "geometry"
+   ]
+  },
+  "stream": {
+   "step": "vcal",
+   "stage": "sight-centre",
+   "note": "鏡頭重新啟動咗，之前嘅對準已經清除，請由中間重新對準。",
+   "records": [],
+   "resets": [
+    "geometry",
+    "stream"
+   ]
+  },
+  "tapWhileLost": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "note": "",
+   "records": [
+    {
+     "side": "centre",
+     "role": "other",
+     "stream": 2,
+     "epoch": 12
+    },
+    {
+     "side": "left",
+     "role": "other",
+     "stream": 2,
+     "epoch": 12
+    }
+   ],
+   "resets": [
+    "geometry",
+    "stream"
+   ],
+   "alignedButtonDisabled": true
+  },
+  "finish": {
+   "step": "done",
+   "result": "unchanged",
+   "records": [
+    {
+     "side": "centre",
+     "session": {
+      "role": "other",
+      "stream": 2,
+      "epoch": 12
+     }
+    },
+    {
+     "side": "left",
+     "session": {
+      "role": "other",
+      "stream": 2,
+      "epoch": 12
+     }
+    },
+    {
+     "side": "right",
+     "session": {
+      "role": "other",
+      "stream": 2,
+      "epoch": 12
+     }
+    }
+   ],
+   "resets": [
+    "geometry",
+    "stream"
+   ],
+   "seconds": 15
+  }
+ },
+ "R26switch": {
+  "setUp": {
+   "deviceId": "186fc35df23714b256f1781db10b52f8d62b7e4f98f812bf608fdd4e434733d7",
+   "role": "other",
+   "roleWhenLive": "inner"
+  },
+  "committed": {
+   "inner": {
+    "x": 0,
+    "valid": true
+   },
+   "outer": {
+    "x": 0,
+    "valid": false
+   },
+   "other": {
+    "x": 0,
+    "valid": true
+   },
+   "setupComplete": true
+  },
+  "innerToOuter": {
+   "roleNow": "outer",
+   "at": {
+    "step": "vcal",
+    "stage": "lines",
+    "note": "轉咗鏡頭，之前嘅量度已經清除，請由第 2 步用而家個鏡頭再對一次。",
+    "records": [],
+    "resets": [
+     "camera"
+    ]
+   },
+   "profiles": {
+    "role": "outer",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "roleAtSecondRun": "outer"
+  },
+  "outerToInner": {
+   "roleNow": "inner",
+   "at": {
+    "step": "vcal",
+    "stage": "lines",
+    "note": "轉咗鏡頭，之前嘅量度已經清除，請由第 2 步用而家個鏡頭再對一次。",
+    "records": [],
+    "resets": [
+     "camera"
+    ]
+   },
+   "profiles": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "finish": {
+    "step": "done",
+    "result": "unchanged",
+    "records": [
+     {
+      "side": "centre",
+      "session": {
+       "role": "inner",
+       "stream": 1,
+       "epoch": 4
+      }
+     },
+     {
+      "side": "left",
+      "session": {
+       "role": "inner",
+       "stream": 1,
+       "epoch": 4
+      }
+     },
+     {
+      "side": "right",
+      "session": {
+       "role": "inner",
+       "stream": 1,
+       "epoch": 4
+      }
+     }
+    ],
+    "profiles": {
+     "role": "inner",
+     "live": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": false
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      }
+     },
+     "stored": {
+      "inner": {
+       "x": 0,
+       "valid": true
+      },
+      "outer": {
+       "x": 0,
+       "valid": false
+      },
+      "other": {
+       "x": 0,
+       "valid": true
+      },
+      "setupComplete": true
+     }
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0,
+      "valid": true
+     },
+     "outer": {
+      "x": 0,
+      "valid": false
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "seconds": 20
+ },
+ "R27": {
+  "committed": {
+   "inner": {
+    "x": 4,
+    "valid": true
+   },
+   "outer": {
+    "x": 9,
+    "valid": true
+   },
+   "other": {
+    "x": 0,
+    "valid": true
+   },
+   "setupComplete": true
+  },
+  "reloadMid": {
+   "live": {
+    "role": "other",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "cancel": {
+   "live": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterCancel": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "failure": {
+   "live": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0,
+      "valid": false
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterLeave": {
+    "role": "other",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 4,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "success": {
+   "live": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   },
+   "afterReload": {
+    "role": "inner",
+    "live": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     }
+    },
+    "stored": {
+     "inner": {
+      "x": 0.002,
+      "valid": true
+     },
+     "outer": {
+      "x": 9,
+      "valid": true
+     },
+     "other": {
+      "x": 0,
+      "valid": true
+     },
+     "setupComplete": true
+    }
+   }
+  },
+  "successRole": "inner",
+  "seconds": 31
+ }
+}

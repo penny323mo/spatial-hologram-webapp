@@ -1,0 +1,22 @@
+{
+ "builderTop0": 699,
+ "retry": {
+  "top": 844.296875,
+  "bottom": 880.484375,
+  "h": 36.1875
+ },
+ "body": {
+  "top": 737.796875,
+  "bottom": 880
+ },
+ "msg": {
+  "top": 820.796875,
+  "bottom": 838.296875
+ },
+ "inside": true,
+ "hitCentre": true,
+ "hitTop": true,
+ "hitBottom": true,
+ "builderTop": 699,
+ "scrollTop": 10
+}

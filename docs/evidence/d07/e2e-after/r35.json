@@ -1,0 +1,18 @@
+{
+ "none": {
+  "ms": 30,
+  "recordingLength": 0,
+  "source": "none",
+  "note": "冇最近展示嘅數據：請喺展示入面撳「更多 → 匯出診斷報告」錄製 10 秒。",
+  "cameraEverActive": false,
+  "loopEverRunning": false
+ },
+ "withHistory": {
+  "ms": 29,
+  "recordingLength": 41,
+  "source": "last-show",
+  "note": null,
+  "cameraEverActive": false,
+  "loopEverRunning": false
+ }
+}

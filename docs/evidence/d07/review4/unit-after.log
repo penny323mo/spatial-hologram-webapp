@@ -1,0 +1,25 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > A (reviewer): restart of B, its request held; devicechange → the newer request succeeds → active at once, ok / exact; the old one never settles 51ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > B: the start's request never settles, no devicechange → active after 3000 ms, list failed; exact → ok 1ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > C: label identity, the start's request never settles → after 3000 ms active + 未能讀取鏡頭清單 (not confirmed, storage A, still LIVE); 重試 → asked again 1ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > D (label): the newer request FAILS while the old one is pending → active, 未能讀取鏡頭清單 1ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > D (exact): the newer request FAILS while the old one is pending → active, ok / exact 1ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > E: the newer request settles (B + C), the old one (B) late → the list stays B + C; active; ok 1ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > F: leaving the flow (Home) while the start waits → no verdict, nothing written when the list settles 0ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > G: the camera is stopped while the start waits → never active, 0 live tracks 1ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > H: timeout, then a late answer of the still-newest request → the label check is asked by itself 1ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > A (reviewer): no deviceId, unique label → tap → session ok; a second camera with the same label (same stream) → unverified now and on re-entry 1ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > B: same stream, a devicechange that keeps the label unique → ok again without asking 0ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > C: stream replacement (the same camera restarted) → the confirmation is asked again; one tap → ok; nothing stored 0ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > D: re-entry on the same stream with unchanged evidence → ok without asking 0ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > E: exact (stored deviceId) + a second camera with the same label → stays ok (rule 7) 0ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > F: assigned (inner by cameraAssignments) + devicechange → stays ok 0ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  16:59:11
+   Duration  127ms (tests 87%, import 7%, transform 3%, worker 2%)
+
+D07_PHASE=after npx vitest run tests/unit/d07-review4.test.ts   0.42s user 0.09s system 123% cpu 0.417 total

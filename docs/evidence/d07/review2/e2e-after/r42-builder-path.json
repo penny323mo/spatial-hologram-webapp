@@ -1,0 +1,21 @@
+{
+ "dots": {
+  "session": 1,
+  "scene": "dots"
+ },
+ "meadowStartS": 26.12,
+ "afterMeadow": {
+  "source": "last-show",
+  "n": 37,
+  "first": 27.94,
+  "last": 32.7,
+  "session": 2
+ },
+ "afterBuilderCancel": {
+  "source": "last-show",
+  "n": 37,
+  "first": 27.94,
+  "last": 32.7,
+  "session": 2
+ }
+}

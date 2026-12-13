@@ -1,0 +1,10 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d06-journeys.spec.ts:172:1 › Journey A: first launch → setup → left camera → calibrate → 校準完成 → Home → builder (蝴蝶花園 · Mint · dance · facing) → show → pause → change motion → Home (38.4s)
+[Journey B camera confirm] {"confirmTapped":true}
+[Journey B live] {"l0":{"mode":"LIVE CAMERA","status":"tracking","frames":90,"eyeX":2.779995139801682e-17},"l1":{"mode":"LIVE CAMERA","status":"tracking","frames":120,"eyeX":2.779995139801682e-17},"l2":{"mode":"LIVE CAMERA","status":"tracking","frames":161,"eyeX":0.05996512273381234}}
+  ✓  2 [duo-chromium] › tests/e2e/d06-journeys.spec.ts:254:1 › Journey B: cold start (calibrated) → Home → another scene + character → show → exit (9.6s)
+
+  2 passed (48.7s)
+D06_JOURNEYS=1 D06_EV_DIR=docs/evidence/d07/review2/gpu/d06 npx playwright     29.06s user 3.78s system 66% cpu 49.028 total

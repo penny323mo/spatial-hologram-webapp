@@ -1,0 +1,144 @@
+{
+ "R28": {
+  "moduleExists": false
+ },
+ "R29a": {
+  "start": {
+   "flag": true,
+   "roles": null,
+   "otherValid": false
+  },
+  "after": {
+   "flag": true,
+   "roles": null,
+   "axisCalibrated": true,
+   "setupComplete": true
+  },
+  "afterReload": {
+   "flag": false,
+   "roles": null,
+   "axisCalibrated": true
+  }
+ },
+ "R29b": {
+  "flag": true,
+  "roles": null,
+  "innerValid": true
+ },
+ "R29c": {
+  "cancel": null,
+  "rejected": null,
+  "estimate": null,
+  "flag": true
+ },
+ "R30": {
+  "reviewer burst: 300/333/366/399 ms, x 80, y 210→270, z 420, take(401)": {
+   "ok": true,
+   "eye": [
+    0.08,
+    0.24,
+    0.42
+   ],
+   "frames": 4,
+   "spreadMm": 0
+  },
+  "same eye path at 10 Hz (y 210→270 over the window)": {
+   "ok": true,
+   "eye": [
+    0.08,
+    0.24000000000000005,
+    0.42000000000000004
+   ],
+   "frames": 5,
+   "spreadMm": 0
+  },
+  "burst of a still eye (4 frames inside 99 ms)": {
+   "ok": true,
+   "eye": [
+    0.08,
+    0.25,
+    0.42
+   ],
+   "frames": 4,
+   "spreadMm": 0
+  },
+  "tracker freeze (260 ms gap inside the window)": {
+   "ok": true,
+   "eye": [
+    0.08,
+    0.25,
+    0.42000000000000004
+   ],
+   "frames": 5,
+   "spreadMm": 0
+  },
+  "vertical move 60 mm at the RIGHT target (k = 0.272)": {
+   "ok": true,
+   "eye": [
+    0.08,
+    0.258,
+    0.42
+   ],
+   "frames": 7,
+   "spreadMm": 0
+  },
+  "vertical move 60 mm at the CENTRE target (k = 0)": {
+   "ok": true,
+   "eye": [
+    0,
+    0.258,
+    0.42
+   ],
+   "frames": 7,
+   "spreadMm": 0
+  },
+  "moving ALONG the right plane (x = a + k·y, y 210→270)": {
+   "ok": false,
+   "reason": "moving",
+   "frames": 7
+  },
+  "depth move 80 mm at the right target (plane independent of z)": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.46399999999999997
+   ],
+   "frames": 7,
+   "spreadMm": 0
+  },
+  "normal 15 Hz, still": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.42
+   ],
+   "frames": 7,
+   "spreadMm": 0
+  },
+  "normal 10 Hz, still (lowest supported rate)": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.42
+   ],
+   "frames": 4,
+   "spreadMm": 0
+  },
+  "30 Hz, still": {
+   "ok": true,
+   "eye": [
+    0.07999999999999995,
+    0.25,
+    0.42
+   ],
+   "frames": 13,
+   "spreadMm": 0
+  }
+ },
+ "R36": {
+  "migrateExists": false
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "case": "unassigned-camera",
+ "camera": "dev-new-sim",
+ "home": {
+  "status": "● 已校準 · 頭部追蹤可用",
+  "calibrated": true,
+  "camera": "idle",
+  "mode": "STATIC VIEW"
+ },
+ "entry": {
+  "builder": {
+   "tracking": {
+    "disabled": false,
+    "on": "true"
+   },
+   "simLabel": false
+  },
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "status": "loading-model",
+  "frames": 0,
+  "role": "other",
+  "deviceId": "dev-new-sim",
+  "eyeX": 0,
+  "camCheck": {
+   "state": "unverified",
+   "reason": "uncalibrated",
+   "role": "other",
+   "deviceId": "dev-new-sim"
+  },
+  "calibrated": true,
+  "running": true,
+  "panel": "呢個鏡頭未校準。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。重試校準呢個鏡頭用模擬模式繼續",
+  "continued": false
+ },
+ "live": null,
+ "choice": {
+  "retry": true,
+  "recalibrate": true,
+  "sim": true,
+  "after": {
+   "step": "show",
+   "mode": "MANUAL SIMULATION",
+   "chip": "模擬（冇真實追蹤）"
+  }
+ },
+ "otherBoundAfter": null,
+ "seconds": 13
+}

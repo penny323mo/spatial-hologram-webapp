@@ -1,0 +1,739 @@
+{
+ "rows": [
+  {
+   "state": "normal",
+   "viewport": {
+    "w": 669,
+    "h": 951
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": "exact"
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 443.5,
+    "hezBottom": 507.5,
+    "upper": [
+     0,
+     443.5
+    ],
+    "lower": [
+     507.5,
+     951
+    ]
+   },
+   "foldYCss": 475.5,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 258,
+    "top": 248,
+    "right": 409,
+    "bottom": 673
+   },
+   "feetNow": {
+    "left": 290,
+    "top": 587,
+    "right": 379,
+    "bottom": 673
+   },
+   "cpa": {
+    "left": 220,
+    "top": 166,
+    "right": 447,
+    "bottom": 678
+   },
+   "charBox": {
+    "left": 166,
+    "top": 191,
+    "right": 664,
+    "bottom": 654
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 155,
+    "right": 394,
+    "bottom": 273
+   },
+   "hud": {
+    "x": 95,
+    "y": 725,
+    "w": 480,
+    "h": 218,
+    "right": 575,
+    "bottom": 943
+   },
+   "hudClass": "guide-hud",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": null,
+   "message": null,
+   "guidanceShown": {
+    "instruction": true,
+    "distance": true,
+    "progress": true,
+    "continue": true,
+    "recalibrate": true,
+    "problems": true,
+    "export": true
+   },
+   "buttons": [
+    {
+     "id": "hud-continue",
+     "text": "繼續展示",
+     "box": {
+      "x": 112,
+      "y": 816,
+      "w": 219,
+      "h": 52,
+      "right": 331,
+      "bottom": 868
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "hud-recalibrate",
+     "text": "重新校準",
+     "box": {
+      "x": 339,
+      "y": 816,
+      "w": 219,
+      "h": 52,
+      "right": 558,
+      "bottom": 868
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-problems",
+     "text": "查看問題",
+     "box": {
+      "x": 112,
+      "y": 876,
+      "w": 219,
+      "h": 52,
+      "right": 331,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "hud-export",
+     "text": "匯出診斷報告",
+     "box": {
+      "x": 339,
+      "y": 876,
+      "w": 219,
+      "h": 52,
+      "right": 558,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    }
+   ]
+  },
+  {
+   "state": "other-device",
+   "viewport": {
+    "w": 669,
+    "h": 951
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "unverified",
+    "reason": "other-device",
+    "match": "different"
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 443.5,
+    "hezBottom": 507.5,
+    "upper": [
+     0,
+     443.5
+    ],
+    "lower": [
+     507.5,
+     951
+    ]
+   },
+   "foldYCss": 475.5,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 247,
+    "top": 250,
+    "right": 416,
+    "bottom": 673
+   },
+   "feetNow": {
+    "left": 290,
+    "top": 587,
+    "right": 379,
+    "bottom": 673
+   },
+   "cpa": {
+    "left": 209,
+    "top": 168,
+    "right": 453,
+    "bottom": 678
+   },
+   "charBox": {
+    "left": 166,
+    "top": 191,
+    "right": 664,
+    "bottom": 654
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 155,
+    "right": 394,
+    "bottom": 273
+   },
+   "hud": {
+    "x": 95,
+    "y": 804,
+    "w": 480,
+    "h": 139,
+    "right": 575,
+    "bottom": 943
+   },
+   "hudClass": "guide-hud cam-only",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": {
+    "x": 112,
+    "y": 821,
+    "w": 446,
+    "h": 107,
+    "right": 558,
+    "bottom": 928
+   },
+   "message": "而家用緊嘅鏡頭同上次校準嗰個唔同。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+   "guidanceShown": {
+    "instruction": false,
+    "distance": false,
+    "progress": false,
+    "continue": false,
+    "recalibrate": false,
+    "problems": false,
+    "export": false
+   },
+   "buttons": [
+    {
+     "id": "cam-retry",
+     "text": "重試",
+     "box": {
+      "x": 112,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 255,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-recalibrate",
+     "text": "校準呢個鏡頭",
+     "box": {
+      "x": 263,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 406,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "cam-sim",
+     "text": "用模擬模式繼續",
+     "box": {
+      "x": 414,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 557,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    }
+   ]
+  },
+  {
+   "state": "confirm",
+   "viewport": {
+    "w": 669,
+    "h": 951
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "confirm",
+    "reason": "confirm",
+    "match": "probable"
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 443.5,
+    "hezBottom": 507.5,
+    "upper": [
+     0,
+     443.5
+    ],
+    "lower": [
+     507.5,
+     951
+    ]
+   },
+   "foldYCss": 475.5,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 261,
+    "top": 248,
+    "right": 409,
+    "bottom": 673
+   },
+   "feetNow": {
+    "left": 290,
+    "top": 587,
+    "right": 379,
+    "bottom": 673
+   },
+   "cpa": {
+    "left": 223,
+    "top": 166,
+    "right": 447,
+    "bottom": 678
+   },
+   "charBox": {
+    "left": 166,
+    "top": 191,
+    "right": 664,
+    "bottom": 654
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 155,
+    "right": 394,
+    "bottom": 273
+   },
+   "hud": {
+    "x": 95,
+    "y": 781,
+    "w": 480,
+    "h": 162,
+    "right": 575,
+    "bottom": 943
+   },
+   "hudClass": "guide-hud cam-only",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": {
+    "x": 112,
+    "y": 798,
+    "w": 446,
+    "h": 130,
+    "right": 558,
+    "bottom": 928
+   },
+   "message": "鏡頭識別資料同上次唔同（可能係瀏覽器更新咗鏡頭編號）。如果係你上次校準嗰個鏡頭，撳「係同一個鏡頭」；唔肯定就重新校準。",
+   "guidanceShown": {
+    "instruction": false,
+    "distance": false,
+    "progress": false,
+    "continue": false,
+    "recalibrate": false,
+    "problems": false,
+    "export": false
+   },
+   "buttons": [
+    {
+     "id": "cam-confirm",
+     "text": "係同一個鏡頭",
+     "box": {
+      "x": 112,
+      "y": 875,
+      "w": 106,
+      "h": 53,
+      "right": 217,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-retry",
+     "text": "重試",
+     "box": {
+      "x": 225,
+      "y": 875,
+      "w": 106,
+      "h": 53,
+      "right": 331,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-recalibrate",
+     "text": "校準呢個鏡頭",
+     "box": {
+      "x": 339,
+      "y": 875,
+      "w": 106,
+      "h": 53,
+      "right": 444,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "cam-sim",
+     "text": "用模擬模式繼續",
+     "box": {
+      "x": 452,
+      "y": 875,
+      "w": 106,
+      "h": 53,
+      "right": 558,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    }
+   ]
+  },
+  {
+   "state": "devices",
+   "viewport": {
+    "w": 669,
+    "h": 951
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "unverified",
+    "reason": "devices",
+    "match": null
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 443.5,
+    "hezBottom": 507.5,
+    "upper": [
+     0,
+     443.5
+    ],
+    "lower": [
+     507.5,
+     951
+    ]
+   },
+   "foldYCss": 475.5,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 264,
+    "top": 247,
+    "right": 411,
+    "bottom": 673
+   },
+   "feetNow": {
+    "left": 290,
+    "top": 587,
+    "right": 379,
+    "bottom": 673
+   },
+   "cpa": {
+    "left": 227,
+    "top": 166,
+    "right": 449,
+    "bottom": 678
+   },
+   "charBox": {
+    "left": 166,
+    "top": 191,
+    "right": 664,
+    "bottom": 654
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 155,
+    "right": 394,
+    "bottom": 273
+   },
+   "hud": {
+    "x": 95,
+    "y": 782,
+    "w": 480,
+    "h": 161,
+    "right": 575,
+    "bottom": 943
+   },
+   "hudClass": "guide-hud cam-only",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": {
+    "x": 112,
+    "y": 799,
+    "w": 446,
+    "h": 129,
+    "right": 558,
+    "bottom": 928
+   },
+   "message": "未能讀取鏡頭清單，暫時確認唔到呢個係咪你上次校準嗰個鏡頭（原本嘅校準冇改動）。可以重試、校準呢個鏡頭，或者用模擬模式繼續（冇真實頭部追蹤）。",
+   "guidanceShown": {
+    "instruction": false,
+    "distance": false,
+    "progress": false,
+    "continue": false,
+    "recalibrate": false,
+    "problems": false,
+    "export": false
+   },
+   "buttons": [
+    {
+     "id": "cam-retry",
+     "text": "重試",
+     "box": {
+      "x": 112,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 255,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-recalibrate",
+     "text": "校準呢個鏡頭",
+     "box": {
+      "x": 263,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 406,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "cam-sim",
+     "text": "用模擬模式繼續",
+     "box": {
+      "x": 414,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 557,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    }
+   ]
+  },
+  {
+   "state": "denied",
+   "viewport": {
+    "w": 669,
+    "h": 951
+   },
+   "step": "position",
+   "camCheck": {
+    "state": "blocked",
+    "reason": "denied",
+    "match": null
+   },
+   "zones": {
+    "fold": "known",
+    "hezTop": 443.5,
+    "hezBottom": 507.5,
+    "upper": [
+     0,
+     443.5
+    ],
+    "lower": [
+     507.5,
+     951
+    ]
+   },
+   "foldYCss": 475.5,
+   "eye": [
+    0,
+    0.26,
+    0.3
+   ],
+   "character": "characters/seed-san.vrm",
+   "charNow": {
+    "left": 255,
+    "top": 248,
+    "right": 407,
+    "bottom": 673
+   },
+   "feetNow": {
+    "left": 290,
+    "top": 587,
+    "right": 379,
+    "bottom": 673
+   },
+   "cpa": {
+    "left": 218,
+    "top": 167,
+    "right": 444,
+    "bottom": 678
+   },
+   "charBox": {
+    "left": 166,
+    "top": 191,
+    "right": 664,
+    "bottom": 654
+   },
+   "centreTarget": {
+    "left": 275,
+    "top": 155,
+    "right": 394,
+    "bottom": 273
+   },
+   "hud": {
+    "x": 95,
+    "y": 804,
+    "w": 480,
+    "h": 139,
+    "right": 575,
+    "bottom": 943
+   },
+   "hudClass": "guide-hud cam-only",
+   "background": {
+    "color": "rgba(0, 0, 0, 0)",
+    "image": "linear-gradient(rgba(8, 12, 24, 0.46), rgba(8, 12, 24, 0.38))",
+    "backdrop": "none",
+    "maxAlpha": 0.46,
+    "visible": true
+   },
+   "panel": {
+    "x": 112,
+    "y": 821,
+    "w": 446,
+    "h": 107,
+    "right": 558,
+    "bottom": 928
+   },
+   "message": "鏡頭權限被拒絕。可以喺瀏覽器設定重新允許鏡頭再重試，或者用模擬模式繼續（冇真實頭部追蹤）。",
+   "guidanceShown": {
+    "instruction": false,
+    "distance": false,
+    "progress": false,
+    "continue": false,
+    "recalibrate": false,
+    "problems": false,
+    "export": false
+   },
+   "buttons": [
+    {
+     "id": "cam-retry",
+     "text": "重試",
+     "box": {
+      "x": 112,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 255,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": true
+    },
+    {
+     "id": "cam-recalibrate",
+     "text": "校準呢個鏡頭",
+     "box": {
+      "x": 263,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 406,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    },
+    {
+     "id": "cam-sim",
+     "text": "用模擬模式繼續",
+     "box": {
+      "x": 414,
+      "y": 876,
+      "w": 143,
+      "h": 52,
+      "right": 557,
+      "bottom": 928
+     },
+     "hit": true,
+     "primary": false
+    }
+   ]
+  }
+ ],
+ "retry": {
+  "camCheck": {
+   "state": "confirm",
+   "reason": "confirm",
+   "match": "probable"
+  },
+  "list": "fresh",
+  "request": 3
+ }
+}

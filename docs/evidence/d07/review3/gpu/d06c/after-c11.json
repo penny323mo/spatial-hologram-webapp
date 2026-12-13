@@ -1,0 +1,36 @@
+{
+ "R23": {
+  "calibrationTaps": 8,
+  "totalTaps": 14,
+  "setupTapsBefore": 6,
+  "headMoves": 2,
+  "secondsSimulatedViewer": 10,
+  "totalSeconds": 11,
+  "outcome": "unchanged",
+  "confidence": "high",
+  "xCorrectionMm": 0,
+  "solve": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "consistency": {
+    "bLeftMm": 1.0244914255961994,
+    "bRightMm": -1.0269796455962543,
+    "residLeftMm": 1.025735535596227,
+    "residRightMm": -1.025735535596227,
+    "tolLRMm": 10.536469348510183,
+    "spanTrackedMm": 157.99917550173603,
+    "spanExpectedMm": 160.0506465729285
+   },
+   "offsetMm": 0,
+   "sdOffsetMm": 1.414213562373095,
+   "check": {
+    "residCurrentMm": 0.4795137451311868,
+    "residChosenMm": 0.4795137451311868,
+    "pass": true
+   },
+   "fitScale": 0.9369375136287272,
+   "sdScale": 0.08694621606473162,
+   "reason": "the current setting agrees within the aim tolerance"
+  }
+ }
+}
