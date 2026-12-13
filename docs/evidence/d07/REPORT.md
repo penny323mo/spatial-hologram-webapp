@@ -527,3 +527,58 @@ The existing `pwa-upgrade.spec.ts` asserts the Directive 04 upgrade (old calibra
 | DEPLOYED / LIVE_VERIFIED | NO / NO — PR #28 Draft; merge → deploy → verify-live only after the Owner's explicit approval |
 | DEVICE_VALIDATION | PENDING — the HUD on the real iPhone Duo (real safe areas, Safari toolbar heights, font rendering); plus the open items of §9.7 |
 | VISUAL_ACCEPTANCE | PENDING — simulated results do not establish the glasses-free 3D effect |
+
+## 11. Prototype deployment (Owner-approved, 2026-12-13)
+- Merge: PR #28 → `main`, merge commit `42a7cd2e675702489f120390101195c8181545e0` (tree = the reviewed product code
+  `b64d706` + the documentation-only correction `2cf3ce6`; product diff since `b64d706`: none).
+- Workflow: CI & Deploy run 49099926990 — check (production build) ✓, deploy ✓, verify-live ✓, 2 min 33 s;
+  FULL_REGRESSION_NOT_RUN (G1 push scope). Record: `docs/evidence/live/live-verification-42a7cd2.txt`.
+- Live: https://penny323mo.github.io/spatial-hologram-webapp/ — `build-info.json` sha `42a7cd2…`, version / service-worker
+  cache `b135b2ac937d` (`spatial-hologram-b135b2ac937d`), built 2026-12-13 10:45:32 UTC.
+- Live verification: `verify-live` 38 / 38 on the public URL (CI, Chromium, fake camera; the same script on the local
+  build of the same tree before the merge: 38 / 38). Independent check 30 / 30: every precache entry (27) is served and
+  identical to the local build of the same git tree — 25 byte-identical, the main chunk, the virtual-observer chunk and
+  `index.html` identical after normalising the embedded build sha / build time and the two chunk names; the default
+  character `characters/seed-san.vrm` (10 917 800 B), `models/face_landmarker.task` (3 758 596 B),
+  `mediapipe/vision_wasm_internal.wasm` (14 936 533 B) and `.js` (336 957 B) byte-identical. The first independent run
+  compared the hashed names literally (2 FAIL); the check was corrected to normalise the build constants — a script
+  expectation, not a product defect.
+- PWA upgrade on the LIVE origin (Chromium headless, persistent profile, fake camera): before the merge the installed
+  live `2072bd4` (service worker `5327fb4aaf82`) held a returning user's state (`tests/e2e/fixtures/d07-storage.json`,
+  the pre-D07 diagnostic record, scene meadow) and showed 「○ 未校準」 (R28). After the deploy, 12 / 12: the first load was
+  served by the installed old release; the service-worker update was found and applied → `42a7cd2` / `b135b2ac937d`, one
+  cache; calibration and the calibrated camera profile kept (not invalidated); the preference kept; the diagnostic record
+  migrated (v3, no deviceId); Home 「● 已校準 · 頭部追蹤可用」; 開始展示 → LIVE CAMERA with the camera verified on the stored
+  profile (legacy adoption, bound) and 40 frames in 4 s; an offline cold reload started the new version. Limits:
+  Chromium, not iOS Safari or an installed home-screen app; a fake camera (no face); the stored state is the fixture
+  captured on `af7bc2f` (`src/` identical to `2072bd4`), not a real phone's storage. Evidence + scripts:
+  `docs/evidence/live/d07-deploy-42a7cd2/`. The reviewer's earlier run: local origin `2072bd4` → `b64d706`, passed.
+- Baseline kept: `.baselines/live-2072bd4` (§15.3); the live `2072bd4` service-worker version was `5327fb4aaf82` (the
+  local rebuild has `47e71d141d83` — the version differs per build).
+
+### 11.1 Updating the phone
+Online, open the installed app (or the URL in Safari) → wait a few seconds for 「有新版本可以用。」 → tap 「重新載入」. If the
+notice does not appear: close the app completely (app switcher, swipe it away) and open it again; once more if needed.
+New version: a calibrated user's Home shows 「● 已校準」 (the old version showed 「○ 未校準」); in the viewing-position step the
+four buttons sit in one row.
+
+### 11.2 First device check (≤ 5 minutes, iPhone, inner screen)
+1. Update as above; Home shows 「● 已校準」 (if you calibrated before) — else note what it shows.
+2. 開始體驗 → 下一步 → 下一步 → 開始展示: the live camera is used (no simulation); if a camera panel appears, note its text,
+   tap the obvious button once.
+3. Viewing position: the panel never covers the feet; 查看問題 → the list replaces the guidance → 收起問題.
+4. In the show: move the head left / right / up / down — the scene follows smoothly, the feet stay planted, the dots
+   continue across the crease.
+5. Leave the app for 10 s (home gesture), return: tracking resumes without asking to recalibrate.
+Anything wrong: a screenshot + 匯出診斷報告 (viewing-position step).
+
+### 11.3 Status (recorded separately)
+| | |
+|---|---|
+| CODE_REVIEW_ACCEPTED | R28 – R49 |
+| PROTOTYPE_DEPLOYMENT_APPROVED | YES (Owner) |
+| DEPLOYED | YES — `42a7cd2`, 2026-12-13 10:45 UTC |
+| LIVE_VERIFIED | YES — verify-live 38 / 38 + independent 30 / 30 |
+| PWA_UPGRADE_VERIFIED | YES — Chromium headless on the live origin, fake camera (`2072bd4` → `42a7cd2`, 12 / 12); NOT iOS |
+| DEVICE_VALIDATION_PENDING | the §9.7 / §10.5 device items; GATE-R7 = DEVICE_VALIDATION_PENDING |
+| VISUAL_ACCEPTANCE_PENDING | simulated results do not establish the glasses-free 3D effect |

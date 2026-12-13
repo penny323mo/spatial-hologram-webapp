@@ -1,0 +1,51 @@
+# independent live checks after the deploy (D07): versions; EVERY precache entry served and identical to the local build
+# of the same git tree — byte-identical, except the two chunks that embed the build constants (build SHA, build time),
+# which must be identical after normalising those constants and the dependent chunk names
+import hashlib, json, re, sys, urllib.request, time
+BASE = 'https://penny323mo.github.io/spatial-hologram-webapp/'
+LOCAL = '/Users/penny323/Spatial/dist/'
+EXPECT, OUTF = sys.argv[1], sys.argv[2]
+LOCAL_SHA = json.load(open(LOCAL + 'build-info.json'))['sha']
+def get(path):
+    req = urllib.request.Request(BASE + path + f'?ts={int(time.time())}', headers={'Cache-Control': 'no-cache', 'User-Agent': 'live-check'})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.status, r.headers.get('Content-Type'), r.read()
+out = {'base': BASE, 'expectSha': EXPECT, 'localBuildSha': LOCAL_SHA, 'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'checks': []}
+def check(name, ok, detail):
+    out['checks'].append({'name': name, 'ok': bool(ok), 'detail': detail}); print(('PASS' if ok else 'FAIL'), name, '—', json.dumps(detail, ensure_ascii=False)[:220])
+_, _, b = get('build-info.json'); bi = json.loads(b); out['buildInfo'] = bi
+check('build-info.json sha = the merge commit', bi['sha'] == EXPECT, bi)
+_, _, swb = get('sw.js'); swt = swb.decode()
+ver = re.search(r"const VERSION = '([0-9a-f]+)'", swt).group(1)
+check('sw.js VERSION = build-info version (cache spatial-hologram-<version>)', ver == bi['version'], ver)
+pl = lambda t: json.loads(re.search(r'const PRECACHE = /\*\*[^*]*\*/ \((\[.*?\])\);', t).group(1))
+pre, lpre = pl(swt), pl(open(LOCAL + 'sw.js').read())
+out['precache'] = pre
+chunk = lambda lst, stem: next(p for p in lst if re.match(rf'assets/{stem}-[\w-]+\.js$', p))
+pairs = {chunk(pre, 'index'): chunk(lpre, 'index'), chunk(pre, 'virtual-observer'): chunk(lpre, 'virtual-observer')}
+same = sorted(set(pre) & set(lpre))
+check('precache: same entries except the two build-constant chunks', sorted(set(pre) - set(pairs)) == sorted(set(lpre) - set(pairs.values())) and len(pre) == len(lpre), {'entries': len(pre), 'sameNames': len(same), 'buildConstantChunks': pairs})
+live_main = get(chunk(pre, 'index'))[2]
+lt = re.search(rb'`(\d{4}-\d\d-\d\dT[\d:.]+Z)`', live_main).group(1)
+ot = re.search(rb'`(\d{4}-\d\d-\d\dT[\d:.]+Z)`', open(LOCAL + pairs[chunk(pre, 'index')], 'rb').read()).group(1)
+swap = [(EXPECT.encode(), LOCAL_SHA.encode()), (lt, ot)] + [(a.split('/')[1][:-3].encode(), c.split('/')[1][:-3].encode()) for a, c in pairs.items()]
+total = 0
+for p in pre:
+    path = 'index.html' if p == './' else p
+    st, ctype, body = get(path)
+    total += len(body)
+    if p in pairs:
+        n = body
+        for a, c in swap: n = n.replace(a, c)
+        ok = st == 200 and n == open(LOCAL + pairs[p], 'rb').read()
+        check(f'{p}: HTTP {st}, identical after normalising build sha / build time / chunk names', ok, {'bytes': len(body)})
+    elif p == './' or p == 'index.html':
+        n = body
+        for a, c in swap: n = n.replace(a, c)
+        check(f'{p}: HTTP {st}, identical after normalising the main chunk name', st == 200 and n == open(LOCAL + 'index.html', 'rb').read(), {'bytes': len(body)})
+    else:
+        ok = st == 200 and hashlib.sha256(body).hexdigest() == hashlib.sha256(open(LOCAL + p, 'rb').read()).hexdigest()
+        check(f'{p}: HTTP {st}, byte-identical', ok, {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest()[:16], 'type': ctype})
+out['totalPrecacheBytes'] = total
+json.dump(out, open(OUTF, 'w'), indent=1, ensure_ascii=False)
+print(sum(c['ok'] for c in out['checks']), '/', len(out['checks']), 'checks passed')
