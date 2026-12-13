@@ -1,0 +1,224 @@
+{
+ "250": {
+  "trace": [
+   {
+    "t": 50,
+    "trueY": 245,
+    "cur": {
+     "y": 250,
+     "r0": -0.25,
+     "suspect": false
+    },
+    "ref": {
+     "y": 250,
+     "r0": -0.25
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 250,
+    "trueY": 225,
+    "cur": {
+     "y": 250,
+     "r0": -0.25,
+     "suspect": false
+    },
+    "ref": {
+     "y": 250,
+     "r0": -0.25
+    },
+    "status": "held",
+    "confirm": true
+   },
+   {
+    "t": 550,
+    "trueY": 225,
+    "cur": {
+     "y": 228,
+     "r0": 5.99,
+     "suspect": true
+    },
+    "ref": {
+     "y": 250,
+     "r0": -0.25
+    },
+    "status": "realign",
+    "confirm": false
+   }
+  ],
+  "recorded": null,
+  "solve": null,
+  "plane": {
+   "a": 0.012000000000000136,
+   "k": 0.27199999999999924
+  }
+ },
+ "750": {
+  "trace": [
+   {
+    "t": 50,
+    "trueY": 248.3,
+    "cur": {
+     "y": 250,
+     "r0": -0.25,
+     "suspect": false
+    },
+    "ref": {
+     "y": 250,
+     "r0": -0.25
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 450,
+    "trueY": 235,
+    "cur": {
+     "y": 244.2,
+     "r0": 1.57,
+     "suspect": false
+    },
+    "ref": {
+     "y": 244.2,
+     "r0": 1.57
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 650,
+    "trueY": 228.3,
+    "cur": {
+     "y": 238.5,
+     "r0": 3.14,
+     "suspect": false
+    },
+    "ref": {
+     "y": 238.5,
+     "r0": 3.14
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 800,
+    "trueY": 225,
+    "cur": {
+     "y": 232.7,
+     "r0": 4.69,
+     "suspect": false
+    },
+    "ref": {
+     "y": 232.7,
+     "r0": 4.69
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 1000,
+    "trueY": 225,
+    "cur": {
+     "y": 227.4,
+     "r0": 6.14,
+     "suspect": false
+    },
+    "ref": {
+     "y": 227.4,
+     "r0": 6.14
+    },
+    "status": "stable",
+    "confirm": true
+   }
+  ],
+  "recorded": {
+   "y": 225.14,
+   "alignErrMm": 6.76
+  },
+  "solve": {
+   "o": "rejected",
+   "c": "centre"
+  },
+  "plane": {
+   "a": 0.012000000000000136,
+   "k": 0.27199999999999924
+  }
+ },
+ "1200": {
+  "trace": [
+   {
+    "t": 50,
+    "trueY": 249,
+    "cur": {
+     "y": 250,
+     "r0": -0.25,
+     "suspect": false
+    },
+    "ref": {
+     "y": 250,
+     "r0": -0.25
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 550,
+    "trueY": 238.5,
+    "cur": {
+     "y": 244.7,
+     "r0": 1.45,
+     "suspect": false
+    },
+    "ref": {
+     "y": 244.7,
+     "r0": 1.45
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 800,
+    "trueY": 233.3,
+    "cur": {
+     "y": 239.6,
+     "r0": 2.84,
+     "suspect": false
+    },
+    "ref": {
+     "y": 239.6,
+     "r0": 2.84
+    },
+    "status": "stable",
+    "confirm": true
+   },
+   {
+    "t": 1050,
+    "trueY": 228.1,
+    "cur": {
+     "y": 234,
+     "r0": 4.36,
+     "suspect": false
+    },
+    "ref": {
+     "y": 234,
+     "r0": 4.36
+    },
+    "status": "stable",
+    "confirm": true
+   }
+  ],
+  "recorded": {
+   "y": 229.83,
+   "alignErrMm": 5.49
+  },
+  "solve": {
+   "o": "unchanged",
+   "c": "ok"
+  },
+  "plane": {
+   "a": 0.012000000000000136,
+   "k": 0.27199999999999924
+  }
+ }
+}

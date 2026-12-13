@@ -1,0 +1,141 @@
+{
+ "phase": "before",
+ "R61_slow": {
+  "at1200": {
+   "step": "vcal",
+   "stage": "sight-right",
+   "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+   "text": "而家慢慢向右移，直至條光線再變成一條直線，就輕觸畫面確認。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+   "hold": "◉ 追蹤穩定，可以進行視覺確認：見到一條直線就輕觸畫面（或者撳「已經係直線」）。",
+   "holdOk": false,
+   "kind": "stable",
+   "aligned": {
+    "enabled": true
+   },
+   "records": [
+    "centre",
+    "left"
+   ],
+   "visible": [
+    "vc-back",
+    "vc-retry",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-aligned",
+    "vc-hide"
+   ]
+  },
+  "afterTap": {
+   "step": "vcal",
+   "stage": "review",
+   "title": "第 3/3 步 · 未能完成交叉驗證（4/4）",
+   "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.4 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+   "hold": "",
+   "holdOk": false,
+   "kind": "",
+   "aligned": null,
+   "records": [
+    "centre",
+    "left",
+    "right"
+   ],
+   "visible": [
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel",
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main"
+   ]
+  },
+  "records": [
+   {
+    "side": "centre",
+    "eyeYmm": 250.1,
+    "alignErrMm": 0,
+    "source": "live",
+    "sampleAgeMs": 1
+   },
+   {
+    "side": "left",
+    "eyeYmm": 250.1,
+    "alignErrMm": 0.03,
+    "source": "live",
+    "sampleAgeMs": 2
+   },
+   {
+    "side": "right",
+    "eyeYmm": 225.2,
+    "alignErrMm": 6.74,
+    "source": "live",
+    "sampleAgeMs": 48
+   }
+  ],
+  "recordedRight": {
+   "side": "right",
+   "eyeYmm": 225.2,
+   "alignErrMm": 6.74,
+   "source": "live",
+   "sampleAgeMs": 48
+  }
+ },
+ "R61_prompts": {
+  "prompts": {
+   "centre": {
+    "title": "第 3/3 步 · 多視點確認 · 中間（1/3）●●●",
+    "text": "坐返正中，微微左右移，直至由圓環到星星嗰條光線變成一條直線，就輕觸畫面確認（唔使低頭搵掣）。",
+    "hold": "◉ 追蹤穩定，可以進行視覺確認：見到一條直線就輕觸畫面（或者撳「已經係直線」）。",
+    "kind": "stable",
+    "button": {
+     "primary": true,
+     "text": "已經係直線"
+    }
+   },
+   "left": {
+    "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+    "text": "慢慢向左移，直至條光線再變成一條直線，就輕觸畫面確認。",
+    "hold": "◉ 追蹤穩定，可以進行視覺確認：見到一條直線就輕觸畫面（或者撳「已經係直線」）。",
+    "kind": "stable",
+    "button": {
+     "primary": true,
+     "text": "已經係直線"
+    }
+   },
+   "right": {
+    "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+    "text": "而家慢慢向右移，直至條光線再變成一條直線，就輕觸畫面確認。\n左邊已記錄：距離中間 8.0 厘米（按畫面幾何預期大約 8.0 厘米）。",
+    "hold": "◉ 追蹤穩定，可以進行視覺確認：見到一條直線就輕觸畫面（或者撳「已經係直線」）。",
+    "kind": "stable",
+    "button": {
+     "primary": true,
+     "text": "已經係直線"
+    }
+   }
+  },
+  "records": [
+   {
+    "side": "centre",
+    "eyeYmm": 250.1,
+    "alignErrMm": 0,
+    "source": "live",
+    "sampleAgeMs": 1
+   },
+   {
+    "side": "left",
+    "eyeYmm": 250.1,
+    "alignErrMm": 0.03,
+    "source": "live",
+    "sampleAgeMs": 33
+   },
+   {
+    "side": "right",
+    "eyeYmm": 250.1,
+    "alignErrMm": 0.03,
+    "source": "live",
+    "sampleAgeMs": 16
+   }
+  ]
+ }
+}

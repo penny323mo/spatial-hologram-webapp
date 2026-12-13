@@ -9,7 +9,7 @@
  * (performance.now). The caller's test file must `vi.mock('../../src/app', …)` (setup-controller imports mappingKey).
  */
 import { vi } from 'vitest';
-import { calFor, estimate, type Truth, type V } from './viewer-sim';
+import { calFor, estimate, rng, type Truth, type V } from './viewer-sim';
 import { computeLayout, type SpatialLayout } from '../../../src/core/geometry/layout';
 import { sightPlane, sightTargetFor, straightX } from '../../../src/setup/visual-calibration';
 
@@ -18,7 +18,8 @@ export const VCAL_KEY = 'spatial-hologram.visual-calibration';
 export const SUMMARY_KEY = 'spatial-hologram.visual-calibration-summary';
 export type Side = 'centre' | 'left' | 'right';
 
-export interface RigOpts { truth?: Truth; trueHfovDeg?: number; frameHz?: number; renderHz?: number; latencyMs?: number; mem?: Map<string, string>; stored?: Record<string, unknown> | null }
+/** noisePx / seed: landmark pixel noise (deterministic); sway: a natural head sway added to the true eye (m) */
+export interface RigOpts { truth?: Truth; trueHfovDeg?: number; frameHz?: number; renderHz?: number; latencyMs?: number; mem?: Map<string, string>; stored?: Record<string, unknown> | null; noisePx?: number; seed?: number; sway?: (t: number) => V }
 
 export async function vcalRig(o: RigOpts = {}) {
   const truth: Truth = o.truth ?? { side: 'left', hingeDeg: 120 };
@@ -51,6 +52,7 @@ export async function vcalRig(o: RigOpts = {}) {
   filter.configure(1.2, 0.04);
   const frameDt = 1000 / (o.frameHz ?? 30), renderDt = 1000 / (o.renderHz ?? 60), lat = o.latencyMs ?? 20;
   let nextCapture = clock.now;
+  const gauss = o.noisePx ? rng(o.seed ?? 1) : undefined;
   let frozen = false, noFace = false;
   /** the person's TRUE eye over time (m) */
   let eyeAt: (t: number) => V = () => [0, 0.25, 0.42];
@@ -66,8 +68,9 @@ export async function vcalRig(o: RigOpts = {}) {
         if (!frozen) {
           if (noFace) { tracking.stats.status = 'lost'; tracking.rawWorld = null; app.trackedEye = null; }
           else {
-            const e = eyeAt(nextCapture);
-            const w = estimate(L(), e, truth, {}, { trueHfovDeg: o.trueHfovDeg, useYaw: false });
+            const e0 = eyeAt(nextCapture), sw = o.sway ? o.sway(nextCapture) : [0, 0, 0];
+            const e: V = [e0[0] + sw[0], e0[1] + sw[1], e0[2] + sw[2]];
+            const w = estimate(L(), e, truth, {}, { trueHfovDeg: o.trueHfovDeg, useYaw: false, noisePx: o.noisePx, gauss });
             const f = filter.filter(w, nextCapture / 1000);
             tracking.stats.status = 'tracking';
             tracking.rawWorld = { world: w, camera: [0, 0, 0], uprightCx: 0, frameTs: nextCapture, epoch: tracking.epoch, source: 'captureTime' };
