@@ -1,0 +1,245 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ × tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > A (reviewer): restart of B, its request held; devicechange → the newer request succeeds → active at once, ok / exact; the old one never settles 26ms
+   → expected { camera: 'requesting', …(4) } to deeply equal { camera: 'active', …(4) }
+ × tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > B: the start's request never settles, no devicechange → active after 3000 ms, list failed; exact → ok 1ms
+   → expected { camera: 'requesting', …(3) } to deeply equal { camera: 'active', …(3) }
+ × tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > C: label identity, the start's request never settles → after 3000 ms active + 未能讀取鏡頭清單 (not confirmed, storage A, still LIVE); 重試 → asked again 1ms
+   → expected { camera: 'requesting', …(4) } to deeply equal { camera: 'active', …(4) }
+ × tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > D (label): the newer request FAILS while the old one is pending → active, 未能讀取鏡頭清單 1ms
+   → expected { camera: 'requesting', …(3) } to deeply equal { camera: 'active', …(3) }
+ × tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > D (exact): the newer request FAILS while the old one is pending → active, ok / exact 1ms
+   → expected { camera: 'requesting', …(2) } to deeply equal { camera: 'active', check: 'ok', …(1) }
+ × tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > E: the newer request settles (B + C), the old one (B) late → the list stays B + C; active; ok 1ms
+   → expected 'requesting' to be 'active' // Object.is equality
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > F: leaving the flow (Home) while the start waits → no verdict, nothing written when the list settles 1ms
+ ✓ tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > G: the camera is stopped while the start waits → never active, 0 live tracks 1ms
+ × tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > H: timeout, then a late answer of the still-newest request → the label check is asked by itself 1ms
+   → expected { state: 'checking', …(2) } to match object { state: 'unverified', …(1) }
+(1 matching property omitted from actual)
+ × tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > A (reviewer): no deviceId, unique label → tap → session ok; a second camera with the same label (same stream) → unverified now and on re-entry 1ms
+   → the current flow: expected { state: 'ok', reason: null, …(1) } to match object { state: 'unverified', …(2) }
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > B: same stream, a devicechange that keeps the label unique → ok again without asking 0ms
+ × tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > C: stream replacement (the same camera restarted) → the confirmation is asked again; one tap → ok; nothing stored 0ms
+   → the old session confirmation is not applied to a new stream: expected { state: 'ok', reason: null, …(1) } to match object { state: 'confirm', match: 'probable' }
+(1 matching property omitted from actual)
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > D: re-entry on the same stream with unchanged evidence → ok without asking 0ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > E: exact (stored deviceId) + a second camera with the same label → stays ok (rule 7) 0ms
+ ✓ tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > F: assigned (inner by cameraAssignments) + devicechange → stays ok 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > A (reviewer): restart of B, its request held; devicechange → the newer request succeeds → active at once, ok / exact; the old one never settles
+AssertionError: expected { camera: 'requesting', …(4) } to deeply equal { camera: 'active', …(4) }
+
+- Expected
++ Received
+
+  {
+-   "camera": "active",
+-   "check": "ok",
+-   "hold": false,
++   "camera": "requesting",
++   "check": "checking",
++   "hold": true,
+    "list": "fresh",
+-   "match": "exact",
++   "match": null,
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:138:141
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > B: the start's request never settles, no devicechange → active after 3000 ms, list failed; exact → ok
+AssertionError: expected { camera: 'requesting', …(3) } to deeply equal { camera: 'active', …(3) }
+
+- Expected
++ Received
+
+  {
+-   "camera": "active",
+-   "check": "ok",
+-   "list": "failed",
+-   "match": "exact",
++   "camera": "requesting",
++   "check": "checking",
++   "list": "pending",
++   "match": null,
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:156:104
+    154|     keep('R45-B', r.timeline);
+    155|     expect(just.camera).toBe('requesting');
+    156|     expect({ camera: at.camera, list: at.list, check: at.camCheck?.sta…
+       |                                                                                                        ^
+    157|     expect(later.camCheck?.state).toBe('ok');
+    158|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > C: label identity, the start's request never settles → after 3000 ms active + 未能讀取鏡頭清單 (not confirmed, storage A, still LIVE); 重試 → asked again
+AssertionError: expected { camera: 'requesting', …(4) } to deeply equal { camera: 'active', …(4) }
+
+- Expected
++ Received
+
+  {
+-   "camera": "active",
+-   "check": "unverified",
++   "camera": "requesting",
++   "check": "checking",
+    "mode": "LIVE CAMERA",
+-   "reason": "devices",
++   "reason": null,
+    "stored": "dev-a",
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:176:155
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > D (label): the newer request FAILS while the old one is pending → active, 未能讀取鏡頭清單
+AssertionError: expected { camera: 'requesting', …(3) } to deeply equal { camera: 'active', …(3) }
+
+- Expected
++ Received
+
+  {
+-   "camera": "active",
+-   "check": "unverified",
+-   "reason": "devices",
++   "camera": "requesting",
++   "check": "checking",
++   "reason": null,
+    "stored": "dev-a",
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:195:126
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > D (exact): the newer request FAILS while the old one is pending → active, ok / exact
+AssertionError: expected { camera: 'requesting', …(2) } to deeply equal { camera: 'active', check: 'ok', …(1) }
+
+- Expected
++ Received
+
+  {
+-   "camera": "active",
+-   "check": "ok",
+-   "match": "exact",
++   "camera": "requesting",
++   "check": "checking",
++   "match": null,
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:210:101
+    208|     const failed = r.log('the newer request failed (the old one pendin…
+    209|     keep('R45-D-exact', r.timeline);
+    210|     expect({ camera: failed.camera, check: failed.camCheck?.state, mat…
+       |                                                                                                     ^
+    211|   });
+    212|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > E: the newer request settles (B + C), the old one (B) late → the list stays B + C; active; ok
+AssertionError: expected 'requesting' to be 'active' // Object.is equality
+
+Expected: "active"
+Received: "requesting"
+
+ ❯ tests/unit/d07-review4.test.ts:228:26
+    226|     const late = r.log('the old request settled late: B');
+    227|     keep('R45-E', r.timeline);
+    228|     expect(newer.camera).toBe('active');
+       |                          ^
+    229|     expect(late.devices).toEqual([B.id, C.id]);
+    230|     expect({ camera: late.camera, check: late.camCheck?.state, match: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R45 — the camera start never waits for an out-of-date list request (spec §14.1) > H: timeout, then a late answer of the still-newest request → the label check is asked by itself
+AssertionError: expected { state: 'checking', …(2) } to match object { state: 'unverified', …(1) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "reason": "devices",
+-   "state": "unverified",
++   "reason": null,
++   "state": "checking",
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:286:31
+    284|     const late = r.log('the same (still newest) request answers late: …
+    285|     keep('R45-H', r.timeline);
+    286|     expect(timedOut.camCheck).toMatchObject({ state: 'unverified', rea…
+       |                               ^
+    287|     expect({ list: late.list, check: late.camCheck?.state, match: late…
+    288|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > A (reviewer): no deviceId, unique label → tap → session ok; a second camera with the same label (same stream) → unverified now and on re-entry
+AssertionError: the current flow: expected { state: 'ok', reason: null, …(1) } to match object { state: 'unverified', …(2) }
+
+- Expected
++ Received
+
+  {
+-   "match": "different",
+-   "reason": "other-device",
+-   "state": "unverified",
++   "match": "probable",
++   "reason": null,
++   "state": "ok",
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:311:46
+    309|     expect(confirmed.camCheck).toMatchObject({ state: 'ok', match: 'pr…
+    310|     expect(confirmed.stored).toBe(A.id);
+    311|     expect(dup.camCheck, 'the current flow').toMatchObject({ state: 'u…
+       |                                              ^
+    312|     expect(re.camCheck, 're-entry').toMatchObject({ state: 'unverified…
+    313|     expect([dup.stored, re.stored]).toEqual([A.id, A.id]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/unit/d07-review4.test.ts > R46 — a session-only confirmation is bound to its stream and its evidence class (spec §14.2) > C: stream replacement (the same camera restarted) → the confirmation is asked again; one tap → ok; nothing stored
+AssertionError: the old session confirmation is not applied to a new stream: expected { state: 'ok', reason: null, …(1) } to match object { state: 'confirm', match: 'probable' }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "match": "probable",
+-   "state": "confirm",
++   "state": "ok",
+  }
+
+ ❯ tests/unit/d07-review4.test.ts:347:94
+    345|     expect(ok.camCheck?.state).toBe('ok');
+    346|     expect(replaced.serial).toBe((ok.serial as number) + 1);
+    347|     expect(replaced.camCheck, 'the old session confirmation is not app…
+       |                                                                                              ^
+    348|     expect(again.camCheck?.state).toBe('ok');
+    349|     expect([again.memory, again.stored]).toEqual([A.id, A.id]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 6 passed (15)
+   Start at  16:54:48
+   Duration  122ms (tests 55%, transform 34%, import 8%, worker 2%)
+
+D07_PHASE=before npx vitest run tests/unit/d07-review4.test.ts   0.40s user 0.08s system 129% cpu 0.374 total
