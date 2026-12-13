@@ -1,0 +1,246 @@
+{
+ "R38": {
+  "same camera, same stream": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "A→B (other deviceId and label)": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "same role, different deviceId": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "inner→outer (role changed)": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "stream restart, same camera (serial)": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "hidden → released (idle)": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "permission revoked": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "identity unavailable (no deviceId)": "Before: no binding rule (camCheck kept { state: ok } for any later camera)",
+  "label changed only": "Before: no binding rule (camCheck kept { state: ok } for any later camera)"
+ },
+ "R39": {
+  "null→null (legacy profile, live camera without id)": {
+   "applies": true,
+   "adopt": true
+  },
+  "A→null (bound, live camera without id, same unique label)": {
+   "applies": true,
+   "rebind": true
+  },
+  "null→B (legacy profile, first upgrade)": {
+   "applies": true,
+   "adopt": true
+  },
+  "A→B same unique label, B enumerated": {
+   "applies": true,
+   "rebind": true
+  },
+  "A→B duplicate label": {
+   "applies": false,
+   "reason": "other-device"
+  },
+  "A→B different label": {
+   "applies": false,
+   "reason": "other-device"
+  },
+  "A→B same label, B not in the (partial) enumeration": {
+   "applies": false,
+   "reason": "other-device"
+  },
+  "A→A exact": {
+   "applies": true
+  },
+  "bindProfile": {
+   "afterNoId": "dev-a",
+   "bound": "dev-b",
+   "reopen": {
+    "applies": true
+   },
+   "legacyStillUnbound": null
+  }
+ },
+ "R40": {
+  "10 Hz @30": {
+   "ok": 1900,
+   "of": 3000,
+   "reasons": {
+    "short": 1100
+   }
+  },
+  "11 Hz @30": {
+   "ok": 1336,
+   "of": 3000,
+   "reasons": {
+    "short": 1664
+   }
+  },
+  "12 Hz @30": {
+   "ok": 2400,
+   "of": 3000,
+   "reasons": {
+    "short": 600
+   }
+  },
+  "13 Hz @30": {
+   "ok": 2401,
+   "of": 3000,
+   "reasons": {
+    "short": 599
+   }
+  },
+  "14 Hz @30": {
+   "ok": 2337,
+   "of": 3000,
+   "reasons": {
+    "short": 663
+   }
+  },
+  "15 Hz @30": {
+   "ok": 2999,
+   "of": 3000,
+   "reasons": {
+    "short": 1
+   }
+  },
+  "20 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "30 Hz @30": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "7 Hz @30": {
+   "ok": 0,
+   "of": 3000,
+   "reasons": {
+    "short": 3000
+   }
+  },
+  "8 Hz @30": {
+   "ok": 600,
+   "of": 3000,
+   "reasons": {
+    "short": 2400
+   }
+  },
+  "9 Hz @30": {
+   "ok": 1800,
+   "of": 3000,
+   "reasons": {
+    "short": 1200
+   }
+  },
+  "10 Hz @60": {
+   "ok": 1000,
+   "of": 3000,
+   "reasons": {
+    "short": 2000
+   }
+  },
+  "11 Hz @60": {
+   "ok": 1200,
+   "of": 3000,
+   "reasons": {
+    "short": 1800
+   }
+  },
+  "13 Hz @60": {
+   "ok": 2068,
+   "of": 3000,
+   "reasons": {
+    "short": 932
+   }
+  },
+  "15 Hz @60": {
+   "ok": 2998,
+   "of": 3000,
+   "reasons": {
+    "short": 2
+   }
+  },
+  "30 Hz @60": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "10 Hz @120": {
+   "ok": 2000,
+   "of": 3000,
+   "reasons": {
+    "short": 1000
+   }
+  },
+  "11 Hz @120": {
+   "ok": 1200,
+   "of": 3000,
+   "reasons": {
+    "short": 1800
+   }
+  },
+  "13 Hz @120": {
+   "ok": 2934,
+   "of": 3000,
+   "reasons": {
+    "short": 66
+   }
+  },
+  "15 Hz @120": {
+   "ok": 2998,
+   "of": 3000,
+   "reasons": {
+    "short": 2
+   }
+  },
+  "30 Hz @120": {
+   "ok": 3000,
+   "of": 3000,
+   "reasons": {}
+  },
+  "7 Hz @30 (rate)": {
+   "ok": 0,
+   "of": 3000,
+   "reasons": {
+    "short": 3000
+   }
+  },
+  "10 Hz ±20 ms @30": {
+   "ok": 1634,
+   "of": 3000,
+   "reasons": {
+    "short": 1366
+   }
+  },
+  "15 Hz ±20 ms @30": {
+   "ok": 2466,
+   "of": 3000,
+   "reasons": {
+    "short": 534
+   }
+  },
+  "15 Hz drop 1/7 @30": {
+   "ok": 2200,
+   "of": 3000,
+   "reasons": {
+    "short": 800
+   }
+  },
+  "10 Hz one drop @30": {
+   "ok": 1700,
+   "of": 3000,
+   "reasons": {
+    "short": 1300
+   }
+  }
+ },
+ "R42": {
+  "twoShows": {
+   "source": "last-show",
+   "samples": 20,
+   "fromShow1": 10,
+   "session": null
+  },
+  "oneShow": {
+   "source": "last-show",
+   "samples": 10
+  },
+  "noShow": {
+   "source": "none",
+   "note": "冇最近展示嘅數據：請喺展示入面撳「更多 → 匯出診斷報告」錄製 10 秒。"
+  }
+ }
+}

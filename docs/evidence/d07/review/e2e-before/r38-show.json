@@ -1,0 +1,39 @@
+{
+ "inShow": {
+  "step": "show",
+  "mode": "LIVE CAMERA"
+ },
+ "liveA": {
+  "mode": "LIVE CAMERA",
+  "status": "tracking",
+  "newFrames": 16,
+  "eyeMoveMm": 60
+ },
+ "afterSwitch": {
+  "state": {
+   "step": "show",
+   "mode": "LIVE CAMERA",
+   "camera": "active",
+   "status": "tracking",
+   "frames": 157,
+   "role": "other",
+   "deviceId": "dev-b-sim",
+   "eyeX": 0.000016179967376762126,
+   "camCheck": {
+    "state": "ok",
+    "reason": null,
+    "match": null
+   },
+   "profileHold": "n/a (Before)",
+   "serial": "n/a (Before)"
+  },
+  "ui": {
+   "panel": null,
+   "confirm": false,
+   "cont": false,
+   "hint": "位置合適，請保持兩秒"
+  }
+ },
+ "eyeMoveWithBmm": 60,
+ "modeAfter": "LIVE CAMERA"
+}
