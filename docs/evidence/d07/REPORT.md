@@ -324,7 +324,8 @@ The reviewer's table is reproduced cell for cell except 9.2 Hz seed 7 (re-run: 2
 | e2e `d07-review3` After (4 tests) | **4 / 4** — A 20.6 s, B/C 24.9 s, E 30.9 s, D/F 35.6 s | 1 min 53 s |
 | e2e original R38 same camera (`d07-review.spec.ts:221`), R39 (`:271`), R39 (`d07-review2.spec.ts:380`) | **3 / 3** — 36.7 s / 23.6 s / 27.7 s (LIVE 33 / 34 frames, bound B after one tap, the four stale cases unchanged) | 1 min 29 s |
 | GPU d06c §C11 R23 quick calibration (`d06c-calibration.spec.ts:197`) — dependency of R44 | **1 / 1** — 8 calibration taps, 14 taps, 11 s, unchanged / high (= round 2) | 12.6 s |
-Totals: unit 105 test executions (20 + 85), e2e 12 test executions (4 + 4 + 3 + 1), about 8 min of test time. No After
+Totals: unit 105 test executions (20 + 85), e2e 12 test executions (4 + 4 + 3 + 1); wall time ≈ 6.6 min (e2e 390 s,
+unit + builds ≈ 9 s). No After
 failure, no re-run. Not run (G1): Full Regression, Virtual Observer, whole d07-consumer, all D06 / D06-C (except the one
 dependency case), the round-2 R38a / R38b / R41 / R42 / R31 e2e, R33 UI, the PWA upgrade run, Linux CI.
 
