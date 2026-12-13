@@ -468,3 +468,60 @@ Recommended after the reviewer accepts R45 – R47 and the Owner approves: the c
 simulated evidence and every remaining item can only be closed on the device. Order: merge → deploy → verify-live →
 the PWA upgrade from `2072bd4` (old calibration kept and LIVE CAMERA active) → background resume / camera recovery →
 STEP 4 real rate and waiting time → the device / visual items of `CURRENT.md`. Until then PR #28 stays Draft.
+
+## 10. Independent review round 4 — §15 R48 / R49 (HEAD `add26a3`; R45 – R47 ACCEPTED)
+Spec §15 (before any fix, `45d9867`); test + Before `0606f09`; fix + After: the commit after it. Evidence:
+`docs/evidence/d07/review5/` (+ R47 re-run `review4/e2e-review5-after/`). Chromium, fake camera, DPR 1 — not a device.
+
+### 10.1 Before / After (HUD top / character pixels under the HUD; soles = test CPA bottom, the HUD must start ≥ soles + 8)
+| Viewport | soles | normal | 查看問題 open | closed | confirmation | list failure |
+|---|---|---|---|---|---|---|
+| 669 × 951 | 678 | 725 / 0 → 779 / 0 | **597 / 2283** → 699 / 0 | 725 / 0 → 779 / 0 | 781 / 0 → 781 / 0 | 782 / 0 → 782 / 0 |
+| 626 × 860 | 614 | 634 / 0 → 688 / 0 | **506 / 2791** → 634 / 0 | 634 / 0 → 688 / 0 | 690 / 0 → 690 / 0 | 691 / 0 → 691 / 0 |
+| 669 × 800 | 571 | **574** / 0 → 628 / 0 | **446 / 3379** → 591 / 0 | **574** / 0 → 628 / 0 | 630 / 0 → 630 / 0 | 631 / 0 → 631 / 0 |
+| 669 × 800 + safe 34 | 571 | **540 / 345** → 594 / 0 | **432 / 4091** → 591 / 0 | **540 / 345** → 594 / 0 | 596 / 0 → 596 / 0 | 597 / 0 → 597 / 0 |
+Bold = failing Before. The character is really drawn in every state (6 600 – 9 760 pixels). After: the problem list
+replaces the guidance and scrolls inside the dock, the toggle reads 收起問題, the four actions sit in one row (≥ 106 × 52,
+hit-tests on the buttons, all below the hinge zone), translucent, the centre target (bottom 240 – 273) free; the model box
+and the CPA are identical Before and After (nothing moved or scaled). The app's own dock top in the position step was the
+hinge-zone bottom Before and is the protected area + 8 After (e.g. 699 at 669 × 951). Screenshots:
+`review5/e2e-{before,after}/<viewport>-{normal,problems,closed,confirm,devices}.jpg`.
+
+### 10.2 Root cause → fix (files)
+- The Character Protected Area and the dock were applied in builder / show only: `charOnStage()` and the reset in
+  `render()` include the viewing-position step — `src/ui/consumer-ui.ts`.
+- The position HUD was bounded by the hinge zone and the safe area only: it now lives in the dock (`bottom:
+  var(--dock-inset)`, `max-height: var(--dock-h)`), flex column, one action row, only the problem list shrinks and
+  scrolls — `src/ui/consumer.css`.
+- 查看問題 stacked the list on the guidance: `problems-open` hides the guidance while the list is open, the toggle reads
+  收起問題 — `src/ui/setup-ui.ts`, `src/ui/setup.css`.
+Not touched: tracking, camera engine, filter, sampler, quality ladder, character models, projection, thresholds.
+
+### 10.3 Test runs (this round)
+| Run | Result | Time |
+|---|---|---|
+| typecheck; build Before / After (precache `d4d9b849ae7d` / `2b5dbf675b67`) | pass | 1.5 s / 1.3 s |
+| e2e `d07-review5` Before (4 viewports × 5 states) | 4 fail = reproductions (18 soft failures: HUD over the soles, pixels under the HUD, the list not replacing the guidance) | 2 min 0 s (30.2 / 27.7 / 27.2 / 28.3 s) |
+| e2e `d07-review5` After | **4 / 4** | 1 min 44 s (25.7 / 25.6 / 25.5 / 26.8 s) |
+| unit `fold-layout` (dock rules) | **12 / 12** | 0.3 s |
+| e2e `d07-review4` R47 re-run | **1 / 1** | 26 s |
+Not run (G1): R28 – R46 suites, Full Regression, Virtual Observer, tracking rate, the D06 / D07 journeys.
+
+### 10.4 PWA upgrade baseline (kept before any deploy)
+Live = `2072bd4` (GitHub Pages deployment 2026-12-12 16:33 UTC, read-only API). Kept locally: git worktree
+`.baselines/live-2072bd4` (ignored via `.git/info/exclude`) with its production build (build-info sha `2072bd4…`,
+precache version `47e71d141d83`, 34 files, 81 MB); committed manifest with every file's sha256:
+`docs/evidence/d07/upgrade-baseline/live-2072bd4.json`; user-state fixture `tests/e2e/fixtures/d07-storage.json`
+(captured on `af7bc2f`, `src/` identical to `2072bd4`). Byte-identity with the deployed files: 未確認 (not downloaded).
+The existing `pwa-upgrade.spec.ts` asserts the Directive 04 upgrade (old calibration invalidated); the D07 upgrade from
+`2072bd4` must keep the calibration and enable LIVE CAMERA (R28) — that check belongs to the approved deploy step.
+
+### 10.5 Status
+| | |
+|---|---|
+| PASS (simulated) | R48 / R49 on 4 viewports × 5 states; re-runs fold-layout, R47 |
+| FAILED | none |
+| CODE_REVIEW_ACCEPTED | R28 – R47; R48 / R49 waiting for the reviewer |
+| DEPLOYED / LIVE_VERIFIED | NO / NO — PR #28 Draft; merge → deploy → verify-live only after the Owner's explicit approval |
+| DEVICE_VALIDATION | PENDING — the HUD on the real iPhone Duo (real safe areas, Safari toolbar heights, font rendering); plus the open items of §9.7 |
+| VISUAL_ACCEPTANCE | PENDING — simulated results do not establish the glasses-free 3D effect |

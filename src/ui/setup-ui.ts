@@ -278,6 +278,8 @@ export class SetupUI {
   }
   private hudProblems = h('div', { class: 'hud-problems', 'data-testid': 'hud-problem-list' });
   private problemsOpen = false;
+  /** D07 R48 (§15): 查看問題 / 收起問題 — one control opens and closes the list */
+  private hudProblemsBtn!: HTMLElement;
   // Directive 04.2A WP-00: crease-line overlay (created ONCE; a rebuilt node would drop the drag)
   private crease = h('div', { class: 'crease', 'data-testid': 'crease-overlay', role: 'dialog', 'aria-label': '對準摺痕' });
   private creaseLine = h('div', { class: 'crease-line', 'data-testid': 'crease-line' });
@@ -852,10 +854,10 @@ export class SetupUI {
       h('div', { class: 'hud-actions' },
         btn('hud-continue', '繼續展示', () => this.continueAnyway(), true),
         btn('hud-recalibrate', '重新校準', () => s.redoCamera()),
-        btn('hud-problems', '查看問題', () => {
+        (this.hudProblemsBtn = btn('hud-problems', '查看問題', () => {
           this.problemsOpen = !this.problemsOpen;
           this.renderHud();
-        }),
+        })),
         btn('hud-export', '匯出診斷報告', () => this.onExport())),
     );
   }
@@ -918,6 +920,9 @@ export class SetupUI {
     const w = `${Math.min(100, ((st?.stableForMs ?? 0) / 1800) * 100)}%`;
     if (this.hudBar.style.width !== w) this.hudBar.style.width = w;
     this.hudProblems.hidden = !this.problemsOpen;
+    // D07 R48 (§15): the open list REPLACES the guidance (nothing stacks above it); the same control closes it
+    this.hud.classList.toggle('problems-open', this.problemsOpen);
+    this.setText(this.hudProblemsBtn, this.problemsOpen ? '收起問題' : '查看問題');
     if (this.problemsOpen) {
       const bad = (st?.checks ?? []).filter((c) => c.status !== 'PASS');
       const key = bad.map((c) => `${c.id}:${c.status}:${c.instruction ?? ''}`).join('|') + `|${app.scale.status}`;

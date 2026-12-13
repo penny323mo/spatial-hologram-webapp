@@ -963,4 +963,16 @@ for the upgrade test is kept locally: a git worktree of `2072bd4` with its produ
 deployed or merged in this round.
 
 ### 15.4 Verification results
-Written after the runs (Before on `add26a3`, then After).
+Written after the runs (Before on `add26a3`, then After); no AC or threshold was changed. Details: `REPORT.md` §10,
+`docs/evidence/d07/review5/`.
+- Before (the reviewer's numbers reproduced): 669 × 951 normal 725 / 0 px, 查看問題 597 / 2283 px; 626 × 860 查看問題 506 /
+  2791 px; 669 × 800 normal 574 against soles 571 (3 px), 查看問題 446 / 3379 px; 669 × 800 + inset 34 normal 540 / 345 px,
+  查看問題 432 / 4091 px, camera confirmation 596 / 0 px. The app's dock top in the position step = the hinge-zone bottom
+  (no protected area) — root cause 1 confirmed.
+- After: every AC met on the four viewports × five states — character pixels under the HUD 0 everywhere (the character
+  drawn: 6 600 – 9 760 pixels), HUD top ≥ soles + 8 (normal 779 / 688 / 628 / 594; 查看問題 699 / 634 / 591 / 591 = the
+  dock top, the list scrolls), one action row, 收起問題 restores the normal state, camera states unchanged (R47), the
+  model box and the CPA identical Before / After.
+- Re-runs: `fold-layout` unit 12 / 12; R47 e2e 1 / 1.
+- PWA baseline (§15.3): worktree `.baselines/live-2072bd4` built (build-info sha `2072bd4…`, version `47e71d141d83`);
+  manifest with sha256 of its 34 files: `docs/evidence/d07/upgrade-baseline/live-2072bd4.json`.

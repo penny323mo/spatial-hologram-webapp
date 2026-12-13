@@ -1,0 +1,202 @@
+{
+ "purpose": "PWA upgrade baseline of the LIVE release, kept before a new deploy replaces it (DIRECTIVE_07_SPEC.md §15.3)",
+ "live": {
+  "sha": "2072bd4924192ae5b3816166ad88564b29bdb5a9",
+  "environment": "github-pages",
+  "deployedAt": "2026-12-12T16:33:14Z",
+  "source": "gh api repos/<owner>/<repo>/deployments (read-only)"
+ },
+ "localRebuild": {
+  "worktree": ".baselines/live-2072bd4 (git worktree, detached at 2072bd4; ignored locally via .git/info/exclude)",
+  "dist": ".baselines/live-2072bd4/dist",
+  "buildInfo": {
+   "version": "47e71d141d83",
+   "sha": "2072bd4924192ae5b3816166ad88564b29bdb5a9",
+   "files": 26,
+   "builtAt": "2026-12-13T10:07:32.826Z"
+  },
+  "packageLockSameAsHead": true,
+  "totalFiles": 34,
+  "totalBytes": 81034043
+ },
+ "identityWithLiveArtifacts": "未確認 — the deployed files were not downloaded; the rebuild uses the same commit and lockfile (build-info builtAt / precache version differ by build)",
+ "userStateFixture": {
+  "path": "tests/e2e/fixtures/d07-storage.json",
+  "sha256": "b1f566ff5d06ddbab2ac84c0a02a95a43505f105f440bbbc8bc5dcedd7a2da19",
+  "note": "captured on af7bc2f, whose src/ is identical to 2072bd4 (git diff 2072bd4 af7bc2f -- src is empty)"
+ },
+ "rebuild": "git worktree add --detach .baselines/live-2072bd4 2072bd4 && ln -s ../../node_modules .baselines/live-2072bd4/node_modules && (cd .baselines/live-2072bd4 && npm run build)",
+ "use": "UPGRADE_A=.baselines/live-2072bd4/dist UPGRADE_B=dist npx playwright test tests/e2e/pwa-upgrade.spec.ts --project=duo-chromium — NOTE: that spec asserts the Directive 04 upgrade (old calibration invalidated); the D07 upgrade from 2072bd4 must keep the calibration and enable LIVE CAMERA (R28) — its own check belongs to the deploy step",
+ "files": [
+  {
+   "path": ".nojekyll",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "assets/index-CvGTnQqE.js",
+   "bytes": 372381,
+   "sha256": "60ab5096b043fe71f274a2258963918717390a3d1d5534ffec230bb0503186f5"
+  },
+  {
+   "path": "assets/index-DVMzg_Vx.css",
+   "bytes": 38080,
+   "sha256": "92c84863319ce1342637968e759fdc902d9268cdd554b7832912d4bae645e055"
+  },
+  {
+   "path": "assets/three-B6c24-1o.js",
+   "bytes": 671714,
+   "sha256": "214ce5880f853791e0bdf5f6b2abe3bbf966659f348365a47a7e95326ef6fd09"
+  },
+  {
+   "path": "assets/virtual-observer-BIVUaunr.js",
+   "bytes": 9274,
+   "sha256": "652569aac6b856cd4424d665472923fd554034e996fb1ae96f3de427b831ac7f"
+  },
+  {
+   "path": "assets/vision_bundle-CnWbrpHF.js",
+   "bytes": 153922,
+   "sha256": "3da0b1257b598296f321c73ccbe248d8648759c4871904a154366566becf0b74"
+  },
+  {
+   "path": "assets/vrm-D9WqPePA.js",
+   "bytes": 146818,
+   "sha256": "51c1c9a758141a20d1ffc48ad5c8dbddcd9a70ad4a587606612d1e95d18a7a07"
+  },
+  {
+   "path": "build-info.json",
+   "bytes": 140,
+   "sha256": "5ed9fea9c129ccd2e6ca611802b3fde4bc981847c7c22cab291213b00fbddde8"
+  },
+  {
+   "path": "characters/extra/darkness-shibu.vrm",
+   "bytes": 10833864,
+   "sha256": "c15e17baf54d66bc1223223c9eed69bc0a82c185501a27f942bd3d48dd63def8"
+  },
+  {
+   "path": "characters/extra/mint.vrm",
+   "bytes": 9954144,
+   "sha256": "d6e25111b73e0e91ae6282977cfbd40dd663febab3734b5e31f1193bcf34614a"
+  },
+  {
+   "path": "characters/extra/sendagaya-shino.vrm",
+   "bytes": 9360772,
+   "sha256": "fd40926eb76c0ffa2791f4504ec491e74c73fa74a6d2e767e3b10f54788d5f7c"
+  },
+  {
+   "path": "characters/extra/vita.vrm",
+   "bytes": 8970316,
+   "sha256": "461e26cf4ce68f5d382e2a9dd2c6b7f930846b1e76318af09e0a8ab627883c96"
+  },
+  {
+   "path": "characters/extra/vivi.vrm",
+   "bytes": 10061608,
+   "sha256": "8ebb2accebc704ce995f8bc4d0b2fa7aac089cd0499acfe935e779620bd4d814"
+  },
+  {
+   "path": "characters/seed-san.vrm",
+   "bytes": 10917800,
+   "sha256": "624d0d554bc205bbdc33e22a68a2c3c20edebb3e573011ead8878a65e5329b23"
+  },
+  {
+   "path": "characters/thumbs/mint.jpg",
+   "bytes": 34466,
+   "sha256": "3b6e15449ccbe59a90f6662737eb753bdec95b7e60d5dd9389cad8a1193a6e2c"
+  },
+  {
+   "path": "characters/thumbs/seed-san.jpg",
+   "bytes": 36599,
+   "sha256": "6c12dd4976053dd1b9ae629671382cec872e6d911f728ea9758869700a5ad41f"
+  },
+  {
+   "path": "characters/thumbs/shibu.jpg",
+   "bytes": 38143,
+   "sha256": "a56d1c0524b497cc1efb5adfcbe0ea6a1270e46a260c72b11d9532db5e95ccd2"
+  },
+  {
+   "path": "characters/thumbs/shino.jpg",
+   "bytes": 31759,
+   "sha256": "cb171dd0551906a376b91d54afbcdcfc8f5496978d3686a716c9de3bf4de01e2"
+  },
+  {
+   "path": "characters/thumbs/vita.jpg",
+   "bytes": 34309,
+   "sha256": "fed76e1c60d611956e56f773c35e210a38b43287df91f5537b5b0a8d602dd908"
+  },
+  {
+   "path": "characters/thumbs/vivi.jpg",
+   "bytes": 33032,
+   "sha256": "e64a5690c76c710ac2acc013277bf095839bf5a8433e797ad0ae7c7ef17a6459"
+  },
+  {
+   "path": "icons/apple-touch-icon.png",
+   "bytes": 9267,
+   "sha256": "5bd687a6479a3334a1624d72ab012bb7c8bc9d84d914e2060db008b72fa890e4"
+  },
+  {
+   "path": "icons/icon-192.png",
+   "bytes": 10349,
+   "sha256": "8394655be9d24318382afd3abc2027a921fd165dd727257b250ed28db767417d"
+  },
+  {
+   "path": "icons/icon-512-maskable.png",
+   "bytes": 31448,
+   "sha256": "78df9bbcb07b5b8a0c38ad4086bbd92411eca8332a6ea0c0f2d08694ea9f5b90"
+  },
+  {
+   "path": "icons/icon-512.png",
+   "bytes": 39228,
+   "sha256": "0e2584c92e0955afbd3d7e5cb754fe35220306a261381cbe4637fe8a6391a139"
+  },
+  {
+   "path": "index.html",
+   "bytes": 1427,
+   "sha256": "1390f30ce39c07cf0f4d6d65f4368737bf7da031a60e2bc3bb0a645c3e91b281"
+  },
+  {
+   "path": "manifest.webmanifest",
+   "bytes": 597,
+   "sha256": "237c92bef5c9282e90e305b422b2ca089aa16588a70e3383d1a36817f1d757ea"
+  },
+  {
+   "path": "mediapipe/LICENSE.txt",
+   "bytes": 12331,
+   "sha256": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"
+  },
+  {
+   "path": "mediapipe/vision_wasm_internal.js",
+   "bytes": 336957,
+   "sha256": "63ccda62678e13d5070d638e067406717c299a6e72936979d7c6efc4ae9c272d"
+  },
+  {
+   "path": "mediapipe/vision_wasm_internal.wasm",
+   "bytes": 14936533,
+   "sha256": "c17c385bfc0000852dacf350f92c19a0e4bc353c2e17d96a866259bc9f68fe8e"
+  },
+  {
+   "path": "models/face_landmarker.task",
+   "bytes": 3758596,
+   "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
+  },
+  {
+   "path": "scenes/thumbs/dots.jpg",
+   "bytes": 55494,
+   "sha256": "ae6c5884970f651af217367b8a8a15e4b2ed9aeb9016d11f07c97f7f3279ea26"
+  },
+  {
+   "path": "scenes/thumbs/garden.jpg",
+   "bytes": 70098,
+   "sha256": "f47b7bf10a3b4ad247ae0938856845c477d8791cc42a00ec50b51eada661341a"
+  },
+  {
+   "path": "scenes/thumbs/meadow.jpg",
+   "bytes": 68258,
+   "sha256": "a2298c86a6b9bc78b2c030331904313fde90d7251cbc658481d28b847dfd2bd3"
+  },
+  {
+   "path": "sw.js",
+   "bytes": 4319,
+   "sha256": "16c661490db10cd4b34eba8901a969cd23130190aad91b4840eaceec7d558ff3"
+  }
+ ]
+}

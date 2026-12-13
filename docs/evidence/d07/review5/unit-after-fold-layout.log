@@ -1,0 +1,22 @@
+
+ RUN  v5.1.2 /Users/penny323/Spatial
+
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > constants are the spec values 1ms
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > estimated fold: ±(32 + 24) around the estimate 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > calibrated fold: ±32 only 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > bend band wider than the base widens the zone (half band + 8) 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > viewport segments with a hardware gap: the gap plus the base on each side 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > safe areas bound the regions 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > single-screen phone: no zone, visual top half, operations below 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 Hinge Exclusion Zone > the zone never leaves the viewport 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 dock below the character > no character → the dock is the lower region minus the 8 px margin 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 dock below the character > character soles below the zone push the dock down (soles + 8) 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 dock below the character > a character ending above the zone never pulls the dock into the zone 0ms
+ ✓ tests/unit/fold-layout.test.ts > D06 dock below the character > less than 120 px → compact (icon-only bar, one-row panels) 0ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  18:06:52
+   Duration  64ms (import 35%, transform 29%, tests 21%, worker 15%)
+
+npx vitest run tests/unit/fold-layout.test.ts --reporter=verbose  0.29s user 0.08s system 111% cpu 0.334 total

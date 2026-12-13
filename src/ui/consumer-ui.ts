@@ -132,9 +132,10 @@ export class ConsumerUI {
     const cs = getComputedStyle(this.safeProbe);
     return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
   }
+  /** D07 R48 / R49 (§15): the viewing-position step uses the Character Protected Area as well (its HUD lives in the dock) */
   private charOnStage(): boolean {
     const st = this.setup.step;
-    return (st === 'builder' || st === 'show') && this.app.active.id === 'proof' && this.ps.showingCharacter;
+    return (st === 'builder' || st === 'show' || st === 'position') && this.app.active.id === 'proof' && this.ps.showingCharacter;
   }
   applyLayout(): void {
     const L = this.app.layout;
@@ -280,7 +281,7 @@ export class ConsumerUI {
     this.lastStep = st;
     if (st === 'done') this.renderDone();
     if (st === 'home') this.renderHome();
-    if (st !== 'builder' && st !== 'show') this.cpa.reset();
+    if (st !== 'builder' && st !== 'show' && st !== 'position') this.cpa.reset();
     this.applyLayout();
     this.sync();
   }

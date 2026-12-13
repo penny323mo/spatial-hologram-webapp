@@ -195,3 +195,6 @@ body[data-setup="crease"] .dock { display: none; }
 .guide-hud.cam-only > :not(.cam-verify) { display: none !important; }
 /* over the show: above the show bar (返回 stays reachable) */
 body[data-setup="show"] .guide-hud.cam-only { bottom: calc(var(--dock-inset, 14px) + var(--bar-h, 56px) + 10px); }
+/* D07 R48 (§15): 查看問題 open — the problem list REPLACES the guidance (nothing stacks above it); 收起問題 restores it */
+.guide-hud.problems-open > .guide-msg, .guide-hud.problems-open > .guide-sub, .guide-hud.problems-open > .pills,
+.guide-hud.problems-open > .guide-progress, .guide-hud.problems-open > .guide-ready, .guide-hud.problems-open > .hud-camfix { display: none !important; }
