@@ -288,3 +288,70 @@ no Virtual Observer, no unrelated D06 / D07 journeys.
 | AC-B | no summary in a lost state, none after 取消 | 匯出摘要 in every STEP 4 state; stored at every end of a run; 設定 → 匯出校準摘要 after 取消 + reload; R36 scan — PASS |
 | AC-R53s | basic range 90° none · 105° 9 · 120° 18 · 135° 26 · 140° 27 mm (fine ≤ 5 mm everywhere); HFOV-68 basic leaves 60 mm eye error (dy 30, dz 52), direction ≤ 1.1°, distance +12.4 % | the same data (no threshold changed); wording: conditional equivalent field of view — PASS (data) |
 Existing tests changed: `d08-vcal.spec.ts` (contradiction detector also matches ◉ / 追蹤穩定; the R53-C / D texts now carry the real guard and the conditional-HFOV wording). Statuses: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.
+
+## 8. Independent Review Round 2 (PR #30 HEAD `d433c19`) — REQUEST CHANGES: R61 slow look-down reference drift
+Registered before any fix and before the Before evidence. Scope: R61 and the limited STEP 4 UX correction only. Kept
+unchanged (non-regression): every R50 – R60 / A / B rule, `KEEP_MS` 1.5 s, `HOLD_SPREAD_M` 4 mm, the sampler's
+requirements (400 ms / 4 frames / 300 ms / 4 mm), the fine / basic solver and its tolerances, `DEPTH_MODEL_RANGE`,
+`AIM_SIGMA_M`, the app's HFOV and IPD; no permanent freeze of the first position; the R53 identifiability limits stay
+published.
+
+### 8.1 Finding and root cause (verified on `d433c19` before writing this section)
+A scratch probe of the production `SightHolds` (vcalRig defaults, right target, look-down 25 mm lower / 15 mm closer;
+`holds.cur` / `holds.ref` logged every 50 ms) shows:
+- 250 ms look-down: the takes are `moving` during the drop (the residual changes > 4 mm within 300 ms), no hold forms
+  on the way; the first hold afterwards (y 228) is compared with `ref` (y 250) → suspect → `realign` (R56 works).
+- 750 / 1200 ms look-down (33 / 21 mm/s): the residual changes only 1.5 – 2.7 mm per 300 ms, so the UNCHANGED
+  stability rule keeps every take ok (status `stable` all the way). Each time the window mean leaves the current hold's
+  tolerance (5 mm height) a new hold starts; it is compared with `ref` = the PREVIOUS hold (Δy ≈ −5.7 mm, Δresidual ≈
+  1.5 mm < 4 mm) → not suspect → promoted to `ref`: 250 → 244.2 → 238.5 → 232.7 → 227.4 mm. The tap records the
+  looked-down eye: 750 ms y 225.1 mm, alignment error 6.8 mm → rejected centre; 1200 ms y 229.8 mm, 5.5 mm →
+  unchanged (HIGH).
+Root cause: `SightHolds.update()` measures a new hold against the previous hold and promotes every non-suspect hold to
+the reference, so a slow, continuous downward move is accepted in sub-threshold steps; the cumulative change from the
+position the person had established is never measured.
+
+### 8.2 Design (rules)
+- A TRUSTED ANCHOR per target, separate from candidate holds: the target's first eligible hold, or a later hold reached
+  from the anchor by a move that is NOT downward-vertical (sideways, upward, or back to the anchor's region).
+- A candidate hold is measured against the anchor with the CUMULATIVE displacement: downward (Δy ≤ −5 mm),
+  vertical-dominant (|Δy| ≥ 2·|Δx|) and material for this target (|Δresidual| > 2σ = 4 mm) → SUSPECT → `realign`,
+  nothing recorded (neither it nor an earlier sample is assumed right).
+- A downward-vertical move NEVER moves the anchor, material or not; the hold stays confirmable when its cumulative
+  residual change is within 2σ (e.g. a 10 mm drop at a side target = 2.7 mm), so the recorded alignment error stays
+  ≤ 4 mm.
+- Told apart by the anchor rule: a deliberate sideways re-alignment (sideways → new anchor); tracking noise (inside one
+  hold); a slow look-down (cumulative downward, material → realign); looking back (back within 2σ of the anchor's
+  residual → eligible); a naturally lower viewing height (the first hold IS the anchor); moving along the aiming plane
+  (the residual does not change → eligible). Not separable by the tracker: a deliberate DOWNWARD move at the same
+  sideways position — asked to re-align; re-aligning at the lower height along the sight plane brings the residual
+  back within 2σ and is eligible again (no permanent block).
+- Not done: no longer 1.5 s, no larger 4 mm, no lower sampling requirement, no solver change, no permanent first-hold
+  lock (the anchor follows sideways / upward / returning moves).
+
+### 8.3 Measurement
+Alignment error of a recorded sample = |record.filtered[0] − record.truthX| × 1000 (the target's sight plane at the
+recorded tracked height) — the raw alignment, NOT a solver residual. Reference = the anchor's height / residual; the
+actually recorded position; the confirmation's eligibility (status, confirm) and the result.
+
+### 8.4 UX (limited)
+The stage tap is THE STEP 4 action: card text 「望住條光線，直到佢變成一直線。」 and, when confirmable, 「保持望住條線，輕觸
+畫面確認。」; 「已經係直線」 stays as a plain fallback button (not the primary style); a recorded target shows a short
+green confirmation (the card frame + 「✓ …位置已成功記錄（n/3）」) before the next target. Kept: 1/3 – 3/3, neutral
+tracking colours, green only for a record / the cross-check, crease / character / pattern protection, drag / long press
+/ two fingers are not a confirmation, 返回 / 取消 / 重試 / 匯出摘要.
+
+### 8.5 Acceptance (AC-R61)
+| ID | Rule |
+|---|---|
+| A | the reviewer's inputs — vcalRig defaults; centre, left aligned (alignAndTap); right: moveTo + 1500 ms, lookDown(25, 15, d) for d = 250 / 500 / 750 / 900 / 1200, status after 1200 ms, then (A) pointerdown('stage') + 85 ms + pointerup, (B) pointerdown('button') + 85 ms + vcalAligned() — reproduced Before and corrected After |
+| B | after an anchor exists, a look-down never records a sample with an alignment error > 4 mm: either a sample ≤ 4 mm or nothing (`realign`) |
+| C | both sides looking down (centre normal; each side moveTo + 1500 ms, lookDown(25, 15, d), tap 1200 ms after the start, release after 85 ms): no basic result and no HIGH result caused by look-down samples > 4 mm |
+| D | deterministic matrix: drops 10 / 20 / 25 / 35 mm × durations 250 / 500 / 750 / 900 / 1200 / 1500 / 2000 ms × left / right / both × a tap during and after the drop → rule B for every run |
+| E | no over-blocking: a naturally lower eye height, a sideways re-alignment, 4 – 8 mm off then corrected and held, a look-down then back, moving along the aiming plane, the R56 fast look-down and the R59 boundary — all still complete; a false-refusal rate over noisy normal sessions is reported |
+
+### 8.6 Tests (G1)
+Unit: new `tests/unit/d08-review2.test.ts` (same file Before on `d433c19` / After), plus the directly affected
+`d08-review1`, `d08-vcal`, `d07-review2`. e2e: new `tests/e2e/d08-review2.spec.ts` — slow look-down → realign → look
+back → stage tap success (video), a normal stage-tap journey, the new STEP 4 prompts (screenshot); controls: the
+`d08-review1.spec.ts` R56 stage tap, R57 and R58 cases. No Full Regression, no Virtual Observer, no D06 / D07 journeys.
