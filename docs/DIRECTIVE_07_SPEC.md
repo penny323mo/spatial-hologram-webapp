@@ -971,8 +971,10 @@ Written after the runs (Before on `add26a3`, then After); no AC or threshold was
   (no protected area) — root cause 1 confirmed.
 - After: every AC met on the four viewports × five states — character pixels under the HUD 0 everywhere (the character
   drawn: 6 600 – 9 760 pixels), HUD top ≥ soles + 8 (normal 779 / 688 / 628 / 594; 查看問題 699 / 634 / 591 / 591 = the
-  dock top, the list scrolls), one action row, 收起問題 restores the normal state, camera states unchanged (R47), the
-  model box and the CPA identical Before / After.
+  dock top, the list scrolls), one action row, 收起問題 restores the normal state, camera states unchanged (R47). Before /
+  After (corrected after the round-4 acceptance): the character model box is identical in 20 / 20 states and the CPA
+  bottom (soles) in 20 / 20, the whole CPA rectangle only in 5 / 20 — its left / right / top follow the idle animation
+  of the hands and head (up to 17 px horizontally, 2 px vertically); the planted feet do not move.
 - Re-runs: `fold-layout` unit 12 / 12; R47 e2e 1 / 1.
 - PWA baseline (§15.3): worktree `.baselines/live-2072bd4` built (build-info sha `2072bd4…`, version `47e71d141d83`);
   manifest with sha256 of its 34 files: `docs/evidence/d07/upgrade-baseline/live-2072bd4.json`.

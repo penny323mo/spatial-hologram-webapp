@@ -16,11 +16,13 @@ Last updated: 2026-12-11 (Directive 05.1 coded on `feat/directive-05`; b642b2e L
 | Round-3 conditions R45 – R47 (spec §14) | CODED · TESTED (simulated) — R45 the camera start never waits for an out-of-date list request (newest list or 3 s; a timeout = 未能讀取鏡頭清單 + 重試, never a confirmation); R46 a session-only confirmation holds for its stream and evidence class only; R47 the camera panel replaces the position guidance (HUD top 781 – 804 vs soles 678; was 508 – 549) — `REPORT.md` §9 |
 | Round-4 UI correction R48 + R49 (spec §15) | CODED · TESTED (simulated) — the viewing-position HUD lives in the dock (real Character Protected Area + 8 px, hinge zone, safe area); 查看問題 replaces the guidance (收起問題); one action row; 0 character pixels under the HUD on 669×951 / 626×860 / 669×800 / 669×800 + safe 34 × 5 states (Before up to 4091) — `REPORT.md` §10 |
 | PWA upgrade baseline | live `2072bd4` kept before any deploy: worktree `.baselines/live-2072bd4` (built) + manifest `docs/evidence/d07/upgrade-baseline/live-2072bd4.json`; fixture `tests/e2e/fixtures/d07-storage.json` |
-| CODE_REVIEW_ACCEPTED | R28 – R47 (independent review rounds 1 – 4) · R48 / R49 waiting for the reviewer |
-| DEPLOYED · LIVE_VERIFIED | NO · NO (PR #28 Draft — merge / deploy / verify-live only after the Owner's explicit approval) |
+| CODE_REVIEW_ACCEPTED | R28 – R49 (independent review rounds 1 – 4 and the final acceptance of `b64d706`; the only follow-up is a documentation correction of §15.4 / REPORT §10.1) |
+| PROTOTYPE_DEPLOYMENT_APPROVED | YES — Owner, D07 final acceptance |
+| DEPLOYED · LIVE_VERIFIED | pending — the merge of PR #28 runs build → deploy → verify-live (recorded after the run) |
+| PWA_UPGRADE_VERIFIED | pending — `2072bd4` → the deployed build on the live origin (Chromium) after the deploy; reviewer: local origin, Chromium, passed |
 | DEVICE_VALIDATION | PENDING — old calibration kept + LIVE CAMERA after the PWA upgrade from `2072bd4`; background return / camera recovery; STEP 4 real tracking rate and waiting time; camera deviceId / label stability and devicechange / enumerateDevices timing on iOS; heat / battery |
 | VISUAL_ACCEPTANCE | PENDING — dot field continuity across the crease; upper / lower grass consistency; character foot drift and side tilt; controls never covering the stage. Simulated results do not establish the glasses-free 3D effect |
-| Owner | NOT MERGED · NOT DEPLOYED · DEVICE_VALIDATION_PENDING (camera deviceId / label stability on the device 未確認) |
+| Owner | PROTOTYPE_DEPLOYMENT_APPROVED · GATE-R7 = DEVICE_VALIDATION_PENDING (camera deviceId / label stability on the device 未確認) |
 
 ## Owner device feedback with Directive 05 (2026-12-11, build up to `b642b2e`)
 Calibration flow basically satisfactory · perspective / head tracking good · one-eye viewing already gives a

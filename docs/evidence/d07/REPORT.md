@@ -482,8 +482,10 @@ Spec §15 (before any fix, `45d9867`); test + Before `0606f09`; fix + After: the
 | 669 × 800 + safe 34 | 571 | **540 / 345** → 594 / 0 | **432 / 4091** → 591 / 0 | **540 / 345** → 594 / 0 | 596 / 0 → 596 / 0 | 597 / 0 → 597 / 0 |
 Bold = failing Before. The character is really drawn in every state (6 600 – 9 760 pixels). After: the problem list
 replaces the guidance and scrolls inside the dock, the toggle reads 收起問題, the four actions sit in one row (≥ 106 × 52,
-hit-tests on the buttons, all below the hinge zone), translucent, the centre target (bottom 240 – 273) free; the model box
-and the CPA are identical Before and After (nothing moved or scaled). The app's own dock top in the position step was the
+hit-tests on the buttons, all below the hinge zone), translucent, the centre target (bottom 240 – 273) free. Before /
+After (corrected after the round-4 acceptance): the character model box is identical in 20 / 20 states (nothing moved
+or scaled) and the CPA bottom (soles) in 20 / 20; the whole CPA rectangle only in 5 / 20 — its left / right / top follow
+the idle animation of the hands and head (up to 17 px horizontally, 2 px vertically). The app's own dock top in the position step was the
 hinge-zone bottom Before and is the protected area + 8 After (e.g. 699 at 669 × 951). Screenshots:
 `review5/e2e-{before,after}/<viewport>-{normal,problems,closed,confirm,devices}.jpg`.
 
