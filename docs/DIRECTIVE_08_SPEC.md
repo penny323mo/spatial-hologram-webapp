@@ -428,3 +428,56 @@ slow-look-down recovery `d08-review2.spec.ts`; typecheck / build. No Full Regres
 | 08 | e2e: `realign` for 9.6 s, no recovery on screen | e2e: realign → 【重新對準呢個位置】 (48 px high, not over the picture, not across the crease) → centre / left records unchanged → fresh sample → picture tap → 校準完成 (right y 225.1, 0.03 mm) — PASS |
 No existing test or acceptance assertion was changed. Statuses: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED ·
 CODE_REVIEW_PENDING · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING.
+
+## 10. Independent Review Round 4 (PR #30 HEAD `8377a00`) — ACCEPT WITH CONDITIONS: R63, R64
+Registered before any fix and before the Before evidence. Scope: R63 and R64 only. Kept unchanged (non-regression):
+every R50 – R62 / A / B rule and its acceptance; HFOV, IPD, the solver, the camera model, the look-down rule and every
+calibration tolerance; `FRESH_MS` 300, the hold rules (400 ms window, 300 ms span, 4 frames, 4 mm), the R59 lifetime
+(`KEEP_MS` 1.5 s), the R40A / R44 rate policy and its history (kept across a target change or a retry; reset only on a
+new stream / time base as before); no new persistent storage of eye positions or camera identity.
+
+### 10.1 Time definitions (all on the `performance.now()` time origin of the page)
+- **capture time** `t` — the sample's frame time: rVFC `captureTime` when the browser gives one (`source`
+  'captureTime' — the moment the camera captured the frame); else `presentationTime` ('presentationTime' — when the
+  frame was presented, AFTER its capture by an unknown pipeline delay); else the rVFC / timer callback time ('callback'
+  — later still). Only 'captureTime' is a capture time in the strict sense.
+- **arrival time** `seenAt` — the render tick at which the sampler first received the sample (after the face model).
+- **retryAt** — `performance.now()` when the target (re)started: the target appeared, 【重新對準呢個位置】 /
+  「重試呢個位置」.
+- **pointerdown** — the confirmation's decision time (`tapLock.at`; the button's click without a pointerdown decides at
+  the click); **pointerup** — when the stage tap is accepted (≤ 700 ms, ≤ 12 px later). `sampleAgeMs` = pointerdown −
+  the newest sample's arrival.
+
+### 10.2 R63 MEDIUM — the hold window after a (re)start (verified on `8377a00`)
+`SightSampler.restart(now)` set only the ARRIVAL boundary (`since`); `take()` / `progress()` keep samples with
+`seenAt ≥ since`. A frame captured before the retry but arriving after it (the camera / face-model latency) entered the
+window: reviewer, confirm 410 ms after the retry — window start −17 / −83 / −150 / −250 ms for 20 / 80 / 150 / 250 ms
+latency. Rule: `restart(now)` also sets a FRAME-TIME boundary; a sample counts for the hold only when `seenAt ≥ since`
+AND `t ≥ retryAt`, in `take()` and `progress()` alike. For 'captureTime' this is exact (no frame captured before the
+retry). For 'presentationTime' / 'callback' the same comparison is the strongest the page can make (same clock, but
+not a capture time): the window holds no frame PRESENTED / processed before the retry; frames captured up to one
+pipeline delay earlier remain possible — the summary reports the time source. Not changed: `lost()` (the re-acquisition
+rule), the rate history, every hold threshold; no fixed waiting time is added — the window simply waits for enough new
+frames.
+
+### 10.3 R64 LOW — the R62 evidence computation
+`tests/unit/d08-review3.test.ts` computed the window start as `tapAt + 85 − sampleAgeMs − captureToArrivalMs − spanMs`,
+but `sampleAgeMs` is measured from pointerdown (`tapAt`), not pointerup: the +85 ms was wrong. The reported "+52 / +68 ms
+after the retry" were really about −33 / −17 ms — AC-R62-04 (the whole window captured after the retry) was NOT met by
+`8377a00`. Fix: the computation without +85, an explicit assertion, and the unrounded window times (the in-memory
+record keeps the window's first / last capture time and the confirmation time; nothing new is stored persistently).
+
+### 10.4 Acceptance
+| ID | Rule |
+|---|---|
+| AC-R63-01 | latency 20 / 80 / 150 / 250 ms × a confirmation 410 / 500 / 600 ms after the retry (the reviewer's R62 input): when a record is made, every frame of its window was captured at or after retryAt (unrounded); when there are not enough new frames the target keeps waiting and completes once they exist |
+| AC-R63-02 | a different position before / after the retry: no pre-retry frame in the new window; the filter's normal lag is reported apart from the sampler's frame choice |
+| AC-R63-03 | old frames still in flight at the retry, a short tracking stop after it, the same frame re-delivered: none of them completes a confirmation |
+| AC-R63-04 | the six R62 cases still complete; the extra waiting time against `8377a00` is reported |
+| AC-R64 | the corrected computation (no +85 ms) with an explicit assertion; REPORT / CURRENT / PR text about "+52 – 68 ms" corrected |
+
+### 10.5 Tests (G1)
+New `tests/unit/d08-review4.test.ts` (Before on `8377a00`, After); `d08-review3` (R62, with the R64 correction); the
+sampler-related `d08-vcal`, `vcal-r25-r27` (R25e), `d07-review2` (R40A / R44 / R40B), `d08-review1` (R59); e2e: the R62
+recovery journey (`d08-review3.spec.ts`) and the normal quick-calibration control (`d08-vcal.spec.ts` A); typecheck /
+build. No Full Regression, Virtual Observer, D06 / D07.
