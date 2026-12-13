@@ -79,7 +79,7 @@ export interface VcalState {
   /** 揀位置重做: the result screen shows the three targets to choose from */
   picking: boolean;
 }
-export interface VcalTargetDiag { attempts: number; recorded: number; refusals: Record<string, number>; hold: { frames: number; spreadMm: number; spanMs: number } | null; keptAgeMs: number | null; moveRatio: number | null }
+export interface VcalTargetDiag { attempts: number; recorded: number; refusals: Record<string, number>; hold: { frames: number; spreadMm: number; spanMs: number } | null; keptAgeMs: number | null; moveRatio: number | null; retries: number }
 /** D08 §2.1: the ONE STEP 4 status the card shows; `confirm` = 「已經係直線」 may be pressed (R51) */
 export interface VcalStatusView { kind: SightStatusKind | 'recorded' | 'refused'; confirm: boolean; progress: number; text: string; stuck: boolean }
 const SIDE_ZH: Record<SightSide, string> = { centre: '中間', left: '左邊', right: '右邊' };
@@ -103,10 +103,11 @@ export function vcalStatusText(kind: SightStatusKind, side: SightSide, confirm: 
     // R61 UX (spec §8.4): the picture tap is THE action — no need to look down for a button
     case 'stable': return '◉ 追蹤穩定：保持望住條線，輕觸畫面確認。';
     case 'held': return '◉ 已捕捉頭先穩定嘅位置：保持望住條線，輕觸畫面確認。';
-    case 'realign': return '⚠ 頭部位置喺確認前向下移咗（可能係低頭搵掣）。請望返畫面重新對準，見到直線就輕觸畫面確認。';
+    // D08 review 3 R62: a still head may not have been aligned yet — the person can re-anchor HERE explicitly
+    case 'realign': return '⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。';
   }
 }
-const newDiag = (): Record<SightSide, VcalTargetDiag> => Object.fromEntries((['centre', 'left', 'right'] as const).map((sd) => [sd, { attempts: 0, recorded: 0, refusals: {}, hold: null, keptAgeMs: null, moveRatio: null }])) as Record<SightSide, VcalTargetDiag>;
+const newDiag = (): Record<SightSide, VcalTargetDiag> => Object.fromEntries((['centre', 'left', 'right'] as const).map((sd) => [sd, { attempts: 0, recorded: 0, refusals: {}, hold: null, keptAgeMs: null, moveRatio: null, retries: 0 }])) as Record<SightSide, VcalTargetDiag>;
 export interface VcalBinding { role: CameraRole; deviceId: string | null; stream: number }
 type CameraRole = 'inner' | 'outer' | 'other';
 /** where a calibration run ends without success: the draft is rolled back (R21) */
@@ -576,7 +577,7 @@ export class SetupController {
     else st = { kind: sightStatus({ take, kept: false, move, tracking: !!eye }).kind, confirm: false };
     // R60: nothing is confirmable while 「✓ …位置已成功記錄」 is shown (no double tap onto the next target)
     if (this.flash?.kind === 'recorded' && now < this.flash.until) st = { ...st, confirm: false };
-    if (st.kind === 'move' || st.kind === 'wrong-way') this.moveSince ||= now;
+    if (st.kind === 'move' || st.kind === 'wrong-way' || st.kind === 'realign') this.moveSince ||= now; // R62b: realign counts too
     else this.moveSince = 0;
     // no trap: a long `move` / `wrong-way`, or a stable wrong-way hold (a mirrored camera), offers the advanced steps
     const stuck = (!!this.moveSince && now - this.moveSince >= STUCK_MS) || (st.kind === 'wrong-way' && take.ok);
@@ -891,6 +892,22 @@ export class SetupController {
     app.eyeOverride = null;
     this.go('done');
     return true;
+  }
+  /**
+   * D08 review 3 R62 (spec §9.2): 重新對準呢個位置 / 重試呢個位置 — the CURRENT target only. The ONE binding rule first
+   * (an invalid binding resets as before); then the target's anchor, candidate holds, kept sample, locked tap, entry
+   * position and hold window start again (only frames after now count); the other targets' records, observations and
+   * binding stay; nothing is recorded — the person holds still again and confirms actively.
+   */
+  vcalRetryTarget(): void {
+    const v = this.vcal;
+    if (!v || !v.stage.startsWith('sight-')) return;
+    const problem = this.vcalBindingProblem();
+    if (problem) return this.vcalOnDrift(problem);
+    if (!v.sightBind) return this.vcalSight('centre');
+    const side = v.stage.slice(6) as SightSide;
+    v.diag[side].retries++;
+    this.vcalSight(side, true);
   }
   /** D08 R55 / review 1 R60: what the main retry of the review plan measures again (none unless the plan shows it) */
   get vcalRedoSides(): SightSide[] {

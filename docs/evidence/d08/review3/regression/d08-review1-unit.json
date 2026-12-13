@@ -1,0 +1,2915 @@
+{
+ "phase": "review3-controls",
+ "R56_timeline": [
+  {
+   "T": 250,
+   "atTap": {
+    "kind": "held",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 247.5,
+   "residualMm": 0.69,
+   "keptAgeMs": 50,
+   "hold": {
+    "frames": 12,
+    "spreadMm": 3.5338869029645643,
+    "spanMs": 366.66666666667334,
+    "source": "kept",
+    "sampleAgeMs": 50,
+    "captureToArrivalMs": 33,
+    "keptAgeMs": 50
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 450,
+   "atTap": {
+    "kind": "held",
+    "confirm": true,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": true,
+   "refusal": null,
+   "eyeYmm": 247.5,
+   "residualMm": 0.69,
+   "keptAgeMs": 250,
+   "hold": {
+    "frames": 12,
+    "spreadMm": 3.5338869029645643,
+    "spanMs": 366.66666666667334,
+    "source": "kept",
+    "sampleAgeMs": 250,
+    "captureToArrivalMs": 33,
+    "keptAgeMs": 250
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 700,
+   "atTap": {
+    "kind": "realign",
+    "confirm": false,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": false,
+   "refusal": {
+    "kind": "refused",
+    "text": "⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。"
+   },
+   "eyeYmm": 250,
+   "residualMm": 0,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.0038182558678989675,
+    "spanMs": 399.99999999998545,
+    "source": "live",
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 900,
+   "atTap": {
+    "kind": "realign",
+    "confirm": false,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": false,
+   "refusal": {
+    "kind": "refused",
+    "text": "⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。"
+   },
+   "eyeYmm": 250,
+   "residualMm": 0,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.003819615860586878,
+    "spanMs": 399.99999999998545,
+    "source": "live",
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 1200,
+   "atTap": {
+    "kind": "realign",
+    "confirm": false,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": false,
+   "refusal": {
+    "kind": "refused",
+    "text": "⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。"
+   },
+   "eyeYmm": 250,
+   "residualMm": 0,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.003820141164651014,
+    "spanMs": 399.99999999998545,
+    "source": "live",
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 1500,
+   "atTap": {
+    "kind": "realign",
+    "confirm": false,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": false,
+   "refusal": {
+    "kind": "refused",
+    "text": "⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。"
+   },
+   "eyeYmm": 250,
+   "residualMm": 0,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.0038202373989215666,
+    "spanMs": 399.99999999998545,
+    "source": "live",
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 1600,
+   "atTap": {
+    "kind": "realign",
+    "confirm": false,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": false,
+   "refusal": {
+    "kind": "refused",
+    "text": "⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。"
+   },
+   "eyeYmm": 250,
+   "residualMm": 0,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.0038202467440018317,
+    "spanMs": 399.99999999998545,
+    "source": "live",
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  },
+  {
+   "T": 2000,
+   "atTap": {
+    "kind": "realign",
+    "confirm": false,
+    "eyeY": 225
+   },
+   "recordedAtFirstTap": false,
+   "refusal": {
+    "kind": "refused",
+    "text": "⚠ 觀看高度改變咗（可能係低頭搵掣）。請望返畫面再對準；如果你已經調整好坐姿，可以撳「重新對準呢個位置」。"
+   },
+   "eyeYmm": 250,
+   "residualMm": 0,
+   "keptAgeMs": null,
+   "hold": {
+    "frames": 13,
+    "spreadMm": 0.0038202577503781976,
+    "spanMs": 399.99999999998545,
+    "source": "live",
+    "sampleAgeMs": 17,
+    "captureToArrivalMs": 33
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   },
+   "note": ""
+  }
+ ],
+ "R56_matrix": [
+  {
+   "dy": 10,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -1.63,
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.509712106340947,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.00021547531765808703,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -2.7,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.03782252866474378,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.00020637918517196763,
+     "spanMs": 399.99999999999636,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 1.52,
+    "eyeYmm": 244.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.5597777073947947,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 2.7,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0448363593803236,
+     "spanMs": 399.99999999999636,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -1.63,
+    "eyeYmm": 244,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 2.509712106340947,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 1.51,
+    "eyeYmm": 244.4,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 2.611590182006407,
+     "spanMs": 399.99999999999636,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 10,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": -2.7,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.03782252866474378,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 2.7,
+    "eyeYmm": 240.1,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.044840436435683584,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.98,
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9276992358895506,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 200,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 200
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0002061999973823614,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0038223072891946375,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.00027146258486931973,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.81,
+    "eyeYmm": 247,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.5181224706252316,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 217,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 217
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.004386861899130512,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.98,
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.9276992358895506,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 200,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 200
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.98,
+    "eyeYmm": 246.4,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.927316827256902,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 200,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 200
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 20,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0038223072891946375,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0037679247350264067,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.54,
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.0104898582976327,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 267,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 267
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.00020037270054285017,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0032863355801937555,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.00027146258507748655,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.69,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.5338869029645643,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 250,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 250
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.003819615860586878,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.54,
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.0104898582976327,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 267,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 267
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.54,
+    "eyeYmm": 248,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.009700816534344,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 267,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 267
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 25,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0032863355801937555,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.003249202489521985,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.68,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.778604268484087,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 267,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 267
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.00019386701360923908,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0028402127152660217,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.00027146258532728673,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.51,
+    "eyeYmm": 248.1,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.1373722375769297,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 283,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 283
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0032971800481562674,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.68,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.778604268484087,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 267,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 267
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.68,
+    "eyeYmm": 247.5,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.77777706377648,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 267,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 267
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 30,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0028402127152660217,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0028089085390703428,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.46,
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.083235131916537,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 300,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 300
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.00018677924248922118,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0024367603254915604,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.00027146258563259806,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.62,
+    "eyeYmm": 247.7,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.8154701511078084,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 283,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 283
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "right",
+   "T": 900,
+   "left": {
+    "first": true,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 0.0015350047048029447,
+     "spanMs": 366.66666666667334,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0028620398948298043,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 17,
+     "captureToArrivalMs": 33
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left+right",
+   "T": 450,
+   "left": {
+    "first": true,
+    "residualMm": -0.46,
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.083235131916537,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 300,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 300
+    }
+   },
+   "right": {
+    "first": true,
+    "residualMm": 0.46,
+    "eyeYmm": 248.3,
+    "hold": {
+     "frames": 12,
+     "spreadMm": 3.0819066673322544,
+     "spanMs": 366.66666666667334,
+     "source": "kept",
+     "sampleAgeMs": 300,
+     "captureToArrivalMs": 33,
+     "keptAgeMs": 300
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  {
+   "dy": 35,
+   "sides": "left+right",
+   "T": 900,
+   "left": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0024367603254915604,
+     "spanMs": 400,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 33
+    }
+   },
+   "right": {
+    "first": false,
+    "residualMm": 0,
+    "eyeYmm": 250,
+    "hold": {
+     "frames": 13,
+     "spreadMm": 0.0024182128677829873,
+     "spanMs": 399.99999999998545,
+     "source": "live",
+     "sampleAgeMs": 0,
+     "captureToArrivalMs": 30
+    }
+   },
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  }
+ ],
+ "R56_readjust": {
+  "corrected": {
+   "residualMm": -0.14,
+   "result": {
+    "outcome": "unchanged",
+    "code": "ok",
+    "redo": [],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 2.0816681711721685e-14,
+     "pass": true,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 0,
+     "regressionLimitMm": 2,
+     "regressionPass": true
+    },
+    "step": "done"
+   }
+  },
+  "fastMove": {
+   "status": {
+    "kind": "moving",
+    "confirm": false
+   },
+   "recorded": false,
+   "residualMm": null
+  },
+  "slowDrift": {
+   "status": {
+    "kind": "stable",
+    "confirm": true
+   },
+   "recorded": true,
+   "residualMm": -6.25
+  }
+ },
+ "R56_stageTap": {
+  "drag": 0,
+  "longPress": 0,
+  "lockedEyeYmm": 250,
+  "residualMm": 0,
+  "result": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "redo": [],
+   "validation": {
+    "residCurrentMm": 2.0816681711721685e-14,
+    "residChosenMm": 2.0816681711721685e-14,
+    "pass": true,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 0,
+    "regressionLimitMm": 2,
+    "regressionPass": true
+   },
+   "step": "done"
+  }
+ },
+ "R57_cases": {
+  "centreWrong7": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "centre"
+   ],
+   "validation": {
+    "residCurrentMm": 6.999999999999999,
+    "residChosenMm": 6.999999999999999,
+    "pass": false,
+    "absLimitMm": 5,
+    "absPass": false,
+    "regressionMm": 0,
+    "regressionLimitMm": 2,
+    "regressionPass": true
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "用左右計出嚟嘅修正之後，中間仍然差 7.0 毫米（上限 5 毫米）。中間同左右唔一致（左右之間一致）。只需要「重新確認中間」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+   }
+  },
+  "leftWrong8": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "left"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": -4.0000000000000036,
+    "pass": false,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 4.0000000000000036,
+    "regressionLimitMm": 2,
+    "regressionPass": false
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 4.0 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。左邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認左邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+   }
+  },
+  "rightWrong8": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "right"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 4.0000000000000036,
+    "pass": false,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 4.0000000000000036,
+    "regressionLimitMm": 2,
+    "regressionPass": false
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 4.0 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+   }
+  },
+  "sameDirection5": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "left",
+    "right"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": -5.000000000000004,
+    "pass": false,
+    "absLimitMm": 5,
+    "absPass": false,
+    "regressionMm": 5.000000000000004,
+    "regressionLimitMm": 2,
+    "regressionPass": false
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "用左右計出嚟嘅修正之後，中間仍然差 5.0 毫米（上限 5 毫米）。分唔到係邊個位置出問題。建議「重新確認左右」（中間會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+   }
+  },
+  "opposite3": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "redo": [],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 0,
+    "pass": true,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 0,
+    "regressionLimitMm": 2,
+    "regressionPass": true
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-retry-main",
+    "actions": [
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "量度唔完整，請「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+   }
+  },
+  "opposite6": {
+   "outcome": "basic",
+   "code": "model",
+   "redo": [],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 0,
+    "pass": true,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 0,
+    "regressionLimitMm": 2,
+    "regressionPass": true
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-use-basic",
+    "actions": [
+     "vc-use-basic",
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 12.0 毫米（精確校準容許 10.5 毫米）：可能係左右停嘅位置有少少偏差，亦可能係鏡頭視角同預設唔同——如果係鏡頭視角引起，相當於約 67°（條件式估算，唔係量度值；預設 62°）。可以「使用基本校準」繼續（會標示為「基本」）；或者「重新確認左右」、「揀位置重做」、「由頭再做」。"
+   }
+  },
+  "lookDownRight25": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "right"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": -3.3999999999999932,
+    "pass": false,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 3.3999999999999932,
+    "regressionLimitMm": 2,
+    "regressionPass": false
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.4 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+   }
+  },
+  "lookDownLeft25": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "left"
+   ],
+   "validation": {
+    "residCurrentMm": 0,
+    "residChosenMm": 3.3999999999999932,
+    "pass": false,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 3.3999999999999932,
+    "regressionLimitMm": 2,
+    "regressionPass": false
+   },
+   "culprit": null,
+   "plan": {
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.4 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。左邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認左邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+   }
+  }
+ },
+ "R57_controller": {
+  "first": {
+   "outcome": "rejected",
+   "code": "centre",
+   "redo": [
+    "right"
+   ],
+   "validation": {
+    "residCurrentMm": 2.0816681711721685e-14,
+    "residChosenMm": 3.4997169944458935,
+    "pass": false,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 3.4997169944458726,
+    "regressionLimitMm": 2,
+    "regressionPass": false
+   },
+   "step": "vcal",
+   "note": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.5 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+   "plan": {
+    "title": "未能完成交叉驗證",
+    "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.5 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "redo": [
+     "right"
+    ]
+   },
+   "redoSides": [
+    "right"
+   ]
+  },
+  "redoStage": "sight-right",
+  "second": {
+   "outcome": "unchanged",
+   "code": "ok",
+   "redo": [],
+   "validation": {
+    "residCurrentMm": 2.0816681711721685e-14,
+    "residChosenMm": 2.0816681711721685e-14,
+    "pass": true,
+    "absLimitMm": 5,
+    "absPass": true,
+    "regressionMm": 0,
+    "regressionLimitMm": 2,
+    "regressionPass": true
+   },
+   "step": "done",
+   "note": "",
+   "redoSides": [],
+   "plan": null
+  }
+ },
+ "R58": {
+  "none": {
+   "offered": "basic",
+   "step": "done",
+   "stage": "review",
+   "resets": [],
+   "memory": {
+    "setupComplete": true,
+    "level": "basic"
+   },
+   "localStorageUnchanged": false,
+   "reload": {
+    "setupComplete": true,
+    "level": "basic"
+   }
+  },
+  "stream": {
+   "offered": "basic",
+   "step": "vcal",
+   "stage": "sight-centre",
+   "resets": [
+    "stream"
+   ],
+   "memory": {
+    "setupComplete": false,
+    "level": null
+   },
+   "localStorageUnchanged": true,
+   "reload": {
+    "setupComplete": false,
+    "level": null
+   }
+  },
+  "epoch": {
+   "offered": "basic",
+   "step": "vcal",
+   "stage": "sight-centre",
+   "resets": [
+    "tracking"
+   ],
+   "memory": {
+    "setupComplete": false,
+    "level": null
+   },
+   "localStorageUnchanged": true,
+   "reload": {
+    "setupComplete": false,
+    "level": null
+   }
+  },
+  "camera": {
+   "offered": "basic",
+   "step": "vcal",
+   "stage": "lines",
+   "resets": [
+    "camera"
+   ],
+   "memory": {
+    "setupComplete": false,
+    "level": null
+   },
+   "localStorageUnchanged": true,
+   "reload": {
+    "setupComplete": false,
+    "level": null
+   }
+  },
+  "geometry": {
+   "offered": "basic",
+   "step": "vcal",
+   "stage": "sight-centre",
+   "resets": [
+    "geometry"
+   ],
+   "memory": {
+    "setupComplete": false,
+    "level": null
+   },
+   "localStorageUnchanged": true,
+   "reload": {
+    "setupComplete": false,
+    "level": null
+   }
+  },
+  "stopped": {
+   "offered": "basic",
+   "step": "vcal",
+   "stage": "sight-centre",
+   "resets": [
+    "inactive"
+   ],
+   "memory": {
+    "setupComplete": false,
+    "level": null
+   },
+   "localStorageUnchanged": true,
+   "reload": {
+    "setupComplete": false,
+    "level": null
+   }
+  }
+ },
+ "R59": {
+  "1499": {
+   "confirm": true,
+   "kind": "held",
+   "recorded": true,
+   "keptAgeMs": 1499,
+   "captureToArrivalMs": 33
+  },
+  "1500": {
+   "confirm": true,
+   "kind": "held",
+   "recorded": true,
+   "keptAgeMs": 1500,
+   "captureToArrivalMs": 33
+  },
+  "1501": {
+   "confirm": false,
+   "kind": "tracking",
+   "recorded": false,
+   "keptAgeMs": null,
+   "captureToArrivalMs": null
+  },
+  "1750": {
+   "confirm": false,
+   "kind": "tracking",
+   "recorded": false,
+   "keptAgeMs": null,
+   "captureToArrivalMs": null
+  },
+  "1800": {
+   "confirm": false,
+   "kind": "tracking",
+   "recorded": false,
+   "keptAgeMs": null,
+   "captureToArrivalMs": null
+  }
+ },
+ "R60_plans": {
+  "centre/first/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-estimate"
+   ],
+   "text": "用左右計出嚟嘅修正之後，中間仍然差 7.0 毫米（上限 5 毫米）。中間同左右唔一致（左右之間一致）。只需要「重新確認中間」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "centre/valid/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-keep"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-keep"
+   ],
+   "text": "用左右計出嚟嘅修正之後，中間仍然差 7.0 毫米（上限 5 毫米）。中間同左右唔一致（左右之間一致）。只需要「重新確認中間」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。原有設定會保留（「保留原有設定」）。"
+  },
+  "centre/first/repeat": {
+   "primary": "vc-retry-main",
+   "actions": [
+    "vc-retry-main",
+    "vc-pick-target",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-estimate"
+   ],
+   "text": "同一個問題再出現咗：用左右計出嚟嘅修正之後，中間仍然差 7.0 毫米（上限 5 毫米）。建議「由頭再做」三個位置，或者用「進階校準」；亦可以「揀位置重做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "right/first/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-estimate"
+   ],
+   "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 4.0 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "right/valid/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-keep"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-keep"
+   ],
+   "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 4.0 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。原有設定會保留（「保留原有設定」）。"
+  },
+  "right/first/repeat": {
+   "primary": "vc-retry-main",
+   "actions": [
+    "vc-retry-main",
+    "vc-pick-target",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-estimate"
+   ],
+   "text": "同一個問題再出現咗：左右計出嚟嘅修正會令中間由 0.0 毫米變成 4.0 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。建議「由頭再做」三個位置，或者用「進階校準」；亦可以「揀位置重做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "same/first/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-estimate"
+   ],
+   "text": "用左右計出嚟嘅修正之後，中間仍然差 5.0 毫米（上限 5 毫米）。分唔到係邊個位置出問題。建議「重新確認左右」（中間會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "same/valid/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-keep"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-keep"
+   ],
+   "text": "用左右計出嚟嘅修正之後，中間仍然差 5.0 毫米（上限 5 毫米）。分唔到係邊個位置出問題。建議「重新確認左右」（中間會保留）；亦可以「揀位置重做」或者「由頭再做」。原有設定會保留（「保留原有設定」）。"
+  },
+  "same/first/repeat": {
+   "primary": "vc-retry-main",
+   "actions": [
+    "vc-retry-main",
+    "vc-pick-target",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-estimate"
+   ],
+   "text": "同一個問題再出現咗：用左右計出嚟嘅修正之後，中間仍然差 5.0 毫米（上限 5 毫米）。建議「由頭再做」三個位置，或者用「進階校準」；亦可以「揀位置重做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "basic/first/first": {
+   "primary": "vc-use-basic",
+   "actions": [
+    "vc-use-basic",
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-use-basic"
+   ],
+   "text": "三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 12.0 毫米（精確校準容許 10.5 毫米）：可能係左右停嘅位置有少少偏差，亦可能係鏡頭視角同預設唔同——如果係鏡頭視角引起，相當於約 67°（條件式估算，唔係量度值；預設 62°）。可以「使用基本校準」繼續（會標示為「基本」）；或者「重新確認左右」、「揀位置重做」、「由頭再做」。"
+  },
+  "basic/valid/first": {
+   "primary": "vc-keep",
+   "actions": [
+    "vc-use-basic",
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-export",
+    "vc-keep"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-use-basic"
+   ],
+   "text": "三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 12.0 毫米（精確校準容許 10.5 毫米）：可能係左右停嘅位置有少少偏差，亦可能係鏡頭視角同預設唔同——如果係鏡頭視角引起，相當於約 67°（條件式估算，唔係量度值；預設 62°）。原有設定會保留；如果想用今次結果，撳「改用基本校準」；亦可以「重新確認左右」、「揀位置重做」或者「由頭再做」。"
+  },
+  "basic/first/repeat": {
+   "primary": "vc-use-basic",
+   "actions": [
+    "vc-use-basic",
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-use-basic"
+   ],
+   "text": "三個位置都記錄咗，中間位置已通過驗證。左右兩邊同鏡頭模型嘅預期差 12.0 毫米（精確校準容許 10.5 毫米）：可能係左右停嘅位置有少少偏差，亦可能係鏡頭視角同預設唔同——如果係鏡頭視角引起，相當於約 67°（條件式估算，唔係量度值；預設 62°）。可以「使用基本校準」繼續（會標示為「基本」）；或者「重新確認左右」、「揀位置重做」、「由頭再做」。"
+  },
+  "offset/first/first": {
+   "primary": "vc-advanced",
+   "actions": [
+    "vc-advanced",
+    "vc-retry-main",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-estimate"
+   ],
+   "text": "鏡頭位置同預計差 40.0 毫米（上限 25 毫米），可能揀錯咗鏡頭位置。建議用「進階校準」，或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "offset/valid/first": {
+   "primary": "vc-advanced",
+   "actions": [
+    "vc-advanced",
+    "vc-retry-main",
+    "vc-export",
+    "vc-keep"
+   ],
+   "named": [
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-keep"
+   ],
+   "text": "鏡頭位置同預計差 40.0 毫米（上限 25 毫米），可能揀錯咗鏡頭位置。建議用「進階校準」，或者「由頭再做」。原有設定會保留（「保留原有設定」）。"
+  },
+  "offset/first/repeat": {
+   "primary": "vc-advanced",
+   "actions": [
+    "vc-advanced",
+    "vc-retry-main",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-estimate"
+   ],
+   "text": "鏡頭位置同預計差 40.0 毫米（上限 25 毫米），可能揀錯咗鏡頭位置。建議用「進階校準」，或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "control/first/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-estimate"
+   ],
+   "text": "左右兩邊未能交叉驗證：左右相距 0.0 厘米，按畫面幾何預期大約 16.0 厘米（差 160.0 毫米，容許 10.5 毫米）。分唔到係邊個位置出問題。建議「重新確認左右」（中間會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  },
+  "control/valid/first": {
+   "primary": "vc-redo",
+   "actions": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-export",
+    "vc-keep"
+   ],
+   "named": [
+    "vc-redo",
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-keep"
+   ],
+   "text": "左右兩邊未能交叉驗證：左右相距 0.0 厘米，按畫面幾何預期大約 16.0 厘米（差 160.0 毫米，容許 10.5 毫米）。分唔到係邊個位置出問題。建議「重新確認左右」（中間會保留）；亦可以「揀位置重做」或者「由頭再做」。原有設定會保留（「保留原有設定」）。"
+  },
+  "control/first/repeat": {
+   "primary": "vc-retry-main",
+   "actions": [
+    "vc-retry-main",
+    "vc-pick-target",
+    "vc-advanced",
+    "vc-export",
+    "vc-estimate",
+    "vc-cancel"
+   ],
+   "named": [
+    "vc-pick-target",
+    "vc-retry-main",
+    "vc-advanced",
+    "vc-estimate"
+   ],
+   "text": "同一個問題再出現咗：左右兩邊未能交叉驗證：左右相距 0.0 厘米，按畫面幾何預期大約 16.0 厘米（差 160.0 毫米，容許 10.5 毫米）。建議「由頭再做」三個位置，或者用「進階校準」；亦可以「揀位置重做」。亦可以先「用估算值繼續」（會標示為未校準）。"
+  }
+ },
+ "R60_controller": {
+  "first": {
+   "note": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.5 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+   "redoSides": [
+    "right"
+   ],
+   "plan": {
+    "title": "未能完成交叉驗證",
+    "text": "左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.5 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。右邊同其餘兩個位置唔一致（其餘兩個之間一致）。只需要「重新確認右邊」（其餘位置會保留）；亦可以「揀位置重做」或者「由頭再做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+    "primary": "vc-redo",
+    "actions": [
+     "vc-redo",
+     "vc-pick-target",
+     "vc-retry-main",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "redo": [
+     "right"
+    ]
+   }
+  },
+  "second": {
+   "note": "同一個問題再出現咗：左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.5 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。建議「由頭再做」三個位置，或者用「進階校準」；亦可以「揀位置重做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+   "redoSides": [],
+   "plan": {
+    "title": "未能完成交叉驗證",
+    "text": "同一個問題再出現咗：左右計出嚟嘅修正會令中間由 0.0 毫米變成 3.5 毫米（最多只可以差多 2 毫米）；中間本身同現有設定一致。建議「由頭再做」三個位置，或者用「進階校準」；亦可以「揀位置重做」。亦可以先「用估算值繼續」（會標示為未校準）。",
+    "primary": "vc-retry-main",
+    "actions": [
+     "vc-retry-main",
+     "vc-pick-target",
+     "vc-advanced",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel"
+    ],
+    "redo": []
+   },
+   "solve": {
+    "outcome": "rejected",
+    "code": "centre",
+    "redo": [
+     "right"
+    ],
+    "validation": {
+     "residCurrentMm": 2.0816681711721685e-14,
+     "residChosenMm": 3.499675624583948,
+     "pass": false,
+     "absLimitMm": 5,
+     "absPass": true,
+     "regressionMm": 3.499675624583927,
+     "regressionLimitMm": 2,
+     "regressionPass": false
+    },
+    "step": "vcal"
+   }
+  }
+ },
+ "A": {
+  "stableText": "◉ 追蹤穩定：保持望住條線，輕觸畫面確認。",
+  "flash": [
+   {
+    "t": 0,
+    "kind": "recorded",
+    "confirm": false,
+    "text": "✓ 中間位置已成功記錄（1/3）"
+   }
+  ]
+ },
+ "B": {
+  "lostSummaryKeys": [
+   "kind",
+   "version",
+   "build",
+   "at",
+   "stage",
+   "step",
+   "role",
+   "targets",
+   "solves",
+   "resets",
+   "partialTries",
+   "solve",
+   "trackingHz",
+   "trackerHz",
+   "trackingStatus",
+   "params",
+   "tolerances"
+  ],
+  "afterReset": [
+   "stream"
+  ],
+  "storedAfterCancel": {
+   "kind": "spatial-calibration-summary",
+   "version": 1,
+   "build": "4783d89d8f20275ad7bb07ad6a922684801fa7b0",
+   "at": "2026-12-13T17:02:09.927Z",
+   "stage": "sight-centre",
+   "step": "vcal",
+   "role": "inner",
+   "targets": [
+    {
+     "side": "centre",
+     "recordedNow": false,
+     "attempts": 1,
+     "recorded": 1,
+     "refusals": {},
+     "hold": {
+      "frames": 12,
+      "spreadMm": 0,
+      "spanMs": 366.66666666667334
+     },
+     "keptAgeMs": null,
+     "moveRatio": null,
+     "retries": 0
+    },
+    {
+     "side": "left",
+     "recordedNow": false,
+     "attempts": 0,
+     "recorded": 0,
+     "refusals": {},
+     "hold": null,
+     "keptAgeMs": null,
+     "moveRatio": null,
+     "retries": 0
+    },
+    {
+     "side": "right",
+     "recordedNow": false,
+     "attempts": 0,
+     "recorded": 0,
+     "refusals": {},
+     "hold": null,
+     "keptAgeMs": null,
+     "moveRatio": null,
+     "retries": 0
+    }
+   ],
+   "solves": [],
+   "resets": [
+    "stream"
+   ],
+   "partialTries": 0,
+   "solve": null,
+   "trackingHz": 29.999999999999453,
+   "trackerHz": 30,
+   "trackingStatus": "tracking",
+   "params": {
+    "hfovDeg": 62,
+    "depthScale": 1,
+    "xCorrectionMm": 0,
+    "xGain": 1,
+    "mirrorX": true,
+    "rotation": 0,
+    "mount": "model",
+    "ipdMm": 63,
+    "hingeDeg": 120,
+    "hingeMode": "auto",
+    "cameraSide": "left",
+    "insetMm": 6,
+    "fromFoldMm": 18,
+    "viewportW": 669,
+    "viewportH": 951,
+    "profile": "iphone-duo-inner",
+    "calibrationLevel": null
+   },
+   "tolerances": {
+    "aimSigmaMm": 2,
+    "validateMm": 5,
+    "offsetMaxMm": 25,
+    "moveWarn": [
+     0.6,
+     1.5
+    ]
+   }
+  },
+  "fromSettings": true
+ },
+ "R53_supplement": {
+  "basicRange": [
+   {
+    "hinge": 90,
+    "outY": 0,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": null,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": null
+   },
+   {
+    "hinge": 95,
+    "outY": 0.087,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": null,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": null
+   },
+   {
+    "hinge": 100,
+    "outY": 0.174,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 6,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": null
+   },
+   {
+    "hinge": 105,
+    "outY": 0.259,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 9,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 8
+   },
+   {
+    "hinge": 110,
+    "outY": 0.342,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 12,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 11
+   },
+   {
+    "hinge": 115,
+    "outY": 0.423,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 15,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 13
+   },
+   {
+    "hinge": 120,
+    "outY": 0.5,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 18,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 16
+   },
+   {
+    "hinge": 125,
+    "outY": 0.574,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 21,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 19
+   },
+   {
+    "hinge": 130,
+    "outY": 0.643,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 24,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 21
+   },
+   {
+    "hinge": 135,
+    "outY": 0.707,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 26,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 22
+   },
+   {
+    "hinge": 140,
+    "outY": 0.766,
+    "maxFineShortMm": 5,
+    "maxBasicShortMm": 27,
+    "maxFineOverMm": 5,
+    "maxBasicOverMm": 24
+   }
+  ],
+  "impact": {
+   "trueHfov68": [
+    {
+     "xMm": -80,
+     "errMm": 59.9,
+     "dyMm": 30,
+     "dzMm": 51.9,
+     "directionErrDeg": 1.1,
+     "distanceErrPct": 12.4
+    },
+    {
+     "xMm": 0,
+     "errMm": 59.9,
+     "dyMm": 30,
+     "dzMm": 51.9,
+     "directionErrDeg": 0.24,
+     "distanceErrPct": 12.7
+    },
+    {
+     "xMm": 80,
+     "errMm": 59.9,
+     "dyMm": 30,
+     "dzMm": 51.9,
+     "directionErrDeg": 1.1,
+     "distanceErrPct": 12.4
+    }
+   ],
+   "symmetricShort12_correctCamera": [
+    {
+     "xMm": -80,
+     "errMm": 0,
+     "dyMm": 0,
+     "dzMm": 0,
+     "directionErrDeg": 0,
+     "distanceErrPct": 0
+    },
+    {
+     "xMm": 0,
+     "errMm": 0,
+     "dyMm": 0,
+     "dzMm": 0,
+     "directionErrDeg": 0,
+     "distanceErrPct": 0
+    },
+    {
+     "xMm": 80,
+     "errMm": 0,
+     "dyMm": 0,
+     "dzMm": 0,
+     "directionErrDeg": 0,
+     "distanceErrPct": 0
+    }
+   ]
+  },
+  "note": "implied HFOV = a CONDITIONAL equivalent field of view (only if the camera model is the cause), never a measured HFOV"
+ }
+}

@@ -206,6 +206,8 @@ export class SetupUI {
       b('vc-lr', '左右唔同', () => s.vcalGround('lr')), b('vc-unsure', '睇唔出', () => s.vcalGround('unsure')),
       // R61 UX: a plain fallback — the picture tap is the STEP 4 action
       b('vc-aligned', '已經係直線', () => s.vcalAligned()),
+      // D08 review 3 R62: the explicit, local recovery of a refused (realign) target — the current target only
+      b('vc-realign', '重新對準呢個位置', () => s.vcalRetryTarget(), 'primary'),
       b('vc-hide', '隱藏', () => document.body.classList.add('calib-hidden')),
       // D08 §2.5: the result screen — the retry the evidence points to, the basic tier (accepted by the person only)
       b('vc-use-basic', '使用基本校準', () => s.vcalUseBasic()),
@@ -223,6 +225,8 @@ export class SetupUI {
     this.buildVcalTap();
     this.vcalExits.append(
       b('vc-back', '‹ 返回', () => s.vcalBack(), 'ghost'),
+      // R62c: retry THIS target (the others stay); 由頭再做 (all of STEP 4) is the old 重試, kept apart
+      b('vc-retry-target', '重試呢個位置', () => s.vcalRetryTarget(), 'ghost'),
       b('vc-retry', '重試', () => s.vcalRetry(), 'ghost'),
       // D08 §2.7: the calibration summary a person can send (counts / residuals / parameters only — R36)
       b('vc-export', '匯出摘要', () => downloadJson(`spatial-calibration-summary-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, s.vcalSummary()), 'ghost'),
@@ -267,7 +271,7 @@ export class SetupUI {
     }
     // D08 §2.1: ONE status line — what the controller decided (R50 / R52); the ring shows the hold progress
     const st = sight ? s.vcalStatus : null;
-    this.setText(this.vcalHoldText, st ? `${st.text}${st.stuck ? ' 如果你已經移咗，可能係鏡頭設定問題：可以用「進階校準」檢查鏡頭，或者「匯出摘要」。' : ''}` : '');
+    this.setText(this.vcalHoldText, st ? `${st.text}${st.stuck && st.kind !== 'realign' ? ' 如果你已經移咗，可能係鏡頭設定問題：可以用「進階校準」檢查鏡頭，或者「匯出摘要」。' : ''}` : '');
     this.vcalHoldEl.dataset.kind = st?.kind ?? '';
     // A: green ✓ only for a recorded target; a confirmable still head is neutral; realign is a warning
     this.vcalHoldEl.classList.toggle('ok', st?.kind === 'recorded');
@@ -295,7 +299,7 @@ export class SetupUI {
       'vc-a': lns && v.compare && !fine, 'vc-b': lns && v.compare && !fine, 'vc-c': lns && v.compare && !fine, 'vc-pick': lns && v.compare && !fine,
       'vc-left': lns && fine, 'vc-right': lns && fine, 'vc-undo': lns && fine, 'vc-auto': lns && fine, 'vc-ok': lns && v.compare && (fine || v.round > 0),
       'vc-flat': v.stage === 'ground', 'vc-bulge': v.stage === 'ground', 'vc-dip': v.stage === 'ground', 'vc-lr': v.stage === 'ground', 'vc-unsure': v.stage === 'ground',
-      'vc-aligned': sight, 'vc-hide': sight || (lns && fine),
+      'vc-aligned': sight, 'vc-hide': sight || (lns && fine), 'vc-realign': sight && st?.kind === 'realign', 'vc-retry-target': sight,
       'vc-use-basic': act('vc-use-basic'), 'vc-redo': act('vc-redo') && redoSides.length > 0, 'vc-pick-target': act('vc-pick-target'),
       'vc-retry-main': act('vc-retry-main') || (rev && !plan && !picking), 'vc-keep': act('vc-keep') || (rev && !plan && !picking && v.hadValid),
       'vc-pick-centre': picking, 'vc-pick-left': picking, 'vc-pick-right': picking, 'vc-pick-back': picking,
@@ -320,6 +324,7 @@ export class SetupUI {
       this.vcalTap.style.bottom = `${Math.round(innerHeight - (ctl.length ? Math.min(...ctl) : innerHeight) + 12)}px`;
     }
     this.setText(this.vcalBtns['vc-use-basic'], v.hadValid ? '改用基本校準' : '使用基本校準');
+    this.setText(this.vcalBtns['vc-retry'], sight ? '由頭再做' : '重試'); // R62c: in STEP 4 it restarts all three targets
     this.setText(this.vcalBtns['vc-redo'], `重新確認${redoSides.length === 2 ? '左右' : redoSides.length === 1 ? SIDE_ZH_UI[redoSides[0]] : ''}`);
     this.vcalBtns['vc-redo'].dataset.redo = redoSides.join(',');
     // the advanced calibration is the main action only for an offset result; otherwise it is an ordinary exit

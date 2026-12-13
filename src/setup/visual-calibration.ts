@@ -877,7 +877,7 @@ export function calibrationSummary(i: Obj): Obj {
     build: str(i.build), at: str(i.at), stage: str(i.stage), step: str(i.step), role: str(i.role),
     targets: (Array.isArray(i.targets) ? i.targets : []).filter(isObj).slice(0, 3).map((t) => ({
       side: str(t.side), recordedNow: t.recordedNow === true, attempts: fin(t.attempts), recorded: fin(t.recorded),
-      refusals: nums(t.refusals), hold: nums(t.hold), keptAgeMs: fin(t.keptAgeMs), moveRatio: fin(t.moveRatio),
+      refusals: nums(t.refusals), hold: nums(t.hold), keptAgeMs: fin(t.keptAgeMs), moveRatio: fin(t.moveRatio), retries: fin(t.retries),
     })),
     solves: strs(i.solves), resets: strs(i.resets), partialTries: fin(i.partialTries),
     solve: sol && { outcome: str(sol.outcome), code: str(sol.code), reason: str(sol.reason), offsetMm: fin(sol.offsetMm), consistency: nums(sol.consistency), check: nums(sol.check), depth: nums(sol.depth), redo: strs(sol.redo, 3) },
