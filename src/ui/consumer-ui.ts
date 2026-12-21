@@ -12,8 +12,9 @@ import { initialStep } from '../setup/flow';
 import type { SetupController } from '../setup/setup-controller';
 import type { AppUI } from './app-ui';
 import { downloadJson, h, icon, toast } from './dom';
-import { dockBox, foldZones, type FoldZones } from './fold-layout';
+import { DOCK_SHORT_PX, dockBox, foldZones, type FoldZones } from './fold-layout';
 import { ProtectedArea } from './protected-area';
+import { ScreenWake } from './screen-wake';
 import type { SetupUI } from './setup-ui';
 import type { ShowControls } from './show-controls';
 import type { Vec3 } from '../core/math/vec3';
@@ -33,6 +34,9 @@ const SCENES: { id: ConsumerScene; title: string; sub: string }[] = [
   { id: 'garden', title: '蝴蝶花園', sub: '蝴蝶喺花之間飛' },
 ];
 const STEP_TITLE = ['揀場景', '揀角色同動作', '體驗設定'];
+/** hands-free steps: the phone stands on the table and is only looked at → the screen must not lock itself */
+const KEEP_AWAKE = new Set(['show', 'position', 'camera', 'plane', 'vcal']);
+const LIBRARY_CREDIT = '人面模型：Google MediaPipe（Apache-2.0）；three.js、three-vrm（MIT）。';
 
 interface Prefs {
   scene: ConsumerScene;
@@ -77,6 +81,7 @@ export class ConsumerUI {
   private advOpen = false;
   private clearArmed = false;
   readonly cpa = new ProtectedArea();
+  private readonly wake = new ScreenWake();
   private layoutVersion = 0;
   zones: FoldZones | null = null;
   dock: ReturnType<typeof dockBox> | null = null;
@@ -97,8 +102,12 @@ export class ConsumerUI {
         this.layoutVersion++;
         this.render(); // calibration / developer-mode changes arrive as a relayout
       }
-      if (w === 'frame') this.sampleCpa();
+      if (w === 'frame') {
+        this.sampleCpa();
+        this.blurWatch();
+      }
       if (w === 'character' || w === 'character-progress' || w === 'scene' || w === 'play' || w === 'quality') this.sync();
+      if (w === 'offline' && this.sheetKind === 'settings') this.renderSheet(); // a new version is waiting
     });
     window.visualViewport?.addEventListener('resize', () => this.applyLayout());
     // cold start (AC-UX-08): calibrated → Home; never set up → Welcome once
@@ -108,8 +117,8 @@ export class ConsumerUI {
     } catch { /* private mode */ }
     if (setup.step === 'home' && initialStep({ calibrated: setupUi.calibrated, deviceConfirmed: app.cal.deviceConfirmed, welcomed }) === 'welcome') setup.go('welcome');
     this.applyLayout();
+    if (this.softwareRaster()) this.dropBlur('software-raster');
     this.render();
-    this.blurWatch();
   }
 
   private get ps(): ProofScene {
@@ -162,6 +171,7 @@ export class ConsumerUI {
     r.style.setProperty('--dock-inset', px(H - d.bottom));
     r.dataset.fold = z.fold;
     document.body.classList.toggle('dock-compact', d.compact);
+    document.body.classList.toggle('dock-short', d.height < DOCK_SHORT_PX);
   }
   /** Character Protected Area: the posed skeleton through the real projection (≤ 4 Hz) */
   private lastCpaAt = 0;
@@ -229,18 +239,26 @@ export class ConsumerUI {
     document.documentElement.dataset.blur = 'fallback';
   }
   blurFallbackWhy: '' | 'software-raster' | 'slow-frames' = '';
+  private glassUp(): boolean {
+    return !this.builder.hidden || (!this.bar.hidden && !document.body.classList.contains('ui-hidden')) || !!this.sheetKind;
+  }
+  private blurWatching = false;
+  /** runs only while a glass panel is up: a still screen has no animation loop at all (review 2026-12-22 V15) */
   private blurWatch(): void {
-    if (this.softwareRaster()) return this.dropBlur('software-raster');
+    if (this.blurWatching || this.blurFallback || !this.glassUp()) return;
+    this.blurWatching = true;
     let frames = 0;
     let maxGap = 0;
     let bad = 0;
     let t0 = performance.now();
     let last = t0;
     const tick = () => {
-      if (this.blurFallback) return;
+      if (this.blurFallback || !this.glassUp()) {
+        this.blurWatching = false;
+        return;
+      }
       const now = performance.now();
-      const glassUp = !this.builder.hidden || (!this.bar.hidden && !document.body.classList.contains('ui-hidden')) || !!this.sheetKind;
-      if (!glassUp || document.visibilityState === 'hidden') {
+      if (document.visibilityState === 'hidden') {
         frames = 0;
         maxGap = 0;
         bad = 0;
@@ -282,8 +300,10 @@ export class ConsumerUI {
     if (st === 'done') this.renderDone();
     if (st === 'home') this.renderHome();
     if (st !== 'builder' && st !== 'show' && st !== 'position') this.cpa.reset();
+    this.wake.set(KEEP_AWAKE.has(st));
     this.applyLayout();
     this.sync();
+    this.blurWatch();
   }
 
   /** Home / Welcome 開始體驗 (and every skip / camera-denied path): the builder, never the show */
@@ -451,6 +471,8 @@ export class ConsumerUI {
   private charState = h('p', { class: 'b-note', 'data-testid': 'char-state' });
   private charRetry = h('button', { class: 'btn', 'data-testid': 'char-retry', type: 'button' }, '再試一次');
   private errKey = '';
+  /** the licence credit of the character on stage or being loaded (some licences require it, docs/ASSETS.md) */
+  private charCredit = h('p', { class: 'b-note', 'data-testid': 'char-credit' });
   private catTabs: Record<string, HTMLButtonElement> = {};
   private motionRow = h('div', { class: 'chip-row', role: 'listbox', 'aria-label': '動作' });
   private motionChips: Record<string, HTMLButtonElement> = {};
@@ -557,7 +579,7 @@ export class ConsumerUI {
     });
     this.bSections = [
       h('div', { class: 'b-sec', 'data-testid': 'builder-scene' }, sceneRow),
-      h('div', { class: 'b-sec', 'data-testid': 'builder-character' }, charRow, this.charState, this.charRetry, tabs, this.motionRow),
+      h('div', { class: 'b-sec', 'data-testid': 'builder-character' }, charRow, this.charState, this.charRetry, tabs, this.motionRow, this.charCredit),
       h('div', { class: 'b-sec', 'data-testid': 'builder-settings' },
         this.sw('opt-tracking', '頭部追蹤', '用前置鏡頭跟住你嘅視點（立體效果嚟源）', (on) => { this.draft.tracking = on; }),
         this.sw('opt-watch', '一直望住我', '角色會轉身面向你', (on) => this.ps.setWatchViewer(on)),
@@ -642,6 +664,7 @@ export class ConsumerUI {
     this.renderSheet();
     this.sheet.classList.add('open');
     this.sync();
+    this.blurWatch();
   }
   closeSheet(): void {
     if (!this.sheetKind) return;
@@ -667,7 +690,7 @@ export class ConsumerUI {
     if (!k) return;
     const a = this.app;
     const ps = this.ps;
-    const key = [k, this.swTab, this.setup.step, a.cal.developerMode, this.clearArmed, this.setupUi.calibrated, this.setupUi.creaseOnly].join('|');
+    const key = [k, this.swTab, this.setup.step, a.cal.developerMode, this.clearArmed, this.setupUi.calibrated, this.setupUi.creaseOnly, a.offline.updateAvailable].join('|');
     if (key === this.sheetKey && this.sheet.childNodes.length) return;
     this.sheetKey = key;
     const close = h('button', { class: 'x', 'data-testid': 'sheet-close', type: 'button', 'aria-label': '關閉', onclick: () => this.closeSheet() }, '×');
@@ -690,6 +713,7 @@ export class ConsumerUI {
       const seg = (id: string, opts: [string, string][], cur: string, run: (v: string) => void) => h('div', { class: 'seg', 'data-testid': id }, ...opts.map(([v, label]) => h('button', { type: 'button', 'data-testid': `${id}-${v}`, 'aria-pressed': String(cur === v), onclick: () => { run(v); this.sheetKey = ''; this.renderSheet(); } }, label)));
       this.sheet.replaceChildren(
         h('h2', {}, '設定', close),
+        ...(a.offline.updateAvailable ? [h('div', { class: 'cs-row' }, h('button', { class: 'btn primary', 'data-testid': 'set-update', type: 'button', onclick: () => a.offline.applyUpdate() }, '更新到新版本'))] : []),
         ...(inShow ? [h('div', { class: 'cs-row' },
           h('button', { class: 'btn', 'data-testid': 'set-builder', type: 'button', onclick: () => { this.closeSheet(); this.openBuilder(this.simOnly, true); } }, '返回內容設定'),
           h('button', { class: 'btn', 'data-testid': 'set-home', type: 'button', onclick: () => { this.closeSheet(); void this.show.exit(); } }, '返回主畫面'))] : []),
@@ -714,6 +738,8 @@ export class ConsumerUI {
         h('div', { class: 'cs-row' },
           h('button', { class: 'btn', 'data-testid': 'set-import', type: 'button', onclick: () => this.appUi.openImport() }, '匯入角色（VRM / GLB）'),
           h('button', { class: 'btn', 'data-testid': 'toggle-dev', type: 'button', 'aria-pressed': String(a.cal.developerMode), onclick: () => { a.calibration.update({ developerMode: !a.cal.developerMode }); this.closeSheet(); this.render(); } }, a.cal.developerMode ? '關閉開發者模式' : '開發者模式')),
+        h('h3', {}, '授權'),
+        h('p', { class: 'b-note', 'data-testid': 'set-credits' }, `角色：${CHARACTERS.map((c) => c.credit).join('、')}。${LIBRARY_CREDIT}`),
       );
     }
     this.sync();
@@ -753,10 +779,12 @@ export class ConsumerUI {
     const dl = a.characterDownload;
     const err = dl?.state === 'error' || a.characterState === 'error';
     const text = dl?.state === 'loading' ? `下載角色中… ${Math.round(a.characterProgress * 100)}%（第一次約 10 MB，之後離線都用得）`
-      : dl?.state === 'error' ? `未能下載「${dl.label}」：${dl.error || '網絡問題'}。${a.character.loaded ? '目前角色保留。' : ''}`
+      : dl?.state === 'error' ? a.characterFailure
       : a.characterState === 'error' ? `載入失敗：${a.characterError || '網絡問題'}` : '';
     if (this.charState.textContent !== text) this.charState.textContent = text;
     this.charRetry.hidden = !err;
+    const credit = a.importedCharacter && !a.loadingUrl ? '' : CHARACTERS.find((c) => c.url === (a.loadingUrl || a.characterUrl))?.credit ?? '';
+    if (this.charCredit.textContent !== credit) this.charCredit.textContent = credit;
     // D07 R33: a new failure brings the message + 再試一次 into the builder body's visible area (the body scrolls,
     // the builder never moves over the character / the crease)
     const errKey = err && !this.builder.hidden && this.bStep === 1 ? `${dl?.url ?? ''}|${text}` : '';

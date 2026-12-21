@@ -15,12 +15,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import * as VC from '../../src/setup/visual-calibration';
 import { sightPlane, sightTargetFor, solveVisual, straightX, type SightObs, type VisualSolve } from '../../src/setup/visual-calibration';
 import { estimate, layouts, type CalErr, type Truth, type V } from './helpers/viewer-sim';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D08_PHASE');
 
 const PHASE = process.env.D08_PHASE ?? 'after';
 const D08 = 'DEPTH_MODEL_RANGE' in VC; // the After source
 const X = VC as unknown as Record<string, any>;
 const evidence: Record<string, unknown> = { phase: PHASE, d08Source: D08 };
-afterAll(() => { mkdirSync('docs/evidence/d08', { recursive: true }); writeFileSync(`docs/evidence/d08/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
+afterAll(() => { mkdirSync(`${EV_ROOT}/d08`, { recursive: true }); writeFileSync(`${EV_ROOT}/d08/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
 const R = (x: number | null | undefined, d = 2) => (x === null || x === undefined || !Number.isFinite(x) ? null : +x.toFixed(d));
 const SIDES = ['centre', 'left', 'right'] as const;
 /** the reviewer's set-up: 669 × 951, left camera, hinge 120°, eye height 250 mm, distance 420 mm, IPD 63, app HFOV 62° */

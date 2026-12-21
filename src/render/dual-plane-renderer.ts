@@ -33,7 +33,7 @@ export class DualPlaneRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // rendered once per frame, not per plane
     this.renderer.autoClear = false;
     this.renderer.localClippingEnabled = true; // per-material clip planes (floor pool stays on the lower display)

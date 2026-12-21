@@ -1,7 +1,8 @@
 {
   "name": "Spatial Hologram",
   "short_name": "Spatial",
-  "description": "Head-tracked dual-plane spatial stage for foldable phones. Runs entirely on-device.",
+  "description": "將手機變成細細個立體舞台：前置鏡頭跟住你嘅視點，所有運算都喺你部機完成。",
+  "lang": "zh-Hant-HK",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

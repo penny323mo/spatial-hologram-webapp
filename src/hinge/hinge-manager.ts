@@ -43,6 +43,8 @@ export class HingeManager {
   /** angle used by the geometry, recorded every frame (timestamped) */
   readonly history = new AngleHistory(3000);
   private active: HingeAngleProvider | null = null;
+  /** the provider the NEWEST start uses — an older start of the same one must not stop it (review 2026-12-22 V19) */
+  private owner: HingeAngleProvider | null = null;
   private gen = 0;
   private startedAt = 0;
   private lastSensor: AngleSample | null = null;
@@ -123,10 +125,11 @@ export class HingeManager {
     this.active = null;
     for (const p of list) {
       if (!this.usable(p, now, ignoreCooldown)) continue;
+      this.owner = p;
       try {
         await p.start((s) => this.accept(s, gen, p.id));
         if (gen !== this.gen) {
-          p.stop(); // superseded while starting
+          if (this.owner !== p) p.stop(); // superseded while starting
           return null;
         }
         this.active = p;
@@ -136,7 +139,7 @@ export class HingeManager {
         this.filter.reset();
         return p;
       } catch {
-        p.stop();
+        if (gen === this.gen || this.owner !== p) p.stop();
         if (gen !== this.gen) return null;
       }
     }

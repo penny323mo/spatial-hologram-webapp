@@ -12,7 +12,7 @@ import { readSignals, recognizeDevice, type Recognition } from '../device/device
 import { ProofScene } from '../scenes/proof-scene';
 import { DEVICE_PROFILES } from '../calibration/calibration';
 import { DUO_MODEL } from '../device/duo-model';
-import { AXIS_CAL_VERSION } from '../calibration/calibration';
+import { AXIS_CAL_VERSION, type Calibration, type CameraProfile } from '../calibration/calibration';
 import { AxisCalibrator, type CalStatus } from './axis-calibrator';
 import { CentreBaseline } from './centre-baseline';
 import { DirectionCheck, originAfterCorrection } from './direction-check';
@@ -22,7 +22,7 @@ import { ReadinessEngine, type CheckStatus, type GuidanceInput, type ReadinessSt
 import { computeViewingVolume, recommendHingeAngle, type ViewingVolume } from './viewing-volume';
 import { afterReady, type Purpose } from './flow';
 import { loadPerceptual, perceptualKey, perceptualStatus, savePerceptual } from './perceptual';
-import { bindingHolds, bindProfile, enumerationKey, profileApplies, type CamBinding, type CameraMatch } from '../calibration/availability';
+import { bindingHolds, bindProfile, centreFit, enumerationKey, profileApplies, type CamBinding, type CameraMatch, type CentreFit } from '../calibration/availability';
 import { calibrationSummary, GEOMETRY_TOL_M, geometryDriftM, HINGE_STEP_FOR_ANSWER, HOLD_NOTE, HINGE_TRIM_MAX, migrateVisualRecord, moveCheck, MOVE_WARN, RECORDED_FLASH_MS, REFUSAL_FLASH_MS, reviewPlan, sightBreak, sightGeometry, SightHolds, sightPlane, SightSampler, sightSampleOf, sightStatus, sightTargetFor, solveVisual, STUCK_MS, trueFrom, VALIDATE_TOL_M, B_MAX_M, writeVisual, type MoveCheck, type MoveRef, type ReviewPlan, type SightDecision, type SightGeometry, type SightObs, type SightRefusal, type SightStatusKind, type SightTake, type SightTarget, type VisualSolve } from './visual-calibration';
 import { BUILD_SHA } from '../diagnostics/spatial-report';
 
@@ -45,7 +45,10 @@ export interface VcalState {
   showing: 0 | 1 | 2;
   history: number[];
   autoX: number;
+  /** STEP 3: the hinge angle in use when the run started, the trim of the answers so far, and the setting 重試 gives back */
   hingeBase: number;
+  hingeTrim: number;
+  hingeBefore: Pick<Calibration, 'hingeAngleDeg' | 'manualAngleSet' | 'hingeMode'>;
   groundRounds: number;
   /** STEP 4 fit alignments (left, right) and the held-out centre check (§C11 R19) */
   obs: (SightObs & { side: 'left' | 'right' })[];
@@ -357,6 +360,7 @@ export class SetupController {
   go(step: SetupStep): void {
     // R21: leaving setup without a committed result restores the stored setting (cancel / skip / 稍後再試 / exit)
     if (LEAVE_STEPS.includes(step) && this.app.calibration.drafting) this.app.calibration.rollbackDraft();
+    if (step !== 'crease' && this.creaseDraft) this.dropCreaseDraft(); // left without 對準咗 / 略過: the preview is gone
     if (step === 'crease' && this.step !== 'crease') this.beginCrease();
     if (step === 'plane' && this.step !== 'plane') this.beginPlane();
     if (step === 'vcal' && this.step !== 'vcal') this.beginVcal();
@@ -392,10 +396,15 @@ export class SetupController {
     // R21: the whole run is a draft — nothing is stored until it succeeds
     store.beginDraft();
     const cp = this.app.cal.cameraProfiles[this.camRole];
-    this.vcal = { stage: 'natural', compare: false, round: 0, cands: [], showing: 1, history: [], autoX: cp.xCorrectionMm, hingeBase: this.app.cal.hingeAngleDeg, groundRounds: 0, obs: [], check: null, records: [], confidence: { lines: 'none', ground: 'none', sight: 'none' }, hadValid, estimated: false, solve: null, note: '', since: performance.now(), bind: null, sightBind: null, resets: [], redo: null, partialTries: 0, repeat: false, diag: newDiag(), solves: [], plan: null, picking: false };
+    this.vcal = { stage: 'natural', compare: false, round: 0, cands: [], showing: 1, history: [], autoX: cp.xCorrectionMm, hingeBase: this.hingeInUse, hingeTrim: 0, hingeBefore: { hingeAngleDeg: this.app.cal.hingeAngleDeg, manualAngleSet: this.app.cal.manualAngleSet, hingeMode: this.app.cal.hingeMode }, groundRounds: 0, obs: [], check: null, records: [], confidence: { lines: 'none', ground: 'none', sight: 'none' }, hadValid, estimated: false, solve: null, note: '', since: performance.now(), bind: null, sightBind: null, resets: [], redo: null, partialTries: 0, repeat: false, diag: newDiag(), solves: [], plan: null, picking: false };
     (this.app.scenes.proof as ProofScene).setCalibView('lines');
     // no emit here: go() emits once the step is 'vcal' (an emit now would re-render the PREVIOUS step, whose
     // render switches the calibration view off again)
+  }
+  /** the hinge angle the stage is drawn with: the confirmed one, or what the sensor / fixed source gives */
+  private get hingeInUse(): number {
+    const c = this.app.cal;
+    return c.hingeMode === 'manual' ? c.hingeAngleDeg : this.app.angle?.angleDegrees ?? c.hingeAngleDeg;
   }
   private endVcal(): void {
     this.storeVcalSummary(); // B: every end of a run (result, cancel, estimate, leaving STEP 4) leaves its summary
@@ -407,7 +416,7 @@ export class SetupController {
     const v = this.vcal;
     if (!v || v.stage !== 'natural') return;
     // the camera is live from here on, so its identity (and the profile the calibration belongs to) is known
-    v.hingeBase = this.app.cal.hingeAngleDeg;
+    v.hingeBase = this.hingeInUse;
     this.vcalBindRun();
     this.vcalToLines();
     this.emit();
@@ -690,8 +699,8 @@ export class SetupController {
     const v = this.vcal;
     if (!v || v.stage !== 'ground') return;
     if (answer === 'bulge' || answer === 'dip') {
-      const trim = Math.max(-HINGE_TRIM_MAX, Math.min(HINGE_TRIM_MAX, this.app.cal.hingeAngleDeg - v.hingeBase + HINGE_STEP_FOR_ANSWER[answer]));
-      this.app.calibration.update({ hingeAngleDeg: v.hingeBase + trim, manualAngleSet: true, hingeMode: 'manual' });
+      v.hingeTrim = Math.max(-HINGE_TRIM_MAX, Math.min(HINGE_TRIM_MAX, v.hingeTrim + HINGE_STEP_FOR_ANSWER[answer]));
+      this.app.calibration.update({ hingeAngleDeg: v.hingeBase + v.hingeTrim, manualAngleSet: true, hingeMode: 'manual' });
       v.groundRounds++;
       v.note = answer === 'bulge' ? '已將摺角調大少少，再睇吓係咪平坦。' : '已將摺角調細少少，再睇吓係咪平坦。';
       if (v.groundRounds < 3) return this.emit();
@@ -1015,7 +1024,8 @@ export class SetupController {
     if (!v) return;
     if (v.stage === 'lines') this.vcalToLines();
     else if (v.stage === 'ground') {
-      this.app.calibration.update({ hingeAngleDeg: v.hingeBase });
+      this.app.calibration.update(v.hingeBefore);
+      v.hingeTrim = 0;
       v.groundRounds = 0;
       v.note = '';
     } else if (v.stage.startsWith('sight-') || v.stage === 'review') {
@@ -1149,7 +1159,11 @@ export class SetupController {
   /** where the crease step continues (set by whoever opens it) */
   creaseNext: SetupStep = 'camera';
   private creasePrev: { y: number | null; basis: number | null } | null = null;
+  /** the line is previewed in a draft of its own: nothing is stored until 對準咗 (inside a calibration run: in that draft) */
+  private creaseDraft = false;
   private beginCrease(): void {
+    this.creaseDraft = !this.app.calibration.drafting;
+    if (this.creaseDraft) this.app.calibration.beginDraft();
     const c = this.app.cal;
     this.creasePrev = { y: c.foldYCss, basis: c.foldBasisHCss };
   }
@@ -1169,15 +1183,23 @@ export class SetupController {
     // always store the shown line WITH the current viewport height (also when an old line for another
     // height exists: that one is not what is shown)
     this.setCreaseY(this.creaseY);
+    if (this.creaseDraft) this.app.calibration.commitDraft();
+    this.creaseDraft = false;
     this.creasePrev = null;
     this.go(this.creaseNext);
   }
   /** skip: the previous value (or the estimate) is restored; nothing is saved as aligned */
   skipCrease(): void {
     const p = this.creasePrev;
-    this.app.calibration.update({ foldYCss: p?.y ?? null, foldBasisHCss: p?.basis ?? null });
+    if (this.creaseDraft) this.dropCreaseDraft();
+    else this.app.calibration.update({ foldYCss: p?.y ?? null, foldBasisHCss: p?.basis ?? null });
     this.creasePrev = null;
     this.go(this.creaseNext);
+  }
+
+  private dropCreaseDraft(): void {
+    this.creaseDraft = false;
+    this.app.calibration.rollbackDraft();
   }
 
   /** device confirmed by the user (or auto with high confidence) */
@@ -1404,9 +1426,14 @@ export class SetupController {
     this.redoPending = false;
     this.app.calibration.updateCamera(this.camRole, { axisCalibrated: false, directionConfirmed: false, centreCalibrated: false, centreBasisWmm: null, xCorrectionMm: 0, xGain: 1, axisPanel: null }, false);
   }
+  /** the steps that calibrate this device: the quick visual ones judge straight lines across the fold — one screen has none */
+  get calibrationStep(): 'camera' | 'vcal' {
+    return this.mode === 'normal' && this.app.layout.mode === 'dual' ? 'vcal' : 'camera';
+  }
   /** start the camera step over (axis + side) — the escape from any camera-position FAIL */
-  redoCamera(next: 'camera' | 'vcal' = this.mode === 'normal' ? 'vcal' : 'camera'): void {
+  redoCamera(next: 'camera' | 'vcal' = this.calibrationStep): void {
     const app = this.app;
+    this.purpose = 'calibrate'; // also from the show's viewing-position panel: the result is committed and ends on 校準完成
     this.runResult = null;
     this.camCheck = null;
     // R21: a recalibration is a DRAFT — the stored setting stays until the new one succeeds (cancel / failure /
@@ -1472,14 +1499,10 @@ export class SetupController {
         this.emit();
       }
     }
-    // physical model width changed since the centre was measured (same session OR after a restart:
-    // the basis is persisted) → the lens x moved: the correction is stale. A pure CSS change with the
-    // same physical width keeps it (D04 F3, review H-1)
-    {
-      const cpS = app.cal.cameraProfiles[t.identity.role];
-      const wMm = app.layout.viewportM.w * 1000;
-      if (cpS.centreCalibrated && (cpS.centreBasisWmm === null || Math.abs(wMm - cpS.centreBasisWmm) > 0.5)) this.invalidateCentre('physical model width changed since the centre was measured');
-    }
+    // the physical SCALE changed since the centre was measured (same session OR after a restart: the basis is
+    // persisted) → the lens x moved: the correction is stale (D04 F3, review H-1). Another viewport (landscape, the outer
+    // display, a narrow window) is not a scale change: the stored calibration is kept and READY waits (guidanceInput)
+    if (this.centreFitNow(app.cal.cameraProfiles[t.identity.role]) === 'stale') this.invalidateCentre('physical model width changed since the centre was measured');
     // session measurements belong to the camera step only: after leaving it nothing is measured or
     // written in the background (D04 F2)
     if (this.step !== 'camera' && (this.centre || this.direction)) {
@@ -1576,6 +1599,12 @@ export class SetupController {
     this.emit();
   }
 
+  /** does the stored screen-centre correction belong to the view shown now? (review 2026-12-22 V01) */
+  private centreFitNow(cp: CameraProfile): CentreFit {
+    const { cal, scale, layout } = this.app;
+    return centreFit(cp, { widthMm: layout.viewportM.w * 1000, fullPanelPortrait: cal.deviceProfile === 'iphone-duo-inner' && scale.status !== 'ADJUST' && scale.layoutH >= scale.layoutW });
+  }
+
   guidanceInput(): GuidanceInput {
     const app = this.app;
     const t = app.tracking;
@@ -1603,7 +1632,8 @@ export class SetupController {
     // the screen-centre compensation must be complete for THIS side and scale (review H-2): skipped /
     // rejected / kept-against-the-measurement compensation can never reach READY (persisted flag)
     const centreMissing = dual && cp.mount !== 'custom' && cp.axisCalibrated && cp.directionConfirmed && !cp.centreCalibrated;
-    const cameraPosition: CheckStatus = !dual ? 'UNVERIFIED' : contradicted || axisStale ? 'FAIL' : centreMissing ? 'ADJUST' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
+    const otherViewport = this.centreFitNow(cp) === 'other-viewport';
+    const cameraPosition: CheckStatus = otherViewport && !contradicted && !axisStale ? 'ADJUST' : !dual ? 'UNVERIFIED' : contradicted || axisStale ? 'FAIL' : centreMissing ? 'ADJUST' : cp.mount === 'custom' ? 'UNVERIFIED' : mount?.sideConfirmed ? 'UNVERIFIED' : 'FAIL';
     // axis: only a current-method calibration that passed validation AND the direction self-check
     const axis: CheckStatus = !live ? 'UNAVAILABLE' : cp.axisCalibrated && cp.axisVersion === AXIS_CAL_VERSION && cp.directionConfirmed ? 'UNVERIFIED' : 'FAIL';
     const cameraIdentity: CheckStatus = !live ? 'UNAVAILABLE' : t.identity.identified ? (t.identity.role === 'inner' ? 'PASS' : 'UNVERIFIED') : 'UNVERIFIED';
@@ -1636,6 +1666,7 @@ export class SetupController {
       hinge,
       device,
       cameraPosition,
+      otherViewport,
       cameraIdentity,
       projectionValid,
       fps: app.perf.fps,

@@ -11,7 +11,7 @@
 | Viewport Segments API | **EXPERIMENTAL** — Safari 27.1, behind feature flag, off by default; `window.viewport.segments`, `env(viewport-segment-*)` | webkit.org/blog/18486 |
 | Hinge angle | **UNSUPPORTED** — no web API | No source exposes it |
 | DeviceOrientation | SUPPORTED (permission prompt on iOS) — not used for hinge (cannot measure angle between halves) | |
-| Screen Wake Lock | SUPPORTED in Safari 16.4+; behaviour on Duo UNVERIFIED | used best-effort |
+| Screen Wake Lock | SUPPORTED in Safari 16.4+; behaviour on Duo UNVERIFIED | best effort in every hands-free step (`src/ui/screen-wake.ts`); without it the phone's auto-lock applies |
 | Element Fullscreen | UNSUPPORTED on iPhone for non-video elements (iPad supports) — app falls back to "Add to Home Screen" guidance | |
 | Service Worker / Cache Storage | SUPPORTED; **iOS may evict** after inactivity; `storage.persist()` requested and result shown | |
 | MediaPipe GPU delegate | UNVERIFIED on Duo; reported wrong-output issues on iOS WebKit for other tasks | CPU default (D-005) |

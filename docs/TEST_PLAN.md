@@ -176,20 +176,23 @@ Selection table (first match per file; changed spec files always run themselves)
 | `src/scenes/proof-scene.ts` | 1 | d05-experience · depth-refs · butterfly-garden |
 | `src/scenes/depth-*` | 1 | depth-refs · depth-scene · perceptual-tests |
 | other `src/scenes/**` | 1 | scenes · reference-stage |
-| `src/pwa`, `public`, `index.html` | 1 | pwa-upgrade |
+| `src/pwa`, `public`, `index.html`, `vite.config.*` | 1 | **review-2026-12-22** (service worker: one version at a time, offline start, updates; pwa-upgrade needs a previous release's build → run by hand) |
 | `src/diagnostics/**` | 1 | d042-evidence |
 | `src/perf/**` | 1 | d05 `S1` |
 | `src/app.ts`, `main.ts` | 1 ⚠ | d05 `S1`, `AC-01` — risk: wires every subsystem; add specs by hand (suite = `targeted`) when projection / tracking is reached |
 | `package*.json`, vite / ts / playwright config | 1 ⚠ | all unit · smoke — risk: library upgrades are release-acceptance candidates (Owner decides) |
 | `src/core`, `src/render` | 2 | projection · viewport-scale · reference-stage · Observer `reconstruction`, `fault injection`, `decorated consumer stage` |
 | `src/hinge`, `src/fusion` | 2 | hinge-camera · projection · Observer `reconstruction`, `fault injection` |
-| `src/tracking`, `src/camera` | 2 | hinge-camera · robustness · **d07-consumer** (Chromium) · Observer `viewing path` (long: ≈ 10+ min on CI) |
-| `src/calibration`, `src/setup` | 2 | screen-centred-setup · crease-calibration · setup-hud · **d07-consumer** (Chromium) |
+| `src/tracking`, `src/camera` | 2 | hinge-camera · robustness · **d07-consumer**, **review-2026-12-22** (Chromium) · Observer `viewing path` (long: ≈ 10+ min on CI) |
+| `src/calibration`, `src/setup` | 2 | screen-centred-setup · crease-calibration · setup-hud · **d07-consumer**, **review-2026-12-22** (Chromium) |
 | `src/device/**` | 2 | viewport-scale · ui-layout · Observer `reconstruction` |
 | `src/verify/**` | 2 | Observer `reconstruction`, `fault injection`, `decorated consumer stage` |
 | unmapped file | 1 ⚠ | smoke — listed as a risk in the job summary |
 
 Targets (efficiency goals, not time-outs): small 1–3 min · feature 3–5 min · core 5–10 min; beyond 10 min the job summary lists each run with its time and reason. All tests, thresholds and Observer cases are kept for Level 3.
+Review 2026-12-22: **review-2026-12-22** (`tests/e2e/review-2026-12-22.spec.ts`) — the stored calibration in another viewport, the shared character's size, recovery of a left download, credits, wake lock, and the service worker against a local server (two versions of the built app); also selected by `src/ui/**`, `src/app.ts`, `src/character/**`.
+**consumer-screens** (`tests/e2e/consumer-screens.spec.ts`) — an ordinary single-screen phone from the first step to the show, WCAG AA contrast measured on pixels, targets ≥ 44 px, hints never on a control, the calibration picture on the plain stage; selected by `src/ui`, `src/setup`, `src/calibration`, `src/core`, `src/render`, `src/world`, `proof-scene.ts`.
+Evidence: tests write to `test-results/evidence`; `docs/evidence` is written only by a run that names its phase (e.g. `D08R4_PHASE=after`) or with `EVIDENCE=1`.
 D07 R37: **d07-consumer** (`tests/e2e/d07-consumer.spec.ts`) is the deterministic consumer regression — cold start per stored camera profile, the show-entry camera check, actual tracking mode, live samples, eye movement, back to Home, R29 – R36; Chromium + fake camera + labelled landmarker stub, no GPU. It is also selected by `src/ui/**`, `src/app.ts`, `src/main.ts`, `src/diagnostics/**`, `src/character/**`. The D06-C GPU journeys (`d06c-calibration`, `d06-journeys`) stay local evidence runs and are never selected for daily CI (selector self-check `tests/unit/select-tests.test.ts`). A run that exits 0 but executed no test is **TARGETED_TESTS_INCOMPLETE**, never passed.
 
 Report states: TARGETED_TESTS_PASSED · TARGETED_TESTS_INCOMPLETE · FULL_REGRESSION_NOT_RUN · FULL_REGRESSION_PASSED · FULL_REGRESSION_FAILED · DEPLOYED · LIVE_VERIFIED · DEVICE_VALIDATION_PENDING. A run that did not happen is NOT RUN, never PASS.

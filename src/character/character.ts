@@ -18,6 +18,15 @@ export interface CharacterInfo {
   kind: 'vrm' | 'gltf';
 }
 
+/** a model file can name other files: only its own data (blob:, data:) and this site's files are loaded — never another host */
+export function modelAssetUrl(url: string, origin: string): string {
+  if (/^(blob|data):/i.test(url)) return url;
+  try {
+    if (new URL(url, origin).origin === new URL(origin).origin) return url;
+  } catch { /* not an address */ }
+  return 'data:,'; // nothing is requested; the file is reported missing like in a damaged model
+}
+
 export class Character {
   readonly root = new THREE.Group();
   vrm: VRM | null = null;
@@ -95,12 +104,21 @@ export class Character {
     return !!(this.vrm || this.gltfScene);
   }
 
+  private loading: THREE.LoadingManager | null = null;
+  /** stop the download in flight (its load() rejects); without one, or in a browser that cannot abort it, nothing happens */
+  cancelLoad(): void {
+    this.loading?.abort();
+    this.loading = null;
+  }
   /**
    * @param onProgress download progress (bytes loaded, total or 0 when the server sends no length)
    * @param stillWanted checked after the download: a superseded request releases its model and throws
    */
   async load(url: string, label?: string, onProgress?: (loaded: number, total: number) => void, stillWanted: () => boolean = () => true): Promise<CharacterInfo> {
-    const loader = new GLTFLoader();
+    this.cancelLoad(); // one download at a time: a newer choice stops the older one
+    const manager = (this.loading = new THREE.LoadingManager());
+    manager.setURLModifier((u) => modelAssetUrl(u, location.origin));
+    const loader = new GLTFLoader(manager);
     loader.register((parser) => new VRMLoaderPlugin(parser));
     const gltf = await loader.loadAsync(url, (e) => onProgress?.(e.loaded, e.lengthComputable ? e.total : 0));
     if (!stillWanted()) {
@@ -166,13 +184,7 @@ export class Character {
       this.root.remove(this.vrm.scene);
     }
     if (this.gltfScene) {
-      this.gltfScene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        m.geometry?.dispose();
-        const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-        else mat?.dispose();
-      });
+      VRMUtils.deepDispose(this.gltfScene); // geometries, materials AND their textures
       this.root.remove(this.gltfScene);
     }
     this.mixer?.stopAllAction();

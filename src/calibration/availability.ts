@@ -15,6 +15,19 @@ export function availableRoles(cal: Calibration, dual: boolean): CameraRole[] {
 }
 
 /**
+ * The screen-centre correction belongs to the physical model width it was measured at (D04 F3; review 2026-12-22 V01):
+ *  · 'stale' — the inner panel is shown in portrait at its full width and the model width still differs: the physical SCALE
+ *    changed (e.g. a new ruler measurement), the lens moved in the model, the correction must be measured again;
+ *  · 'other-viewport' — landscape, the outer display, a narrow window, another window size: not the calibrated view. The
+ *    stored correction is not wrong; it applies again when that view is back, so it is never erased for this.
+ */
+export type CentreFit = 'ok' | 'other-viewport' | 'stale';
+export function centreFit(p: Pick<CameraProfile, 'centreCalibrated' | 'centreBasisWmm'>, now: { widthMm: number; fullPanelPortrait: boolean }): CentreFit {
+  if (!p.centreCalibrated || (p.centreBasisWmm !== null && Math.abs(now.widthMm - p.centreBasisWmm) <= 0.5)) return 'ok';
+  return now.fullPanelPortrait ? 'stale' : 'other-viewport';
+}
+
+/**
  * R39 evidence classes. Applies without asking: `assigned` (inner / outer by the exact deviceId in cameraAssignments),
  * `exact` (the bound deviceId), `legacy` (a profile stored before D07, adopted by a camera WITH a deviceId).
  * Asks the user once (`confirm`): `probable` (same unique label, new or missing id) and `unknown` (no usable evidence).

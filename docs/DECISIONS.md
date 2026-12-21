@@ -90,3 +90,15 @@
 | D-068 | READY requires latency, lighting, camera identity, 3-D position score and axis checks; simulation never READY | audit F-01 … F-05 | Accepted |
 | D-069 | Live verification uses the consumer flow; engineering e2e tests use `?hero=geometry&backdrop=black` (Directive 02 control) unless testing the stage | F-06; deterministic pixel tests | Accepted |
 | D-070 | Perceptual straight-line alignment for the lens-to-fold distance (0–45 mm) | F-07; reference video suggests ≈ 37 mm (INFERRED) | Accepted |
+
+## Review 2026-12-22 (`docs/REVIEW_2026_12_22.md`)
+
+| ID | Decision | Rationale | Status |
+|---|---|---|---|
+| D-071 | The service worker serves the **app shell cache-first** (was: network-first) | A page from the network on the old worker's cache mixed two versions (old WASM / model under new code) and could not start on a stalled connection. The cost — a new version needs one tap — is what the update notice already asked for | Accepted |
+| D-072 | Precached files carry a **content hash**: unchanged files are taken over, downloads are checked | An update downloaded 31.9 MB for a one-line change; a stale CDN answer could be cached for good | Accepted |
+| D-073 | Another viewport **suspends** the screen-centre correction, only a changed physical scale erases it (refines D04 F3) | Unfolding, rotating or opening the app on the outer display is normal use of this phone | Accepted |
+| D-074 | No Content-Security-Policy; imported models may only load their own data | A wrong rule could stop WASM or the camera on a device that cannot be tested here; the import is the one path to another host | Accepted |
+| D-075 | An ordinary phone / tablet / computer calibrates with the **camera steps** (axis, centre, direction); the quick visual steps are dual-screen only | They judge straight lines and a flat ground across a fold | Accepted |
+| D-076 | Single-screen stage at **33 %** of the height (was 16 %), garden ground up to the lower window edge | The controls live under the character's feet; 16 % left them 130 px | Accepted (Owner may change) |
+| D-077 | Calibration steps never show a garden, whatever scene is chosen | It covered the lines the person has to judge | Accepted |

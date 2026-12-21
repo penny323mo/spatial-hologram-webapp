@@ -73,6 +73,8 @@ export interface GuidanceInput {
   position?: { score: number; good: number; towardBest: [number, number, number] | null } | null;
   /** camera-axis calibration (current method + validation + direction self-check) */
   axis?: CheckStatus;
+  /** the calibration was made for another view (landscape, outer display, window size): kept, but it does not apply here */
+  otherViewport?: boolean;
   /** F-01: measured tracking rate (Hz) and capture→render software latency (ms, null = not measured) */
   trackingHz?: number;
   latencyMs?: number | null;
@@ -103,7 +105,7 @@ export class ReadinessEngine {
     checks.push({ id: 'hinge', status: g.hinge.status, priority: 1, instruction: g.hinge.instruction });
     checks.push({ id: 'cameraIdentity', status: g.cameraIdentity, priority: 2, instruction: g.cameraIdentity === 'PASS' ? undefined : '請確認使用緊內屏鏡頭' });
     if (g.axis !== undefined) checks.push({ id: 'axis', status: g.axis, priority: 2.5, instruction: g.axis === 'FAIL' ? '請完成鏡頭方向校正' : undefined });
-    checks.push({ id: 'cameraPosition', status: g.cameraPosition, priority: 3, instruction: g.cameraPosition === 'FAIL' ? '鏡頭位置需要重新設定' : g.cameraPosition === 'ADJUST' ? '中央補償未完成：撳「重新校準」坐正中央再量一次' : undefined });
+    checks.push({ id: 'cameraPosition', status: g.cameraPosition, priority: 3, instruction: g.cameraPosition === 'FAIL' ? '鏡頭位置需要重新設定' : g.cameraPosition === 'ADJUST' ? (g.otherViewport ? '畫面方向或者大細同校準時唔同。轉返校準時嘅擺法就得，校準已經保留；要喺呢個畫面用就重新校準' : '中央補償未完成：撳「重新校準」坐正中央再量一次') : undefined });
     checks.push({ id: 'lighting', status: g.lowLight ? 'ADJUST' : 'PASS', priority: 4, instruction: g.lowLight ? '環境太暗，請開燈，或者喺「設定 → 人面補光」開啟補光' : undefined });
     const face: CheckStatus = g.faceTracked ? (g.trackingConfidence >= 0.4 ? 'PASS' : 'ADJUST') : 'FAIL';
     checks.push({ id: 'face', status: face, priority: 5, instruction: face === 'PASS' ? undefined : '請望向手機，確保個樣喺鏡頭範圍內' });

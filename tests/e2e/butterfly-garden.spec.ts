@@ -241,10 +241,10 @@ test('garden on/off: released when switched off; no growth on relayout; controll
  *  garden; the 蝴蝶花園 / 關 buttons show the live state (also from the default hybrid backdrop). */
 test('A–F → 蝴蝶花園 → 重新播放: the test is left, the garden stays, buttons show the state', async ({ page }) => {
   test.setTimeout(150_000);
-  // consumer show (the show bar exists only outside developer mode)
+  // the engineering show bar (since Directive 06 only in developer mode)
   await page.addInitScript(() => {
     if (!localStorage.getItem('spatial-hologram.calibration'))
-      localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: false }));
+      localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: true }));
   });
   await page.goto('./');
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);

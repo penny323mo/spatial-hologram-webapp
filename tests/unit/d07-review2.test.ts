@@ -9,10 +9,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import * as VC from '../../src/setup/visual-calibration';
 import { SpatialRecorder } from '../../src/diagnostics/spatial-report';
+import { vcalStatusText } from '../../src/setup/setup-controller';
+import { evidenceRoot } from '../evidence-root';
+
+vi.mock('../../src/app', () => ({ mappingKey: () => 'unit-stub' }));
+
+const EV_ROOT = evidenceRoot('D07_PHASE');
 
 const PHASE = process.env.D07_PHASE ?? 'after';
 const evidence: Record<string, unknown> = {};
-const save = () => { mkdirSync('docs/evidence/d07/review2', { recursive: true }); writeFileSync(`docs/evidence/d07/review2/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
+const save = () => { mkdirSync(`${EV_ROOT}/d07/review2`, { recursive: true }); writeFileSync(`${EV_ROOT}/d07/review2/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
 const vc = VC as unknown as Record<string, any>;
 type Sample = { t: number; frameTs: number; eye: readonly number[]; seenAt?: number; source?: string };
 type Take = { ok: true; frames: number } | { ok: false; reason: string; frames: number };
@@ -145,13 +151,14 @@ describe('R40B — a stable hold is not an alignment (spec §12.5)', () => {
       const r = (s.take as (n: number, p?: unknown) => Take)(1510, P);
       out[`x ${x * 1000} mm`] = { ok: r.ok, residualMm: Math.round((x - (P.a + P.k * 0.25)) * 1000) };
     }
-    const hint = VC.HOLD_HINT.ok;
-    evidence.R40B = { verdicts: out, hintOk: hint };
+    // the two lines a person reads then: the target's prompt and the status (D08 §2.1)
+    const hint = vcalStatusText('stable', 'centre', true, 1, null);
+    evidence.R40B = { verdicts: out, hintOk: hint, prompt: VC.SIGHT_PROMPT };
     save();
     expect(Object.values(out).every((v) => (v as { ok: boolean }).ok)).toBe(true);
-    expect(hint).not.toMatch(/已對準|對準咗|對位成功/);
+    for (const t of [hint, ...Object.values(VC.SIGHT_PROMPT)]) expect(t).not.toMatch(/已對準|對準咗|對位成功/);
     expect(hint).toContain('追蹤穩定');
-    expect(hint).toContain('直線');
+    for (const t of Object.values(VC.SIGHT_PROMPT)) expect(t).toContain('直線');
   });
 });
 

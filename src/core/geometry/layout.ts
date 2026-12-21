@@ -85,7 +85,7 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
     const hM = H * mm;
     const plane: ScreenPlane = { pa: v3(-wM / 2, 0, 0), pb: v3(wM / 2, 0, 0), pc: v3(-wM / 2, hM, 0) };
     const camY = cp.yMm >= 0 ? cp.yMm / 1000 : hM + profile.cameraYmmFromTop / 1000;
-    const position = v3(cp.xMm / 1000, camY, 0);
+    const position = v3((cp.xMm + cp.xCorrectionMm) / 1000, camY, 0); // the measured centre correction moves the lens, as in dual mode
     return {
       mode,
       foldSource: 'none',
@@ -93,8 +93,9 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
       planes: [{ id: 'single', plane, rect: { x: 0, y: 0, w: W, h: H } }],
       dual: null,
       camera: { position, ...tiltedBasis(v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1), cp.pitchDeg) },
-      // floor raised above the bottom edge so the stage clears the control dock
-      stageAnchor: v3(0, hM * 0.16, -Math.min(0.05, hM * 0.35)),
+      // floor raised above the bottom edge: the builder and the sheets live under the character's feet (Directive 06 §5.2);
+      // at 0.16 only about 130 px were left on a phone (review 2026-12-22 W04)
+      stageAnchor: v3(0, hM * 0.33, -Math.min(0.05, hM * 0.35)),
       defaultEye: v3(0, hM * 0.6, Math.max(0.3, hM * 3)),
       viewportM: { w: wM, h: hM },
       hingeAngleDeg,
@@ -168,12 +169,12 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
   } else if (cp.plane === 'lower') {
     // the lower segment's screen-top edge IS the fold, so "from top" = from the fold (AUDIT L4)
     const t = cp.yMm >= 0 ? cp.yMm / 1000 : Math.min(lowerRect.h * mm, profile.cameraYmmFromTop / 1000);
-    position = lowerLocalToWorld(dual, cp.xMm / 1000, t);
+    position = lowerLocalToWorld(dual, (cp.xMm + cp.xCorrectionMm) / 1000, t);
     // lower display: screen-up points towards the hinge (−Z), out of screen is +Y
     basis = tiltedBasis(v3(1, 0, 0), v3(0, 0, -1), v3(0, 1, 0), cp.pitchDeg);
   } else {
     const camY = cp.yMm >= 0 ? cp.yMm / 1000 : Math.max(0, upperRect.h * mm - profile.cameraYmmFromTop / 1000);
-    position = upperLocalToWorld(dual, cp.xMm / 1000, camY);
+    position = upperLocalToWorld(dual, (cp.xMm + cp.xCorrectionMm) / 1000, camY);
     basis = tiltedBasis(v3(1, 0, 0), dual.upperUp, dual.upperNormal, cp.pitchDeg);
   }
   const lowerDepth = lowerRect.h * mm;

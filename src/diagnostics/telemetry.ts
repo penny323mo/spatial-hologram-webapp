@@ -3,6 +3,8 @@
  * the user as a JSON file for the device-acceptance report. Nothing is ever sent anywhere.
  * Contains no images and no facial landmarks — only timings and eye-position numbers.
  */
+import { downloadJson } from '../ui/dom';
+
 export interface PerfSample {
   t: number; // seconds since session start
   fps: number;
@@ -215,11 +217,6 @@ export class Telemetry {
   }
 
   export(extra: Record<string, unknown>): void {
-    const blob = new Blob([JSON.stringify({ generatedAt: new Date().toISOString(), summary: this.summary(), ...extra, samples: this.samples }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `spatial-hologram-diagnostics-${Date.now()}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    downloadJson(`spatial-hologram-diagnostics-${Date.now()}.json`, { generatedAt: new Date().toISOString(), summary: this.summary(), ...extra, samples: this.samples });
   }
 }

@@ -1,12 +1,14 @@
 :root {
   --bg: #02030a;
   --ink: #e8f4ff;
-  --ink-dim: rgba(220, 236, 255, 0.62);
-  --ink-faint: rgba(220, 236, 255, 0.38);
+  /* WCAG AA (4.5 : 1) also on the translucent panels over the bright meadow (review 2026-12-22 W08) */
+  --ink-dim: rgba(220, 236, 255, 0.84);
+  --ink-faint: rgba(220, 236, 255, 0.7);
   --glass: rgba(14, 20, 38, 0.58);
   --glass-strong: rgba(10, 14, 28, 0.86);
   --stroke: rgba(150, 210, 255, 0.16);
   --stroke-hi: rgba(150, 230, 255, 0.42);
+  --chosen: rgba(8, 52, 66, 0.6); /* under cyan text: dark enough for 4.5 : 1 over the meadow */
   --cyan: #35e0ff;
   --magenta: #ff4fd8;
   --amber: #ffc14d;
@@ -114,7 +116,7 @@ body.ui-hidden .restore { display: grid; }
   padding: 8px 12px; border-radius: 11px; border: 1px solid var(--stroke); background: rgba(255, 255, 255, .03);
   cursor: pointer; font-size: 13px; color: var(--ink);
 }
-.seg button[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .08); }
+.seg button[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); background: var(--chosen); }
 .btn.primary { background: linear-gradient(135deg, rgba(53, 224, 255, .9), rgba(140, 110, 255, .9)); color: #04101a; border: 0; font-weight: 650; }
 .btn.danger { color: var(--danger); }
 .btn:disabled { opacity: .45; cursor: default; }

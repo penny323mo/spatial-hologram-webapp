@@ -476,7 +476,7 @@ export class ProofScene implements SpatialScene {
     // glowing stage + reflection belong to the dot stages; the black control keeps the plain pool
     this.ring.visible = !m && this.backdrop !== 'black';
     this.thinRings.visible = !m && this.stageStyle === 'rings';
-    this.blobGroup.visible = !m && this.shadowsOn;
+    this.blobGroup.visible = !m && this.shadowsOn && !this.planeCalibration; // no shadow of the hidden character on the lines
     this.catcher.visible = !m && this.shadowsOn;
     // Directive 06-S SC-05: engineering posts never in the consumer presentation (developer mode only)
     this.refs.visible = !m && this.depthRefsOn && this.backdrop !== 'black' && !this.presentation;
@@ -764,7 +764,8 @@ export class ProofScene implements SpatialScene {
   }
   private syncGarden(): void {
     const decor = this.presentation && !this.perceptualTest && this.hero !== 'geometry' && !this.calibrating && !this.decorOff;
-    const want = this.gardenOn ? 3 : decor ? 0 : -1;
+    // calibration pictures and the centre target stand on the plain stage: a garden cut the very lines to be judged
+    const want = this.calibrating || this.planeCalibration ? -1 : this.gardenOn ? 3 : decor ? 0 : -1;
     const have = this.garden ? this.garden.butterflyCount : -1;
     if (want !== have) {
       if (this.garden) {
@@ -929,9 +930,15 @@ export class ProofScene implements SpatialScene {
   /** the garden frame in stage-local character heights */
   private gardenFrame(): GardenFrame | null {
     const L = this.lastLayout;
-    if (!L?.dual) return null;
+    if (!L) return null;
     const U = this.unit;
     const a = this.stage.position;
+    if (!L.dual) {
+      // one upright window (review 2026-12-22 W01): the folded stage's depths around the character; the ground goes on
+      // towards the viewer and to the sides, so that it fills the window's lower edge also for an eye far below / beside
+      const half = L.viewportM.w / 2 / U;
+      return { x0: -half, x1: half, foldZ: -0.55, nearZ: 0.7, backZ: -1.7, topY: (L.viewportM.h - a.y) / U, groundY: 0, floorY: 0, side: 1.7, groundZ: (L.defaultEye[2] * 0.95 - a.z) / U };
+    }
     const up = L.dual.upper;
     const lo = L.dual.lower;
     const foldZ = Math.min(lo.pa[2], lo.pc[2]);
@@ -1020,12 +1027,13 @@ export class ProofScene implements SpatialScene {
     this.disposeGroup(this.centreTarget);
     const L = ctx.layout;
     this.lastLayout = L;
+    this.buildCentreTarget(L.dual?.upper ?? L.planes[0].plane);
+    this.centreTarget.visible = targetOn;
     if (!L.dual) return;
     const U = this.unit;
     const up = L.dual.upper;
     const lo = L.dual.lower;
     const xs = [Math.min(up.pa[0], up.pb[0]), Math.max(up.pa[0], up.pb[0])];
-    const W = xs[1] - xs[0];
     const foldZ = Math.min(lo.pa[2], lo.pc[2]);
     const nearZ = Math.max(lo.pa[2], lo.pc[2]);
     // Directive 04.2 WP-03: A/B/C post designs and two position layouts (all in world coordinates)
@@ -1033,37 +1041,6 @@ export class ProofScene implements SpatialScene {
     const tilt = Math.atan2(-v[2], v[1]); // upper display leaning back from vertical
     for (const p of refPosts({ x0: xs[0], x1: xs[1], foldZ, nearZ, U, tilt, floorY: -FLOOR_SINK_U * U }, this.refLayout))
       this.refs.add(buildPost(p, this.refOptions, (p.baseY ?? 0) < 0 ? [] : [this.floorClip])); // posts on the sunken floor are not on the lower glass
-    void W;
-    // centre target ON the upper display at X = 0 (the screen centre, not the lens)
-    {
-      const u = [up.pb[0] - up.pa[0], up.pb[1] - up.pa[1], up.pb[2] - up.pa[2]];
-      const v = [up.pc[0] - up.pa[0], up.pc[1] - up.pa[1], up.pc[2] - up.pa[2]];
-      const a = Math.abs(u[0]) > 1e-9 ? (0 - up.pa[0]) / u[0] : 0.5;
-      const c: Vec3 = [up.pa[0] + u[0] * a + v[0] * 0.55, up.pa[1] + u[1] * a + v[1] * 0.55, up.pa[2] + u[2] * a + v[2] * 0.55];
-      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const ln = Math.hypot(n[0], n[1], n[2]) || 1;
-      const nn: Vec3 = [n[0] / ln, n[1] / ln, n[2] / ln];
-      const lift = (q: Vec3): Vec3 => [q[0] + nn[0] * 0.0006, q[1] + nn[1] * 0.0006, q[2] + nn[2] * 0.0006];
-      const lu = Math.hypot(u[0], u[1], u[2]);
-      const lv = Math.hypot(v[0], v[1], v[2]);
-      const uu = u.map((x) => x / lu);
-      const vv = v.map((x) => x / lv);
-      const at = (du: number, dv: number): Vec3 => lift([c[0] + uu[0] * du + vv[0] * dv, c[1] + uu[1] * du + vv[1] * dv, c[2] + uu[2] * du + vv[2] * dv]);
-      const pts: number[] = [];
-      const R = 0.007;
-      strip(at(-R * 1.4, 0), at(R * 1.4, 0), nn, 0.0008, pts);
-      strip(at(0, -R * 1.4), at(0, R * 1.4), nn, 0.0008, pts);
-      for (let i = 0; i < 32; i++) {
-        const t0 = (i / 32) * Math.PI * 2;
-        const t1 = ((i + 1) / 32) * Math.PI * 2;
-        strip(at(Math.cos(t0) * R, Math.sin(t0) * R), at(Math.cos(t1) * R, Math.sin(t1) * R), nn, 0.0007, pts);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, transparent: true }));
-      m.renderOrder = 10;
-      this.centreTarget.add(m);
-    }
     // surface markers (立體感測試): small crosses fixed ON both display surfaces
     {
       const pts: number[] = [];
@@ -1090,7 +1067,36 @@ export class ProofScene implements SpatialScene {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       this.markers.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x8dff6a, side: THREE.DoubleSide })));
     }
-    this.centreTarget.visible = targetOn;
+  }
+  /** centre target ON the display (the upper one of two) at X = 0 — the screen centre, not the lens */
+  private buildCentreTarget(up: SceneContext['layout']['planes'][number]['plane']): void {
+    const u = [up.pb[0] - up.pa[0], up.pb[1] - up.pa[1], up.pb[2] - up.pa[2]];
+    const v = [up.pc[0] - up.pa[0], up.pc[1] - up.pa[1], up.pc[2] - up.pa[2]];
+    const a = Math.abs(u[0]) > 1e-9 ? (0 - up.pa[0]) / u[0] : 0.5;
+    const c: Vec3 = [up.pa[0] + u[0] * a + v[0] * 0.55, up.pa[1] + u[1] * a + v[1] * 0.55, up.pa[2] + u[2] * a + v[2] * 0.55];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const ln = Math.hypot(n[0], n[1], n[2]) || 1;
+    const nn: Vec3 = [n[0] / ln, n[1] / ln, n[2] / ln];
+    const lift = (q: Vec3): Vec3 => [q[0] + nn[0] * 0.0006, q[1] + nn[1] * 0.0006, q[2] + nn[2] * 0.0006];
+    const lu = Math.hypot(u[0], u[1], u[2]);
+    const lv = Math.hypot(v[0], v[1], v[2]);
+    const uu = u.map((x) => x / lu);
+    const vv = v.map((x) => x / lv);
+    const at = (du: number, dv: number): Vec3 => lift([c[0] + uu[0] * du + vv[0] * dv, c[1] + uu[1] * du + vv[1] * dv, c[2] + uu[2] * du + vv[2] * dv]);
+    const pts: number[] = [];
+    const R = 0.007;
+    strip(at(-R * 1.4, 0), at(R * 1.4, 0), nn, 0.0008, pts);
+    strip(at(0, -R * 1.4), at(0, R * 1.4), nn, 0.0008, pts);
+    for (let i = 0; i < 32; i++) {
+      const t0 = (i / 32) * Math.PI * 2;
+      const t1 = ((i + 1) / 32) * Math.PI * 2;
+      strip(at(Math.cos(t0) * R, Math.sin(t0) * R), at(Math.cos(t1) * R, Math.sin(t1) * R), nn, 0.0007, pts);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, transparent: true }));
+    m.renderOrder = 10;
+    this.centreTarget.add(m);
   }
 
   /** hinge angle changed (cheap path, no relayout): surface-fixed markers must stay ON the glass (review M-2) */

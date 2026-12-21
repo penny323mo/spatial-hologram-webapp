@@ -133,15 +133,6 @@ export function fitLateral(obs: readonly { tracked: number; truth: number }[]): 
   return { gain, offset, rms, n, mirrored: gain < 0 };
 }
 
-/**
- * A world-space fit as camera-profile updates: the estimator's lateral output is scaled about the camera's own x
- * (xGain) and the mount shifts it (xCorrectionMm): true.x = camX + Δ + gain · (tracked.x − camX) ⇒ Δ = offset − camX(1 − gain).
- */
-export function profileUpdate(fit: Pick<LateralFit, 'gain' | 'offset'>, camX: number, current: { xGain: number; xCorrectionMm: number }): { xGain: number; xCorrectionMm: number } {
-  const delta = fit.offset - camX * (1 - fit.gain);
-  return { xGain: current.xGain * fit.gain, xCorrectionMm: current.xCorrectionMm + delta * 1000 };
-}
-
 export function correctEye(tracked: Vec3, fit: Pick<LateralFit, 'gain' | 'offset'>): Vec3 {
   return [fit.gain * tracked[0] + fit.offset, tracked[1], tracked[2]];
 }
@@ -225,7 +216,6 @@ export const AIM_SIGMA_M = 0.002;
 export const SIGNIFICANCE_K = 2;
 /** the held-out centre alignment must agree with the chosen model within this (2.5 σ) */
 export const VALIDATE_TOL_M = 0.005;
-export const S_RANGE = [0.75, 1.3] as const;
 export const B_MAX_M = 0.025;
 
 /** §C12 R25: |1 − s| an unknown IPD may cause (the ±15 % IPD span stated in ScaleFit) — a bias of (1 − s)·c_i per alignment */
@@ -429,19 +419,15 @@ export type SightTake = { ok: true; eye: Vec3; frames: number; spreadMm: number;
 export const HOLD_NOTE: Record<SightRefusal, string> = {
   stale: '追蹤中斷咗，請望住手機再試一次。',
   gap: '追蹤中斷咗，請望住手機再試一次。',
-  moving: '請對準之後停定唔郁，再撳「已經係直線」。',
-  short: '請對準之後停一停（大約半秒），再撳「已經係直線」。',
+  moving: '請對準之後停定唔郁，再輕觸畫面確認。',
+  short: '請對準之後停一停（大約半秒），再輕觸畫面確認。',
   rate: '追蹤太慢（每秒少於約 10 格），請改善光線或者關閉其他 app，再試。',
 };
-/** D07 R40: the live hint while STEP 4 waits for the tap (the same gate the tap uses) */
-export const HOLD_HINT: Record<'ok' | SightRefusal, string> = {
-  // D07 R40B (§12.5): the gate measures STABILITY only — the alignment is the user's own judgement
-  ok: '✓ 追蹤穩定。請確認光線經過摺痕時仍然係一條直線，然後撳「已經係直線」。',
-  short: '對準之後停定唔郁半秒…',
-  moving: '對準之後停定唔郁半秒…',
-  stale: '追蹤中斷咗，請望住手機。',
-  gap: '追蹤中斷咗，請望住手機。',
-  rate: HOLD_NOTE.rate,
+/** what STEP 4 asks for. D07 R40B (§12.5): the app measures STABILITY only — the straight line is the user's own judgement */
+export const SIGHT_PROMPT: Record<SightTarget['side'], string> = {
+  centre: '坐返正中。望住條光線，直到佢變成一直線。',
+  left: '慢慢向左移。望住條光線，直到佢變成一直線。',
+  right: '而家慢慢向右移。望住條光線，直到佢變成一直線。',
 };
 export class SightSampler {
   /** accepted samples in capture order (the rate history: kept across targets and tracking losses) */
@@ -821,7 +807,7 @@ export function writeVisual(store: { update(p: { ipdMm: number }): void; updateC
   const basic = r.outcome === 'basic' && opts.acceptBasic === true;
   if (r.outcome !== 'applied' && r.outcome !== 'unchanged' && !basic) return false;
   if (r.update) store.update({ ipdMm: r.update.ipdMm });
-  store.updateCamera(role as never, { ...(r.update ? { xCorrectionMm: r.update.xCorrectionMm } : {}), axisCalibrated: true, axisVersion, directionConfirmed: true, centreCalibrated: true, centreBasisWmm, calibrationLevel: basic ? 'basic' : null }, false);
+  store.updateCamera(role as never, { ...(r.update ? { xCorrectionMm: r.update.xCorrectionMm } : {}), axisCalibrated: true, axisVersion, directionConfirmed: true, centreCalibrated: true, centreBasisWmm, axisPanel: null, calibrationLevel: basic ? 'basic' : null }, false); // axisPanel belongs to the advanced axis test; an old one would keep failing 鏡頭位置
   return true;
 }
 

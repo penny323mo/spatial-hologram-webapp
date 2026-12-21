@@ -9,13 +9,16 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { vcalRig, type Rig } from './helpers/vcal-harness';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D08R4_PHASE');
 
 vi.mock('../../src/app', () => ({ mappingKey: () => 'unit-stub' }));
 
 const PHASE = process.env.D08R4_PHASE ?? 'after';
 const BEFORE = PHASE === 'before';
 const evidence: Record<string, unknown> = { phase: PHASE };
-afterAll(() => { mkdirSync('docs/evidence/d08/review4', { recursive: true }); writeFileSync(`docs/evidence/d08/review4/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
+afterAll(() => { mkdirSync(`${EV_ROOT}/d08/review4`, { recursive: true }); writeFileSync(`${EV_ROOT}/d08/review4/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
 beforeEach(() => { vi.restoreAllMocks(); vi.resetModules(); });
 const R = (x: number | null | undefined, d = 3) => (x === null || x === undefined || !Number.isFinite(x) ? null : +x.toFixed(d));
 type Hold = { spanMs: number; sampleAgeMs: number; captureToArrivalMs: number; frames: number; firstT?: number; lastT?: number; lastSeenAt?: number; confirmAt?: number };

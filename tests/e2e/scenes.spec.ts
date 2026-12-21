@@ -43,7 +43,7 @@ test('model import: corrupt file fails gracefully, valid VRM loads', async ({ pa
   await page.getByTestId('settings').click();
   const input = page.locator('input[type=file]');
   await input.setInputFiles({ name: 'broken.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('not a gltf file at all') });
-  await expect(page.locator('.toast.error')).toContainText('Model failed to load');
+  await expect(page.locator('.toast.error')).toContainText('未能開啟「broken」');
   expect(await page.evaluate(() => (window as any).__spatial.app.character.info?.name)).toBe('Seed-san'); // previous model kept
   await input.setInputFiles('public/characters/seed-san.vrm');
   await page.waitForFunction(() => (window as any).__spatial.app.characterState === 'ready');

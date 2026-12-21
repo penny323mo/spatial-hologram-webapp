@@ -11,6 +11,9 @@ import { computeLayout } from '../../src/core/geometry/layout';
 import * as VC from '../../src/setup/visual-calibration';
 import { sightPlane, sightTargetFor, SightSampler, writeVisual, type VisualSolve } from '../../src/setup/visual-calibration';
 import { calFor } from './helpers/viewer-sim';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D07_PHASE');
 
 const mem = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
@@ -18,7 +21,7 @@ const KEY = 'spatial-hologram.calibration';
 beforeEach(() => mem.clear());
 const PHASE = process.env.D07_PHASE ?? 'after';
 const evidence: Record<string, unknown> = {};
-const save = () => { mkdirSync('docs/evidence/d07', { recursive: true }); writeFileSync(`docs/evidence/d07/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
+const save = () => { mkdirSync(`${EV_ROOT}/d07`, { recursive: true }); writeFileSync(`${EV_ROOT}/d07/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
 const availability = () => import('../../src/calibration/availability').catch(() => null);
 
 type Role = 'inner' | 'outer' | 'other';

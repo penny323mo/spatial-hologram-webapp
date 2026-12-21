@@ -5,7 +5,7 @@
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
@@ -174,9 +174,14 @@ test.describe('screens', () => {
     await page.waitForTimeout(1000);
     const perSecond = () => page.evaluate(async () => { const w = window as any, n = w.__raf; await new Promise((r) => setTimeout(r, 2000)); return (w.__raf - n) / 2; });
     expect(await perSecond()).toBeLessThan(2);
-    await tap(page, 'home-start'); // control: with a glass panel up the watch runs again
-    await expect.poll(() => page.evaluate(() => (window as any).__spatial.consumer.state.blurFallbackWhy)).not.toBe('software-raster');
-    expect(await perSecond()).toBeGreaterThan(5);
+    const watching = () => page.evaluate(() => (window as any).__spatial.consumer.blurWatching as boolean);
+    expect(await watching()).toBe(false);
+    await tap(page, 'home-start'); // control: with a glass panel up the watch runs …
+    await expect.poll(watching, { intervals: [20, 50, 100] }).toBe(true);
+    await tap(page, 'builder-back'); // … and it ends with the panel
+    await expect.poll(watching).toBe(false);
+    await page.waitForFunction(() => !(window as any).__spatial.app.running, null, { timeout: 30_000 });
+    expect(await perSecond()).toBeLessThan(2);
   });
   test('V16: 畫質 is remembered like 幀率', async ({ page }) => {
     await returning(page);
@@ -226,10 +231,10 @@ test.describe('service worker: one version at a time', () => {
     }
     writeFileSync(join(tmp, name, 'sw.js'), sw);
   }
+  const mark = (v: string) => ({ 'index.html': (s: string) => s.replace(/<html /, `<html data-ver="${v}" `), 'mediapipe/LICENSE.txt': (s: string) => `${v}\n${s}` });
   test.beforeAll(async () => {
     test.skip(!existsSync('dist/sw.js'), 'needs a production build in dist/');
     tmp = mkdtempSync(join(tmpdir(), 'rv-sw-'));
-    const mark = (v: string) => ({ 'index.html': (s: string) => s.replace(/<html /, `<html data-ver="${v}" `), 'mediapipe/LICENSE.txt': (s: string) => `${v}\n${s}` });
     version('v1', 'aaaaaaaaaaaa', mark('v1'));
     version('v2', 'bbbbbbbbbbbb', mark('v2'));
     server = createServer((q, r: ServerResponse) => {
@@ -356,9 +361,8 @@ test.describe('service worker: one version at a time', () => {
   test('V09: a damaged download is not installed', async ({ context }) => {
     test.setTimeout(180_000);
     await installed(context);
-    version('v3', 'cccccccccccc', { 'mediapipe/LICENSE.txt': (s) => `v3\n${s}` });
+    version('v3', 'cccccccccccc', { ...mark('v3'), 'index.html': mark('v1')['index.html'] });
     writeFileSync(join(tmp, 'v3', 'mediapipe/LICENSE.txt'), 'not what the manifest says'); // e.g. an old copy from a CDN edge
-    cpSync(join(tmp, 'v1', 'index.html'), join(tmp, 'v3', 'index.html'));
     root = 'v3';
     const p = await context.newPage();
     await p.goto(url);

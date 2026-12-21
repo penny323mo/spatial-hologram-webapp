@@ -7,3 +7,12 @@ playwright-report
 native/ios-wrapper/node_modules
 native/ios-wrapper/www
 native/ios-wrapper/ios
+
+# local media of the GPU evidence runs (their logs and JSON are committed)
+docs/evidence/d06/*.png
+docs/evidence/d06/video/
+docs/evidence/d06c/*.png
+docs/evidence/d06c/video-*/
+docs/evidence/d07/review*/gpu/**/*.png
+docs/evidence/d07/review*/gpu/**/video-*/
+docs/evidence/d07/review*/gpu/**/video/

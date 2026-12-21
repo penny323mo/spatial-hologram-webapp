@@ -328,19 +328,14 @@ export class AppUI {
     } catch {
       toast('This browser does not allow fullscreen here. For a chrome-free view, use Share → Add to Home Screen.', 'info', 6000);
     }
-    this.setHidden(true);
-    try {
-      await (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<unknown> } }).wakeLock?.request('screen');
-    } catch {
-      /* not critical */
-    }
+    this.setHidden(true); // the screen is kept on by the consumer shell in every hands-free step (screen-wake.ts)
   }
 
   private async importModel(): Promise<void> {
     const f = this.fileInput.files?.[0];
     this.fileInput.value = '';
     if (!f) return;
-    if (f.size > 120 * 1024 * 1024) return toast('Model is larger than 120 MB — too big for mobile Safari memory.', 'error');
+    if (f.size > 120 * 1024 * 1024) return toast('呢個檔案大過 120 MB，手機記憶體未必夠用，請揀細啲嘅角色檔案。', 'error', 6000);
     await this.app.loadCharacter(URL.createObjectURL(f), f.name.replace(/\.(vrm|glb|gltf)$/i, ''), true);
     if (this.app.active.id === 'lab') this.app.setScene('proof');
     this.renderSheet();
@@ -506,13 +501,10 @@ export class AppUI {
       if (e && e.kind === 'fallback') toast(dev ? `Hinge source ${e.from} failed (${e.reason}) → now using ${e.to}. Last reliable angle held during the switch.` : '角度感應暫時失效，已改用你確認嘅角度。', 'error', 7000);
       else if (dev && e && e.from && e.from !== e.to) toast(`Hinge angle source: ${e.to}`);
     }
-    if (what === 'context-lost') toast('Graphics context lost — restoring…', 'error');
-    if (what === 'context-restored') toast('Graphics restored.');
+    if (what === 'context-lost') toast('畫面暫時中斷，恢復緊…', 'error');
+    if (what === 'context-restored') toast('畫面已經恢復。');
     // D07 R33: one Traditional-Chinese message; the builder also shows it with 再試一次 (the character on stage stays)
-    if (what === 'character-error') {
-      const d = this.app.characterDownload;
-      toast(`未能下載「${d?.label ?? '角色'}」：${this.app.characterError}${this.app.character.loaded ? '。目前角色保留。' : ''}`, 'error', 6000);
-    }
+    if (what === 'character-error') toast(this.app.characterFailure, 'error', 6000);
     if (what === 'layout' || what === 'quality') this.calibSync?.();
     this.refresh();
     if (this.openSheet && this.openSheet !== 'calibrate' && (what === 'tracking' || what === 'character' || what === 'offline' || what === 'scene')) this.renderSheet();
@@ -532,7 +524,7 @@ export class AppUI {
     const zhSub: Record<string, string> = { tracking: '追蹤中', 'no face': '搵唔到人面', 'face lost': '人面離開', interrupted: '鏡頭中斷', error: '錯誤', starting: '開啟中', 'loading model': '載入中' };
     const dev = a.cal.developerMode;
     this.modeChip.replaceChildren(h('span', { class: 'dot' }), dev ? mode : zhMode[mode] ?? mode, sub ? h('span', { class: 'sub' }, `· ${dev ? sub : zhSub[sub] ?? sub}`) : '');
-    const warn = mode === 'LIVE CAMERA' && st.status === 'error' ? 'camera unavailable' : mode === 'LIVE CAMERA' && st.lowLight ? 'low light' : '';
+    const warn = mode === 'LIVE CAMERA' && st.status === 'error' ? '鏡頭用唔到' : mode === 'LIVE CAMERA' && st.lowLight ? '光線太暗' : '';
     this.warnChip.style.display = warn ? '' : 'none';
     this.warnChip.textContent = warn;
     this.offlineChip.dataset.ready = String(a.offline.state.kind === 'ready');

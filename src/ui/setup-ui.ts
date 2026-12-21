@@ -16,7 +16,7 @@ import type { ProofScene } from '../scenes/proof-scene';
 import { downloadJson, h, toast } from './dom';
 import { availableRoles } from '../calibration/availability';
 import type { SightSide } from '../setup/setup-controller';
-import { MOVE_WARN } from '../setup/visual-calibration';
+import { MOVE_WARN, SIGHT_PROMPT } from '../setup/visual-calibration';
 
 /** D07 R28 (docs/DIRECTIVE_07_SPEC.md §2.1 rule 3): why the live camera cannot be used for the show */
 const CAM_CHECK_MSG: Record<'uncalibrated' | 'other-device' | 'confirm' | 'devices' | 'denied' | 'error', string> = {
@@ -36,7 +36,8 @@ const ICON = {
 };
 
 const STATUS_COLOR: Record<CheckStatus, string> = { PASS: 'ok', ADJUST: 'amber', UNVERIFIED: 'amber', UNAVAILABLE: 'grey', FAIL: 'red' };
-const CHECK_LABEL: Record<string, string> = { axis: '方向', position: '位置', latency: '延遲', device: '裝置', geometry: '屏幕大小', hinge: '角度', cameraPosition: '鏡頭位置', cameraIdentity: '鏡頭', face: '人面', distance: '距離', horizontal: '水平', vertical: '高度', lighting: '光線', projection: '投影', orientation: '方向（直放）' };
+const STATUS_ZH: Record<CheckStatus, string> = { PASS: '通過', ADJUST: '要調整', UNVERIFIED: '未確認', UNAVAILABLE: '未量度到', FAIL: '未通過' };
+const CHECK_LABEL: Record<string, string> = { axis: '方向', position: '位置', latency: '延遲', device: '裝置', geometry: '屏幕大小', hinge: '角度', cameraPosition: '鏡頭位置', cameraIdentity: '鏡頭', face: '人面', distance: '距離', horizontal: '水平', vertical: '高度', lighting: '光線', projection: '投影', visibility: '畫面範圍', orientation: '方向（直放）' };
 const SIDE_ZH = (s: string) => (s === 'left' ? '左' : s === 'right' ? '右' : '？');
 const SIDE_ZH_UI: Record<SightSide, string> = { centre: '中間', left: '左邊', right: '右邊' };
 
@@ -250,9 +251,9 @@ export class SetupUI {
       lines: ['直線對齊', v.note ? v.note : !v.compare ? '睇吓幾條光線、斜線同圓環過摺位嗰度係咪連續、唔屈？' : fine ? '用 ◀ ▶ 微調，直至幾條光線、斜線同圓環都連續、唔屈，然後撳「確認」。' : `撳 A、B、C 比較，揀最直、最連續嗰個，然後撳「揀呢個」。已經直就撳「確認」。（第 ${v.round + 1}/3 輪）`],
       ground: ['虛擬地面', v.note || '睇吓個地面同個球：成塊地係咪一塊平地？'],
       // R56: the picture is the confirmation surface — no need to look down for the button
-      'sight-centre': ['多視點確認 · 中間（1/3）', v.note || '坐返正中。望住條光線，直到佢變成一直線。'],
-      'sight-left': ['多視點確認 · 左邊（2/3）', v.note || '慢慢向左移。望住條光線，直到佢變成一直線。'],
-      'sight-right': ['多視點確認 · 右邊（3/3）', v.note || `而家慢慢向右移。望住條光線，直到佢變成一直線。${this.vcalSideInfo('left')}`],
+      'sight-centre': ['多視點確認 · 中間（1/3）', v.note || SIGHT_PROMPT.centre],
+      'sight-left': ['多視點確認 · 左邊（2/3）', v.note || SIGHT_PROMPT.left],
+      'sight-right': ['多視點確認 · 右邊（3/3）', v.note || SIGHT_PROMPT.right + this.vcalSideInfo('left')],
       // R60: the result screen shows the plan's title and text — the same decision as its buttons
       review: [v.plan?.title ?? (v.solve?.outcome === 'basic' ? '基本校準可用' : v.solve ? '未能完成交叉驗證' : '未能確認'), v.picking ? '揀一個位置重做（其餘位置會保留）：' : v.note],
     };
@@ -508,7 +509,7 @@ export class SetupUI {
     // (setup.camCheck, in the viewing-position step); a calibration run uses the quick visual steps (normal) or the
     // full camera steps (advanced) (Directive 06-C)
     if (this.setup.purpose === 'show') this.setup.beginCamCheck();
-    const next = this.setup.purpose === 'calibrate' ? (this.setup.mode === 'normal' ? 'vcal' : 'camera') : 'position';
+    const next = this.setup.purpose === 'calibrate' ? this.setup.calibrationStep : 'position';
     // Directive 04.2A WP-00: earlier versions never measured the crease → returning users align it once
     if (this.setup.creaseNeeded) {
       this.setup.creaseNext = next;
@@ -519,7 +520,7 @@ export class SetupUI {
 
   /** after the hinge angle: the crease line first when the browser cannot report the fold position */
   private afterHinge(): void {
-    const next = this.setup.mode === 'normal' ? 'vcal' : 'camera';
+    const next = this.setup.calibrationStep;
     if (this.setup.creaseNeeded) {
       this.setup.creaseNext = next;
       return this.setup.go('crease');
@@ -769,6 +770,7 @@ export class SetupUI {
   onPreviewHide: (() => void) | null = null;
 
   private centreText(): string {
+    if (this.app.layout.mode !== 'dual') return '請坐喺螢幕正中央，望住中央標記。';
     const side = this.app.layout.cameraMount?.side ?? 'unknown';
     return side === 'unknown'
       ? '請坐喺螢幕正中央，望住中央標記。鏡頭位置未確定，系統會喺校準後自動偵測，毋須移近鏡頭。'
@@ -807,14 +809,14 @@ export class SetupUI {
       ok(true, '鏡頭影像', cs ? `${cs.width}×${cs.height} @ ${cs.frameRate?.toFixed(0) ?? '?'}fps` : ''),
       ok(tracking ? true : st.status === 'searching' ? false : null, '人面'),
       ok(!st.lowLight, '光線', st.lowLight ? '太暗' : ''),
-      ok(dual ? side !== 'unknown' : null, '鏡頭位置', side === 'unknown' ? '校準後偵測' : `${SIDE_ZH(side)}側`),
+      ...(dual ? [ok(side !== 'unknown', '鏡頭位置', side === 'unknown' ? '校準後偵測' : `${SIDE_ZH(side)}側`)] : []),
       ok(t.framing.verdict === 'DYNAMIC_CROP_DETECTED' ? false : null, '自動構圖（Center Stage）', t.framing.verdict === 'NOT_RUN' ? '未測試' : t.framing.verdict)));
     const cp = app.cal.cameraProfiles[t.identity.role];
     if (!tracking) {
       this.noFaceSince ??= performance.now();
       this.panel.append(h('p', { class: 'big-msg' }, '請望向手機，確保個樣喺鏡頭範圍內'));
       if (performance.now() - this.noFaceSince > 8000)
-        this.panel.append(h('p', { class: 'note warn' }, '搵唔到你個樣？鏡頭可能喺平放嗰一半：試下將手機掉轉 180°，再撳「重新校準」。'));
+        this.panel.append(h('p', { class: 'note warn' }, dual ? '搵唔到你個樣？鏡頭可能喺平放嗰一半：試下將手機掉轉 180°。' : '搵唔到你個樣？試下開光啲，同埋睇吓前置鏡頭有冇被遮住。'));
       return;
     }
     this.noFaceSince = null;
@@ -836,8 +838,9 @@ export class SetupUI {
           h('p', { class: 'big-msg centre-msg', 'data-testid': 'centre-instruction' }, this.centreText()),
           h('button', { class: 'btn primary big', 'data-testid': 'axis-test', onclick: () => s.startAxisTest() }, st2?.state === 'FAILED' ? '重新開始' : '開始'),
           h('p', { class: 'note' }, '之後跟住提示將成個頭向左、返中間、向右、返中間，再向左少少作驗證，最後返返中央。每一步移好之後停定就得，唔使趕。'),
-          h('div', { class: 'illus diagram', html: stageDiagram(side) }),
-          h('button', { class: 'linklike', 'data-testid': 'change-side', onclick: () => s.go('side') }, `鏡頭位置：${side === 'unknown' ? '自動偵測' : `${SIDE_ZH(side)}側`}（更改）`));
+          ...(dual ? [
+            h('div', { class: 'illus diagram', html: stageDiagram(side) }),
+            h('button', { class: 'linklike', 'data-testid': 'change-side', onclick: () => s.go('side') }, `鏡頭位置：${side === 'unknown' ? '自動偵測' : `${SIDE_ZH(side)}側`}（更改）`)] : []));
         return;
       }
       const arrow = st2?.state === 'LEFT' || st2?.state === 'VALIDATE' ? 'left' : st2?.state === 'RIGHT' ? 'right' : 'centre';
@@ -873,7 +876,7 @@ export class SetupUI {
         h('p', { class: 'big-msg', 'data-testid': 'centre-prompt', 'data-state': 'RETURN_TO_CENTRE' }, '請返返螢幕正中央，望住中央標記，停定'),
         ...(c.hint ? [h('p', { class: 'note warn' }, c.hint)] : []),
         h('button', { class: 'btn small', onclick: () => s.beginCentre() }, '重新量度'),
-        h('div', { class: 'illus diagram', html: stageDiagram(side) }));
+        ...(dual ? [h('div', { class: 'illus diagram', html: stageDiagram(side) })] : []));
       return;
     }
     // (3) direction self-check: indicator and acceptance share the centre-baseline origin
@@ -947,7 +950,7 @@ export class SetupUI {
     this.camVerify.append(this.camVerifyMsg, h('div', { class: 'hud-actions' },
       this.camConfirm,
       h('button', { class: 'btn primary hud-btn', 'data-testid': 'cam-retry', type: 'button', onclick: () => s.retryCamCheck() }, '重試'),
-      h('button', { class: 'btn hud-btn', 'data-testid': 'cam-recalibrate', type: 'button', onclick: () => { s.purpose = 'calibrate'; s.mode = 'normal'; s.redoCamera('vcal'); } }, '校準呢個鏡頭'),
+      h('button', { class: 'btn hud-btn', 'data-testid': 'cam-recalibrate', type: 'button', onclick: () => { s.mode = 'normal'; s.redoCamera(); } }, '校準呢個鏡頭'),
       h('button', { class: 'btn hud-btn', 'data-testid': 'cam-sim', type: 'button', onclick: () => void this.camSim() }, '用模擬模式繼續')));
     this.camVerify.hidden = true;
     const btn = (id: string, label: string, fn: () => void, primary = false) => h('button', { class: `btn hud-btn${primary ? ' primary' : ''}`, 'data-testid': id, type: 'button', onclick: fn }, label);
@@ -1040,7 +1043,7 @@ export class SetupUI {
         this.hudProblems.dataset.key = key;
         this.hudProblems.replaceChildren(
           h('div', { class: 'hud-problems-title' }, bad.length ? '未通過嘅檢查：' : '所有檢查已通過'),
-          ...bad.map((c) => h('div', { class: `hud-problem ${STATUS_COLOR[c.status]}` }, `${CHECK_LABEL[c.id] ?? c.id}：${c.status}${c.instruction ? ` — ${c.instruction}` : ''}`)),
+          ...bad.map((c) => h('div', { class: `hud-problem ${STATUS_COLOR[c.status]}` }, `${CHECK_LABEL[c.id] ?? c.id}：${STATUS_ZH[c.status]}${c.instruction ? ` — ${c.instruction}` : ''}`)),
         );
       }
     }

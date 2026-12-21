@@ -23,6 +23,10 @@ export interface GardenFrame {
   topY: number;
   groundY: number;
   floorY: number;
+  /** one upright window: how far the ground goes on beside x0 / x1 and towards the viewer (default: a little beyond the
+   *  displays / the near edge of the lower display) */
+  side?: number;
+  groundZ?: number;
 }
 
 interface Bug {
@@ -250,10 +254,12 @@ export class Garden {
       return () => (r = (r * 16807) % 2147483647) / 2147483647;
     })();
     const W = f.x1 - f.x0;
+    const groundZ = f.groundZ ?? f.nearZ;
     // ONE ground mesh across the crease (Directive 06-S AC-SC-09): y = groundY + 0.002 + meadowHeight(x, z),
     // colour = meadowColour(x, z); front and back are the same surface, lit by the same lights
     {
-      const gx0 = f.x0 - W * 0.2, gx1 = f.x1 + W * 0.2, gz0 = f.backZ - 0.1, gz1 = f.nearZ;
+      const side = f.side ?? W * 0.2;
+      const gx0 = f.x0 - side, gx1 = f.x1 + side, gz0 = f.backZ - 0.1, gz1 = groundZ;
       const g = new THREE.PlaneGeometry(gx1 - gx0, gz1 - gz0, 72, 72);
       g.rotateX(-Math.PI / 2);
       g.translate((gx0 + gx1) / 2, 0, (gz0 + gz1) / 2);
@@ -306,10 +312,12 @@ export class Garden {
     // over the whole ground (Directive 06-S): the density is a function of the world position only.
     const blades: { m: THREE.Matrix4; key: number }[] = [];
     const hash = (i: number) => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
-    const bx0 = f.x0 - W * 0.15, bx1 = f.x1 + W * 0.15;
+    const bladeSide = f.side ? f.side / 2 : W * 0.15;
+    const bladeZ = f.nearZ + (groundZ - f.nearZ) * 0.7; // no blades right in front of the eye
+    const bx0 = f.x0 - bladeSide, bx1 = f.x1 + bladeSide;
     for (let i = 0; i < N * 3 && blades.length < N; i++) {
       const x = bx0 + rnd() * (bx1 - bx0);
-      const z = f.backZ + rnd() * (f.nearZ - 0.02 - f.backZ);
+      const z = f.backZ + rnd() * (bladeZ - 0.02 - f.backZ);
       if (Math.hypot(x, z) < 0.2) continue; // keep the character's feet clear (a wide bare patch read as a flat floor)
       const y = groundAt(x, z) - 0.002;
       const depth = Math.min(1, Math.max(0, (f.foldZ - z) / Math.max(1e-6, f.foldZ - f.backZ)));
@@ -364,11 +372,12 @@ export class Garden {
     // meadow behind the fold, a small one at the front, and a leafy branch in the foreground (it occludes
     // and reveals as the head moves)
     const big = this.buildLantern(0.62, rnd);
-    { const x = f.x0 + W * 0.2, z = f.backZ + (f.foldZ - f.backZ) * 0.35; big.position.set(x, groundAt(x, z) - 0.002, z); }
+    // (a narrow window: never behind the character)
+    { const x = Math.min(f.x0 + W * 0.2, -0.45), z = f.backZ + (f.foldZ - f.backZ) * 0.35; big.position.set(x, groundAt(x, z) - 0.002, z); }
     big.rotation.y = 0.4;
     this.scenery.add(big);
     const small = this.buildLantern(0.3, rnd);
-    { const x = f.x1 - W * 0.16, z = f.foldZ + (f.nearZ - f.foldZ) * 0.55; small.position.set(x, groundAt(x, z) - 0.002, z); }
+    { const x = Math.max(f.x1 - W * 0.16, 0.4), z = f.foldZ + (f.nearZ - f.foldZ) * 0.55; small.position.set(x, groundAt(x, z) - 0.002, z); }
     small.rotation.y = -0.3;
     this.scenery.add(small);
     this.lanternPerches = [
@@ -437,11 +446,12 @@ export class Garden {
     const g = new THREE.Group();
     g.name = 'garden-branch';
     const zNear = f.nearZ - 0.2;
+    const x0 = Math.min(f.x0, -0.78); // its tip (x0 + 0.48) stays clear of the character's face in a narrow window
     const pts = [
-      new THREE.Vector3(f.x0 - 0.35, 1.15, zNear),
-      new THREE.Vector3(f.x0 + 0.05, 1.02, zNear - 0.05),
-      new THREE.Vector3(f.x0 + 0.3, 0.98, zNear - 0.12),
-      new THREE.Vector3(f.x0 + 0.48, 0.9, zNear - 0.2),
+      new THREE.Vector3(x0 - 0.35, 1.15, zNear),
+      new THREE.Vector3(x0 + 0.05, 1.02, zNear - 0.05),
+      new THREE.Vector3(x0 + 0.3, 0.98, zNear - 0.12),
+      new THREE.Vector3(x0 + 0.48, 0.9, zNear - 0.2),
     ];
     const curve = new THREE.CatmullRomCurve3(pts);
     const bark = this.mat('bark', () => new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.95 }));

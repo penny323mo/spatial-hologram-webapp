@@ -34,12 +34,15 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'push' }} # a deploy (and its live verification) is never cut off: pushes to main queue
 
 jobs:
   check:
     if: github.event_name != 'workflow_dispatch' || inputs.suite != 'release-full'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -75,7 +78,14 @@ jobs:
           node scripts/run-targeted.mjs "$TESTS"
       - name: Main push scope
         if: github.event_name == 'push'
-        run: echo "### push to main → build · deploy · live verification (tests ran on the PR; FULL_REGRESSION_NOT_RUN)" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # says what really happened: a merged branch whose commits carried [skip ci] has no check run at all
+        run: |
+          head=$(git rev-parse -q --verify 'HEAD^2' || git rev-parse HEAD)
+          tests=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs" --jq '[.check_runs[] | select(.name == "check") | .conclusion // "running"] | if length == 0 then "NOT RUN" else join(", ") end' || echo "unknown")
+          echo "### push to main → build · deploy · live verification (no test re-run here)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tests on the merged head \`${head:0:7}\`: **${tests}** · FULL_REGRESSION_NOT_RUN" >> "$GITHUB_STEP_SUMMARY"
       - if: github.event_name != 'push' && (failure() || inputs.suite == 'targeted')
         uses: actions/upload-artifact@v7.0.2
         with:

@@ -9,11 +9,15 @@ A half-folded **iPhone Duo** becomes a tiny virtual stage: the front camera trac
 Everything runs on-device: no server, no paid API, no external inference. Camera frames never leave memory. After first load it works **offline** (PWA).
 
 ## Quick start (on the phone)
-1. Open the live URL on the **inner display, portrait** (fold runs left↔right).
-2. Intro → **Enable camera** (or use Simulation/Static).
-3. Fold to ~110°, lower half flat on the table. **Calibrate** → pick the hinge preset, drag the magenta fold line onto the crease, match the card ruler.
-4. Scenes: **Geometry Lab** (verification), **Holographic Dancer**, **Spatial Companion**.
-5. Double-tap empty space or press the eye-slash icon to hide all controls.
+The interface is in Traditional Chinese (Cantonese).
+1. Open the live URL on the **inner display in portrait** (the fold runs left↔right), half-folded, one half flat on the table.
+2. **開始設定**: device → placement → camera side → fold angle → crease line → quick visual calibration (four short steps; keep looking at the line and tap the picture when it is straight). No camera: **先試模擬模式**.
+3. **開始體驗** → 揀場景 → 揀角色同動作 → 體驗設定 → **開始展示**.
+4. In the show: 返回 · 暫停 · 切換 · 更多 · 隱藏; a tap on empty space hides / shows the controls. The screen is kept on where the browser allows it.
+5. **設定**: quality, frame rate, 重新校準 / 進階校準, 匯出診斷報告, 匯出校準摘要, credits, developer mode (engineering scenes, sliders, diagnostics).
+6. A new version installs in the background and is offered: 「有新版本可以用」 → 重新載入 (also in 設定).
+
+The stored calibration belongs to the inner display in portrait. In landscape or on the outer display it is kept, but it only applies again when that view is back.
 
 Full device test procedure: [`docs/DEVICE_ACCEPTANCE.md`](docs/DEVICE_ACCEPTANCE.md).
 
@@ -43,4 +47,4 @@ World origin = centre of the hinge. The lower display is the `y=0` plane; the up
 Because both frusta share the eye and the hinge edge, a point on the hinge projects to the same pixel column on both displays — the image is continuous across the fold for every eye position (unit + in-browser tests at 90/105/120/135/180°).
 
 ## Credits & licenses
-Code: MIT. Character **“Seed-san” © VirtualCast, Inc.** — VRM Public License 1.0. Face model & runtime: Google MediaPipe (Apache-2.0). three.js, three-vrm (MIT). Details: [THIRD_PARTY.md](THIRD_PARTY.md). Concept inspired by Jacky (@alstroemeria_ca), “Adjacent Possibilities” — no assets used.
+Code: MIT. Characters: **“Seed-san” © VirtualCast, Inc.** (VRM Public License 1.0), “Mint” (recoloured pixiv VRoid sample AvatarSample_B), “千駄ヶ谷 篠”, “Vivi”, “Vita”, “Darkness Shibu” (pixiv VRoid, CC0) — shown in the app under 設定 → 授權. Face model & runtime: Google MediaPipe (Apache-2.0). three.js, three-vrm (MIT). Details: [THIRD_PARTY.md](THIRD_PARTY.md), [docs/ASSETS.md](docs/ASSETS.md). Concept inspired by Jacky (@alstroemeria_ca), “Adjacent Possibilities” — no assets used.

@@ -20,33 +20,42 @@ const OBS_GEOMETRY = OBS('reconstruction matches|fault injection: every|decorate
 /** D07 R37: the deterministic consumer regression (cold start, camera identity, valid calibration, actual tracking
  *  mode, back to Home; R29 – R36) — Chromium + fake camera, no GPU (the D06-C GPU journeys stay local evidence runs) */
 const CONSUMER = 'tests/e2e/d07-consumer.spec.ts';
+/** review 2026-12-22: the stored calibration, the shared character, recovery and the service worker (one version at a time,
+ *  offline start, updates) through the built app — Chromium. pwa-upgrade.spec.ts is not selected: it needs the build of a
+ *  previous release, so on CI it is always skipped, and a run with nothing but skipped tests counts as INCOMPLETE */
+const INTEGRITY = 'tests/e2e/review-2026-12-22.spec.ts';
+/** every consumer screen: an ordinary single-screen phone, readable text, touch targets, a plain stage for the calibration */
+const SCREENS = 'tests/e2e/consumer-screens.spec.ts';
 
 /** first matching rule wins per file. level 1 = daily, 2 = core (cross-browser + Observer cases) */
 const RULES = [
   { re: /^(docs\/|.*\.md$)/, level: 0, why: 'documentation' },
   { re: /^tests\/unit\//, level: 1, why: 'unit test changed', unitSelf: true },
+  { re: /^tests\/evidence-root\.ts$/, level: 1, why: 'where tests write their evidence', unitSelf: true, specs: [] },
+  { re: /^tests\/e2e\/fixtures\//, level: 1, why: 'stored-user fixture', specs: [], chromium: [CONSUMER, INTEGRITY] },
   { re: /^tests\/e2e\/helpers\.ts$/, level: 1, why: 'e2e helper', specs: ['tests/e2e/boot.spec.ts'], risk: 'shared e2e helper — every spec imports it; smoke only, extend by hand if the helper logic changed' },
   { re: /^tests\/e2e\/(.+\.spec\.ts)$/, level: 1, why: 'changed spec runs itself', self: true },
   // ── core (Level 2) ──
-  { re: /^src\/(core|render)\//, level: 2, why: 'projection / rendering pipeline', specs: ['tests/e2e/projection.spec.ts', 'tests/e2e/viewport-scale.spec.ts', 'tests/e2e/reference-stage.spec.ts'], obs: [OBS_GEOMETRY] },
+  { re: /^src\/(core|render)\//, level: 2, why: 'projection / rendering pipeline', specs: ['tests/e2e/projection.spec.ts', 'tests/e2e/viewport-scale.spec.ts', 'tests/e2e/reference-stage.spec.ts'], chromium: [SCREENS], obs: [OBS_GEOMETRY] },
   { re: /^src\/(hinge|fusion)\//, level: 2, why: 'hinge geometry', specs: ['tests/e2e/hinge-camera.spec.ts', 'tests/e2e/projection.spec.ts'], obs: [OBS('reconstruction matches|fault injection: every')] },
-  { re: /^src\/(tracking|camera)\//, level: 2, why: 'camera tracking', specs: ['tests/e2e/hinge-camera.spec.ts', 'tests/e2e/robustness.spec.ts'], chromium: [CONSUMER], obs: [OBS('viewing path')] },
-  { re: /^src\/(calibration|setup)\//, level: 2, why: 'calibration / setup', specs: ['tests/e2e/screen-centred-setup.spec.ts', 'tests/e2e/crease-calibration.spec.ts', 'tests/e2e/setup-hud.spec.ts'], chromium: [CONSUMER] },
+  { re: /^src\/(tracking|camera)\//, level: 2, why: 'camera tracking', specs: ['tests/e2e/hinge-camera.spec.ts', 'tests/e2e/robustness.spec.ts'], chromium: [CONSUMER, INTEGRITY], obs: [OBS('viewing path')] },
+  { re: /^src\/(calibration|setup)\//, level: 2, why: 'calibration / setup', specs: ['tests/e2e/screen-centred-setup.spec.ts', 'tests/e2e/crease-calibration.spec.ts', 'tests/e2e/setup-hud.spec.ts'], chromium: [CONSUMER, INTEGRITY, SCREENS] },
   { re: /^src\/device\//, level: 2, why: 'device geometry / physical scale', specs: ['tests/e2e/viewport-scale.spec.ts', 'tests/e2e/ui-layout.spec.ts'], obs: [OBS('reconstruction matches')] },
   { re: /^src\/verify\//, level: 2, why: 'Virtual Observer itself', specs: [], obs: [OBS_GEOMETRY] },
   // ── daily (Level 1) ──
-  { re: /^src\/world\//, level: 1, why: 'meadow / butterflies', specs: ['tests/e2e/butterfly-garden.spec.ts'], grep: { 'tests/e2e/d05-experience.spec.ts': 'meadow' } },
-  { re: /^src\/(character\/|scenes\/(character-scenes|performance)\.ts)/, level: 1, why: 'character / motion', specs: ['tests/e2e/character-motion.spec.ts'], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'AC-|library|一直望住我|S1' } },
-  { re: /^src\/scenes\/proof-scene\.ts$/, level: 1, why: 'show stage (character, decor, rotation)', specs: ['tests/e2e/d05-experience.spec.ts', 'tests/e2e/depth-refs.spec.ts', 'tests/e2e/butterfly-garden.spec.ts'] },
+  { re: /^src\/world\//, level: 1, why: 'meadow / butterflies', specs: ['tests/e2e/butterfly-garden.spec.ts'], chromium: [SCREENS], grep: { 'tests/e2e/d05-experience.spec.ts': 'meadow' } },
+  { re: /^src\/(character\/|scenes\/(character-scenes|performance)\.ts)/, level: 1, why: 'character / motion', specs: ['tests/e2e/character-motion.spec.ts', 'tests/e2e/scenes.spec.ts'], chromium: [CONSUMER, INTEGRITY], grep: { 'tests/e2e/d05-experience.spec.ts': 'AC-|library|一直望住我|S1' } },
+  { re: /^src\/scenes\/proof-scene\.ts$/, level: 1, why: 'show stage (character, decor, rotation)', specs: ['tests/e2e/d05-experience.spec.ts', 'tests/e2e/depth-refs.spec.ts', 'tests/e2e/butterfly-garden.spec.ts'], chromium: [SCREENS] },
   { re: /^src\/scenes\/depth-/, level: 1, why: 'depth references', specs: ['tests/e2e/depth-refs.spec.ts', 'tests/e2e/depth-scene.spec.ts', 'tests/e2e/perceptual-tests.spec.ts'] },
   { re: /^src\/scenes\//, level: 1, why: 'scenes', specs: ['tests/e2e/scenes.spec.ts', 'tests/e2e/reference-stage.spec.ts'] },
   { re: /^src\/ui\/(setup-ui|calibration-panel|onboarding)/, level: 1, why: 'setup UI', specs: ['tests/e2e/setup-hud.spec.ts', 'tests/e2e/ui-layout.spec.ts'], chromium: [CONSUMER] },
   { re: /^src\/ui\/show-controls/, level: 1, why: 'show bar', specs: ['tests/e2e/show-controls.spec.ts'], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2|一直望住我' } },
-  { re: /^src\/ui\//, level: 1, why: 'UI', specs: ['tests/e2e/ui-layout.spec.ts', 'tests/e2e/show-controls.spec.ts'], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2' } },
-  { re: /^(src\/pwa\/|public\/|index\.html$)/, level: 1, why: 'PWA / shell', specs: ['tests/e2e/pwa-upgrade.spec.ts'] },
+  { re: /^src\/ui\//, level: 1, why: 'UI', specs: ['tests/e2e/ui-layout.spec.ts', 'tests/e2e/show-controls.spec.ts'], chromium: [CONSUMER, INTEGRITY, SCREENS], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2' } },
+  { re: /^(src\/pwa\/|public\/|index\.html$)/, level: 1, why: 'PWA / shell', specs: [], chromium: [INTEGRITY] },
   { re: /^src\/diagnostics\//, level: 1, why: 'diagnostics', specs: ['tests/e2e/d042-evidence.spec.ts'], chromium: [CONSUMER] },
   { re: /^src\/perf\//, level: 1, why: 'adaptive quality', specs: [], grep: { 'tests/e2e/d05-experience.spec.ts': 'S1' } },
-  { re: /^src\/(app|main)\.ts$/, level: 1, why: 'app orchestration', specs: [], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'S1|AC-01' }, risk: 'app.ts wires every subsystem — selection covers the consumer flow only; name affected specs by hand (manual run, suite=targeted) when the change reaches projection / tracking' },
+  { re: /^src\/(app|main)\.ts$/, level: 1, why: 'app orchestration', specs: [], chromium: [CONSUMER, INTEGRITY], grep: { 'tests/e2e/d05-experience.spec.ts': 'S1|AC-01' }, risk: 'app.ts wires every subsystem — selection covers the consumer flow only; name affected specs by hand (manual run, suite=targeted) when the change reaches projection / tracking' },
+  { re: /^vite\.config\./, level: 1, why: 'build: chunks, precache list and content hashes', specs: [], chromium: [INTEGRITY] },
   { re: /^(package(-lock)?\.json|vite\.config\.|tsconfig|playwright\.config\.)/, level: 1, why: 'build / tooling', specs: [], risk: 'dependency or tooling change — build + smoke only; a library upgrade (three.js, three-vrm, MediaPipe) is a release-acceptance candidate (Owner decides)' },
   { re: /^\.github\//, level: 1, why: 'CI workflow', specs: [] },
   { re: /^(scripts|tools)\//, level: 1, why: 'repo scripts', specs: [] },
