@@ -79,5 +79,6 @@ export default defineConfig(({ command, isPreview }) => ({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    testTimeout: 30_000, // the solver sweeps take 1 – 2 s here and up to 5 s on a busy CI machine (vitest's default limit)
   },
 }));

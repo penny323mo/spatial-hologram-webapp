@@ -218,16 +218,18 @@ test('garden on/off: released when switched off; no growth on relayout; controll
   }
   const g1 = await count();
   expect(g1 - g0).toBeLessThanOrEqual(2);
+  /** three frames really drawn (what a scene uses is created / released when it is drawn, not after a fixed time) */
+  const drawn = async () => { const n = await page.evaluate(() => (window as any).__spatial.app.loopStats.renders as number); await page.waitForFunction((n) => { const a = (window as any).__spatial.app; a.markDirty(); return a.loopStats.renders >= n + 3; }, n); };
   // off → every garden geometry and texture is released (back to the count before it was switched on)
   const mem = () => page.evaluate(() => { const m = (window as any).__spatial.app.renderer.renderer.info.memory; return [m.geometries, m.textures]; });
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
-  await page.waitForTimeout(300);
+  await drawn();
   const off = await mem();
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(true));
-  await page.waitForTimeout(300);
+  await drawn();
   const on = await mem();
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
-  await page.waitForTimeout(300);
+  await drawn();
   const off2 = await mem();
   test.info().annotations.push({ type: 'gpu-memory [geometries, textures]', description: JSON.stringify({ off, on, off2 }) });
   expect(on[0]).toBeGreaterThan(off[0]);

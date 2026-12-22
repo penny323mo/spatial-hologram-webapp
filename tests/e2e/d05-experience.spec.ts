@@ -189,6 +189,8 @@ const world = (page: Page) => page.evaluate(() => {
   const m = (o: any) => { o.updateMatrixWorld(true); return Array.from(o.matrixWorld.elements as number[]).map((x) => +x.toFixed(9)).join(','); };
   return { stage: m(ps.stage), garden: ps.garden ? m(ps.garden.root) : '', planes: JSON.stringify(a.layout.planes.map((p: any) => p.plane)), eye: a.eye.join(','), loops: a.loopStarts };
 });
+/** the dot stage at low quality: on software GL about 8 frames / s, the meadow at automatic quality 1.3 (measured 2026-12-22) */
+const lightStage = (page: Page) => page.evaluate(() => { const a = (window as any).__spatial.app; a.setQualityPreference('low'); a.scenes.proof.setConsumerScene('dots'); });
 /** Directive 06: directions live in the show's 切換內容 sheet (方向 tab) */
 async function openFacing(page: Page) {
   if ((await page.evaluate(() => (window as any).__spatial.consumer.state.sheet)) !== 'switch') await page.getByTestId('bar-switch').click();
@@ -322,9 +324,12 @@ test('AC-09 imported VRM turns too; engineering mode keeps the fixed reference a
  * one tap unlocks it; after that the same buttons turn the character.
  */
 const wrap = (r: number) => Math.atan2(Math.sin(r), Math.cos(r));
+test.describe('directions (angles, no pixels → the light stage)', () => {
+test.use({ deviceScaleFactor: 1 });
 test('方向 strip: locked in developer mode says why + disables; 關閉開發者模式 unlocks and the buttons turn the character', async ({ page }) => {
   test.setTimeout(90_000);
   await toShowSim(page);
+  await lightStage(page);
   await page.evaluate(() => (window as any).__spatial.app.calibration.update({ developerMode: true }));
   await page.getByTestId('show-facing').click();
   const panel = page.getByTestId('show-panel');
@@ -334,11 +339,11 @@ test('方向 strip: locked in developer mode says why + disables; 關閉開發�
   await page.getByTestId('show-facing').click(); // close the strip so the stage is free
   // the notice shows for 8 s from the first centimetre of the drag: watched while dragging (slow software GL)
   const notice = expect(page.locator('.toasts')).toContainText('開發者模式下角色固定喺參考角度', { timeout: 60_000 });
-  await drag(page, await bonePoint(page), 90);
+  await drag(page, await bonePoint(page), 90, 4); // few steps: on software GL each takes a frame, 24 outlast the notice
   await notice;
   await page.locator('.toasts button', { hasText: '關閉開發者模式' }).click();
   expect(await page.evaluate(() => (window as any).__spatial.app.cal.developerMode)).toBe(false);
-  await drag(page, await bonePoint(page), 90);
+  await drag(page, await bonePoint(page), 90, 8);
   expect(Math.abs((await yawOf(page)).user)).toBeGreaterThan(1.2); // the same drag turns it now
   await page.evaluate(() => (window as any).__spatial.app.calibration.update({ developerMode: true }));
   await page.getByTestId('show-facing').click();
@@ -352,6 +357,7 @@ test('方向 strip: locked in developer mode says why + disables; 關閉開發�
   expect(wrap((await yawOf(page)).holder - (-Math.PI / 2))).toBeCloseTo(0, 3); // same facing (angles are continuous, 360° apart = same)
   // (the perceptual tests and their lock are developer-only since Directive 06 §10; in developer mode the
   //  developer lock above takes precedence, so that lock message is no longer reachable from the UI)
+});
 });
 
 test('library: real-render thumbnails, one tap → download progress → on stage; remembered; GPU memory released on switch', async ({ page }) => {
@@ -411,9 +417,12 @@ test('library: real-render thumbnails, one tap → download progress → on stag
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.characterUrl), { timeout: 60_000 }).toBe('characters/extra/mint.vrm');
 });
 
+test.describe('directions (angles, no pixels → the light stage)', () => {
+test.use({ deviceScaleFactor: 1 });
 test('一直望住我: on → the body keeps turning to the viewer (eyes + head stay on); a drag switches it off', async ({ page }) => {
   test.setTimeout(90_000);
   await toShowSim(page);
+  await lightStage(page);
   await openFacing(page);
   await expect(page.getByTestId('sw-watch')).toHaveAttribute('aria-pressed', 'false');
   await page.getByTestId('sw-watch').click();
@@ -432,13 +441,14 @@ test('一直望住我: on → the body keeps turning to the viewer (eyes + head 
   // the choice is remembered
   expect(await page.evaluate(() => localStorage.getItem('spatial-hologram.watch-viewer'))).toBe('1');
   // a manual drag wins: the toggle goes off and the angle stays where the finger left it
-  await drag(page, await bonePoint(page), 120);
+  await drag(page, await bonePoint(page), 120, 8);
   await openFacing(page);
   await expect(page.getByTestId('sw-watch')).toHaveAttribute('aria-pressed', 'false');
   await page.getByTestId('sheet-close').click();
   const u = (await yawOf(page)).user;
   await page.waitForTimeout(800);
   expect((await yawOf(page)).user).toBeCloseTo(u, 6);
+});
 });
 
 /**

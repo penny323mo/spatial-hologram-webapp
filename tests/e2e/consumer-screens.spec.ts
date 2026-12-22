@@ -356,7 +356,7 @@ test.describe('every device', () => {
     }
   });
 
-  test('W08 / W09: set-up — readable text, touch targets ≥ 44 px', async ({ page }) => {
+  test('W08 / W09: set-up on the inner display — readable text, touch targets ≥ 44 px', async ({ page }) => {
     test.setTimeout(180_000);
     const bad: string[] = [], tiny: string[] = [];
     const check = async (where: string) => { await settle(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
@@ -374,7 +374,18 @@ test.describe('every device', () => {
     await check('crease');
     await tap(page, 'crease-ok');
     await check('visual calibration');
-    await page.setViewportSize(OUTER); // a cut view: the physical-size step
+    expect(bad).toEqual([]);
+    expect(tiny).toEqual([]);
+  });
+
+  test('W08 / W09: the screen-size step and the ruler in a cut view — readable text, touch targets ≥ 44 px', async ({ page }) => {
+    test.setTimeout(180_000);
+    const bad: string[] = [], tiny: string[] = [];
+    const check = async (where: string) => { await settle(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
+    await page.setViewportSize(OUTER);
+    await open(page);
+    await tap(page, 'welcome-start');
+    await tap(page, 'choose-duo');
     await page.evaluate(() => (window as any).__spatial.setup.go('scale'));
     await check('screen size');
     await tap(page, 'scale-ruler');
