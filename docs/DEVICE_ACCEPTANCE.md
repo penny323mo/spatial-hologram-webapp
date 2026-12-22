@@ -2,6 +2,10 @@
 
 Goal: verify what automation cannot. Record results in `state/CURRENT.md` (status ACCEPTED or the failure) and attach the exported diagnostics JSON + screen recordings.
 
+> Since Directive 06 the consumer interface has no Calibrate / Tracking / Dancer sheets. The steps below that name them use the
+> **developer mode**: 設定 → 開發者模式 (or open the URL with `?dev=1`; leave it with the 關閉 badge). The consumer's own path is in
+> the README (Quick start).
+
 ## 0. Setup
 1. iOS with Safari 27.1+. Optional (to test the experimental path): Settings → Apps → Safari → Advanced → Feature Flags → enable **Device Posture API** and **Viewport Segments API**. Run the tests **both with flags OFF and ON**.
 2. Open the live URL in Safari on the **inner display**, portrait (fold runs left↔right).

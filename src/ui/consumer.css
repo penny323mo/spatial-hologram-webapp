@@ -204,3 +204,12 @@ body.calib-hidden .vcal-ui { display: none !important; }
 .vcal-exits { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 72px); width: min(560px, calc(100vw - 12px)); display: flex; gap: 6px; justify-content: space-between; pointer-events: none; }
 .vcal-exits .plane-btn { flex: 0 1 auto; min-height: 44px; padding: 2px 12px; font-size: 12px; pointer-events: auto; background: rgba(10, 14, 22, .55); } /* D08 §2.6: ≥ 44 × 44 */
 .vcal-ui .plane-btn[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .12); }
+/* review 2026-12-22 W21 — little room under the character (Safari's toolbars, the outer display, a phone on its side): the
+   names stay visible, the pictures give way */
+body.dock-short .scene-card img { aspect-ratio: auto; height: 44px; }
+body.dock-short .scene-card small { display: none; }
+body.dock-compact .builder .b-head, body.dock-compact .scene-card img, body.dock-compact .char-card2 img { display: none; }
+body.dock-compact .builder .b-body { margin: 0 0 4px; }
+body.dock-compact .scene-card, body.dock-compact .char-card2 { min-height: 44px; justify-content: center; }
+body.dock-compact .csheet { padding-top: 6px; padding-bottom: 6px; }
+body.dock-compact .csheet h2 { float: right; margin: 0; font-size: 0; }

@@ -44,7 +44,7 @@ const RULES = [
   { re: /^src\/verify\//, level: 2, why: 'Virtual Observer itself', specs: [], obs: [OBS_GEOMETRY] },
   // ── daily (Level 1) ──
   { re: /^src\/world\//, level: 1, why: 'meadow / butterflies', specs: ['tests/e2e/butterfly-garden.spec.ts'], chromium: [SCREENS], grep: { 'tests/e2e/d05-experience.spec.ts': 'meadow' } },
-  { re: /^src\/(character\/|scenes\/(character-scenes|performance)\.ts)/, level: 1, why: 'character / motion', specs: ['tests/e2e/character-motion.spec.ts', 'tests/e2e/scenes.spec.ts'], chromium: [CONSUMER, INTEGRITY], grep: { 'tests/e2e/d05-experience.spec.ts': 'AC-|library|一直望住我|S1' } },
+  { re: /^src\/(character\/|scenes\/(character-scenes|performance)\.ts)/, level: 1, why: 'character / motion', specs: ['tests/e2e/character-motion.spec.ts', 'tests/e2e/scenes.spec.ts', 'tests/e2e/perceptual-tests.spec.ts'], chromium: [CONSUMER, INTEGRITY], grep: { 'tests/e2e/d05-experience.spec.ts': 'AC-|library|一直望住我|S1' } },
   { re: /^src\/scenes\/proof-scene\.ts$/, level: 1, why: 'show stage (character, decor, rotation)', specs: ['tests/e2e/d05-experience.spec.ts', 'tests/e2e/depth-refs.spec.ts', 'tests/e2e/butterfly-garden.spec.ts'], chromium: [SCREENS] },
   { re: /^src\/scenes\/depth-/, level: 1, why: 'depth references', specs: ['tests/e2e/depth-refs.spec.ts', 'tests/e2e/depth-scene.spec.ts', 'tests/e2e/perceptual-tests.spec.ts'] },
   { re: /^src\/scenes\//, level: 1, why: 'scenes', specs: ['tests/e2e/scenes.spec.ts', 'tests/e2e/reference-stage.spec.ts'] },

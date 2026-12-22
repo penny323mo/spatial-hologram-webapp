@@ -83,6 +83,7 @@ export class Character {
   seek(time: number): void {
     this.time = time;
     this.fade = null;
+    this.planter.reset(); // the feet stand where the pose puts them, not where the previous motion left them
     this.reaction = null;
   }
   get transitioning(): boolean {

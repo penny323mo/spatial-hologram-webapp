@@ -1615,15 +1615,16 @@ export class SetupController {
     const v = this.volume;
     const ang = app.angle;
     const rec = this.recommendedAngle;
+    const dual = L.mode === 'dual';
     let hinge: { status: CheckStatus; instruction?: string } = { status: 'UNVERIFIED' };
-    if (ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE') && ang.isStale) {
+    if (!dual) hinge = { status: 'PASS' }; // one screen: no fold, no angle to confirm (review 2026-12-22 W20)
+    else if (ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE') && ang.isStale) {
       hinge = { status: 'ADJUST', instruction: '角度感應暫時冇更新，請保持手機穩定' }; // stale never passes (Round-2 N2)
     } else if (ang && (ang.source === 'DIRECT_SENSOR_READING' || ang.source === 'ESTIMATED_ANGLE')) {
       const d = ang.angleDegrees - rec;
       if (Math.abs(d) <= 6) hinge = { status: ang.source === 'DIRECT_SENSOR_READING' ? 'PASS' : 'UNVERIFIED' };
       else hinge = { status: 'ADJUST', instruction: d < 0 ? '請將手機再打開少少' : '請將手機稍微合埋少少' };
     } else if (!ang || ang.source === 'UNAVAILABLE' || ang.source === 'FIXED_ANGLE') hinge = { status: 'FAIL', instruction: '請確認手機摺疊角度' }; // ASSUMED never passes (Reviewer C L-8)
-    const dual = L.mode === 'dual';
     const cp = app.cal.cameraProfiles[t.identity.role];
     const mount = L.cameraMount;
     // confirmed side contradicted by the automatic inference (as seen now) → FAIL (Reviewer B M-3)
@@ -1667,6 +1668,7 @@ export class SetupController {
       device,
       cameraPosition,
       otherViewport,
+      oneScreen: !dual,
       cameraIdentity,
       projectionValid,
       fps: app.perf.fps,

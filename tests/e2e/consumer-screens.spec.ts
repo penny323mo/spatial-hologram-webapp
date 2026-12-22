@@ -147,6 +147,7 @@ test.describe('an ordinary single-screen phone', () => {
   test('W01: 花園舞台 and 蝴蝶花園 have their garden, the butterflies their size', async ({ page }) => {
     await firstRun(page);
     await tap(page, 'setup-skip');
+    await settle(page); // the builder takes its place under the character first
     for (const scene of ['meadow', 'garden']) {
       await tap(page, `scene-card-${scene}`);
       await page.waitForTimeout(900);
@@ -165,6 +166,7 @@ test.describe('an ordinary single-screen phone', () => {
   test('W18: the simulated viewer always sees ground down to the edge of the screen', async ({ page }) => {
     await firstRun(page);
     await tap(page, 'setup-skip');
+    await settle(page); // the builder takes its place under the character first
     await tap(page, 'scene-card-meadow');
     await page.waitForTimeout(600);
     const low = await page.evaluate(() => {
@@ -202,6 +204,25 @@ test.describe('an ordinary single-screen phone', () => {
     expect(cover.feet).not.toBeNull();
     expect(cover.sheet).toBeGreaterThanOrEqual(cover.feet!);
   });
+
+  for (const [name, view] of [['Safari with its toolbars', { width: 393, height: 659 }], ['landscape', { width: 844, height: 390 }]] as const)
+    test(`W21: ${name} — card names and the first settings row are visible without scrolling`, async ({ page }) => {
+      await page.setViewportSize(view);
+      await firstRun(page);
+      await tap(page, 'setup-skip');
+      await settle(page);
+      const seen = (sel: string, box: string) => page.evaluate(([s, b]) => { const r = document.querySelector(s)!.getBoundingClientRect(), o = document.querySelector(b)!.getBoundingClientRect(); return r.height > 0 && r.top >= o.top - 1 && r.bottom <= o.bottom + 1; }, [sel, box] as const);
+      expect(await seen('.scene-card b', '.b-body'), 'scene name').toBe(true);
+      await tap(page, 'builder-next');
+      expect(await seen('.char-card2 b', '.b-body'), 'character name').toBe(true);
+      await tap(page, 'builder-next');
+      await tap(page, 'builder-go');
+      await expect.poll(() => step(page)).toBe('show');
+      await tap(page, 'bar-more');
+      await settle(page);
+      expect(await seen('[data-testid=set-home]', '.csheet'), '返回主畫面').toBe(true);
+      expect(await seen('[data-testid=sheet-close]', '.csheet'), 'close').toBe(true);
+    });
 
   test('W03 / W05 / W09 / W13: the camera steps fit one screen', async ({ page }) => {
     await firstRun(page);
@@ -259,6 +280,13 @@ test.describe('an ordinary single-screen phone', () => {
     await tap(page, 'home-settings');
     await tap(page, 'set-recalibrate');
     await calibrate('重新校準');
+    if (!GPU) return;
+    await tap(page, 'done-home'); // W20: READY by itself, with the simulated viewer in front of the screen
+    await showEntry(page);
+    await expect.poll(() => step(page), { timeout: 60_000 }).toBe('show');
+    expect(await page.evaluate(() => { const t = (window as any).__spatial.app.tracking; return `${t.mode}/${t.stats.status}`; })).toBe('LIVE CAMERA/tracking');
+    await page.waitForTimeout(3000);
+    await expect(page.locator('.show-hint.on')).toHaveCount(0);
   });
 });
 

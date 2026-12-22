@@ -319,3 +319,34 @@ describe('V06 — the screen stays on while it is wanted', () => {
     await w.flush();
   });
 });
+
+describe('W20 — an ordinary single-screen device has a viewing position and needs no fold angle', () => {
+  const SIZES = [['phone', 390, 844, 0.1658], ['tablet', 820, 1180, 0.1924], ['computer', 1280, 800, 0.2646]] as const;
+  const single = (w: number, h: number, mm: number) => {
+    const c: Calibration = { ...defaultCalibration('generic-phone'), displayMode: 'single', mmPerCssPx: mm };
+    const L = computeLayout(c, { viewportW: w, viewportH: h, segments: [], estimatedFoldY: null, hingeAngleDeg: 120, cameraRole: 'inner' } as never);
+    const a = L.stageAnchor, H = L.viewportM.h * 0.62 / 1.05 * 0.8; // sceneUnit × PROOF_HEIGHT_FACTOR
+    return { L, obj: { points: [0, H / 2, H].map((y) => [a[0], a[1] + y, a[2]]), topIndex: 2 } };
+  };
+  it.each(SIZES)('%s: good positions exist, and sitting in front of the screen is one of them', async (_n, w, h, mm) => {
+    const V = await import('../../src/setup/viewing-volume');
+    const { L, obj } = single(w, h, mm);
+    expect(L.mode).toBe('single');
+    const v = V.computeViewingVolume(L, obj as never, 62);
+    expect(v.goodCount).toBeGreaterThan(0);
+    const s = V.scoreEye(L, L.defaultEye, obj as never, 62, 4 / 3, L.stageAnchor);
+    expect(s.crosses).toBe(true);
+    expect(s.score).toBeGreaterThanOrEqual(V.GOOD_SCORE);
+    const rel = L.defaultEye.map((x, i) => x - L.stageAnchor[i]);
+    expect(Math.hypot(...rel)).toBeGreaterThanOrEqual(v.distance[0] - 0.04);
+    expect(Math.hypot(...rel)).toBeLessThanOrEqual(v.distance[1] + 0.04);
+    expect(rel[1]).toBeGreaterThanOrEqual(v.height[0] - 0.04);
+    expect(rel[1]).toBeLessThanOrEqual(v.height[1] + 0.04);
+  });
+  it('a figure partly outside the window is not a good position', async () => {
+    const V = await import('../../src/setup/viewing-volume');
+    const { L, obj } = single(390, 844, 0.1658);
+    const s = V.scoreEye(L, [0.4, L.defaultEye[1], 0.3], obj as never, 62, 4 / 3, L.stageAnchor);
+    expect(s.crosses).toBe(false);
+  });
+});

@@ -75,6 +75,8 @@ export interface GuidanceInput {
   axis?: CheckStatus;
   /** the calibration was made for another view (landscape, outer display, window size): kept, but it does not apply here */
   otherViewport?: boolean;
+  /** an ordinary device: the figure stands behind ONE window */
+  oneScreen?: boolean;
   /** F-01: measured tracking rate (Hz) and capture→render software latency (ms, null = not measured) */
   trackingHz?: number;
   latencyMs?: number | null;
@@ -127,7 +129,7 @@ export class ReadinessEngine {
       for (const id of ['distance', 'horizontal', 'vertical'] as const) checks.push({ id, status: 'UNAVAILABLE', priority: 9 });
     }
     checks.push({ id: 'projection', status: g.projectionValid ? 'PASS' : 'FAIL', priority: 10, instruction: g.projectionValid ? undefined : '投影設定無效，請重新校準' });
-    checks.push({ id: 'visibility', status: g.visibility ?? 'UNAVAILABLE', priority: 8.5, instruction: g.visibility === 'ADJUST' ? '請調整視線高度，令物件跨越上下兩塊屏幕' : undefined });
+    checks.push({ id: 'visibility', status: g.visibility ?? 'UNAVAILABLE', priority: 8.5, instruction: g.visibility === 'ADJUST' ? (g.oneScreen ? '請移返去螢幕正前方，令成個角色都喺畫面入面' : '請調整視線高度，令物件跨越上下兩塊屏幕') : undefined });
     if (g.position !== undefined) {
       const p = g.position;
       let instr: string | undefined;
