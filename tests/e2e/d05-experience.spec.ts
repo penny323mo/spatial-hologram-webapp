@@ -332,8 +332,10 @@ test('方向 strip: locked in developer mode says why + disables; 關閉開發�
   for (const id of ['facing-left', 'facing-back', 'facing-me', 'watch-viewer']) await expect(page.getByTestId(id)).toBeDisabled();
   // a drag in developer mode does not turn it either — but says so once, with the same one-tap way out
   await page.getByTestId('show-facing').click(); // close the strip so the stage is free
+  // the notice shows for 8 s from the first centimetre of the drag: watched while dragging (slow software GL)
+  const notice = expect(page.locator('.toasts')).toContainText('開發者模式下角色固定喺參考角度', { timeout: 60_000 });
   await drag(page, await bonePoint(page), 90);
-  await expect(page.locator('.toasts')).toContainText('開發者模式下角色固定喺參考角度');
+  await notice;
   await page.locator('.toasts button', { hasText: '關閉開發者模式' }).click();
   expect(await page.evaluate(() => (window as any).__spatial.app.cal.developerMode)).toBe(false);
   await drag(page, await bonePoint(page), 90);

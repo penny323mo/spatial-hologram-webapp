@@ -177,7 +177,8 @@ test.describe('screens', () => {
     const watching = () => page.evaluate(() => (window as any).__spatial.consumer.blurWatching as boolean);
     expect(await watching()).toBe(false);
     await tap(page, 'home-start'); // control: with a glass panel up the watch runs …
-    await expect.poll(watching, { intervals: [20, 50, 100] }).toBe(true);
+    // (software GL: the watch itself ends after its first slow second and drops the blur — that also shows it ran)
+    await expect.poll(() => page.evaluate(() => { const c = (window as any).__spatial.consumer; return c.blurWatching || c.blurFallback; }), { intervals: [20, 50, 100], timeout: 20_000 }).toBe(true);
     await tap(page, 'builder-back'); // … and it ends with the panel
     await expect.poll(watching).toBe(false);
     await page.waitForFunction(() => !(window as any).__spatial.app.running, null, { timeout: 30_000 });
@@ -217,7 +218,7 @@ const BASE = '/spatial-hologram-webapp/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.png': 'image/png' };
 test.describe('service worker: one version at a time', () => {
   test.describe.configure({ mode: 'default' }); // one server per worker; a failure does not skip the rest
-  let server: Server, url = '', tmp = '', root = 'v1', nav: 'ok' | 'stall' | '503' = 'ok', slowVrm = false, vrmSentAt = 0, log: string[] = [];
+  let server: Server, url = '', tmp = '', root = 'v1', nav: 'ok' | 'stall' | '503' = 'ok', heldVrm: (() => void) | null = null, holdVrm = false, log: string[] = [];
   /** a version of THIS build: only the files that differ are stored; everything else is served from dist/ */
   function version(name: string, id: string, files: Record<string, (s: string) => string>) {
     mkdirSync(join(tmp, name), { recursive: true });
@@ -250,16 +251,16 @@ test.describe('service worker: one version at a time', () => {
       if (!existsSync(file) || !statSync(file).isFile()) return void r.writeHead(404).end();
       const body = readFileSync(file);
       r.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'content-length': body.length, 'cache-control': 'no-cache' });
-      if (!(slowVrm && f.endsWith('.vrm'))) return void r.end(body);
-      let i = 0; // 12 pieces, 250 ms apart
-      const step = Math.ceil(body.length / 12), next = () => { r.write(body.subarray(i, (i += step))); if (i < body.length) setTimeout(next, 250); else { vrmSentAt = Date.now(); r.end(); } };
-      next();
+      if (!(holdVrm && f.endsWith('.vrm'))) return void r.end(body);
+      const half = body.length >> 1; // the first half, then nothing until the test lets it go on
+      r.write(body.subarray(0, half));
+      heldVrm = () => r.end(body.subarray(half));
     });
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
     url = `http://localhost:${(server.address() as { port: number }).port}${BASE}`;
   });
   test.afterAll(async () => { server?.closeAllConnections(); await new Promise<void>((ok) => (server ? server.close(() => ok()) : ok())); if (tmp) rmSync(tmp, { recursive: true, force: true }); });
-  test.beforeEach(() => { root = 'v1'; nav = 'ok'; slowVrm = false; log = []; });
+  test.beforeEach(() => { root = 'v1'; nav = 'ok'; holdVrm = false; heldVrm = null; log = []; });
   const ready = (p: Page) => p.waitForFunction(() => (window as any).__spatial?.app?.offline?.state?.kind === 'ready', null, { timeout: 90_000 });
   const ver = (p: Page) => p.evaluate(async () => ({ page: document.documentElement.dataset.ver, file: (await (await fetch('mediapipe/LICENSE.txt')).text()).split('\n')[0], caches: (await caches.keys()).filter((k) => k.startsWith('spatial-hologram-')).length }));
   /** the installed app (v1), closed; the browser's own update checks have settled */
@@ -307,20 +308,19 @@ test.describe('service worker: one version at a time', () => {
   test('V25: a character download shows its progress and is stored for offline use', async ({ context }) => {
     test.setTimeout(180_000);
     await installed(context);
-    slowVrm = true;
+    holdVrm = true;
     const p = await context.newPage();
     await p.goto(url);
     await p.waitForFunction(() => (window as any).__spatial?.app?.character?.loaded, null, { timeout: 60_000 });
     await p.getByTestId('welcome-demo').click();
     await p.getByTestId('builder-next').click();
-    await p.evaluate(() => { const w = window as any; w.__p = []; setInterval(() => { const a = w.__spatial.app; if (a.loadingUrl) w.__p.push([Date.now(), a.characterProgress]); }, 50); });
     await p.getByTestId('char-card-vita').click();
+    // half of the file has been sent and the rest is held back: its share must be on screen now, not after the whole file
+    const shown = () => p.evaluate(() => { const a = (window as any).__spatial.app; return a.loadingUrl ? (a.characterProgress as number) : -1; });
+    await expect.poll(shown, { timeout: 60_000 }).toBeGreaterThan(0.3);
+    expect(await shown()).toBeLessThan(0.9); // control: still loading
+    heldVrm!();
     await expect.poll(() => p.evaluate(() => (window as any).__spatial.app.characterUrl), { timeout: 60_000 }).toBe('characters/extra/vita.vrm');
-    // the server needs 3 s for the file: the first 10 % must be on screen while it is still sending, not afterwards
-    const seen: [number, number][] = await p.evaluate(() => (window as any).__p);
-    const first = seen.find(([, x]) => x > 0.1)![0];
-    expect(vrmSentAt - seen[0][0], 'control: a slow download').toBeGreaterThan(2000);
-    expect(vrmSentAt - first, 'ms between the first progress on screen and the last byte sent').toBeGreaterThan(500);
     await expect.poll(() => p.evaluate(async () => !!(await (await caches.open('spatial-characters-v1')).match(new URL('characters/extra/vita.vrm', location.href).href))), { timeout: 20_000 }).toBe(true);
     await expect(p.getByTestId('char-net-vita')).toHaveText('已下載', { timeout: 15_000 });
   });

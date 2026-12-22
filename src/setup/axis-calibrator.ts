@@ -77,6 +77,7 @@ export const CAL_PARAMS = {
   minSymmetry: 0.3,
 };
 
+const NOT_ENOUGH = '未偵測到足夠移動：請慢慢平移成個頭，移動大約一個頭咁闊';
 const PROMPTS: Record<CalState, string> = {
   CENTRE: '請坐喺螢幕正中央，望住中央標記，保持唔郁（唔使移近鏡頭）',
   LEFT: '請將頭部平移到你自己嘅左邊（成個頭移，唔好只係轉頭），然後停定',
@@ -140,13 +141,17 @@ export class AxisCalibrator {
     if (this.frames.length > 60) this.frames.shift();
     this.step(f);
     const st = this.state as CalState; // step() may have changed it
-    if (st !== 'DONE' && st !== 'FAILED' && f.frameTs - (this.phaseStartTs ?? f.frameTs) > this.p.hintAfterMs && !this.hint)
+    if (st !== 'DONE' && st !== 'FAILED' && f.frameTs - (this.phaseStartTs ?? f.frameTs) > this.p.hintAfterMs && (!this.hint || this.hint === NOT_ENOUGH))
       this.hint =
         st === 'CENTRE'
           ? '偵測唔到穩定位置：請坐定，確保個樣喺鏡頭範圍內'
           : st === 'RETURN_1' || st === 'RETURN_2'
             ? '未返到起點：請返去最開始坐嘅位置停定；如果唔記得，撳「重新開始」'
-            : '未偵測到足夠移動：請慢慢平移成個頭，移動大約一個頭咁闊';
+            : this.status().progress < 1
+              ? NOT_ENOUGH
+              : this.frames.filter((q) => q.frameTs >= f.frameTs - this.p.stillMs).length < this.p.stableFrames
+                ? '移動夠喇，但追蹤太慢：請改善光線或者關閉其他 app'
+                : '移動夠喇，請停定唔好郁';
     return this.status();
   }
 

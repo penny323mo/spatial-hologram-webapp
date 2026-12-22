@@ -7,7 +7,9 @@ export default defineConfig({
   // no performance assertion depends on it (rates are DEVICE acceptance criteria).
   timeout: process.env.CI ? 240_000 : 90_000,
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 4,
+  // CI draws 3-D on the CPU (software GL uses every core): two at once starve each other — control on main 2026-12-22:
+  // d05 / d07 failed 27 tests with two workers, 5 with one
+  workers: process.env.CI ? 1 : 4,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }], ['json', { outputFile: 'test-results/results.json' }]],
   use: { baseURL: BASE, trace: 'retain-on-failure', screenshot: 'only-on-failure' },

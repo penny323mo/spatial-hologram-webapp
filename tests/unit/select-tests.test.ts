@@ -39,4 +39,20 @@ describe('R37 — G1 selection covers the D06-C / D07 consumer core', () => {
     expect(verdict([{ status: 1, stats: { expected: 3, skipped: 0, unexpected: 1 } }])).toBe('TARGETED_TESTS_FAILED');
     expect(verdict([{ status: 0, stats: { expected: 2, skipped: 0, unexpected: 0 }, unit: true }])).toBe('TARGETED_TESTS_PASSED');
   });
+  it('review 2026-12-22: a fake-camera flow runs in the one-worker Chromium group also when its own file changed', () => {
+    const flows = ['d07-consumer', 'd07-review', 'd07-review2', 'review-2026-12-22', 'consumer-screens'].map((n) => `tests/e2e/${n}.spec.ts`);
+    const p = plan([...flows, 'src/calibration/calibration.ts', 'src/ui/consumer-ui.ts']) as { runs: Run[] };
+    for (const f of flows) {
+      const runs = p.runs.filter((r) => r.args.includes(f));
+      expect(runs.length, f).toBe(1);
+      expect(runs[0].args, f).toContain('--workers=1');
+      expect(runs[0].args, f).not.toContain('--project=duo-webkit');
+    }
+  });
+  it('review 2026-12-22: the pixel journeys of d06-layout (> 15 min each on software GL) are named as NOT RUN, the rest runs', () => {
+    const p = plan(['tests/e2e/d06-layout.spec.ts']) as { runs: Run[]; risks: string[] };
+    const r = p.runs.find((x) => x.args.includes('tests/e2e/d06-layout.spec.ts'))!;
+    expect(r.args[r.args.indexOf('--grep-invert') + 1]).toBe('Journey E');
+    expect(p.risks.join()).toMatch(/Journey E.*NOT RUN/);
+  });
 });

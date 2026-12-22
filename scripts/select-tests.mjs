@@ -26,6 +26,9 @@ const CONSUMER = 'tests/e2e/d07-consumer.spec.ts';
 const INTEGRITY = 'tests/e2e/review-2026-12-22.spec.ts';
 /** every consumer screen: an ordinary single-screen phone, readable text, touch targets, a plain stage for the calibration */
 const SCREENS = 'tests/e2e/consumer-screens.spec.ts';
+/** full camera flows (fake camera, software GL): Chromium, one at a time — two at once starve the tracking rate they check */
+const LAYOUT = 'tests/e2e/d06-layout.spec.ts';
+const CAMERA_FLOW = /^tests\/e2e\/(d07-consumer|d07-review\d*|review-2026-12-22|consumer-screens)\.spec\.ts$/;
 
 /** first matching rule wins per file. level 1 = daily, 2 = core (cross-browser + Observer cases) */
 const RULES = [
@@ -71,6 +74,7 @@ export function plan(files) {
   const chromiumOnly = new Set();
   const unit = new Set();
   let unitAll = false;
+  let layout = false;
   for (const f of files) {
     const r = RULES.find((x) => x.re.test(f));
     if (!r) {
@@ -85,7 +89,10 @@ export function plan(files) {
     if (r.unitSelf) unit.add(f);
     else if (f.startsWith('src/')) unit.add(f);
     if (f === 'package.json' || f === 'package-lock.json' || f.startsWith('vite.config') || f.startsWith('tsconfig')) unitAll = true;
-    if (r.self) specs[1].add(f);
+    if (f === LAYOUT) {
+      layout = true;
+      risks.add('d06-layout "Journey E" (character pixels under the controls, > 15 min each on software GL): NOT RUN here — run it locally');
+    } else if (r.self) (CAMERA_FLOW.test(f) ? chromiumOnly : specs[1]).add(f);
     for (const s of r.specs ?? []) specs[r.level].add(s);
     for (const s of r.chromium ?? []) chromiumOnly.add(s);
     for (const [s, g] of Object.entries(r.grep ?? {})) (greps.get(s) ?? greps.set(s, new Set()).get(s)).add(g);
@@ -99,7 +106,10 @@ export function plan(files) {
   const chrome = [...chromiumOnly].filter((s) => !whole.has(s));
   if (chrome.length) runs.push({ name: 'consumer regression (chromium, fake camera, one worker)', args: [...chrome, ...CHROMIUM, '--workers=1'] }); // full camera flows under software GL: one at a time (no CPU starvation of the tracking rate)
   for (const [s, g] of greps) if (!whole.has(s)) runs.push({ name: `affected cases in ${s.split('/').pop()}`, args: [s, ...(level.n === 2 ? BOTH : CHROMIUM), '--grep', [...g].join('|')] });
-  runs.push(...obs.values());
+  if (layout) runs.push({ name: 'd06-layout without Journey E', args: [LAYOUT, ...CHROMIUM, '--grep-invert', 'Journey E'] });
+  // one Virtual Observer run with every named case once (the groups overlap)
+  const cases = new Set([...obs.values()].flatMap((o) => o.args[o.args.indexOf('--grep') + 1].split('|')));
+  if (cases.size) runs.push({ name: `observer: ${[...cases].join(', ')}`, args: ['tests/e2e/virtual-observer.spec.ts', ...CHROMIUM, '--workers=1', '--grep', [...cases].join('|')] });
   return { level: level.n, why: [...why], risks: [...risks], runs: runs
     .map((r) => ({ ...r, args: r.args.filter((a) => !a.endsWith('.spec.ts') || existsSync(a)) })) // a spec not on this branch yet
     .filter((r) => r.args.some((a) => a.endsWith('.spec.ts'))), unit: unitAll ? 'all' : [...unit] };

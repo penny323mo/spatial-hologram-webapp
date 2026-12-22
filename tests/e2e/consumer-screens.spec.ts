@@ -259,7 +259,15 @@ test.describe('an ordinary single-screen phone', () => {
     for (const [, name] of lost.text.matchAll(/「([^」]+)」/g)) expect(labels, `「${name}」 is on the screen`).toContain(name);
   });
 
-  test('W02: the first set-up and 重新校準 use the same camera steps (simulated viewer)', async ({ page }) => {
+  test('W02: 重新校準 opens the camera steps, not the ones for a fold', async ({ page }) => {
+    await returning(page, { cal: { deviceProfile: 'generic-phone', displayMode: 'single' } });
+    await tap(page, 'home-settings');
+    await tap(page, 'set-recalibrate');
+    await expect.poll(() => step(page)).toBe('camera');
+  });
+
+  test('W02 / W20: the first set-up and 重新校準 use the same camera steps (simulated viewer)', async ({ page }) => {
+    test.skip(!!process.env.CI && !GPU, 'the axis test needs 4 camera samples in 350 ms; software GL on CI tracks at 7 – 9 Hz → NOT RUN there (local run)');
     test.setTimeout(240_000);
     await firstRun(page);
     const calibrate = async (what: string) => {

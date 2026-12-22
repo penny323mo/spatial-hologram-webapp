@@ -213,7 +213,7 @@ Addendum: slow-device perf starvation (CI) · ladder step changing 2 knobs · du
 ## Project review 2026-12-22 — remediation (branch `fix/review-2026-12-22`)
 | Item | Status |
 |---|---|
-| Spec and results | `docs/REVIEW_2026_12_22.md` — 30 first-pass (V) and 21 second-pass (W) defects |
-| V01 – V30, W01 – W21 | CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING |
+| Spec and results | `docs/REVIEW_2026_12_22.md` — 30 first-pass (V) and 22 second-pass (W) defects |
+| V01 – V30, W01 – W22 | CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING |
 | Unchanged | HFOV, IPD, solver, eye filter, tracking rate, tolerances, STEP 4 decision rules, dual-screen readiness rules |
 | Owner | not merged, not deployed · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING · FULL_REGRESSION_NOT_RUN |
