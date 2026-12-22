@@ -154,10 +154,16 @@ test('U2: the show bar and any open option strip never cover the character (head
 });
 
 // ---------------------------------------------------------------- Directive 05: touch rotation (AC-01 … AC-10)
-async function toShowSim(page: Page) {
+/**
+ * `light`: for tests about ANGLES and state only — low quality and the dot stage are set on Home, where nothing is drawn, so
+ * the meadow (vertex-bound: ≈ 1.3 fps on a CI runner without a GPU) never reaches the show. Pixel tests never use it.
+ */
+async function toShowSim(page: Page, light = false) {
   await consumer(page);
+  if (light) await page.evaluate(() => { const a = (window as any).__spatial.app; a.setQualityPreference('low'); a.scenes.proof.setConsumerScene('dots'); });
   await page.evaluate(() => (window as any).__spatial.setup.go('show'));
   await page.waitForFunction(() => (window as any).__spatial.app.scenes.proof.showingCharacter, null, { timeout: 30_000 });
+  if (light) expect(await page.evaluate(() => { const a = (window as any).__spatial.app; return { scene: a.scenes.proof.consumerScene, garden: !!a.scenes.proof.garden, level: a.perf.current.level }; })).toEqual({ scene: 'dots', garden: false, level: 1 });
   await page.evaluate(async () => {
     const a = (window as any).__spatial.app;
     await a.setTrackingMode('MANUAL SIMULATION');
@@ -190,7 +196,6 @@ const world = (page: Page) => page.evaluate(() => {
   return { stage: m(ps.stage), garden: ps.garden ? m(ps.garden.root) : '', planes: JSON.stringify(a.layout.planes.map((p: any) => p.plane)), eye: a.eye.join(','), loops: a.loopStarts };
 });
 /** the dot stage at low quality: on software GL about 8 frames / s, the meadow at automatic quality 1.3 (measured 2026-12-22) */
-const lightStage = (page: Page) => page.evaluate(() => { const a = (window as any).__spatial.app; a.setQualityPreference('low'); a.scenes.proof.setConsumerScene('dots'); });
 /** Directive 06: directions live in the show's 切換內容 sheet (方向 tab) */
 async function openFacing(page: Page) {
   if ((await page.evaluate(() => (window as any).__spatial.consumer.state.sheet)) !== 'switch') await page.getByTestId('bar-switch').click();
@@ -232,7 +237,7 @@ test('AC-01 … AC-06, AC-08, AC-10: one-finger drag turns only the character, 3
 
 test('AC-05 drag across the fold, multi-touch / cancel never rotates or taps; quick directions; rotation survives motion, relayout, performance', async ({ page }) => {
   test.setTimeout(120_000);
-  await toShowSim(page);
+  await toShowSim(page, true);
   // a press on the head (upper display) dragged down across the fold keeps turning
   const head = await bonePoint(page, 'head');
   await page.mouse.move(head[0], head[1]);
@@ -281,7 +286,7 @@ test('AC-05 drag across the fold, multi-touch / cancel never rotates or taps; qu
 
 test('AC-07: eye contact and head follow inside the natural range; turned away → follow fades, no head twist', async ({ page }) => {
   test.setTimeout(60_000);
-  await toShowSim(page);
+  await toShowSim(page, true);
   const st = () => page.evaluate(() => { const ch = (window as any).__spatial.app.character; const hd = ch.vrm.humanoid.getNormalizedBoneNode('head'); return { w: ch.followWeight, eyes: !!ch.vrm.lookAt.target, headY: hd.rotation.y }; });
   await animWait(page, 5);
   expect((await st()).w).toBeGreaterThan(0.9);
@@ -299,7 +304,7 @@ test('AC-07: eye contact and head follow inside the natural range; turned away �
 
 test('AC-09 imported VRM turns too; engineering mode keeps the fixed reference angle and no drag', async ({ page }) => {
   test.setTimeout(90_000);
-  await toShowSim(page);
+  await toShowSim(page, true);
   await page.evaluate(async () => {
     const a = (window as any).__spatial.app;
     const blob = await (await fetch('characters/extra/vita.vrm')).blob();
@@ -328,8 +333,7 @@ test.describe('directions (angles, no pixels → the light stage)', () => {
 test.use({ deviceScaleFactor: 1 });
 test('方向 strip: locked in developer mode says why + disables; 關閉開發者模式 unlocks and the buttons turn the character', async ({ page }) => {
   test.setTimeout(90_000);
-  await toShowSim(page);
-  await lightStage(page);
+  await toShowSim(page, true);
   await page.evaluate(() => (window as any).__spatial.app.calibration.update({ developerMode: true }));
   await page.getByTestId('show-facing').click();
   const panel = page.getByTestId('show-panel');
@@ -402,6 +406,8 @@ test('library: real-render thumbnails, one tap → download progress → on stag
   await expect(page.getByTestId('char-card-mint')).toHaveAttribute('aria-pressed', 'true');
   // GPU resources: switching away and back returns to the same counts (one model in memory)
   const mem = () => page.evaluate(() => { const m = (window as any).__spatial.app.renderer.renderer.info.memory; return [m.geometries, m.textures]; });
+  // a fixed quality: 自動 may drop to the level without a shadow map between two counts (2 textures fewer)
+  await page.evaluate(() => (window as any).__spatial.app.setQualityPreference('medium'));
   await page.evaluate(() => (window as any).__spatial.setup.go('show'));
   await page.waitForTimeout(1000);
   const m1 = await mem();
@@ -421,8 +427,7 @@ test.describe('directions (angles, no pixels → the light stage)', () => {
 test.use({ deviceScaleFactor: 1 });
 test('一直望住我: on → the body keeps turning to the viewer (eyes + head stay on); a drag switches it off', async ({ page }) => {
   test.setTimeout(90_000);
-  await toShowSim(page);
-  await lightStage(page);
+  await toShowSim(page, true);
   await openFacing(page);
   await expect(page.getByTestId('sw-watch')).toHaveAttribute('aria-pressed', 'false');
   await page.getByTestId('sw-watch').click();

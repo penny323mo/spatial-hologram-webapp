@@ -209,6 +209,9 @@ test('tap on a flying butterfly → it flees upward and later lands on a differe
 
 test('garden on/off: released when switched off; no growth on relayout; controlled tests switch it off', async ({ page }) => {
   await open(page);
+  // a fixed quality: on a slow runner 自動 drops to the level without a shadow map in the middle of the count, which frees
+  // its 2 textures (25 → 23, CI runs 2 and 3; measured per level) — not the garden's. 中 keeps the shadow map in the count.
+  await page.evaluate(() => (window as any).__spatial.app.setQualityPreference('medium'));
   const count = () => page.evaluate(() => (window as any).__spatial.app.renderer.renderer.info.memory.geometries);
   await page.waitForTimeout(400);
   const g0 = await count();

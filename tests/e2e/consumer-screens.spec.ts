@@ -109,6 +109,17 @@ async function unreadable(p: Page, where: string): Promise<string[]> {
   }
   return bad;
 }
+/**
+ * A still picture to measure: this step's own stage is drawn (3 frames), then the render loop is held. On software GL
+ * the meadow behind the panels takes ≈ 1 s per frame and every measurement waited for it; the next step starts the loop again.
+ */
+async function still(p: Page): Promise<void> {
+  await settle(p);
+  const n = await p.evaluate(() => { const a = (window as any).__spatial.app; if (a.lifecycle !== 'home') a.resume(); return a.running ? (a.loopStats.renders as number) : -1; });
+  if (n < 0) return; // Home: already still
+  await p.waitForFunction((n) => { const a = (window as any).__spatial.app; a.markDirty(); return a.loopStats.renders >= n + 3; }, n, { timeout: 60_000 });
+  await p.evaluate(() => (window as any).__spatial.app.suspend());
+}
 /** buttons smaller than 44 × 44 CSS px (AC-UX-Q1) */
 const small = (p: Page, where: string) => p.evaluate((where) => [...document.querySelectorAll<HTMLElement>('button, [role=switch]')].filter((b) => {
   const r = b.getBoundingClientRect();
@@ -359,7 +370,7 @@ test.describe('every device', () => {
   test('W08 / W09: set-up on the inner display — readable text, touch targets ≥ 44 px', async ({ page }) => {
     test.setTimeout(180_000);
     const bad: string[] = [], tiny: string[] = [];
-    const check = async (where: string) => { await settle(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
+    const check = async (where: string) => { await still(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
     await open(page);
     await check('welcome');
     await tap(page, 'welcome-start');
@@ -381,7 +392,7 @@ test.describe('every device', () => {
   test('W08 / W09: the screen-size step and the ruler in a cut view — readable text, touch targets ≥ 44 px', async ({ page }) => {
     test.setTimeout(180_000);
     const bad: string[] = [], tiny: string[] = [];
-    const check = async (where: string) => { await settle(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
+    const check = async (where: string) => { await still(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
     await page.setViewportSize(OUTER);
     await open(page);
     await tap(page, 'welcome-start');
@@ -397,7 +408,7 @@ test.describe('every device', () => {
   test('W08 / W09: Home, settings, builder — readable text, touch targets ≥ 44 px', async ({ page }) => {
     test.setTimeout(180_000);
     const bad: string[] = [], tiny: string[] = [];
-    const check = async (where: string) => { await settle(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
+    const check = async (where: string) => { await still(page); bad.push(...(await unreadable(page, where))); tiny.push(...(await small(page, where))); };
     await returning(page, { prefs: { tracking: false } });
     await check('home');
     await tap(page, 'home-settings');
