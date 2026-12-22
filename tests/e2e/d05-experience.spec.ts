@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { drawn } from './helpers';
 
 /** Directive 05.1: consumer flow, show presentation, controls clear of the character */
 const CAL = { version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: false };
@@ -474,6 +475,7 @@ test('meadow: same colour just above and just below the fold (no colour step at 
     return { y: w.app.layout.foldYCss as number, w: w.app.viewport.w as number };
   });
   await page.waitForTimeout(800);
+  await drawn(page);
   const png = await page.screenshot();
   await page.screenshot({ path: test.info().outputPath('meadow-fold.png') });
   const r = await page.evaluate(async ([b64, fold]) => {

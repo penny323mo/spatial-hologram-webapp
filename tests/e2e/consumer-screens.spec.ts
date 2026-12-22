@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { drawn } from './helpers';
 
 const FX = JSON.parse(readFileSync('tests/e2e/fixtures/d07-storage.json', 'utf8'));
 const INNER = { width: 669, height: 951 }, OUTER = { width: 382, height: 600 }, PHONE = { width: 390, height: 844 };
@@ -44,6 +45,7 @@ const visible = (p: Page, id: string) => p.getByTestId(id).isVisible().catch(() 
 
 /** RGB pixels of a page region (optionally the stage alone, without any interface) */
 async function pixels(p: Page, clip: { x: number; y: number; width: number; height: number }, stageOnly = false): Promise<number[][]> {
+  await drawn(p);
   const tag = stageOnly ? await p.addStyleTag({ content: 'body > *:not(#stage) { visibility: hidden !important; }' }) : null;
   await p.waitForTimeout(120);
   const png = (await p.screenshot({ clip, scale: 'css' })).toString('base64');
@@ -115,9 +117,9 @@ async function unreadable(p: Page, where: string): Promise<string[]> {
  */
 async function still(p: Page): Promise<void> {
   await settle(p);
-  const n = await p.evaluate(() => { const a = (window as any).__spatial.app; if (a.lifecycle !== 'home') a.resume(); return a.running ? (a.loopStats.renders as number) : -1; });
-  if (n < 0) return; // Home: already still
-  await p.waitForFunction((n) => { const a = (window as any).__spatial.app; a.markDirty(); return a.loopStats.renders >= n + 3; }, n, { timeout: 60_000 });
+  const running = await p.evaluate(() => { const a = (window as any).__spatial.app; if (a.lifecycle !== 'home') a.resume(); return a.running as boolean; });
+  if (!running) return; // Home: already still
+  await drawn(p);
   await p.evaluate(() => (window as any).__spatial.app.suspend());
 }
 /** buttons smaller than 44 × 44 CSS px (AC-UX-Q1) */

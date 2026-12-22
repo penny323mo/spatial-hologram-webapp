@@ -2,7 +2,7 @@
  * Directive 04.2A WP-01 — Butterfly Garden in the shared stage (same lights, shadow map, depth buffer).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { boot } from './helpers';
+import { boot, drawn } from './helpers';
 
 async function open(page: Page) {
   await boot(page);
@@ -111,7 +111,7 @@ test('occlusion: the same butterfly behind the character is hidden, in front of 
       }
       return (new Function('return ' + PROJECT)())([w.x, w.y, w.z]);
     }, [side, PROJECT, park] as const);
-    await page.waitForTimeout(300);
+    await drawn(page); // the picture below shows this position, however slow a frame is
     const buf = await page.screenshot({ clip: { x: xy[0] - 30, y: xy[1] - 30, width: 60, height: 60 } });
     await page.screenshot({ path: test.info().outputPath(`occl-${side}.png`), clip: { x: xy[0] - 60, y: xy[1] - 60, width: 120, height: 120 } });
     return page.evaluate(async (b64) => {
@@ -221,18 +221,16 @@ test('garden on/off: released when switched off; no growth on relayout; controll
   }
   const g1 = await count();
   expect(g1 - g0).toBeLessThanOrEqual(2);
-  /** three frames really drawn (what a scene uses is created / released when it is drawn, not after a fixed time) */
-  const drawn = async () => { const n = await page.evaluate(() => (window as any).__spatial.app.loopStats.renders as number); await page.waitForFunction((n) => { const a = (window as any).__spatial.app; a.markDirty(); return a.loopStats.renders >= n + 3; }, n); };
   // off → every garden geometry and texture is released (back to the count before it was switched on)
   const mem = () => page.evaluate(() => { const m = (window as any).__spatial.app.renderer.renderer.info.memory; return [m.geometries, m.textures]; });
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
-  await drawn();
+  await drawn(page);
   const off = await mem();
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(true));
-  await drawn();
+  await drawn(page);
   const on = await mem();
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
-  await drawn();
+  await drawn(page);
   const off2 = await mem();
   test.info().annotations.push({ type: 'gpu-memory [geometries, textures]', description: JSON.stringify({ off, on, off2 }) });
   expect(on[0]).toBeGreaterThan(off[0]);
