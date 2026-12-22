@@ -270,7 +270,10 @@ export class ConsumerUI {
           // a window is bad when it is under 7.5 fps or has a > 400 ms stall; a one-off stall (a character
           // download / parse) spoils one window only — two bad windows in a row mean the blur cannot be afforded
           bad = frames < 15 || maxGap > 400 ? bad + 1 : 0;
-          if (bad >= 2) return this.dropBlur('slow-frames');
+          if (bad >= 2) {
+            this.blurWatching = false;
+            return this.dropBlur('slow-frames');
+          }
           frames = 0;
           maxGap = 0;
           t0 = now;

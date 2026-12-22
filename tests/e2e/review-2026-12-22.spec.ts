@@ -184,6 +184,20 @@ test.describe('screens', () => {
     await page.waitForFunction(() => !(window as any).__spatial.app.running, null, { timeout: 30_000 });
     expect(await perSecond()).toBeLessThan(2);
   });
+  test('V15: a blur watch that ends on slow frames says that it ended', async ({ page }) => {
+    await page.addInitScript(() => {
+      // SEAM: a hardware renderer by name (the watch runs) that delivers a frame only every 450 ms (it must drop the blur)
+      const get = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function (k: number) { return k === 37446 || k === 7937 ? 'Apple GPU' : get.call(this, k); };
+      window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 450);
+      window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+    });
+    await returning(page, { prefs: { tracking: false } });
+    await tap(page, 'home-start');
+    const blur = () => page.evaluate(() => { const c = (window as any).__spatial.consumer; return { why: c.blurFallbackWhy as string, watching: c.blurWatching as boolean }; });
+    await expect.poll(async () => (await blur()).why, { timeout: 30_000 }).toBe('slow-frames');
+    expect((await blur()).watching).toBe(false);
+  });
   test('V16: 畫質 is remembered like 幀率', async ({ page }) => {
     await returning(page);
     await tap(page, 'home-settings');
