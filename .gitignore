@@ -16,3 +16,6 @@ docs/evidence/d06c/video-*/
 docs/evidence/d07/review*/gpu/**/*.png
 docs/evidence/d07/review*/gpu/**/video-*/
 docs/evidence/d07/review*/gpu/**/video/
+
+# vitest reporter output
+.vitest/
