@@ -14,12 +14,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as VC from '../../src/setup/visual-calibration';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D07_PHASE');
 
 vi.mock('../../src/app', () => ({ mappingKey: () => 'unit-stub' }));
 
 const PHASE = process.env.D07_PHASE ?? 'after';
 const evidence: Record<string, unknown> = {};
-const save = () => { mkdirSync('docs/evidence/d07/review3', { recursive: true }); writeFileSync(`docs/evidence/d07/review3/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
+const save = () => { mkdirSync(`${EV_ROOT}/d07/review3`, { recursive: true }); writeFileSync(`${EV_ROOT}/d07/review3/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
 
 // ------------------------------------------------------------------------------------------------ R43
 const FX = JSON.parse(readFileSync('tests/e2e/fixtures/d07-storage.json', 'utf8')) as { calibration: any };

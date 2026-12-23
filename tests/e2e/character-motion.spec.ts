@@ -5,6 +5,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { boot, frameStats } from './helpers';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot();
 
 async function stage(page: Page) {
   await boot(page);
@@ -90,8 +93,8 @@ test('feet on the stage, planted feet do not slide, hands clear of the torso, sh
     }
     return { U, rows: out };
   });
-  mkdirSync('docs/evidence/d042', { recursive: true });
-  writeFileSync('docs/evidence/d042/motion-contact.json', JSON.stringify(rows, null, 1));
+  mkdirSync(`${EV_ROOT}/d042`, { recursive: true });
+  writeFileSync(`${EV_ROOT}/d042/motion-contact.json`, JSON.stringify(rows, null, 1));
   for (const r of rows.rows) {
     expect(r.minFootMm, `${r.motion} penetration`).toBeGreaterThanOrEqual(-1); // never through the stage
     expect(r.maxFootMm, `${r.motion} floating`).toBeLessThanOrEqual(4); // lowest foot never floats
@@ -145,14 +148,17 @@ test('a tap on the character makes it react; a tap elsewhere does not', async ({
 test('character choice: import a VRM file, then back to the built-in Seed-san (library chip)', async ({ page }) => {
   await stage(page);
   await page.evaluate(() => { const w = (window as any).__spatial; w.ui.setHidden(false); w.app.calibration.update({ developerMode: false }); w.setup.go('show'); });
-  await page.getByTestId('show-character').click();
+  // Directive 06: the consumer's controls (更多 → 匯入角色, 切換 → 角色) replaced the engineering show bar
+  await page.getByTestId('bar-more').click();
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('character-import').click();
+  await page.getByTestId('set-import').click();
   await (await chooser).setFiles('public/characters/seed-san.vrm');
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.importedCharacter), { timeout: 30_000 }).toBe(true);
   // Directive 05: the library strip replaces 切回原裝角色 — the Seed-san chip is not pressed while an import is on stage
-  await expect(page.getByTestId('character-builtin')).toHaveAttribute('aria-pressed', 'false');
-  await page.getByTestId('character-builtin').click();
+  await page.getByTestId('bar-switch').click();
+  await page.getByTestId('sw-tab-char').click();
+  await expect(page.getByTestId('sw-char-seed-san')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByTestId('sw-char-seed-san').click();
   await expect.poll(() => page.evaluate(() => (window as any).__spatial.app.importedCharacter), { timeout: 30_000 }).toBe(false);
   expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.showingCharacter)).toBe(true);
 });

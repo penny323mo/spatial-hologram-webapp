@@ -9,9 +9,12 @@
  */
 import { expect, test, webkit, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D07_PHASE');
 
 const PHASE = process.env.D07_PHASE ?? 'after';
-const EV = `docs/evidence/d07/e2e-${PHASE}`;
+const EV = `${EV_ROOT}/d07/e2e-${PHASE}`;
 const FX = JSON.parse(readFileSync('tests/e2e/fixtures/d07-storage.json', 'utf8')) as { calibration: any; visualRecordV2: any };
 const VIEW = { width: 669, height: 951 };
 const CAL_KEY = 'spatial-hologram.calibration';
@@ -298,7 +301,7 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
 
   test('R28 camera permission denied (WebKit, real NotAllowedError)', async ({ baseURL }) => {
     test.setTimeout(180_000);
-    const b = await webkit.launch();
+    const b = await webkit.launch({ args: [] }); // not this file's Chromium switches: WebKit on Linux refuses to start with them
     // camera permission NOT granted — explicitly: the runner applies this file's `use` defaults (permissions: camera)
     // to every context in the worker, a manually launched browser's too
     const ctx = await b.newContext({ viewport: VIEW, hasTouch: true, baseURL, permissions: [] });
@@ -326,7 +329,8 @@ test.describe('D07 R28 — cold start: stored availability vs the live camera id
 /** STEP 1 – 4 of the quick visual calibration from wherever the vcal step is open */
 async function quickVisual(p: Page, aim?: Record<string, number>) {
   if (aim) await installViewer(p, { aim });
-  if (await visible(p, 'vc-camera')) await tap(p, 'vc-camera');
+  // the camera may go live by itself between the look and the tap (the button goes): then 下一步 is there
+  if (await visible(p, 'vc-camera')) await tap(p, 'vc-camera', 3_000).catch(async (e) => { if (!(await visible(p, 'vc-next'))) throw e; });
   await tap(p, 'vc-next', 60_000);
   await tap(p, 'vc-lines-ok');
   await tap(p, 'vc-flat');
@@ -453,7 +457,9 @@ test.describe('D07 R29 / R31 / R36 — recovery after an upgrade, one run result
     expect(est.upgrade.flag, 'AC-R29c estimate').toBe(true);
   });
 
+  const NO_AXIS = 'the axis test needs 4 camera samples in 350 ms; software GL on CI tracks at 7 – 9 Hz → NOT RUN there (local run)';
   test('R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home)', async ({ page }) => {
+    test.skip(!!process.env.CI && !process.env.D07_GPU, NO_AXIS);
     test.setTimeout(420_000);
     await seed(page, { [CAL_KEY]: calWith({ other: LEGACY }) });
     await boot(page);

@@ -22,7 +22,6 @@
 body[data-setup="welcome"] .dock, body[data-setup="done"] .dock, body[data-setup="builder"] .dock, body[data-setup="home"] .dock { display: none; }
 body:not(.dev)[data-setup="welcome"] .hud-top, body:not(.dev)[data-setup="done"] .hud-top, body:not(.dev)[data-setup="home"] .hud-top { display: none; }
 body:not(.dev) .simpad { display: none !important; }
-.home { display: none !important; }
 
 /* ---------- still screens (Welcome / 校準完成 / Home): visual above the zone, actions below ---------- */
 .cscreen { position: fixed; inset: 0; z-index: 65; background: radial-gradient(90% 55% at 50% 30%, #0f1d38, #02030a 72%); } /* opaque: no stage ghost behind a still screen */
@@ -82,11 +81,11 @@ body:not(.dev) .simpad { display: none !important; }
 .dl-tag:empty { display: none; }
 .dl-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--cyan); transition: width .15s linear; }
 .tabs { margin-top: 6px; flex-wrap: nowrap; }
-.tabs button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .1); }
+.tabs button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); background: var(--chosen); }
 .chip-row { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 2px; scrollbar-width: none; touch-action: pan-x; }
 .chip-row::-webkit-scrollbar { display: none; }
 .chip { flex: 0 0 auto; min-height: 44px; min-width: 56px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--stroke); background: rgba(255, 255, 255, .04); color: var(--ink); font: 500 14px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
-.chip[aria-pressed="true"] { color: var(--cyan); border-color: rgba(53, 224, 255, .6); background: rgba(53, 224, 255, .12); }
+.chip[aria-pressed="true"] { color: var(--cyan); border-color: rgba(53, 224, 255, .6); background: var(--chosen); }
 .chip.thumb { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; }
 .chip.thumb img { width: 22px; height: 36px; object-fit: cover; object-position: top; border-radius: 6px; }
 .seg button { min-height: 44px; min-width: 44px; }
@@ -146,6 +145,11 @@ body.ui-hidden .cbar, body.ui-hidden .csheet { opacity: 0; pointer-events: none;
 body[data-setup="position"] .guide-hud { bottom: var(--dock-inset); max-height: var(--dock-h); display: flex; flex-direction: column; }
 body[data-setup="position"] .guide-hud > * { flex: none; }
 body[data-setup="position"] .guide-hud > .hud-problems { flex: 0 1 auto; min-height: 0; max-height: none; }
+/* a long message on a short dock (outer display): smaller, and what still does not fit scrolls — never the actions */
+body[data-setup="position"] .guide-hud > .guide-msg { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+body.dock-short[data-setup="position"] .guide-hud { padding: 8px 12px; }
+body.dock-short[data-setup="position"] .guide-hud > .guide-msg { font-size: 15px; line-height: 1.35; margin: 0; }
+body.dock-short[data-setup="position"] .guide-hud > .guide-sub { display: none; }
 body[data-setup="position"] .guide-hud > .hud-actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 body[data-setup="position"] .guide-hud > .hud-actions .hud-btn { font-size: 14px; line-height: 1.25; padding-left: 6px; padding-right: 6px; }
 .crease-card { background: var(--panel-bg) !important; backdrop-filter: blur(var(--panel-blur)) !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
@@ -153,8 +157,8 @@ body[data-setup="position"] .guide-hud > .hud-actions .hud-btn { font-size: 14px
 .crease:not(.card-low) .crease-card { top: calc(var(--upper-top) + 12px); max-height: calc(var(--hez-top) - var(--upper-top) - 24px); overflow-y: auto; }
 
 /* hints live in the dock, above the bar (never over the character) */
-body[data-setup="show"] .show-hint { bottom: calc(var(--dock-inset) + var(--bar-h) + 8px); max-width: min(440px, calc(100vw - 24px)); background: var(--panel-bg); backdrop-filter: blur(var(--panel-blur)); }
-body.dock-compact[data-setup="show"] .show-hint { display: none; }
+body[data-setup="show"] .show-hint { bottom: calc(var(--dock-inset) + var(--bar-h) + 8px); width: max-content; max-width: min(440px, calc(100vw - 24px)); background: var(--panel-bg); backdrop-filter: blur(var(--panel-blur)); }
+body.dock-compact[data-setup="show"] .show-hint, body:has(.csheet.open) .show-hint { display: none; } /* an open sheet has the same place: the hint waits (it took the taps meant for the sheet) */
 body:not(.dev)[data-setup="show"] .restore { bottom: calc(var(--dock-inset) + 4px); }
 .char-card2 b { font-size: 12px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -172,7 +176,7 @@ body:not(.dev)[data-setup="show"] .restore { bottom: calc(var(--dock-inset) + 4p
 .setup.compact { top: auto !important; padding: 8px 10px; }
 .setup.compact h2, .setup.compact .checklist, .setup.compact .setup-progress { display: none; }
 .setup.compact .setup-body { overflow: visible; }
-.setup.compact .linklike { margin-top: 4px; min-height: 36px; }
+.setup.compact .linklike { margin-top: 0; }
 body:has(.setup.compact) .setup-stage { top: calc(var(--upper-top) + 6px); }
 .choice.four { grid-template-columns: repeat(4, 1fr); }
 .compact-row .choice-card { min-height: 48px; padding: 6px; }
@@ -182,15 +186,15 @@ body.calib-hidden .calib-restore { display: block; }
 body[data-setup="plane"] .dock { display: none; }
 body:not(.dev)[data-setup="plane"] .hud-top { display: none; }
 .sw-tabs { flex-wrap: nowrap; }
-.sw-tabs button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .1); }
+.sw-tabs button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); background: var(--chosen); }
 /* the HUD stays below the zone: its problem list scrolls inside a bounded box, the actions never move away */
 .guide-hud .hud-problems { max-height: 120px; }
 /* 直線對齊 compact sheet keeps the persistent exit (D04 WP-04): only 略過 in a slim footer */
 .setup.compact .setup-foot { display: grid; grid-template-columns: 1fr; margin-top: 6px; padding-top: 6px; }
 .setup.compact .setup-foot [data-testid="setup-export"] { display: none; }
 .guide-hud:has(.hud-problems:not([hidden])) .pills { display: none; } /* the open problem list replaces the pills: the HUD keeps its height */
-/* the settings sheet opened from Home sits above the (opaque) still screen */
-body[data-setup="home"] .csheet { z-index: 70; }
+/* the settings sheet opened from Home sits above the (opaque) still screen: the bright 開始體驗 button must not shine through */
+body[data-setup="home"] .csheet { z-index: 70; background: var(--glass-strong); }
 /* AC-UX-14b: no GPU raster → every glass surface of the page drops its blur (translucency, stroke, shadow stay) */
 html[data-blur="fallback"] * { backdrop-filter: none !important; }
 body[data-setup="vcal"] .dock { display: none; }
@@ -200,3 +204,12 @@ body.calib-hidden .vcal-ui { display: none !important; }
 .vcal-exits { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 72px); width: min(560px, calc(100vw - 12px)); display: flex; gap: 6px; justify-content: space-between; pointer-events: none; }
 .vcal-exits .plane-btn { flex: 0 1 auto; min-height: 44px; padding: 2px 12px; font-size: 12px; pointer-events: auto; background: rgba(10, 14, 22, .55); } /* D08 §2.6: ≥ 44 × 44 */
 .vcal-ui .plane-btn[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); background: rgba(53, 224, 255, .12); }
+/* review 2026-12-22 W21 — little room under the character (Safari's toolbars, the outer display, a phone on its side): the
+   names stay visible, the pictures give way */
+body.dock-short .scene-card img { aspect-ratio: auto; height: 44px; }
+body.dock-short .scene-card small { display: none; }
+body.dock-compact .builder .b-head, body.dock-compact .scene-card img, body.dock-compact .char-card2 img { display: none; }
+body.dock-compact .builder .b-body { margin: 0 0 4px; }
+body.dock-compact .scene-card, body.dock-compact .char-card2 { min-height: 44px; justify-content: center; }
+body.dock-compact .csheet { padding-top: 6px; padding-bottom: 6px; }
+body.dock-compact .csheet h2 { float: right; margin: 0; font-size: 0; }

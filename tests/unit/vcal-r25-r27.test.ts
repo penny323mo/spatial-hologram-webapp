@@ -13,6 +13,9 @@ import * as VC from '../../src/setup/visual-calibration';
 import { sightPlane, sightTargetFor, solveVisual, straightX, writeVisual, type SightObs, type VisualSolve } from '../../src/setup/visual-calibration';
 import { calFor, observe, RAW, TRUE, type Truth, type V } from './helpers/viewer-sim';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot();
 
 const mem = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
@@ -21,7 +24,7 @@ beforeEach(() => mem.clear());
 const VIEW_W = 669, VIEW_H = 951;
 const R = (x: number, d = 2) => +x.toFixed(d);
 const evidence: Record<string, unknown> = {};
-const save = () => { mkdirSync('docs/evidence/d06c', { recursive: true }); writeFileSync('docs/evidence/d06c/review-r25-r27.json', JSON.stringify(evidence, null, 1)); };
+const save = () => { mkdirSync(`${EV_ROOT}/d06c`, { recursive: true }); writeFileSync(`${EV_ROOT}/d06c/review-r25-r27.json`, JSON.stringify(evidence, null, 1)); };
 
 /** a stored VALID calibration (returning user) for camera side / hinge, lateral correction xc (mm) */
 function storeWith(truth: Truth, xc = 0): CalibrationStore {

@@ -10,6 +10,9 @@ import { computeLayout, type SpatialLayout } from '../../src/core/geometry/layou
 import { cross, dot, sub, type Vec3 } from '../../src/core/math/vec3';
 import { physical, render } from './helpers/observer';
 import { calFor, estimate, layouts, type CalErr, type Truth } from './helpers/viewer-sim';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot();
 
 const DEG = 180 / Math.PI;
 const H = 951;
@@ -134,8 +137,8 @@ describe('D06-C identifiability (AC-VC-1…4)', () => {
       if (ok && any) pairs.push(`${a} ⇄ ${b} (k=${k.toFixed(2)})`);
     }
     console.log('[C2 confounded]', JSON.stringify(pairs));
-    mkdirSync('docs/evidence/d06c', { recursive: true });
-    writeFileSync('docs/evidence/d06c/identifiability.json', JSON.stringify({ rule: 'visible ≥ 0.1° (deg) at a viewpoint', views: VIEWS, table, confounded: pairs }, null, 1));
+    mkdirSync(`${EV_ROOT}/d06c`, { recursive: true });
+    writeFileSync(`${EV_ROOT}/d06c/identifiability.json`, JSON.stringify({ rule: 'visible ≥ 0.1° (deg) at a viewpoint', views: VIEWS, table, confounded: pairs }, null, 1));
     expect(Array.isArray(pairs)).toBe(true);
   });
 });

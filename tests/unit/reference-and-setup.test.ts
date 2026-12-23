@@ -321,8 +321,11 @@ describe('Round-2 A: genuine cross-crease continuity with the production BEND ge
 });
 
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot();
 describe('generated geometry evidence (no hand-copied numbers in docs)', () => {
-  it('writes docs/evidence/geometry/RECOMMENDATION.json from the production engines', () => {
+  it('writes geometry/RECOMMENDATION.json from the production engines (docs/evidence with EVIDENCE=1)', () => {
     const D0 = defaultCalibration('iphone-duo-inner');
     const out: Record<string, unknown>[] = [];
     for (const H of [825, 867, 902, 951]) {
@@ -337,8 +340,8 @@ describe('generated geometry evidence (no hand-copied numbers in docs)', () => {
     const old = computeLayout({ ...D0, displayMode: 'dual', stageDepthFraction: 0.42 }, { viewportW: 669, viewportH: 951, segments: [], estimatedFoldY: 475.5, hingeAngleDeg: 110 });
     const oldPts = [0, 0.5, 1].map((k) => [old.stageAnchor[0], 0.95 * 0.0789 * k, old.stageAnchor[2]] as Vec3);
     const oldConflict = maxConflictDeg(old, [0, Math.sin(0.7) * 0.33, old.stageAnchor[2] + Math.cos(0.7) * 0.33], oldPts);
-    mkdirSync('docs/evidence/geometry', { recursive: true });
-    writeFileSync('docs/evidence/geometry/RECOMMENDATION.json', JSON.stringify({ generatedBy: 'tests/unit/reference-and-setup.test.ts', v1RejectedGeometryWorstConflictDeg: +oldConflict.toFixed(3), byViewportHeight: out }, null, 2));
+    mkdirSync(`${EV_ROOT}/geometry`, { recursive: true });
+    writeFileSync(`${EV_ROOT}/geometry/RECOMMENDATION.json`, JSON.stringify({ generatedBy: 'tests/unit/reference-and-setup.test.ts', v1RejectedGeometryWorstConflictDeg: +oldConflict.toFixed(3), byViewportHeight: out }, null, 2));
     expect(out).toHaveLength(4);
   });
   it('Round-2 N2 regression: a hinge check in ADJUST (stale sensor) never reaches READY', () => {

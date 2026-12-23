@@ -58,6 +58,6 @@ try {
     compose: async (panels: { title: string; img: string }[], lines: string[], size: number) => (await import('./verify/virtual-observer')).composeFrame(panels, lines, size),
   };
 } catch (e) {
-  stage.innerHTML = `<div style="padding:24px;font:15px system-ui;color:#ffd1d6">Startup failed: ${String((e as Error)?.message ?? e).replace(/</g, '&lt;')}<br><br>This app needs WebGL 2. Try a current Safari, Chrome or Firefox.</div>`;
+  stage.innerHTML = `<div style="padding:24px;font:15px system-ui;color:#ffd1d6">開唔到個 app。需要支援 WebGL 2 嘅瀏覽器：請更新 Safari、Chrome 或 Firefox 再試。<br><br><small>${String((e as Error)?.message ?? e).replace(/</g, '&lt;')}</small></div>`;
   throw e;
 }

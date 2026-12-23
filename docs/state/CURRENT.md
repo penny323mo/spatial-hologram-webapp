@@ -209,3 +209,11 @@ Addendum: slow-device perf starvation (CI) · ladder step changing 2 knobs · du
 - Under-display camera availability in Safari, its FOV, Center Stage behaviour, labels: all UNVERIFIED.
 - Monocular depth is an estimate; jitter shown in mm is an ESTIMATE (std of position incl. real micro-motion), not physical accuracy.
 - Motion-to-photon latency not measurable in software; only software latency is reported.
+
+## Project review 2026-12-22 — remediation (branch `fix/review-2026-12-22`)
+| Item | Status |
+|---|---|
+| Spec and results | `docs/REVIEW_2026_12_22.md` — 30 first-pass (V) and 22 second-pass (W) defects |
+| V01 – V30, W01 – W22 | CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING |
+| Unchanged | HFOV, IPD, solver, eye filter, tracking rate, tolerances, STEP 4 decision rules, dual-screen readiness rules |
+| Owner | not merged, not deployed · DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING · FULL_REGRESSION_NOT_RUN |

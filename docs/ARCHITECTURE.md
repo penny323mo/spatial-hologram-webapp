@@ -16,7 +16,7 @@
 | I Lighting & Effects Engine | `src/scenes/stage.ts` | shader floor, planar reflection, blob/shadow-map shadows, beams, particles | visual evidence |
 | J Adaptive Performance Engine | `src/perf/adaptive-performance.ts` | frame timing, quality ladder in mandated order | — (device pending) |
 | K User Interface | `src/ui/*` | dock, sheets, onboarding, calibration panel, sim pad, fold line | e2e ui-layout |
-| L PWA & Offline Engine | `public/sw.js`, `src/pwa/offline.ts`, `vite.config.ts` plugin | precache manifest injection, versioned cache, verification, update | e2e offline |
+| L PWA & Offline Engine | `public/sw.js`, `src/pwa/offline.ts`, `vite.config.ts` plugin | precache list + content hashes injected at build; cache-first app shell (page and files are always one version); an update re-uses unchanged files, checks every download and is offered to the user | e2e `review-2026-12-22` |
 | M Diagnostics & Telemetry | `src/diagnostics/telemetry.ts`, `src/ui/diagnostics-overlay.ts` | local-only metrics, overlay, JSON export | e2e |
 | Scenes | `src/scenes/*` | Lab / Dancer / Companion behind one `SpatialScene` interface | e2e |
 | Orchestrator | `src/app.ts` | wiring only; no math, no DOM layout | — |

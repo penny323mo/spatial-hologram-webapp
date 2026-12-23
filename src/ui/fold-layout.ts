@@ -11,6 +11,9 @@ export const HEZ_BASE = 32;
 export const HEZ_ESTIMATE = 24;
 /** a dock shorter than this collapses (icon-only bar, one-row panels) */
 export const DOCK_COMPACT_PX = 120;
+/** a dock shorter than this has no room for the viewing-position panel at its normal size (a two-line message, the
+ *  distance line and the actions take about 200 px) or for full-size scene cards in the builder (about 220 px) */
+export const DOCK_SHORT_PX = 220;
 /** gap between the character's padded soles / the screen bottom and the dock */
 export const DOCK_MARGIN = 8;
 

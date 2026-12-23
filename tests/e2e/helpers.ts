@@ -44,6 +44,16 @@ export async function frameStats(page: Page): Promise<{ mean: number; nonBlack: 
   });
 }
 
+/**
+ * Wait until `n` more frames are really drawn. A fixed wait before a picture or a GPU count shows the PREVIOUS state on a
+ * runner without a GPU (≈ 1 s per frame). When the render loop is stopped (Home, held) nothing is coming: returns at once.
+ */
+export async function drawn(page: Page, n = 3): Promise<void> {
+  const from = await page.evaluate(() => { const a = (window as any).__spatial.app; return a.running ? (a.loopStats.renders as number) : -1; });
+  if (from < 0) return;
+  await page.waitForFunction((to) => { const a = (window as any).__spatial.app; a.markDirty(); return a.loopStats.renders >= to; }, from + n, { timeout: 60_000 });
+}
+
 export const evidence = (name: string) => `test-results/evidence/${name}.png`;
 
 export async function waitCharacter(page: Page) {

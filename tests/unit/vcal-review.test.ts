@@ -12,6 +12,9 @@ import { estimateEye } from '../../src/tracking/head-estimator';
 import { fitScaleOffset, scaleOffsetUpdate, sightPlane, sightTargetFor, solveVisual, straightX, writeVisual, AIM_SIGMA_M, type SightObs, type VisualSolve } from '../../src/setup/visual-calibration';
 import { calFor, observe, RAW, TRUE, type CalErr, type Truth, type V } from './helpers/viewer-sim';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot();
 
 // ---- a reloadable store (node has no localStorage) --------------------------------------------------------------
 const mem = new Map<string, string>();
@@ -75,7 +78,7 @@ function oldFinish(store: CalibrationStore, viewerIpdM: number, aim: { left: num
 
 const R = (x: number, d = 2) => +x.toFixed(d);
 const evidence: Record<string, unknown> = {};
-const save = () => { mkdirSync('docs/evidence/d06c', { recursive: true }); writeFileSync('docs/evidence/d06c/review-r19-r22.json', JSON.stringify(evidence, null, 1)); };
+const save = () => { mkdirSync(`${EV_ROOT}/d06c`, { recursive: true }); writeFileSync(`${EV_ROOT}/d06c/review-r19-r22.json`, JSON.stringify(evidence, null, 1)); };
 
 describe('R19 BEFORE — the 5a0ff6b solve with a human aim error (replica of the reviewed code)', () => {
   it('AC-R19e: two alignments, two unknowns → the same-sample residual is always 0, so "better" always passes', () => {

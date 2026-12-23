@@ -44,7 +44,7 @@ export async function vcalRig(o: RigOpts = {}) {
     onChange() {}, liveBinding: () => ({ role: tracking.identity.role, deviceId: tracking.identity.deviceId, label: 'Front Camera', stream: tracking.streamGeneration, state: tracking.camera.state }),
   };
   const app: any = {
-    tracking, calibration: store, get cal() { return store.value; }, layout: layoutOf(), viewport: { w: 669, h: 951 }, trackedEye: null,
+    tracking, calibration: store, get cal() { return store.value; }, layout: layoutOf(), viewport: { w: 669, h: 951 }, scale: { status: 'PASS', layoutW: 669, layoutH: 951 }, trackedEye: null,
     scenes: { proof: { setCalibView() {}, setMotion() {}, setHero() {} } }, eyeOverride: null, markDirty() {}, cancelCharacterLoad() {},
   };
   const setup: any = new SetupController(app);

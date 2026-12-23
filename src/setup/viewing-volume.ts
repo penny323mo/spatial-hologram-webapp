@@ -21,7 +21,7 @@ export interface EyeScore {
   eye: Vec3;
   score: number;
   visible: number; // fraction of object points inside a display
-  crosses: boolean; // top point on upper display while feet on lower
+  crosses: boolean; // top point on upper display while feet on lower; one screen: the whole figure inside it
   cameraMargin: number; // 1 at the optical axis, 0 at the FOV edge, <0 outside
   distFromStage: number;
   /** worst binocular (vergence) conflict over the object points, degrees (RC-09) */
@@ -73,7 +73,7 @@ export function scoreEye(L: SpatialLayout, eye: Vec3, obj: ProofObject, hfovDeg:
   const vh = Math.atan(Math.tan(hh) / aspect);
   const cameraMargin = dot(d, c.out) <= 0 ? -1 : Math.min(1 - Math.abs(ax) / hh, 1 - Math.abs(ay) / vh);
   const distFromStage = length(sub(eye, stage));
-  const crosses = topOnUpper && feetOnLower;
+  const crosses = L.dual ? topOnUpper && feetOnLower : visible === obj.points.length;
   // arm's-length comfort band (phone on a desk); distance itself is rewarded via lower conflict
   // beyond ~55 cm the 7 cm object subtends < 7° and the under-display camera sees a small face
   const comfort = distFromStage < 0.25 || distFromStage > 0.8 ? 0 : distFromStage > 0.55 ? 1 - (distFromStage - 0.55) / 0.25 : 1;
@@ -91,8 +91,9 @@ export function computeViewingVolume(L: SpatialLayout, obj: ProofObject, hfovDeg
   const cands: EyeScore[] = [];
   // integer stepping (no floating-point drift at the range ends)
   for (let di = 5; di <= 16; di++)
-    // ≥ 25°: very shallow eyes see the figure almost only through the upright display (Round-2 D-N2)
-    for (let elev = 25; elev <= 75; elev += 5)
+    // ≥ 25°: very shallow eyes see the figure almost only through the upright display (Round-2 D-N2). One upright screen
+    // is looked at from the front (review 2026-12-22 W20)
+    for (let elev = L.dual ? 25 : -5; elev <= (L.dual ? 75 : 40); elev += 5)
       for (let li = -3; li <= 3; li++) {
         const dist = di * 0.05;
         const lat = li * 0.04;

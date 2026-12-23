@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
-/** Inject the exact list of built files + a content hash into dist/sw.js. */
+/** Inject the exact list of built files, their content hashes and the build version into dist/sw.js. */
 function precacheManifest(): Plugin {
   let outDir = 'dist';
   return {
@@ -26,13 +26,20 @@ function precacheManifest(): Plugin {
       // optional characters (15–18 MB each) are cached on first use by the service worker, not precached
       const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map') && f !== '.nojekyll' && !f.startsWith('characters/extra/')).sort();
       const hash = createHash('sha256');
-      for (const f of list) hash.update(f).update(readFileSync(join(outDir, f)));
+      const hashes: Record<string, string> = {}; // per file: an update re-uses what did not change, and checks what it downloads
+      for (const f of list) {
+        const body = readFileSync(join(outDir, f));
+        hash.update(f).update(body);
+        hashes[f] = createHash('sha256').update(body).digest('hex').slice(0, 32);
+      }
+      hashes['./'] = hashes['index.html'];
       const version = hash.digest('hex').slice(0, 12);
       const swPath = join(outDir, 'sw.js');
       const sw = readFileSync(swPath, 'utf8')
         .replace('__PRECACHE_MANIFEST__', JSON.stringify(['./', ...list]))
+        .replace('__PRECACHE_HASHES__', JSON.stringify(hashes))
         .replace('__BUILD_VERSION__', version);
-      if (sw.includes('__PRECACHE_MANIFEST__') || sw.includes('__BUILD_VERSION__')) throw new Error('sw.js placeholder injection failed');
+      if (/__(PRECACHE_MANIFEST|PRECACHE_HASHES|BUILD_VERSION)__/.test(sw)) throw new Error('sw.js placeholder injection failed');
       writeFileSync(swPath, sw);
       writeFileSync(join(outDir, 'build-info.json'), JSON.stringify({ version, sha: BUILD_SHA, files: list.length, builtAt: new Date().toISOString() }, null, 2));
       console.log(`[precache] ${list.length} files, version ${version}`);
@@ -72,5 +79,6 @@ export default defineConfig(({ command, isPreview }) => ({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    testTimeout: 30_000, // the solver sweeps take 1 – 2 s here and up to 5 s on a busy CI machine (vitest's default limit)
   },
 }));

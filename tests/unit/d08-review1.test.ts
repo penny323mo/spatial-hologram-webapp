@@ -13,6 +13,9 @@ import * as VC0 from '../../src/setup/visual-calibration';
 import { sightPlane, sightTargetFor, solveVisual, straightX, type SightObs, type VisualSolve } from '../../src/setup/visual-calibration';
 import { vcalRig, CAL_KEY, SUMMARY_KEY, type Rig, type Side } from './helpers/vcal-harness';
 import { estimate, layouts, type Truth, type V } from './helpers/viewer-sim';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D08R_PHASE');
 
 vi.mock('../../src/app', () => ({ mappingKey: () => 'unit-stub' }));
 
@@ -20,7 +23,7 @@ const PHASE = process.env.D08R_PHASE ?? 'after';
 const BEFORE = PHASE === 'before';
 const VC = VC0 as unknown as Record<string, any>;
 const evidence: Record<string, unknown> = { phase: PHASE };
-afterAll(() => { mkdirSync('docs/evidence/d08/review1', { recursive: true }); writeFileSync(`docs/evidence/d08/review1/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
+afterAll(() => { mkdirSync(`${EV_ROOT}/d08/review1`, { recursive: true }); writeFileSync(`${EV_ROOT}/d08/review1/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
 beforeEach(() => { vi.restoreAllMocks(); vi.resetModules(); });
 const R = (x: number | null | undefined, d = 1) => (x === null || x === undefined || !Number.isFinite(x) ? null : +x.toFixed(d));
 const ACCEPTED = ['applied', 'unchanged'];

@@ -1,0 +1,75 @@
+# After the fixes — local runs on the Mac (software GL unless marked GPU; simulated viewers, no real device)
+
+## Batch A (commit 8a1c7bc), 3 workers
+DONE boot [duo-chromium+duo-webkit+iphone-webkit+desktop-chromium] 7s passed=8 skipped=0 failed=0
+DONE ui-layout [duo-chromium+duo-webkit+iphone-webkit+desktop-chromium] 26s passed=22 skipped=6 failed=0
+DONE show-controls [duo-chromium] 72s passed=6 skipped=0 failed=0
+DONE setup-hud [duo-chromium+duo-webkit] 17s passed=12 skipped=0 failed=0
+DONE crease-calibration [duo-chromium+duo-webkit] 54s passed=14 skipped=0 failed=0
+DONE screen-centred-setup [duo-chromium+duo-webkit] 46s passed=6 skipped=6 failed=0
+DONE hinge-camera [duo-chromium+duo-webkit] 27s passed=7 skipped=1 failed=0
+DONE robustness [duo-chromium+duo-webkit] 14s passed=11 skipped=3 failed=0
+DONE projection [duo-chromium] 8s passed=7 skipped=0 failed=0
+DONE viewport-scale [duo-chromium] 6s passed=3 skipped=0 failed=0
+DONE reference-stage [duo-chromium] 33s passed=2 skipped=0 failed=0
+DONE depth-refs [duo-chromium] 7s passed=4 skipped=0 failed=0
+DONE depth-scene [duo-chromium] 8s passed=4 skipped=0 failed=0
+DONE perceptual-tests [duo-chromium] 27s passed=7 skipped=0 failed=1
+  FAIL perceptual-tests [duo-chromium] replay is identical whatever played before (no cross-fade from the previous motion) :: Error: expect(received).toEqual(expected) // deep equality | - Expected  - 4 | + Received  + 4 | @@ -13,14 +13,14 @@ |     0.99989, | 
+DONE butterfly-garden [duo-chromium] 81s passed=6 skipped=0 failed=0
+DONE d05-experience [duo-chromium] 207s passed=11 skipped=0 failed=0
+DONE d07-review [duo-chromium] 138s passed=10 skipped=0 failed=0
+DONE d07-review2 [duo-chromium] 115s passed=9 skipped=0 failed=0
+DONE d07-review3 [duo-chromium] 65s passed=4 skipped=0 failed=0
+DONE d07-review4 [duo-chromium] 31s passed=1 skipped=0 failed=0
+DONE d07-review5 [duo-chromium] 65s passed=4 skipped=0 failed=0
+DONE d07-consumer [duo-chromium] 245s passed=20 skipped=0 failed=1
+  FAIL d07-consumer [duo-chromium] R31: 用估算值繼續, then a successful advanced recalibration — ONE consistent result (title, mark, confidence, Home) :: Error: expect(received).toBe(expected) // Object.is equality | Expected: "done" | Received: "position" | Call Lo
+DONE d06-layout [duo-chromium] 1155s passed=11 skipped=0 failed=0
+ALL FILES DONE
+
+perceptual-tests: 6 of 6 repeats failed on main db544eb too -> fixed (W19), then 16 / 16.
+d07-consumer R31: needs >= 24 fps; failed once under 3 workers, then 3 / 3 alone and 21 / 21 in batch B.
+
+## Batch B (after W20), 1 worker
+DONE d07-consumer [duo-chromium] 411s passed=21 skipped=0 failed=0
+DONE setup-hud [duo-chromium] 28s passed=6 skipped=0 failed=0
+DONE screen-centred-setup [duo-chromium] 89s passed=6 skipped=0 failed=0
+DONE crease-calibration [duo-chromium] 71s passed=7 skipped=0 failed=0
+ALL FILES DONE
+
+## Batch C (final code), 2 workers
+DONE consumer-screens [duo-chromium] 229s passed=15 skipped=0 failed=0
+DONE review-2026-12-22 [duo-chromium] 144s passed=18 skipped=0 failed=0
+DONE ui-layout [duo-chromium+duo-webkit+iphone-webkit+desktop-chromium] 31s passed=22 skipped=6 failed=0
+DONE show-controls [duo-chromium] 83s passed=6 skipped=0 failed=0
+DONE character-motion [duo-chromium] 43s passed=6 skipped=0 failed=0
+DONE scenes [duo-chromium] 25s passed=2 skipped=0 failed=0
+DONE perceptual-tests [duo-chromium] 30s passed=8 skipped=0 failed=0
+DONE d07-review4 [duo-chromium] 26s passed=1 skipped=0 failed=0
+DONE d07-review5 [duo-chromium] 71s passed=4 skipped=0 failed=0
+ALL FILES DONE
+
+## STEP 4 journeys D08 (GPU, simulated viewer), before W20: 18 / 18
+  ✓   1 [duo-chromium] › tests/e2e/d08-review1.spec.ts:224:1 › R56 — looking down at the button 900 ms after a correct right alignment; recovery by ta
+  ✓   2 [duo-chromium] › tests/e2e/d08-review1.spec.ts:267:1 › R56 — the stage tap: confirms at pointerdown; a drag on the picture records nothing (4.
+  ✓   3 [duo-chromium] › tests/e2e/d08-review1.spec.ts:291:1 › R57 + R60 — the right stops 7 mm short: the real reason, the named retry, failure → rec
+  ✓   4 [duo-chromium] › tests/e2e/d08-review1.spec.ts:327:1 › R58 — 使用基本校準 after the camera stream restarted (9.6s)
+  ✓   5 [duo-chromium] › tests/e2e/d08-review1.spec.ts:360:1 › A + B — a neutral stable status; the summary while tracking is lost, and from 設定 after 
+  ✓   6 [duo-chromium] › tests/e2e/d08-review2.spec.ts:220:1 › R61 — slow look-down (900 ms) → refused → back to the picture → the picture tap complet
+  ✓   7 [duo-chromium] › tests/e2e/d08-review2.spec.ts:263:1 › R61 UX — the STEP 4 prompts: watch the line, keep watching and tap the picture; a norma
+  ✓   8 [duo-chromium] › tests/e2e/d08-review3.spec.ts:218:1 › R62 — first stop 6 mm off → lower viewing height on the sight plane → realign → 重新對準呢個位
+  ✓   9 [duo-chromium] › tests/e2e/d08-review3.spec.ts:275:1 › R62c — every STEP 4 target offers 「重試呢個位置」 (≥ 44 px, never over the picture or across t
+  ✓  10 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:214:1 › A — success journey: titles, one status, recorded feedback, pattern never covered, buttons
+  ✓  11 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:264:1 › R50 + R54 — holding the centre through STEP 4 (never moving to the side targets) (17.4s)
+  ✓  12 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:319:1 › R51 — tap right after reaching the right target; look down to tap at the left target (7.3s
+  ✓  13 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:381:1 › R52 — a tap the moment tracking comes back (the reviewer's race) (7.8s)
+  ✓  14 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:424:3 › R53-B — 6 mm short on both sides (±74 mm): the result screen and its recovery (10.9s)
+  ✓  15 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:424:3 › R53-C — the centre 7 mm off: the result screen and its recovery (10.6s)
+  ✓  16 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:424:3 › R53-D — exact positions, true HFOV 68° (app 62°): the result screen and its recovery (8.2s
+  ✓  17 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:519:1 › R55 — a partial retry after the geometry changed resets every target (the R26 rule) (8.8s)
+  ✓  18 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:540:1 › R55 — a returning user with a valid calibration: a basic result keeps the stored setting b
+  18 passed (2.9m)
+after W20: A + R55: 3 / 3
+
+## Ordinary phone, GPU: first set-up -> 校準完成 -> 已校準 -> 重新校準 -> show LIVE: pass

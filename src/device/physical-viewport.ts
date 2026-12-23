@@ -141,8 +141,3 @@ export function resolveScale(s: ViewportSnapshot, c: ScaleConfig): ResolvedScale
   warnings.push(`viewport ${layoutW}×${layoutH} is narrower than the panel aspect (split view or partial window?)`);
   return nominal();
 }
-
-/** stable key for caches: changes whenever any physical quantity would change */
-export function scaleKey(s: ResolvedScale): string {
-  return `${s.mmPerCssPx.toFixed(6)}|${s.source}|${Math.round(s.panelCssH)}`;
-}

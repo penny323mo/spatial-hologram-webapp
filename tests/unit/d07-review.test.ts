@@ -12,6 +12,9 @@ import { SightSampler } from '../../src/setup/visual-calibration';
 import * as VC from '../../src/setup/visual-calibration';
 import { SpatialRecorder } from '../../src/diagnostics/spatial-report';
 import { calFor } from './helpers/viewer-sim';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D07_PHASE');
 
 const mem = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
@@ -19,7 +22,7 @@ const KEY = 'spatial-hologram.calibration';
 beforeEach(() => mem.clear());
 const PHASE = process.env.D07_PHASE ?? 'after';
 const evidence: Record<string, unknown> = {};
-const save = () => { mkdirSync('docs/evidence/d07/review', { recursive: true }); writeFileSync(`docs/evidence/d07/review/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
+const save = () => { mkdirSync(`${EV_ROOT}/d07/review`, { recursive: true }); writeFileSync(`${EV_ROOT}/d07/review/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); };
 const av = AV as unknown as Record<string, any>;
 
 type Role = 'inner' | 'outer' | 'other';

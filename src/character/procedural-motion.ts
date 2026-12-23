@@ -20,8 +20,6 @@ export const MOTION_LABEL: Record<ProceduralMotion, string> = {
 };
 export const ACTION_MOTIONS: ProceduralMotion[] = ['Idle', 'Wave', 'Greeting', 'Turn', 'Step', 'Reach', 'Static'];
 export const DANCE_MOTIONS: ProceduralMotion[] = ['Dance: Groove', 'Dance: Wave Arms', 'Dance: Step Spin', 'Dance: Full Turn'];
-/** motions whose feet stay planted (foot-sliding acceptance applies) */
-export const PLANTED_MOTIONS: ProceduralMotion[] = ['Idle', 'Wave', 'Greeting', 'Reach', 'Static', 'Turn'];
 
 type Shift = Partial<Record<VRMHumanBoneName, Rot>>;
 /**

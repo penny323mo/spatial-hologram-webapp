@@ -1,0 +1,50 @@
+Unit reproductions on the unmodified db544eb source (tests/unit/review-2026-12-22.test.ts) — 25 fail, 3 controls pass
+× landscape: nothing is erased, and it is valid again afterwards 21ms
+× the outer display / a narrow window: nothing is erased, and it is valid again afterwards 2ms
+× READY is blocked meanwhile, with the way back — not with 「再量一次」 1ms
+× the advanced result is committed and ends on 校準完成 2ms
+× dragging shows the line but stores nothing; 對準咗 stores it with the viewport height 2ms
+× home keeps the previous line 1ms
+× a sensor at 95° is trimmed from 95°, and 重試 gives the sensor mode back 2ms
+× only whether a camera is bound, and its label 0ms
+× generic-phone (single, model mount): the camera moves by xCorrectionMm 0ms
+× iphone-duo-inner (dual, custom mount): the camera moves by xCorrectionMm 0ms
+× writeVisual clears axisPanel 1ms
+× the newer start keeps its samples 19ms
+× unload() disposes the textures of a plain GLB 10ms
+× an external address inside a model file is refused; blob, data and own-origin addresses pass 0ms
+× no refusal asks for the 「已經係直線」 button 0ms
+× downloadJson keeps the link for a minute 2ms
+× downloadReport keeps the link for a minute 1ms
+× telemetry keeps the link for a minute 1ms
+× back from the background counts like a restart; the first start counts once 42ms
+× rotation 90: the tracker keeps the viewer it followed 1ms
+× rotation 180: the tracker keeps the viewer it followed 1ms
+× rotation 270: the tracker keeps the viewer it followed 1ms
+× a load that ends afterwards changes neither the status nor the loop 31ms
+× one lock while wanted, asked again after the page was hidden, released when no longer wanted 4ms
+× no longer wanted while the request is pending → nothing stays held; no API / a refusal → no error 2ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 25 ⎯⎯⎯⎯⎯⎯⎯
+Tests  25 failed | 3 passed (28)
+
+Reasons
+   1 AssertionError: expected '中央補償未完成：撳「重新校準」坐正中央再量一次' to contain '保留'
+   1 AssertionError: expected 'position' to be 'done' // Object.is equality
+   1 AssertionError: expected 'searching' to be 'off' // Object.is equality
+   1 AssertionError: expected [ 'blob:x' ] to deeply equal []
+   1 AssertionError: expected [ 500, 951 ] to deeply equal [ null, null ]
+   1 AssertionError: expected [ 520, 951 ] to deeply equal [ 470, 951 ]
+   1 AssertionError: expected { axisCalibrated: true, …(5) } to have property "axisPanel" with value null
+   1 AssertionError: expected { plane: 'upper', xMm: +0, …(24) } to match object { centreCalibrated: true, …(2) }
+   1 AssertionError: expected { version: 5, …(38) } to match object { hingeMode: 'manual', …(1) }
+   1 AssertionError: expected +0 to be 1 // Object.is equality
+   1 AssertionError: expected +0 to be close to 30, received difference is 30, but expected 5e-7
+   1 AssertionError: expected 0.3 to be close to 0.7, received difference is 0.39999999999999997, but expected 5e-7
+   1 AssertionError: expected 0.4 to be close to 0.7, received difference is 0.29999999999999993, but expected 5e-7
+   1 AssertionError: expected 0.6 to be close to 0.7, received difference is 0.09999999999999998, but expected 5e-7
+   1 AssertionError: expected 1 to be 2 // Object.is equality
+   1 AssertionError: expected null not to be null
+   1 AssertionError: moving: expected '請對準之後停定唔郁，再撳「已經係直線」。' not to contain '撳「已經係直線」'
+   2 Error: Cannot find module '/src/ui/screen-wake' imported from tests/unit/review-2026-12-22.test.ts
+   1 TypeError: calibrationForExport is not a function
+   1 TypeError: modelAssetUrl is not a function

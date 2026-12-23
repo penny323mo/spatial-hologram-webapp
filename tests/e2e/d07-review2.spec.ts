@@ -10,9 +10,12 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D07_PHASE');
 
 const PHASE = process.env.D07_PHASE ?? 'after';
-const EV = `docs/evidence/d07/review2/e2e-${PHASE}`;
+const EV = `${EV_ROOT}/d07/review2/e2e-${PHASE}`;
 const FX = JSON.parse(readFileSync('tests/e2e/fixtures/d07-storage.json', 'utf8')) as { calibration: any };
 const VIEW = { width: 669, height: 951 };
 const CAL_KEY = 'spatial-hologram.calibration';
@@ -533,6 +536,7 @@ test.describe('D07 §12.7 R42 — one diagnostic session per started show', () =
 // ============================================================================================ R31 (deterministic)
 test.describe('D07 §12.8 R31 — one run result after 用估算值繼續 and a successful advanced recalibration', () => {
   test('R31 deterministic (PERFORMANCE SEAM: READY fps / tracking Hz / latency inputs pinned; every other check real): title, mark, confidence, Home agree', async ({ page }) => {
+    test.skip(!!process.env.CI && !process.env.D07_GPU, 'the axis test needs 4 camera samples in 350 ms; software GL on CI tracks at 7 – 9 Hz → NOT RUN there (local run)');
     test.setTimeout(420_000);
     await seed(page, { [CAL_KEY]: calOther(null, { axisVersion: 2 }) });
     await boot(page);

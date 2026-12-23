@@ -12,9 +12,12 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D07_PHASE');
 
 const PHASE = process.env.D07_PHASE ?? 'after';
-const EV = `docs/evidence/d07/review5/e2e-${PHASE}`;
+const EV = `${EV_ROOT}/d07/review5/e2e-${PHASE}`;
 const FX = JSON.parse(readFileSync('tests/e2e/fixtures/d07-storage.json', 'utf8')) as { calibration: any };
 const VIEW = { width: 669, height: 951 };
 const CAL_KEY = 'spatial-hologram.calibration';

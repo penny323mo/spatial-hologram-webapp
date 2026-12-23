@@ -374,6 +374,19 @@ export function sanitize(raw: unknown, fallbackProfile: DeviceProfileId): Calibr
   };
 }
 
+/** what a diagnostics file may say about the calibration: a camera deviceId is a persistent, fingerprint-like identifier and
+ *  never leaves the app — only roles, labels and whether a profile is bound to a camera */
+export function calibrationForExport(c: Calibration) {
+  const cam = ({ boundDeviceId, ...p }: CameraProfile) => ({ ...p, bound: boundDeviceId !== null });
+  const { inner, outer, other } = c.cameraProfiles;
+  return {
+    ...c,
+    cameraProfiles: { inner: cam(inner), outer: cam(outer), other: cam(other) },
+    cameraAssignments: Object.values(c.cameraAssignments),
+    cameraSelection: c.cameraSelection.startsWith('device:') ? 'device' : c.cameraSelection,
+  };
+}
+
 const KEY = 'spatial-hologram.calibration';
 
 /** §C12 R27: settings that move EVERY camera's lens model (a change here legitimately invalidates other profiles) */

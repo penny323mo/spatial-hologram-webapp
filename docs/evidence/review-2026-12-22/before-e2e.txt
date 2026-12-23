@@ -1,0 +1,81 @@
+Browser reproductions on the deployed build db544eb (dist/, http://localhost:4173) — every test fails for the reason given
+  1) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:44:5 › calibration and stage › V01: landscape while the camera is on keeps the stored calibration 
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "● 已校準 · 頭部追蹤可用"
+    Received: "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）"
+  2) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:44:5 › calibration and stage › V01: a narrow window while the camera is on keeps the stored calibration 
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "● 已校準 · 頭部追蹤可用"
+    Received: "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）"
+  3) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:57:3 › calibration and stage › V01: opened on the outer display, then unfolded — still calibrated 
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "● 已校準 · 頭部追蹤可用"
+    Received: "○ 未校準 · 撳呢度開始校準（而家可以用模擬模式）"
+  4) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:69:3 › calibration and stage › V03: a resize or a changed setting never changes the character's size 
+    Error: expect(received).toBeCloseTo(expected, precision)
+    Expected: 0.03991905671031077
+    Received: 0.042962884784471966
+    Expected precision:    9
+    Expected difference: < 0.0000000005
+    Received difference:   0.0030438280741611964
+  5) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:86:3 › calibration and stage › V04: a first character download that was left behind starts again in the builder 
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "ready"
+    Received: "loading"
+  6) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:106:3 › calibration and stage › V12: the developer diagnostics export does not contain the camera deviceId 
+    Error: expect(received).not.toContain(expected) // indexOf
+    Expected substring: not "b3c9882c2c893266276215a61b5db18959089d3674a0f6502ab31eed7f979794"
+    Received string:        "{\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\",\"viewport\":{\"w\":669,\"h
+  7) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:117:3 › calibration and stage › V19: a change of another setting does not restart the hinge source 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+    -   "unrelated": 0,
+    +   "unrelated": 1,
+  8) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:136:3 › screens › V06: the show asks to keep the screen on and lets it go on the way back 
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 1
+    Received: 0
+  9) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:150:3 › screens › V13: the picker credits the chosen character; 設定 lists every credit 
+    Error: expect(locator).toContainText(expected) failed
+    Expected substring: "VirtualCast, Inc."
+    Error: element(s) not found
+  10) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:163:3 › screens › V15: still screens run no animation loop (a device with a GPU) 
+    Error: expect(received).toBeLessThan(expected)
+    Expected: < 2
+    Received:   60
+  11) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:181:3 › screens › V16: 畫質 is remembered like 幀率 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 2
+    + Received  + 2
+    -   "l": 1,
+    -   "p": "low",
+    +   "l": 6,
+    +   "p": "auto",
+  12) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:191:3 › screens › V28: consumers read Traditional Chinese (low light, camera, graphics context) 
+    Error: expect(received).not.toMatch(expected)
+    Expected pattern: not /[A-Za-z]{4,}/
+    Received string:      "low light"
+  13) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:275:3 › service worker: one version at a time › V09 / V11: the page and its files are one version; the update re-uses unchanged fil
+    Error: expect(received).toMatchObject(expected)
+    - Expected  - 1
+    + Received  + 1
+    -   "page": "v1",
+    +   "page": "v2",
+  1) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:275:3 › service worker: one version at a time › V09 / V11: the page and its files are one version; the update re-uses unchanged file
+    Error: expect(received).toMatchObject(expected)
+    - Expected  - 1
+    + Received  + 1
+    -   "page": "v1",
+    +   "page": "v2",
+  2) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:290:3 › service worker: one version at a time › V10: a network that never answers, or answers 503, does not stop the installed app 
+    TimeoutError: page.goto: Timeout 15000ms exceeded.
+  3) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:319:3 › service worker: one version at a time › V26: a waiting version is offered again after a reload, and in 設定 
+    TimeoutError: locator.waitFor: Timeout 15000ms exceeded.
+  4) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:336:3 › service worker: one version at a time › V26: an app that comes back after a long time looks for a new version 
+    TimeoutError: locator.waitFor: Timeout 90000ms exceeded.
+  5) [duo-chromium] › tests/e2e/review-2026-12-22.spec.ts:353:3 › service worker: one version at a time › V09: a damaged download is not installed 
+    Error: expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+V25 (time-aware): first progress on screen 1226 ms AFTER the server sent the last byte (expected > 500 ms before)

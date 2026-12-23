@@ -24,11 +24,17 @@ abstract class CharacterSceneBase implements SpatialScene {
     this.stage.reflectables.push(character.root);
   }
 
+  /** the character is SHARED with the show stage: only the active scene may place or size it (a relayout reaches every
+   *  scene — a hidden one used to leave the show's character 7.6 % too large, review 2026-12-22 V03) */
+  private isActive = false;
+
   activate(): void {
+    this.isActive = true;
     this.character.setStatic(false); // static pose belongs to the Reference Stage only
     this.stage.group.add(this.character.root);
   }
   deactivate(): void {
+    this.isActive = false;
     this.stage.group.remove(this.character.root);
   }
 
@@ -47,6 +53,7 @@ abstract class CharacterSceneBase implements SpatialScene {
 
   relayout(ctx: SceneContext): void {
     this.stage.relayout(ctx);
+    if (!this.isActive) return;
     this.character.setHeight(ctx.unit * 0.82);
     this.character.root.position.set(0, 0, 0);
     void this.loadToken;

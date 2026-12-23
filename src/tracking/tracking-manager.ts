@@ -95,13 +95,17 @@ export class TrackingManager {
   private thumb: CanvasRenderingContext2D | null | undefined;
   private lastCaptureAt = 0;
   private lostSince = 0;
+  /** the followed face's eye centre in the RAW camera frame (selectFace compares detections in that frame) */
   private prevCentre: [number, number] | null = null;
   private hzWindow: number[] = [];
   private running = false;
   /** generation token: a restart must not leave an older rVFC/timer chain alive (double loop) */
   private loopGen = 0;
-  /** §C12 R26: incremented on every camera (re)start — samples of different streams are never mixed */
+  /** §C12 R26: one number per camera stream — samples of different streams are never mixed. startCamera() counts its own
+   *  stream; one the camera engine re-acquires itself (back from the background) is counted when it becomes active */
   streamGeneration = 0;
+  private countedSerial = 0;
+  private starting = false;
   private timer = 0;
   private lumCanvas: HTMLCanvasElement | null = null;
   private lastLumAt = 0;
@@ -155,6 +159,10 @@ export class TrackingManager {
       if (s === 'denied' || s === 'unavailable' || s === 'error' || s === 'ended' || s === 'revoked') this.setStatus('error', this.camera.error);
       if (s === 'interrupted') this.setStatus('interrupted', this.camera.error);
       if (s === 'active') {
+        if (this.camera.streamSerial !== this.countedSerial) {
+          this.countedSerial = this.camera.streamSerial;
+          if (!this.starting) this.streamGeneration++;
+        }
         this.resolveIdentity();
         if (this.mode === 'LIVE CAMERA') {
           if (this.stats.status === 'interrupted') this.setStatus('searching', 'Camera resumed');
@@ -287,22 +295,31 @@ export class TrackingManager {
     const sel = cal.cameraSelection;
     if (sel.startsWith('device:')) deviceId = sel.slice(7);
     else if (sel !== 'auto') deviceId = Object.entries(cal.cameraAssignments).find(([, v]) => v.role === sel)?.[0] ?? null;
+    const gen = this.streamGeneration;
+    this.starting = true;
     let st = await this.camera.start(deviceId, cal.resolutionProfile);
-    if (st === 'unavailable' && deviceId) st = await this.camera.start(null, cal.resolutionProfile); // stale deviceId → auto
+    if (st === 'unavailable' && deviceId && gen === this.streamGeneration) st = await this.camera.start(null, cal.resolutionProfile); // stale deviceId → auto
+    if (gen !== this.streamGeneration) return; // a newer start owns the camera, the status and `starting`
+    this.starting = false;
     if (st !== 'active') return;
     if (!this.tracker.ready) {
       this.setStatus('loading-model', 'Loading on-device face model…');
       try {
         await this.tracker.load('CPU');
       } catch (e) {
-        this.setStatus('error', `Face model failed to load: ${(e as Error).message}`);
+        if (this.current(gen)) this.setStatus('error', `Face model failed to load: ${(e as Error).message}`);
         return;
       }
+      if (!this.current(gen)) return; // LIVE was left, or another stream took over, while the model loaded
     }
     this.setStatus('searching', 'Looking for a face…');
     this.loop();
   }
 
+  /** the session that started a wait is still the running one */
+  private current(gen: number): boolean {
+    return this.mode === 'LIVE CAMERA' && gen === this.streamGeneration;
+  }
   private modelLoading = false;
   private async loadModelThenLoop(): Promise<void> {
     if (this.modelLoading) return;
@@ -310,10 +327,11 @@ export class TrackingManager {
     try {
       this.setStatus('loading-model', 'Loading on-device face model…');
       await this.tracker.load('CPU');
+      if (this.mode !== 'LIVE CAMERA') return; // LIVE was left meanwhile: its status stays
       this.setStatus('searching', 'Looking for a face…');
       this.loop();
     } catch (e) {
-      this.setStatus('error', `Face model failed to load: ${(e as Error).message}`);
+      if (this.mode === 'LIVE CAMERA') this.setStatus('error', `Face model failed to load: ${(e as Error).message}`);
     } finally {
       this.modelLoading = false;
     }
@@ -540,7 +558,7 @@ export class TrackingManager {
       if (this.recoveries.length > 50) this.recoveries.shift();
       this.stats.meanRecoveryMs = this.recoveries.reduce((a, b) => a + b, 0) / this.recoveries.length;
     }
-    this.prevCentre = est.centre;
+    this.prevCentre = [this.rawFace!.eyeMid.x, this.rawFace!.eyeMid.y];
     this.stats.rawCameraSpace = est.position;
     this.noteJitter(captureAt, est.position);
     // camera space → world using the hinge angle AT CAPTURE TIME (SpatialPoseFusion)
@@ -674,7 +692,8 @@ export class TrackingManager {
         const t = nowMs / 1000;
         const d = layout.defaultEye;
         const amp = layout.mode === 'dual' ? 0.12 : Math.max(0.12, layout.viewportM.w * 0.5);
-        this.simEye = [d[0] + Math.sin(t * 0.6) * amp, d[1] + Math.sin(t * 0.37) * amp * 0.4, d[2] + Math.sin(t * 0.23) * amp * 0.3];
+        const ampY = Math.min(amp * 0.4, (d[1] - layout.stageAnchor[1]) * 0.5); // never down to the ground of a raised stage
+        this.simEye = [d[0] + Math.sin(t * 0.6) * amp, d[1] + Math.sin(t * 0.37) * ampY, d[2] + Math.sin(t * 0.23) * amp * 0.3];
       }
       return { world: this.simEye, mode: this.mode, valid: true };
     }

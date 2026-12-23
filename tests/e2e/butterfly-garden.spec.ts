@@ -2,7 +2,7 @@
  * Directive 04.2A WP-01 — Butterfly Garden in the shared stage (same lights, shadow map, depth buffer).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { boot } from './helpers';
+import { boot, drawn } from './helpers';
 
 async function open(page: Page) {
   await boot(page);
@@ -111,7 +111,7 @@ test('occlusion: the same butterfly behind the character is hidden, in front of 
       }
       return (new Function('return ' + PROJECT)())([w.x, w.y, w.z]);
     }, [side, PROJECT, park] as const);
-    await page.waitForTimeout(300);
+    await drawn(page); // the picture below shows this position, however slow a frame is
     const buf = await page.screenshot({ clip: { x: xy[0] - 30, y: xy[1] - 30, width: 60, height: 60 } });
     await page.screenshot({ path: test.info().outputPath(`occl-${side}.png`), clip: { x: xy[0] - 60, y: xy[1] - 60, width: 120, height: 120 } });
     return page.evaluate(async (b64) => {
@@ -209,6 +209,9 @@ test('tap on a flying butterfly → it flees upward and later lands on a differe
 
 test('garden on/off: released when switched off; no growth on relayout; controlled tests switch it off', async ({ page }) => {
   await open(page);
+  // a fixed quality: on a slow runner 自動 drops to the level without a shadow map in the middle of the count, which frees
+  // its 2 textures (25 → 23, CI runs 2 and 3; measured per level) — not the garden's. 中 keeps the shadow map in the count.
+  await page.evaluate(() => (window as any).__spatial.app.setQualityPreference('medium'));
   const count = () => page.evaluate(() => (window as any).__spatial.app.renderer.renderer.info.memory.geometries);
   await page.waitForTimeout(400);
   const g0 = await count();
@@ -221,13 +224,13 @@ test('garden on/off: released when switched off; no growth on relayout; controll
   // off → every garden geometry and texture is released (back to the count before it was switched on)
   const mem = () => page.evaluate(() => { const m = (window as any).__spatial.app.renderer.renderer.info.memory; return [m.geometries, m.textures]; });
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
-  await page.waitForTimeout(300);
+  await drawn(page);
   const off = await mem();
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(true));
-  await page.waitForTimeout(300);
+  await drawn(page);
   const on = await mem();
   await page.evaluate(() => (window as any).__spatial.app.scenes.proof.setGarden(false));
-  await page.waitForTimeout(300);
+  await drawn(page);
   const off2 = await mem();
   test.info().annotations.push({ type: 'gpu-memory [geometries, textures]', description: JSON.stringify({ off, on, off2 }) });
   expect(on[0]).toBeGreaterThan(off[0]);
@@ -241,10 +244,10 @@ test('garden on/off: released when switched off; no growth on relayout; controll
  *  garden; the 蝴蝶花園 / 關 buttons show the live state (also from the default hybrid backdrop). */
 test('A–F → 蝴蝶花園 → 重新播放: the test is left, the garden stays, buttons show the state', async ({ page }) => {
   test.setTimeout(150_000);
-  // consumer show (the show bar exists only outside developer mode)
+  // the engineering show bar (since Directive 06 only in developer mode)
   await page.addInitScript(() => {
     if (!localStorage.getItem('spatial-hologram.calibration'))
-      localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: false }));
+      localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: true }));
   });
   await page.goto('./');
   await page.waitForFunction(() => (window as any).__spatial?.app?.layout);

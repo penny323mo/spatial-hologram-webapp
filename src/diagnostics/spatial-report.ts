@@ -8,6 +8,7 @@ import { generalizedPerspective, projectToScreenUV } from '../core/math/kooima';
 import { isStandalone, readPosture, readSegments } from '../device/capabilities';
 import type { SetupController } from '../setup/setup-controller';
 import type { ProofScene } from '../scenes/proof-scene';
+import { downloadJson } from '../ui/dom';
 
 declare const __BUILD_SHA__: string;
 declare const __BUILD_TIME__: string;
@@ -137,7 +138,6 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
     build: {
       sha: BUILD_SHA,
       time: BUILD_TIME,
-      appVersion: '2.1.0-directive-04',
       serviceWorker: { state: app.offline.state.kind, precacheVersion: 'version' in app.offline.state ? app.offline.state.version : null, controlled: typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller },
     },
     setup: { step: setup.step, setupComplete: cal.setupComplete, activeScene: app.active.id },
@@ -245,10 +245,5 @@ export function buildSpatialReport(app: App, setup: SetupController, rec: Spatia
 }
 
 export function downloadReport(report: Record<string, unknown>): void {
-  const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `spatial-report-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  downloadJson(`spatial-report-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, report);
 }

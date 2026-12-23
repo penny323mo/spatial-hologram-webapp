@@ -3,7 +3,7 @@
  * math, no tracking math and no DOM layout of its own (see ui/*).
  */
 import * as THREE from 'three';
-import { CalibrationStore, type Calibration, type DeviceProfileId } from './calibration/calibration';
+import { calibrationForExport, CalibrationStore, type Calibration, type DeviceProfileId } from './calibration/calibration';
 import { readSignals, recognizeDevice } from './device/device-recognition';
 import { readViewportSnapshot, resolveScale, type ResolvedScale } from './device/physical-viewport';
 import { BACKDROPS, HEROES, ProofScene } from './scenes/proof-scene';
@@ -35,6 +35,18 @@ export const DEFAULT_CHARACTER = { url: 'characters/seed-san.vrm', label: 'Seed-
  * Seed-san ships with the app; the others download on first use and are then cached for offline use.
  */
 const CHARACTER_KEY = 'spatial-hologram.character';
+const QUALITY_KEY = 'spatial-hologram.quality';
+const QUALITY_CHOICES: readonly QualityPreference[] = ['auto', 'high', 'medium', 'low'];
+/** why a character could not be loaded, in the user's words */
+function loadFailure(e: unknown, isUserFile: boolean): string {
+  if (isUserFile) return '唔係可以用嘅 VRM／GLB 檔案';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return '離線中，需要連線先可以下載';
+  const status = (e as { response?: { status?: number } } | null)?.response?.status; // three.js HttpError
+  if (status) return `伺服器暫時未能提供（${status}）`;
+  return e instanceof TypeError ? '連線中斷' : '下載嘅檔案唔完整'; // fetch rejects with a TypeError
+}
+/** plain data: every calibration update rebuilds its nested objects, so an unchanged part is recognised by its content */
+const sameData = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export interface CharacterEntry { id: string; url: string; label: string; kind: string; credit: string; mb: number }
 export const CHARACTERS: readonly CharacterEntry[] = [
   { id: 'seed-san', ...DEFAULT_CHARACTER, kind: '原裝', credit: '「Seed-san」© VirtualCast, Inc.（VRM Public License 1.0）', mb: 0 },
@@ -88,6 +100,8 @@ export class App {
   /** the loaded character came from a user file (WP-02: 切回原裝角色) */
   importedCharacter = false;
   characterError = '';
+  /** the last failed load as one sentence — the notice and the builder show the same */
+  characterFailure = '';
   viewport = { w: 0, h: 0 };
   private listeners = new Set<(what: string) => void>();
   private lastT = 0;
@@ -282,9 +296,9 @@ export class App {
     let prevCal = this.calibration.value;
     this.calibration.onChange((c) => {
       this.calVersion++;
-      if (c.hingeMode !== prevCal.hingeMode || c.manualAngleSet !== prevCal.manualAngleSet || c.imuModel !== prevCal.imuModel) void this.hinge.select('calibration changed');
+      if (c.hingeMode !== prevCal.hingeMode || c.manualAngleSet !== prevCal.manualAngleSet || !sameData(c.imuModel, prevCal.imuModel)) void this.hinge.select('calibration changed');
       else this.hinge.notifyCalibrationChanged();
-      if (c.cameraAssignments !== prevCal.cameraAssignments) this.tracking.resolveIdentity();
+      if (!sameData(c.cameraAssignments, prevCal.cameraAssignments)) this.tracking.resolveIdentity();
       // Directive 04 WP-02: any change of the camera→world mapping makes earlier samples stale
       if (mappingKey(c, this.tracking.identity.role) !== mappingKey(prevCal, this.tracking.identity.role)) this.tracking.invalidate('camera mapping changed');
       if (c.developerMode !== prevCal.developerMode) {
@@ -379,6 +393,10 @@ export class App {
     Object.values(this.scenes).forEach((s) => s.setQuality(this.perf.current));
     document.body.append(this.faceLight.el, this.faceLight.keepOut);
     this.resize();
+    try {
+      const q = localStorage.getItem(QUALITY_KEY) as QualityPreference | null;
+      if (q && QUALITY_CHOICES.includes(q)) this.perf.setPreference(q); // the remembered 畫質 (like 幀率)
+    } catch { /* private mode */ }
     // ?hero=static|dance|geometry & ?backdrop=surface|black|world|hybrid (tests, shared comparison links)
     try {
       const q = new URLSearchParams(location.search);
@@ -529,7 +547,8 @@ export class App {
     this.loadingUrl = '';
     this.characterDownload = null;
     this.characterProgress = 0;
-    if (this.character.loaded) this.characterState = 'ready';
+    this.character.cancelLoad();
+    this.characterState = this.character.loaded ? 'ready' : 'idle'; // nothing on stage: the next builder / show loads it
     this.emit('character');
   }
   /** D07 R41: 開始展示 while the chosen character is still downloading — it is remembered when it lands, if still current */
@@ -572,12 +591,14 @@ export class App {
       this.active.activate?.();
     } catch (e) {
       if (seq !== this.loadSeq) return; // superseded / cancelled: the newer request owns the state
-      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      const why = offline ? '離線中，需要連線先可以下載' : (e as Error)?.message ?? String(e);
+      console.warn('character not loaded:', e); // the technical reason; the user reads the sentence below
+      const why = loadFailure(e, isUserFile);
       this.characterError = why;
       // the character on stage (if any) stays; nothing on stage → error
       this.characterState = this.character.loaded ? 'ready' : 'error';
-      this.characterDownload = { url, label, state: 'error', error: why };
+      this.characterFailure = `${isUserFile ? '未能開啟' : '未能下載'}「${label}」：${why}。${this.character.loaded ? '目前角色保留。' : ''}`;
+      // a local file is no download: nothing to try again in the builder
+      this.characterDownload = isUserFile ? null : { url, label, state: 'error', error: why };
       this.emit('character-error');
     } finally {
       if (seq === this.loadSeq) this.loadingUrl = '';
@@ -593,6 +614,9 @@ export class App {
 
   setQualityPreference(p: QualityPreference): void {
     this.perf.setPreference(p);
+    try {
+      localStorage.setItem(QUALITY_KEY, p);
+    } catch { /* private mode */ }
     this.emit('quality');
   }
 
@@ -794,8 +818,7 @@ export class App {
       posture: readPosture(),
       segments: readSegments(),
       layout: { mode: this.layout.mode, foldSource: this.layout.foldSource, foldYCss: this.layout.foldYCss },
-      // persistent deviceIds are fingerprint-like → exported as labels/roles only
-      calibration: { ...this.cal, cameraAssignments: Object.values(this.cal.cameraAssignments), cameraSelection: this.cal.cameraSelection.startsWith('device:') ? 'device' : this.cal.cameraSelection },
+      calibration: calibrationForExport(this.cal), // no persistent deviceId
       capabilities: this.capabilities,
       trackingMode: this.tracking.mode,
       tracking: { ...this.tracking.stats, rawCameraSpace: undefined, abStats: this.tracking.abStats, identity: { role: this.tracking.identity.role, identified: this.tracking.identity.identified }, framing: this.tracking.framing, camera: this.tracking.camera.settings ? { ...this.tracking.camera.settings, deviceId: undefined } : null, devices: this.tracking.camera.devices.map((d) => ({ label: d.label })) },

@@ -131,6 +131,26 @@ describe('robustness cases', () => {
     expect(s.state).toBe('LEFT');
     expect(s.hint).toBeTruthy();
   });
+  it('moved far enough but not accepted yet: the hint names what is missing, not more movement (review 2026-12-22 W22)', () => {
+    const run = (fps: number, wobble: number) => {
+      const cal = new AxisCalibrator();
+      let t = 0;
+      const push = (x: number) => { t += 1000 / fps; return cal.push({ frameTs: t, eye: { x, y: 0.45 }, mouth: { x, y: 0.62 }, aspect: 4 / 3, ipd: 0.1 }); };
+      for (let i = 0; i < 200 && cal.state === 'CENTRE'; i++) push(0.5);
+      if (cal.state !== 'LEFT') (cal as any).enter('LEFT'); // a slow tracker cannot pass CENTRE either: entered by hand
+      (cal as any).baseline ??= { cx: 0.5, cy: 0.45, ipd: 0.1 };
+      (cal as any).rotation ??= 0;
+      for (let i = 0; i < 12 * fps; i++) push(0.65 + (i % 2 ? wobble : -wobble));
+      return cal.status();
+    };
+    const restless = run(30, 0.02);
+    expect(restless).toMatchObject({ state: 'LEFT', progress: 1 });
+    expect(restless.hint).toContain('停定');
+    expect(restless.hint).not.toContain('未偵測到足夠移動');
+    const slow = run(7, 0);
+    expect(slow).toMatchObject({ state: 'LEFT', progress: 1 });
+    expect(slow.hint).toContain('追蹤太慢');
+  });
   it('head turn without translation never completes and shows a hint', () => {
     const s = simulate({ ...base, yawOnly: true, maxMs: 40000 });
     expect(s.state).not.toBe('DONE');

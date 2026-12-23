@@ -10,13 +10,16 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { vcalRig, type Rig, type Side } from './helpers/vcal-harness';
 import type { V } from './helpers/viewer-sim';
+import { evidenceRoot } from '../evidence-root';
+
+const EV_ROOT = evidenceRoot('D08R2_PHASE');
 
 vi.mock('../../src/app', () => ({ mappingKey: () => 'unit-stub' }));
 
 const PHASE = process.env.D08R2_PHASE ?? 'after';
 const BEFORE = PHASE === 'before';
 const evidence: Record<string, unknown> = { phase: PHASE };
-afterAll(() => { mkdirSync('docs/evidence/d08/review2', { recursive: true }); writeFileSync(`docs/evidence/d08/review2/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
+afterAll(() => { mkdirSync(`${EV_ROOT}/d08/review2`, { recursive: true }); writeFileSync(`${EV_ROOT}/d08/review2/unit-${PHASE}.json`, JSON.stringify(evidence, null, 1)); });
 beforeEach(() => { vi.restoreAllMocks(); vi.resetModules(); });
 const R = (x: number | null | undefined, d = 2) => (x === null || x === undefined || !Number.isFinite(x) ? null : +x.toFixed(d));
 const ACCEPTED = ['applied', 'unchanged'];
