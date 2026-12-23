@@ -7,7 +7,7 @@ import { calibrationForExport, CalibrationStore, type Calibration, type DevicePr
 import { readSignals, recognizeDevice } from './device/device-recognition';
 import { readViewportSnapshot, resolveScale, type ResolvedScale } from './device/physical-viewport';
 import { BACKDROPS, HEROES, ProofScene } from './scenes/proof-scene';
-import { Character } from './character/character';
+import { Character, downloadProgress } from './character/character';
 import { estimateFoldY, type SpatialLayout } from './core/geometry/layout';
 import { fuseEye, LayoutCache, type BaseLayoutInput, type FrameSnapshot } from './fusion/spatial-pose-fusion';
 import { HingeManager, type HingeEvent } from './hinge/hinge-manager';
@@ -47,14 +47,15 @@ function loadFailure(e: unknown, isUserFile: boolean): string {
 }
 /** plain data: every calibration update rebuilds its nested objects, so an unchanged part is recognised by its content */
 const sameData = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
-export interface CharacterEntry { id: string; url: string; label: string; kind: string; credit: string; mb: number }
+/** bytes = the file as the app reads it, mb = what is downloaded (the server compresses it); both checked by a unit test */
+export interface CharacterEntry { id: string; url: string; label: string; kind: string; credit: string; bytes: number; mb: number }
 export const CHARACTERS: readonly CharacterEntry[] = [
-  { id: 'seed-san', ...DEFAULT_CHARACTER, kind: '原裝', credit: '「Seed-san」© VirtualCast, Inc.（VRM Public License 1.0）', mb: 0 },
-  { id: 'mint', url: 'characters/extra/mint.vrm', label: 'Mint', kind: '雙馬尾偶像', credit: '「Mint」改自 VRoid 範例 AvatarSample_B（pixiv VRoid 範例模型使用條件）', mb: 10 },
-  { id: 'shino', url: 'characters/extra/sendagaya-shino.vrm', label: '千駄ヶ谷 篠', kind: '清新少女', credit: '「千駄ヶ谷 篠」VRoid 範例（CC0）', mb: 9.4 },
-  { id: 'vivi', url: 'characters/extra/vivi.vrm', label: 'Vivi', kind: '可愛圍裙', credit: '「Vivi」VRoid 範例（CC0）', mb: 10.1 },
-  { id: 'vita', url: 'characters/extra/vita.vrm', label: 'Vita', kind: '幻想角色', credit: '「Vita」VRoid 範例（CC0）', mb: 9 },
-  { id: 'shibu', url: 'characters/extra/darkness-shibu.vrm', label: '渋（暗夜）', kind: '華麗洋裝', credit: '「Darkness Shibu」VRoid 範例（CC0）', mb: 10.8 },
+  { id: 'seed-san', ...DEFAULT_CHARACTER, kind: '原裝', credit: '「Seed-san」© VirtualCast, Inc.（VRM Public License 1.0）', bytes: 7_413_508, mb: 4.6 },
+  { id: 'mint', url: 'characters/extra/mint.vrm', label: 'Mint', kind: '雙馬尾偶像', credit: '「Mint」改自 VRoid 範例 AvatarSample_B（pixiv VRoid 範例模型使用條件）', bytes: 7_461_472, mb: 3.7 },
+  { id: 'shino', url: 'characters/extra/sendagaya-shino.vrm', label: '千駄ヶ谷 篠', kind: '清新少女', credit: '「千駄ヶ谷 篠」VRoid 範例（CC0）', bytes: 6_602_744, mb: 3.3 },
+  { id: 'vivi', url: 'characters/extra/vivi.vrm', label: 'Vivi', kind: '可愛圍裙', credit: '「Vivi」VRoid 範例（CC0）', bytes: 6_562_324, mb: 3.4 },
+  { id: 'vita', url: 'characters/extra/vita.vrm', label: 'Vita', kind: '幻想角色', credit: '「Vita」VRoid 範例（CC0）', bytes: 6_261_712, mb: 3.1 },
+  { id: 'shibu', url: 'characters/extra/darkness-shibu.vrm', label: '渋（暗夜）', kind: '華麗洋裝', credit: '「Darkness Shibu」VRoid 範例（CC0）', bytes: 8_222_440, mb: 4.8 },
 ];
 
 /** everything that changes how a camera observation maps to world space */
@@ -568,11 +569,10 @@ export class App {
     let lastEmit = 0;
     try {
       const full = isUserFile ? url : `${import.meta.env.BASE_URL}${url}`;
-      // compressed responses carry no length: estimate from the library's file size
-      const expected = (CHARACTERS.find((c) => c.url === url)?.mb ?? 10) * 1e6;
+      const bytes = isUserFile ? 0 : CHARACTERS.find((c) => c.url === url)?.bytes;
       await this.character.load(full, label, (loaded, total) => {
         if (seq !== this.loadSeq) return;
-        const f = total > 0 ? loaded / total : Math.min(0.99, loaded / expected);
+        const f = downloadProgress(loaded, total, bytes);
         this.characterProgress = f;
         const now = performance.now();
         if (now - lastEmit > 150 || f >= 1) {

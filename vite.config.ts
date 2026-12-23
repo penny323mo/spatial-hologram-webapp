@@ -23,7 +23,7 @@ function precacheManifest(): Plugin {
         }
       };
       walk(outDir);
-      // optional characters (15–18 MB each) are cached on first use by the service worker, not precached
+      // optional characters (3 – 5 MB each) are cached on first use by the service worker, not precached
       const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map') && f !== '.nojekyll' && !f.startsWith('characters/extra/')).sort();
       const hash = createHash('sha256');
       const hashes: Record<string, string> = {}; // per file: an update re-uses what did not change, and checks what it downloads

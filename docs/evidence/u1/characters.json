@@ -1,0 +1,1833 @@
+[
+ {
+  "id": "seed-san",
+  "bytesIn": 10917800,
+  "bytesOut": 7413508,
+  "downloadMbIn": 8.1,
+  "downloadMbOut": 4.6,
+  "restSha256": "4b4dbe7b792026a2",
+  "images": [
+   {
+    "image": 0,
+    "size": "512x512",
+    "use": [
+     "baseColorTexture",
+     "shadeMultiplyTexture"
+    ],
+    "bytesIn": 72897,
+    "bytesOut": 5178,
+    "how": "webp q0.95, 50.6 dB"
+   },
+   {
+    "image": 1,
+    "size": "256x256",
+    "use": [
+     "outlineWidthMultiplyTexture"
+    ],
+    "bytesIn": 8449,
+    "bytesOut": 8449,
+    "how": "png kept"
+   },
+   {
+    "image": 2,
+    "size": "1024x1024",
+    "use": [
+     "baseColorTexture",
+     "shadeMultiplyTexture"
+    ],
+    "bytesIn": 1013232,
+    "bytesOut": 112522,
+    "how": "webp q0.95, 45.0 dB"
+   },
+   {
+    "image": 3,
+    "size": "1024x1024",
+    "use": [
+     "normalTexture"
+    ],
+    "bytesIn": 923897,
+    "bytesOut": 760020,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 4,
+    "size": "1024x1024",
+    "use": [
+     "baseColorTexture",
+     "shadeMultiplyTexture"
+    ],
+    "bytesIn": 571492,
+    "bytesOut": 60200,
+    "how": "webp q0.95, 45.9 dB"
+   },
+   {
+    "image": 5,
+    "size": "512x512",
+    "use": [
+     "shadingShiftTexture"
+    ],
+    "bytesIn": 36367,
+    "bytesOut": 23144,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 6,
+    "size": "512x512",
+    "use": [
+     "outlineWidthMultiplyTexture"
+    ],
+    "bytesIn": 16313,
+    "bytesOut": 16313,
+    "how": "png kept"
+   },
+   {
+    "image": 7,
+    "size": "1024x1024",
+    "use": [
+     "baseColorTexture",
+     "shadeMultiplyTexture"
+    ],
+    "bytesIn": 676840,
+    "bytesOut": 676840,
+    "how": "png kept"
+   },
+   {
+    "image": 8,
+    "size": "1024x1024",
+    "use": [
+     "baseColorTexture",
+     "shadeMultiplyTexture"
+    ],
+    "bytesIn": 708577,
+    "bytesOut": 111224,
+    "how": "webp q0.95, 45.3 dB"
+   },
+   {
+    "image": 9,
+    "size": "512x512",
+    "use": [
+     "matcapTexture"
+    ],
+    "bytesIn": 156826,
+    "bytesOut": 6142,
+    "how": "webp q0.95, 51.8 dB"
+   },
+   {
+    "image": 10,
+    "size": "1024x1024",
+    "use": [
+     "baseColorTexture"
+    ],
+    "bytesIn": 843039,
+    "bytesOut": 155036,
+    "how": "webp q0.95, 42.8 dB"
+   },
+   {
+    "image": 11,
+    "size": "1024x1024",
+    "use": [
+     "normalTexture"
+    ],
+    "bytesIn": 619008,
+    "bytesOut": 489916,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 12,
+    "size": "1024x1024",
+    "use": [
+     "baseColorTexture",
+     "emissiveTexture",
+     "shadeMultiplyTexture"
+    ],
+    "bytesIn": 159339,
+    "bytesOut": 54160,
+    "how": "webp q0.95, 41.2 dB"
+   },
+   {
+    "image": 13,
+    "size": "1024x1024",
+    "use": [
+     "normalTexture"
+    ],
+    "bytesIn": 953192,
+    "bytesOut": 817696,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 14,
+    "size": "512x512",
+    "use": [],
+    "bytesIn": 192765,
+    "bytesOut": 151258,
+    "how": "webp, identical pixels"
+   }
+  ]
+ },
+ {
+  "id": "extra/mint",
+  "bytesIn": 9954144,
+  "bytesOut": 7461472,
+  "downloadMbIn": 6.3,
+  "downloadMbOut": 3.7,
+  "restSha256": "52257d1d0dc7290e",
+  "images": [
+   {
+    "image": 0,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 14019,
+    "bytesOut": 1554,
+    "how": "webp q0.95, 50.6 dB"
+   },
+   {
+    "image": 1,
+    "size": "8x8",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 80,
+    "bytesOut": 38,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 2,
+    "size": "8x8",
+    "use": [
+     "_EmissionMap",
+     "_SphereAdd",
+     "emissiveTexture"
+    ],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 3,
+    "size": "8x8",
+    "use": [],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 4,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 268812,
+    "bytesOut": 10440,
+    "how": "webp q0.95, 49.9 dB"
+   },
+   {
+    "image": 5,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 110149,
+    "bytesOut": 110149,
+    "how": "png kept"
+   },
+   {
+    "image": 6,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 5626,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 7,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 4654,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 8,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 26105,
+    "bytesOut": 26105,
+    "how": "png kept"
+   },
+   {
+    "image": 9,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 167829,
+    "bytesOut": 167829,
+    "how": "png kept"
+   },
+   {
+    "image": 10,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 34192,
+    "bytesOut": 34192,
+    "how": "png kept"
+   },
+   {
+    "image": 11,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 703545,
+    "bytesOut": 41922,
+    "how": "webp q0.95, 48.0 dB"
+   },
+   {
+    "image": 12,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 397432,
+    "bytesOut": 238962,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 13,
+    "size": "256x256",
+    "use": [
+     "_OutlineWidthTexture"
+    ],
+    "bytesIn": 9851,
+    "bytesOut": 9851,
+    "how": "png kept"
+   },
+   {
+    "image": 14,
+    "size": "512x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 31878,
+    "bytesOut": 31878,
+    "how": "png kept"
+   },
+   {
+    "image": 15,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 595931,
+    "bytesOut": 331646,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 16,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 868014,
+    "bytesOut": 511506,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 17,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 523846,
+    "bytesOut": 335908,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 18,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 287262,
+    "bytesOut": 287262,
+    "how": "png kept"
+   },
+   {
+    "image": 19,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 187832,
+    "bytesOut": 187832,
+    "how": "png kept"
+   },
+   {
+    "image": 20,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 238473,
+    "bytesOut": 131298,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 21,
+    "size": "512x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 107974,
+    "bytesOut": 57234,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 22,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 5626,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 23,
+    "size": "512x1024",
+    "use": [
+     "_EmissionMap",
+     "emissiveTexture"
+    ],
+    "bytesIn": 133734,
+    "bytesOut": 23716,
+    "how": "webp q0.95, 50.6 dB"
+   },
+   {
+    "image": 24,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 172568,
+    "bytesOut": 11638,
+    "how": "webp q0.95, 48.9 dB"
+   },
+   {
+    "image": 25,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 96109,
+    "bytesOut": 96109,
+    "how": "png kept"
+   },
+   {
+    "image": 26,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 135698,
+    "bytesOut": 112508,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 27,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 83892,
+    "bytesOut": 63416,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 28,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 255041,
+    "bytesOut": 182266,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 29,
+    "size": "256x256",
+    "use": [],
+    "bytesIn": 103525,
+    "bytesOut": 70948,
+    "how": "webp, identical pixels"
+   }
+  ]
+ },
+ {
+  "id": "extra/sendagaya-shino",
+  "bytesIn": 9360772,
+  "bytesOut": 6602744,
+  "downloadMbIn": 6.1,
+  "downloadMbOut": 3.3,
+  "restSha256": "37d214bd012edf2b",
+  "images": [
+   {
+    "image": 0,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 55137,
+    "bytesOut": 55137,
+    "how": "png kept"
+   },
+   {
+    "image": 1,
+    "size": "8x8",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 80,
+    "bytesOut": 38,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 2,
+    "size": "8x8",
+    "use": [
+     "_EmissionMap",
+     "_SphereAdd",
+     "emissiveTexture"
+    ],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 3,
+    "size": "8x8",
+    "use": [],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 4,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 83854,
+    "bytesOut": 11990,
+    "how": "webp q0.95, 49.1 dB"
+   },
+   {
+    "image": 5,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 54184,
+    "bytesOut": 54184,
+    "how": "png kept"
+   },
+   {
+    "image": 6,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 75681,
+    "bytesOut": 8926,
+    "how": "webp q0.95, 48.8 dB"
+   },
+   {
+    "image": 7,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 76134,
+    "bytesOut": 76134,
+    "how": "png kept"
+   },
+   {
+    "image": 8,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 27053,
+    "bytesOut": 27053,
+    "how": "png kept"
+   },
+   {
+    "image": 9,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 147513,
+    "bytesOut": 147513,
+    "how": "png kept"
+   },
+   {
+    "image": 10,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 17893,
+    "bytesOut": 17893,
+    "how": "png kept"
+   },
+   {
+    "image": 11,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 274924,
+    "bytesOut": 41744,
+    "how": "webp q0.95, 47.7 dB"
+   },
+   {
+    "image": 12,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 388199,
+    "bytesOut": 234366,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 13,
+    "size": "256x256",
+    "use": [
+     "_OutlineWidthTexture"
+    ],
+    "bytesIn": 9851,
+    "bytesOut": 9851,
+    "how": "png kept"
+   },
+   {
+    "image": 14,
+    "size": "512x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 31878,
+    "bytesOut": 31878,
+    "how": "png kept"
+   },
+   {
+    "image": 15,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 688172,
+    "bytesOut": 393868,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 16,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 841024,
+    "bytesOut": 497598,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 17,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 780705,
+    "bytesOut": 77546,
+    "how": "webp q0.95, 45.2 dB"
+   },
+   {
+    "image": 18,
+    "size": "8x8",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 80,
+    "bytesOut": 38,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 19,
+    "size": "256x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 53733,
+    "bytesOut": 9058,
+    "how": "webp q0.95, 40.5 dB"
+   },
+   {
+    "image": 20,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 147501,
+    "bytesOut": 37528,
+    "how": "webp q0.95, 47.0 dB"
+   },
+   {
+    "image": 21,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 82585,
+    "bytesOut": 14444,
+    "how": "webp q0.95, 47.2 dB"
+   },
+   {
+    "image": 22,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 287349,
+    "bytesOut": 287349,
+    "how": "png kept"
+   },
+   {
+    "image": 23,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 368948,
+    "bytesOut": 232698,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 24,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 39288,
+    "bytesOut": 8624,
+    "how": "webp q0.95, 46.5 dB"
+   },
+   {
+    "image": 25,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 184189,
+    "bytesOut": 34964,
+    "how": "webp q0.95, 47.0 dB"
+   },
+   {
+    "image": 26,
+    "size": "512x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 105128,
+    "bytesOut": 56522,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 27,
+    "size": "512x1024",
+    "use": [
+     "_EmissionMap",
+     "emissiveTexture"
+    ],
+    "bytesIn": 126661,
+    "bytesOut": 23716,
+    "how": "webp q0.95, 50.6 dB"
+   },
+   {
+    "image": 28,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 185597,
+    "bytesOut": 16192,
+    "how": "webp q0.95, 48.2 dB"
+   },
+   {
+    "image": 29,
+    "size": "256x256",
+    "use": [],
+    "bytesIn": 103030,
+    "bytesOut": 70774,
+    "how": "webp, identical pixels"
+   }
+  ]
+ },
+ {
+  "id": "extra/vivi",
+  "bytesIn": 10061608,
+  "bytesOut": 6562324,
+  "downloadMbIn": 6.9,
+  "downloadMbOut": 3.4,
+  "restSha256": "94c915305fa48ed8",
+  "images": [
+   {
+    "image": 0,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 71084,
+    "bytesOut": 7128,
+    "how": "webp q0.95, 48.2 dB"
+   },
+   {
+    "image": 1,
+    "size": "8x8",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 80,
+    "bytesOut": 38,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 2,
+    "size": "8x8",
+    "use": [
+     "_EmissionMap",
+     "_SphereAdd",
+     "emissiveTexture"
+    ],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 3,
+    "size": "8x8",
+    "use": [],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 4,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 234374,
+    "bytesOut": 10006,
+    "how": "webp q0.95, 50.1 dB"
+   },
+   {
+    "image": 5,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 57614,
+    "bytesOut": 57614,
+    "how": "png kept"
+   },
+   {
+    "image": 6,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 50049,
+    "bytesOut": 4076,
+    "how": "webp q0.95, 54.1 dB"
+   },
+   {
+    "image": 7,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 17602,
+    "bytesOut": 17602,
+    "how": "png kept"
+   },
+   {
+    "image": 8,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 29155,
+    "bytesOut": 29155,
+    "how": "png kept"
+   },
+   {
+    "image": 9,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 128660,
+    "bytesOut": 128660,
+    "how": "png kept"
+   },
+   {
+    "image": 10,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 29812,
+    "bytesOut": 29812,
+    "how": "png kept"
+   },
+   {
+    "image": 11,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 562185,
+    "bytesOut": 32502,
+    "how": "webp q0.95, 48.7 dB"
+   },
+   {
+    "image": 12,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 388199,
+    "bytesOut": 234366,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 13,
+    "size": "256x256",
+    "use": [
+     "_OutlineWidthTexture"
+    ],
+    "bytesIn": 9851,
+    "bytesOut": 9851,
+    "how": "png kept"
+   },
+   {
+    "image": 14,
+    "size": "512x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 31878,
+    "bytesOut": 31878,
+    "how": "png kept"
+   },
+   {
+    "image": 15,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 1003674,
+    "bytesOut": 80468,
+    "how": "webp q0.95, 44.3 dB"
+   },
+   {
+    "image": 16,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 843658,
+    "bytesOut": 497806,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 17,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 932317,
+    "bytesOut": 670204,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 18,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 164369,
+    "bytesOut": 164369,
+    "how": "png kept"
+   },
+   {
+    "image": 19,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 287349,
+    "bytesOut": 287349,
+    "how": "png kept"
+   },
+   {
+    "image": 20,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 368948,
+    "bytesOut": 232698,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 21,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 55824,
+    "bytesOut": 4918,
+    "how": "webp q0.95, 53.3 dB"
+   },
+   {
+    "image": 22,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 229509,
+    "bytesOut": 27288,
+    "how": "webp q0.95, 47.7 dB"
+   },
+   {
+    "image": 23,
+    "size": "512x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 105128,
+    "bytesOut": 56522,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 24,
+    "size": "512x1024",
+    "use": [
+     "_EmissionMap",
+     "emissiveTexture"
+    ],
+    "bytesIn": 126661,
+    "bytesOut": 23716,
+    "how": "webp q0.95, 50.6 dB"
+   },
+   {
+    "image": 25,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 219176,
+    "bytesOut": 26656,
+    "how": "webp q0.95, 47.7 dB"
+   },
+   {
+    "image": 26,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 202069,
+    "bytesOut": 17090,
+    "how": "webp q0.95, 47.7 dB"
+   },
+   {
+    "image": 27,
+    "size": "256x256",
+    "use": [],
+    "bytesIn": 103253,
+    "bytesOut": 70786,
+    "how": "webp, identical pixels"
+   }
+  ]
+ },
+ {
+  "id": "extra/vita",
+  "bytesIn": 8970316,
+  "bytesOut": 6261712,
+  "downloadMbIn": 5.8,
+  "downloadMbOut": 3.1,
+  "restSha256": "81ffa8ae1e500945",
+  "images": [
+   {
+    "image": 0,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 71084,
+    "bytesOut": 7128,
+    "how": "webp q0.95, 48.2 dB"
+   },
+   {
+    "image": 1,
+    "size": "8x8",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 80,
+    "bytesOut": 38,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 2,
+    "size": "8x8",
+    "use": [
+     "_EmissionMap",
+     "_SphereAdd",
+     "emissiveTexture"
+    ],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 3,
+    "size": "8x8",
+    "use": [],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 4,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 155888,
+    "bytesOut": 9564,
+    "how": "webp q0.95, 49.2 dB"
+   },
+   {
+    "image": 5,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 41665,
+    "bytesOut": 41665,
+    "how": "png kept"
+   },
+   {
+    "image": 6,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 75681,
+    "bytesOut": 8926,
+    "how": "webp q0.95, 48.8 dB"
+   },
+   {
+    "image": 7,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 23642,
+    "bytesOut": 23642,
+    "how": "png kept"
+   },
+   {
+    "image": 8,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 22300,
+    "bytesOut": 22300,
+    "how": "png kept"
+   },
+   {
+    "image": 9,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 93189,
+    "bytesOut": 93189,
+    "how": "png kept"
+   },
+   {
+    "image": 10,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 30402,
+    "bytesOut": 30402,
+    "how": "png kept"
+   },
+   {
+    "image": 11,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 582506,
+    "bytesOut": 56322,
+    "how": "webp q0.95, 45.2 dB"
+   },
+   {
+    "image": 12,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 388199,
+    "bytesOut": 234366,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 13,
+    "size": "256x256",
+    "use": [
+     "_OutlineWidthTexture"
+    ],
+    "bytesIn": 9851,
+    "bytesOut": 9851,
+    "how": "png kept"
+   },
+   {
+    "image": 14,
+    "size": "512x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 31878,
+    "bytesOut": 31878,
+    "how": "png kept"
+   },
+   {
+    "image": 15,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 798160,
+    "bytesOut": 105254,
+    "how": "webp q0.97, 40.1 dB"
+   },
+   {
+    "image": 16,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 843658,
+    "bytesOut": 497806,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 17,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 405871,
+    "bytesOut": 405871,
+    "how": "png kept"
+   },
+   {
+    "image": 18,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 154104,
+    "bytesOut": 154104,
+    "how": "png kept"
+   },
+   {
+    "image": 19,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 287349,
+    "bytesOut": 287349,
+    "how": "png kept"
+   },
+   {
+    "image": 20,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 368948,
+    "bytesOut": 232698,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 21,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 39288,
+    "bytesOut": 8624,
+    "how": "webp q0.95, 46.5 dB"
+   },
+   {
+    "image": 22,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 127218,
+    "bytesOut": 5496,
+    "how": "webp q0.95, 51.9 dB"
+   },
+   {
+    "image": 23,
+    "size": "512x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 105128,
+    "bytesOut": 56522,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 24,
+    "size": "512x1024",
+    "use": [
+     "_EmissionMap",
+     "emissiveTexture"
+    ],
+    "bytesIn": 126661,
+    "bytesOut": 23716,
+    "how": "webp q0.95, 50.6 dB"
+   },
+   {
+    "image": 25,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 127218,
+    "bytesOut": 5496,
+    "how": "webp q0.95, 51.9 dB"
+   },
+   {
+    "image": 26,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 138291,
+    "bytesOut": 14056,
+    "how": "webp q0.95, 44.0 dB"
+   },
+   {
+    "image": 27,
+    "size": "256x256",
+    "use": [],
+    "bytesIn": 94027,
+    "bytesOut": 66814,
+    "how": "webp, identical pixels"
+   }
+  ]
+ },
+ {
+  "id": "extra/darkness-shibu",
+  "bytesIn": 10833864,
+  "bytesOut": 8222440,
+  "downloadMbIn": 7.5,
+  "downloadMbOut": 4.8,
+  "restSha256": "2d1709b1b3e3514c",
+  "images": [
+   {
+    "image": 0,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 74828,
+    "bytesOut": 74828,
+    "how": "png kept"
+   },
+   {
+    "image": 1,
+    "size": "8x8",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 80,
+    "bytesOut": 38,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 2,
+    "size": "8x8",
+    "use": [
+     "_EmissionMap",
+     "_SphereAdd",
+     "emissiveTexture"
+    ],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 3,
+    "size": "8x8",
+    "use": [],
+    "bytesIn": 81,
+    "bytesOut": 34,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 4,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 150208,
+    "bytesOut": 16734,
+    "how": "webp q0.95, 48.8 dB"
+   },
+   {
+    "image": 5,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 54184,
+    "bytesOut": 54184,
+    "how": "png kept"
+   },
+   {
+    "image": 6,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 75681,
+    "bytesOut": 8926,
+    "how": "webp q0.95, 48.8 dB"
+   },
+   {
+    "image": 7,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 76134,
+    "bytesOut": 76134,
+    "how": "png kept"
+   },
+   {
+    "image": 8,
+    "size": "1024x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 27053,
+    "bytesOut": 27053,
+    "how": "png kept"
+   },
+   {
+    "image": 9,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 176715,
+    "bytesOut": 176715,
+    "how": "png kept"
+   },
+   {
+    "image": 10,
+    "size": "1024x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 18299,
+    "bytesOut": 18299,
+    "how": "png kept"
+   },
+   {
+    "image": 11,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 315360,
+    "bytesOut": 27796,
+    "how": "webp q0.95, 49.3 dB"
+   },
+   {
+    "image": 12,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 388199,
+    "bytesOut": 234366,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 13,
+    "size": "256x256",
+    "use": [
+     "_OutlineWidthTexture"
+    ],
+    "bytesIn": 9851,
+    "bytesOut": 9851,
+    "how": "png kept"
+   },
+   {
+    "image": 14,
+    "size": "512x256",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 31878,
+    "bytesOut": 31878,
+    "how": "png kept"
+   },
+   {
+    "image": 15,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 1041842,
+    "bytesOut": 577532,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 16,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 843658,
+    "bytesOut": 497806,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 17,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 1820879,
+    "bytesOut": 1221640,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 18,
+    "size": "512x512",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 221981,
+    "bytesOut": 221981,
+    "how": "png kept"
+   },
+   {
+    "image": 19,
+    "size": "1024x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 287349,
+    "bytesOut": 287349,
+    "how": "png kept"
+   },
+   {
+    "image": 20,
+    "size": "1024x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 368948,
+    "bytesOut": 232698,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 21,
+    "size": "512x512",
+    "use": [
+     "_SphereAdd"
+    ],
+    "bytesIn": 39288,
+    "bytesOut": 8624,
+    "how": "webp q0.95, 46.5 dB"
+   },
+   {
+    "image": 22,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 184189,
+    "bytesOut": 34964,
+    "how": "webp q0.95, 47.0 dB"
+   },
+   {
+    "image": 23,
+    "size": "512x1024",
+    "use": [
+     "_BumpMap",
+     "normalTexture"
+    ],
+    "bytesIn": 105128,
+    "bytesOut": 56522,
+    "how": "webp, identical pixels"
+   },
+   {
+    "image": 24,
+    "size": "512x1024",
+    "use": [
+     "_EmissionMap",
+     "emissiveTexture"
+    ],
+    "bytesIn": 126661,
+    "bytesOut": 23716,
+    "how": "webp q0.95, 50.6 dB"
+   },
+   {
+    "image": 25,
+    "size": "512x1024",
+    "use": [
+     "_MainTex",
+     "_ShadeTexture",
+     "baseColorTexture"
+    ],
+    "bytesIn": 74656,
+    "bytesOut": 10024,
+    "how": "webp q0.95, 52.0 dB"
+   },
+   {
+    "image": 26,
+    "size": "256x256",
+    "use": [],
+    "bytesIn": 102431,
+    "bytesOut": 73870,
+    "how": "webp, identical pixels"
+   }
+  ]
+ }
+]

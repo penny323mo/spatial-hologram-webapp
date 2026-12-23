@@ -114,6 +114,7 @@ Virtual Observer = synthetic monocular geometry. It is NOT Owner device acceptan
 | `d042-performance.test.ts` | 26 s, 9 beats, deterministic, continuous; root translation; sphere keyframes; never through the floor | pixels (see e2e) |
 | `show-controls.spec.ts` | consumer show bar after setup, touch targets, panels survive updates, immersive restore, perform/pause/replay, exit + re-entry (tracks, loop count, calibration kept), sim pad never covers controls | iOS touch latency |
 | `character-motion.spec.ts` | real VRM bones + pixels per motion; lowest foot relative to the rest-pose foot height (not an absolute mesh-to-stage distance), slide, wrist-to-chest distance, shadow sync; pause; tap reaction; import + switch back | animation quality judgement |
+| `u1-lighter.spec.ts` | the same pose has the same character colours on the dot stage and the meadow; engineering light unchanged; the download percentage behind a compressing server | U1 |
 | `depth-refs.spec.ts` | A/B/C cap luminance statistics, independent switches, contact shadow darkening, depth-tested posts | whether B/C read as 3-D to a person |
 | `perceptual-tests.spec.ts` | A–F invariants, 5 dot layers with distinct relative parallax, dot occlusion by the character, surface dots on the glass after a hinge change, performance sphere front/behind in pixels | perception |
 | `virtual-observer.spec.ts` (dynamic VRM; report copied to `docs/evidence/d042/observer-dynamic-vrm.json`) | 8 performance poses × 3 viewpoints reconstruct from the physical screens (IoU ≥ 0.95, min 0.963) | binocular perception |
@@ -171,7 +172,8 @@ Selection table (first match per file; changed spec files always run themselves)
 | `src/ui/show-controls*` | 1 | show-controls · d05 `U2`, `一直望住我` |
 | `src/ui/setup-ui·calibration-panel·onboarding` | 1 | setup-hud · ui-layout |
 | other `src/ui/**` | 1 | ui-layout · show-controls · d05 `U2` |
-| `src/character/**`, `scenes/character-scenes`, `scenes/performance` | 1 | character-motion · d05 `AC-`, `library`, `一直望住我`, `S1` |
+| `src/character/**`, `scenes/character-scenes`, `scenes/performance` | 1 | u1-lighter · character-motion · d05 `AC-`, `library`, `一直望住我`, `S1` |
+| `public/characters/**.vrm` | 1 | u1-lighter · character-motion · review-2026-12-22 |
 | `src/world/**` (meadow, butterflies) | 1 | butterfly-garden · d05 `meadow` |
 | `src/scenes/proof-scene.ts` | 1 | d05-experience · depth-refs · butterfly-garden |
 | `src/scenes/depth-*` | 1 | depth-refs · depth-scene · perceptual-tests |

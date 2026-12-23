@@ -27,6 +27,16 @@ export function modelAssetUrl(url: string, origin: string): string {
   return 'data:,'; // nothing is requested; the file is reported missing like in a damaged model
 }
 
+/**
+ * 0..1 of a character file. `total` is the server's length: for a compressed answer it counts the compressed bytes while
+ * `loaded` counts the unpacked ones (GitHub Pages: 157 %), so the known file size comes first. 1 is said by the caller,
+ * when the character is really there.
+ */
+export function downloadProgress(loaded: number, total: number, bytes = 0): number {
+  const full = bytes || total;
+  return full > 0 ? Math.min(0.99, loaded / full) : 0;
+}
+
 export class Character {
   readonly root = new THREE.Group();
   vrm: VRM | null = null;
