@@ -600,7 +600,6 @@ export class ProofScene implements SpatialScene {
     this.key.position.set(this.unit * 0.25, this.unit * 2.4, -this.unit * 1.1);
     this.fill.position.set(-this.unit * 0.6, this.unit * 1.2, this.unit * 2);
     this.rim.position.set(this.unit * 0.5, this.unit * 0.9, -this.unit * 0.4);
-    this.rim.intensity = this.garden ? 0 : this.unit * this.unit * 40; // meadow: no cyan floodlight (see applyGardenLayout)
     const cam = this.key.shadow.camera;
     cam.left = cam.bottom = -this.unit;
     cam.right = cam.top = this.unit;
@@ -960,13 +959,12 @@ export class ProofScene implements SpatialScene {
     cam.left = cam.bottom = -this.unit * k;
     cam.right = cam.top = this.unit * k;
     cam.far = this.unit * (this.garden ? 8 : 5);
-    // the cyan rim is for the character's outline: on the meadow it must not light the whole ground (it made
-    // the near meadow cyan and the far one not — one meadow, two colours)
-    this.rim.distance = 0;
-    this.rim.intensity = this.garden ? 0 : this.unit * this.unit * 40; // MToon characters keep their own rim
-    // …and the character's front, which the rim used to brighten, is lit by the frontal fill instead: a
-    // DIRECTIONAL light shades both meadow terraces identically (same normal), so no colour step at the fold
-    this.fill.intensity = this.garden ? 1.0 : 0.35;
+    // the cyan rim outlines the engineering objects. In the show it is off, on every stage: it made the near meadow cyan
+    // and the far one not, and it bleached the character on the dot stage (U1). The frontal fill lights the character
+    // instead: a DIRECTIONAL light shades both meadow terraces identically (same normal), so no colour step at the fold
+    const show = !!this.garden || (this.presentation && this.hero !== 'geometry' && this.perceptualTest === null);
+    this.rim.intensity = show ? 0 : this.unit * this.unit * 40; // MToon characters keep their own rim
+    this.fill.intensity = show ? 1.0 : 0.35;
     cam.updateProjectionMatrix();
     // a wider frustum over a lit, slightly relief-mapped ground needs a normal-offset bias (no acne)
     this.key.shadow.normalBias = this.garden ? this.unit * 0.012 : 0;

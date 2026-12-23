@@ -9,7 +9,7 @@ const PRECACHE = /** @type {string[]} */ (__PRECACHE_MANIFEST__);
 const HASHES = /** @type {Record<string, string>} */ (__PRECACHE_HASHES__);
 const PREFIX = 'spatial-hologram-';
 const CACHE = PREFIX + VERSION;
-const CHAR_CACHE = 'spatial-characters-v1'; // not version-scoped: a character file never changes in place
+const CHAR_CACHE = 'spatial-characters-v1'; // not version-scoped: a stored copy stays good when a smaller file of the same character is published
 const SCOPE = new URL(self.registration.scope);
 const toUrl = (p) => new URL(p, SCOPE).href;
 // ignoreVary: dev/preview servers send `Vary: Origin`; module scripts are CORS requests with an Origin header, so a strict
@@ -95,7 +95,7 @@ async function page(req, url) {
   }
 }
 
-/** optional characters (10 MB each): cached on first successful load, kept across app versions, then offline */
+/** optional characters (3 – 5 MB each): cached on first successful load, kept across app versions, then offline */
 async function character(event) {
   const chars = await caches.open(CHAR_CACHE);
   const hit = await chars.match(event.request, { ...LOOSE, ignoreSearch: true });

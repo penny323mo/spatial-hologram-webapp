@@ -102,3 +102,10 @@
 | D-075 | An ordinary phone / tablet / computer calibrates with the **camera steps** (axis, centre, direction); the quick visual steps are dual-screen only | They judge straight lines and a flat ground across a fold | Accepted |
 | D-076 | Single-screen stage at **33 %** of the height (was 16 %), garden ground up to the lower window edge | The controls live under the character's feet; 16 % left them 130 px | Accepted (Owner may change) |
 | D-077 | Calibration steps never show a garden, whatever scene is chosen | It covered the lines the person has to judge | Accepted |
+
+## Upgrade U1 (`docs/UPGRADE_U1_SPEC.md`)
+
+| ID | Decision | Rationale | Status |
+|---|---|---|---|
+| D-078 | Character textures ship as **WebP**; what is not a plain colour picture only with identical pixels | 35 – 51 % less to download; three.js reads it without a new decoder, also in the version before | Accepted (look: Owner may change) |
+| D-079 | The show lights a character the **same on every stage**; the cyan rim is for engineering objects only | It bleached the character on the default stage | Accepted (look: Owner may change) |

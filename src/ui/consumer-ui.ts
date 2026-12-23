@@ -781,7 +781,7 @@ export class ConsumerUI {
     // D07 R33: the requested download (characterDownload) is reported separately from the character on stage
     const dl = a.characterDownload;
     const err = dl?.state === 'error' || a.characterState === 'error';
-    const text = dl?.state === 'loading' ? `下載角色中… ${Math.round(a.characterProgress * 100)}%（第一次約 10 MB，之後離線都用得）`
+    const text = dl?.state === 'loading' ? `下載角色中… ${Math.round(a.characterProgress * 100)}%（第一次約 ${CHARACTERS.find((c) => c.url === dl.url)?.mb ?? 5} MB，之後離線都用得）`
       : dl?.state === 'error' ? a.characterFailure
       : a.characterState === 'error' ? `載入失敗：${a.characterError || '網絡問題'}` : '';
     if (this.charState.textContent !== text) this.charState.textContent = text;

@@ -4,6 +4,8 @@ Licence = what the file's own embedded VRM meta says (read by parsing the GLB JS
 publisher's terms where they could be read. Every shipped asset must be redistributable. Shipped files are
 produced by `tools/prep-characters.mjs` (textures ≤ 1024 px, thumbnail shrunk, optional recolour; meshes,
 skins, morphs, spring bones and the VRM extension unchanged). Numbers: `docs/evidence/d05/characters.json`.
+Since U1 (2026-12-23) `tools/compress-character-textures.mjs` stores the textures as WebP in all six files, Seed-san included
+(its licence allows modification); the present sizes are in `docs/UPGRADE_U1_SPEC.md` §3, the table below gives those before U1.
 
 ## Shipped (picker order)
 | Id | Name in app | Source file (sha256/16 of the original) | Author | Licence evidence | Size orig → shipped | Triangles | Materials | Textures |
