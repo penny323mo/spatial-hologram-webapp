@@ -225,7 +225,7 @@ export class ShowControls {
         const lock = ps.rotatable ? null : !ps.presentation ? 'dev' : ps.perceptualTest ? 'test' : 'wait';
         const title = { dev: '方向：開發者模式下角色固定喺參考角度', test: '方向：立體感對照進行中，角色固定', wait: '方向：角色未上台' };
         const f = (id: 'front' | 'left' | 'right' | 'back' | 'me', label: string) => choice(`facing-${id}`, label, false, () => this.onStage().setFacing(id), !!lock);
-        p.replaceChildren(head(lock ? title[lock] : '方向（按住角色左右拖動可以自由旋轉）'), h('div', { class: 'show-choices' },
+        p.replaceChildren(head(lock ? title[lock] : '方向（喺角色或者畫面下半部左右拖動可以自由旋轉）'), h('div', { class: 'show-choices' },
           lock === 'dev' ? choice('facing-unlock', '關閉開發者模式', false, () => a.calibration.update({ developerMode: false })) : null,
           lock === 'test' ? choice('facing-unlock', '結束對照', false, () => ps.leaveTest()) : null,
           choice('watch-viewer', ps.watchViewer ? '👀 一直望住我：開' : '👀 一直望住我：關', ps.watchViewer, () => this.onStage().setWatchViewer(!ps.watchViewer), !!lock),

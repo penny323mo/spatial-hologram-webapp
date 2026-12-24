@@ -109,3 +109,10 @@
 |---|---|---|---|
 | D-078 | Character textures ship as **WebP**; what is not a plain colour picture only with identical pixels | 35 – 51 % less to download; three.js reads it without a new decoder, also in the version before | Accepted (look: Owner may change) |
 | D-079 | The show lights a character the **same on every stage**; the cyan rim is for engineering objects only | It bleached the character on the default stage | Accepted (look: Owner may change) |
+
+## Upgrade U2 (`docs/UPGRADE_U2_SPEC.md`)
+
+| ID | Decision | Rationale | Status |
+|---|---|---|---|
+| D-080 | 光之舞台: wall and floor lie **on the glass**, not in the space behind it | Right from every angle, for both eyes and with any calibration; the character stands out in front of it | Accepted (look: Owner may change) |
+| D-081 | A drag that starts anywhere **below the crease** turns the character (was: only on the character) | A finger on the character hides it; the lower glass is the natural place | Accepted (Owner 「Go」, 2026-12-24) |

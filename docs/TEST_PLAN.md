@@ -171,11 +171,12 @@ Selection table (first match per file; changed spec files always run themselves)
 |---|---|---|
 | `src/ui/show-controls*` | 1 | show-controls · d05 `U2`, `一直望住我` |
 | `src/ui/setup-ui·calibration-panel·onboarding` | 1 | setup-hud · ui-layout |
-| other `src/ui/**` | 1 | ui-layout · show-controls · d05 `U2` |
+| `src/ui/turn-zone.ts` | 1 | u2-light-stage · d05 `AC-0` |
+| other `src/ui/**` | 1 | ui-layout · show-controls · u2-light-stage · d05 `U2` |
 | `src/character/**`, `scenes/character-scenes`, `scenes/performance` | 1 | u1-lighter · character-motion · d05 `AC-`, `library`, `一直望住我`, `S1` |
 | `public/characters/**.vrm` | 1 | u1-lighter · character-motion · review-2026-12-22 |
-| `src/world/**` (meadow, butterflies) | 1 | butterfly-garden · d05 `meadow` |
-| `src/scenes/proof-scene.ts` | 1 | d05-experience · depth-refs · butterfly-garden |
+| `src/world/**` (light stage, meadow, butterflies) | 1 | u2-light-stage · butterfly-garden · d05 `meadow` |
+| `src/scenes/proof-scene.ts` | 1 | u1-lighter · u2-light-stage · d05-experience · depth-refs · butterfly-garden |
 | `src/scenes/depth-*` | 1 | depth-refs · depth-scene · perceptual-tests |
 | other `src/scenes/**` | 1 | scenes · reference-stage |
 | `src/pwa`, `public`, `index.html`, `vite.config.*` | 1 | **review-2026-12-22** (service worker: one version at a time, offline start, updates; pwa-upgrade needs a previous release's build → run by hand) |

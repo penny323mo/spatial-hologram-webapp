@@ -11,6 +11,7 @@ import { attachFoldLine, buildCalibrationPanel } from './calibration-panel';
 import { DiagnosticsOverlay } from './diagnostics-overlay';
 import { h, icon, toast } from './dom';
 import { resetOnboarding, showOnboarding } from './onboarding';
+import { turnZone } from './turn-zone';
 
 type SheetId = 'scenes' | 'motion' | 'tracking' | 'calibrate' | 'settings';
 
@@ -71,6 +72,8 @@ export class AppUI {
   onExportReport: () => void = () => {};
   /** Directive 06: the consumer shell handles a tap on empty stage space (true = handled) */
   onEmptyTap: (() => boolean) | null = null;
+  /** U2: may a finger on the empty floor turn the character now? (the show and its builder, not the calibration steps) */
+  floorTurns: (() => boolean) | null = null;
 
   private buildDock(): HTMLElement {
     const b = (name: string, label: string, run: () => void, testid?: string) =>
@@ -378,7 +381,7 @@ export class AppUI {
   /**
    * Directive 05 gesture state machine on the stage canvas (one canvas spans both displays, and the
    * pointer is captured, so a drag continues across the fold):
-   *   idle → pressed (one pointer) → dragging (> 12 px, started ON the character) → released
+   *   idle → pressed (one pointer) → dragging (> 12 px, started ON the character or below the crease) → released
    *   pressed → released without moving = tap (character greeting / butterfly / double tap = hide UI)
    *   a second finger, pointercancel or lost capture → cancelled (no tap, no rotation) until all fingers lift
    * A drag turns ONLY the character (horizontal, 360°, continuous); it never counts as a tap or a double tap.
@@ -401,7 +404,7 @@ export class AppUI {
     c.addEventListener('pointerdown', (e) => {
       pointers.add(e.pointerId);
       if (pointers.size > 1) return cancel(); // multi-touch: never a tap or a rotation
-      down = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, t: e.timeStamp, grab: this.app.grabsCharacter(e.clientX, e.clientY) };
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, t: e.timeStamp, grab: this.app.grabsCharacter(e.clientX, e.clientY) || (!!this.floorTurns?.() && turnZone(this.app.layout, e.clientY)) };
       this.gesture = 'pressed';
       try {
         c.setPointerCapture(e.pointerId);
