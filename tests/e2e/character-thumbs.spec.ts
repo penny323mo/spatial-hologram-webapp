@@ -21,7 +21,7 @@ test('render character thumbnails', async ({ page }) => {
   }
 });
 
-/** Directive 06: builder scene cards — the three consumer scenes rendered from the real show (public/scenes/thumbs/) */
+/** Directive 06: builder scene cards — the consumer scenes rendered from the real show (public/scenes/thumbs/) */
 test('render scene thumbnails', async ({ page }) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => { localStorage.setItem('spatial-hologram.calibration', JSON.stringify({ version: 5, deviceProfile: 'iphone-duo-inner', displayMode: 'dual', deviceConfirmed: true, setupComplete: true, cameraSideWhenUp: 'left', developerMode: false, foldYCss: 430, foldBasisHCss: 860 })); });
@@ -31,7 +31,7 @@ test('render scene thumbnails', async ({ page }) => {
   await page.waitForFunction(() => (window as any).__spatial.app.characterState === 'ready');
   const { mkdirSync } = await import('node:fs');
   mkdirSync('public/scenes/thumbs', { recursive: true });
-  for (const id of ['dots', 'meadow', 'garden']) {
+  for (const id of ['light', 'dots', 'meadow', 'garden']) {
     await page.evaluate((id) => (window as any).__spatial.app.scenes.proof.setConsumerScene(id), id);
     await page.waitForTimeout(2500);
     await page.evaluate(() => document.querySelectorAll('.toast, .badge, .simpad, .restore, .show-hint, .cbar, .dev-badge').forEach((e) => ((e as HTMLElement).style.visibility = 'hidden')));

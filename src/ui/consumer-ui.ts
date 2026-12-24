@@ -29,6 +29,7 @@ const CAT_LABEL: Record<Cat, string> = { stand: '站立', interact: '互動', da
 const motionLabel = (m: ProceduralMotion) => (m === 'Static' ? '自然站立' : MOTION_LABEL[m]);
 const motionId = (m: string) => m.replace(/[^A-Za-z]/g, '');
 const SCENES: { id: ConsumerScene; title: string; sub: string }[] = [
+  { id: 'light', title: '光之舞台', sub: '紫色光牆 · 發光圓環' },
   { id: 'dots', title: '點陣舞台', sub: '黑色空間 · 連續點陣地面' },
   { id: 'meadow', title: '花園舞台', sub: '草地、花、石燈籠' },
   { id: 'garden', title: '蝴蝶花園', sub: '蝴蝶喺花之間飛' },
@@ -50,7 +51,7 @@ function loadPrefs(): Prefs {
   try {
     const r = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}');
     return {
-      scene: ['dots', 'meadow', 'garden'].includes(r.scene) ? r.scene : d.scene,
+      scene: SCENES.some((s) => s.id === r.scene) ? r.scene : d.scene,
       motion: [...ACTION_MOTIONS, ...DANCE_MOTIONS].includes(r.motion) ? r.motion : d.motion,
       tracking: r.tracking !== false,
       controls: r.controls !== false,
@@ -96,6 +97,7 @@ export class ConsumerUI {
     this.devBadge.addEventListener('click', () => app.calibration.update({ developerMode: false }));
     setupUi.onSimulate = () => this.openBuilder(true);
     appUi.onEmptyTap = () => this.emptyTap();
+    appUi.floorTurns = () => (setup.step === 'show' || setup.step === 'builder') && this.ps.rotatable;
     setup.onChange(() => this.render());
     app.on((w) => {
       if (w === 'layout') {
@@ -588,7 +590,7 @@ export class ConsumerUI {
         this.sw('opt-watch', '一直望住我', '角色會轉身面向你', (on) => this.ps.setWatchViewer(on)),
         this.sw('opt-eyes', '眼神跟隨', '眼睛同頭跟住你', (on) => this.ps.setEyeFollow(on)),
         this.sw('opt-controls', '顯示操作列', '關咗都可以輕觸畫面叫返出嚟', (on) => { this.draft.controls = on; }),
-        h('h3', {}, '角色方向（亦可以用一隻手指左右拖動角色）'), facing,
+        h('h3', {}, '角色方向（亦可以喺畫面下半部左右拖動）'), facing,
         this.advBtn, this.adv),
     ];
     this.bBack = h('button', { class: 'btn', 'data-testid': 'builder-back', type: 'button' }, '上一步') as HTMLButtonElement;

@@ -430,6 +430,23 @@ test.describe('every device', () => {
     expect(tiny).toEqual([]);
   });
 
+  test('U2: the texts stay readable on the bright 光之舞台', async ({ page }) => {
+    test.setTimeout(180_000);
+    const bad: string[] = [];
+    await returning(page, { prefs: { scene: 'light', tracking: false } });
+    await tap(page, 'home-start');
+    await still(page);
+    bad.push(...(await unreadable(page, 'scene')));
+    await tap(page, 'builder-next');
+    await tap(page, 'builder-next');
+    await tap(page, 'builder-go');
+    await expect.poll(() => step(page)).toBe('show');
+    await still(page);
+    expect(await page.evaluate(() => (window as any).__spatial.app.scenes.proof.lightShown)).toBe(true);
+    bad.push(...(await unreadable(page, 'show')));
+    expect(bad).toEqual([]);
+  });
+
   test('W10: three.js has nothing to warn about', async ({ page }) => {
     const warnings: string[] = [];
     page.on('console', (m) => { if (/THREE\./.test(m.text())) warnings.push(m.text()); });

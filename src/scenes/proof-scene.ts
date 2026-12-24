@@ -21,6 +21,7 @@
  */
 import * as THREE from 'three';
 import { SPHERE_RADIUS_H, sphereMinCentreY, spherePath } from './depth-paths';
+import { LightStage } from '../world/light-stage';
 import { LATTICE_BACK_M, latticeBrightness, latticePoints } from '../world/ground-lattice';
 import { buildPost, REF_PRESETS, refPosts, type RefLayout, type RefOptions, type RefPreset } from './depth-refs';
 import { PERF_SPHERE_RADIUS, PERFORMANCE_DURATION, performanceState, REST_YAW, type PerformanceState } from './performance';
@@ -50,7 +51,7 @@ export type Backdrop = (typeof BACKDROPS)[number];
 /** consumer labels (Directive 03 §5): 原片風格 = A surface, 純黑 = D, 空間點陣 = B, 混合點陣 = C */
 export const BACKDROP_LABEL: Record<Backdrop, string> = { surface: '原片風格', black: '純黑', world: '空間點陣', hybrid: '混合點陣', lattice: '點陣舞台' };
 /** Directive 06-S: consumer scenes (the dot stage is also the engineering baseline) */
-export const CONSUMER_SCENES = ['dots', 'meadow', 'garden'] as const;
+export const CONSUMER_SCENES = ['light', 'dots', 'meadow', 'garden'] as const;
 export type ConsumerScene = (typeof CONSUMER_SCENES)[number];
 /** Directive 04 WP-06/08: stage style (thin luminous rings = default; the old solid base for A/B) */
 export const STAGE_STYLES = ['rings', 'pedestal'] as const;
@@ -325,6 +326,9 @@ export class ProofScene implements SpatialScene {
   /** Directive 04.2A WP-01: butterfly garden living in this stage (shared lights / shadows / depth) */
   garden: Garden | null = null;
   private gardenOn = false;
+  /** U2: 光之舞台 (its room is on stage only in the show, never behind a calibration picture) */
+  private lightOn = false;
+  private readonly light = new LightStage();
 
   constructor(private readonly character?: Character, id: 'proof' | 'depth' = 'proof') {
     this.id = id;
@@ -382,7 +386,7 @@ export class ProofScene implements SpatialScene {
     this.perfLight.name = 'performance-light';
     this.stage.add(this.pool, this.catcher, this.ring, this.thinRings, this.pedestal, this.object, this.charHolder, this.blobGroup, this.tests, this.perfSphere, this.perfLight, this.key, this.key.target, this.fill, this.fill.target, this.rim);
     this.lowerFill.renderOrder = -1;
-    this.root.add(this.lowerFill, this.stage, this.refs, this.markers, this.centreTarget, this.dots.surface, this.dots.world, this.dots.hybrid, this.dots.lattice, new THREE.HemisphereLight(0xcfd8ff, 0x0a0a10, 0.18));
+    this.root.add(this.light.mesh, this.lowerFill, this.stage, this.refs, this.markers, this.centreTarget, this.dots.surface, this.dots.world, this.dots.hybrid, this.dots.lattice, new THREE.HemisphereLight(0xcfd8ff, 0x0a0a10, 0.18));
     this.applyBackdrop();
   }
 
@@ -497,6 +501,19 @@ export class ProofScene implements SpatialScene {
       this.pool.visible = this.ring.visible = this.thinRings.visible = this.catcher.visible = false;
       this.reflectOn = false;
     }
+    const light = this.lightWanted && !m;
+    this.light.mesh.visible = light;
+    if (light) {
+      // the room has its own floor, dots and ring; the character stands in a round soft shadow (updateBlobs)
+      this.pool.visible = this.ring.visible = this.thinRings.visible = this.catcher.visible = this.dots.lattice.visible = false;
+    }
+  }
+  private get lightWanted(): boolean {
+    return this.lightOn && !this.garden && this.presentation && this.perceptualTest === null && this.hero !== 'geometry' && !this.calibrating && !this.planeCalibration;
+  }
+  /** U2: the light stage is being shown */
+  get lightShown(): boolean {
+    return this.light.mesh.visible;
   }
   /** true when the character hero is actually displayed (loaded) */
   get showingCharacter(): boolean {
@@ -610,6 +627,7 @@ export class ProofScene implements SpatialScene {
     this.ring.position.y = 0.0003;
     (this.ring.material as THREE.MeshBasicMaterial).clippingPlanes = [this.floorClip];
     this.buildDots(ctx);
+    this.light.relayout(L, this.unit);
     this.build();
     this.applyGardenLayout();
   }
@@ -733,14 +751,15 @@ export class ProofScene implements SpatialScene {
   /** Directive 06-S: the dot stage shows no meadow decor */
   private decorOff = false;
   get consumerScene(): ConsumerScene {
-    return this.gardenOn ? 'garden' : this.decorOff ? 'dots' : 'meadow';
+    return this.gardenOn ? 'garden' : this.lightOn ? 'light' : this.decorOff ? 'dots' : 'meadow';
   }
-  /** consumer scene choice: 點陣舞台 / 花園舞台 / 蝴蝶花園 (all on the same y = 0 ground) */
+  /** consumer scene choice: 光之舞台 / 點陣舞台 / 花園舞台 / 蝴蝶花園 (all on the same y = 0 ground) */
   setConsumerScene(id: ConsumerScene): void {
     this.leaveTest();
-    this.decorOff = id === 'dots';
+    this.lightOn = id === 'light';
+    this.decorOff = id === 'dots' || id === 'light'; // the calibration steps of the light stage show the dot stage
     this.gardenOn = id === 'garden';
-    this.backdrop = id === 'dots' ? 'lattice' : 'black';
+    this.backdrop = this.decorOff ? 'lattice' : 'black';
     this.dotsHidden = false;
     this.reflectionOverride = null;
     this.syncGarden();
@@ -1107,6 +1126,7 @@ export class ProofScene implements SpatialScene {
     if (Math.abs(layout.hingeAngleDeg - this.surfaceAngle) >= 0.1) {
       this.surfaceAngle = layout.hingeAngleDeg;
       this.updateSurfaceDots(layout);
+      this.light.relayout(layout, this.unit);
     }
     if (Math.abs(layout.hingeAngleDeg - this.refsAngle) < 0.5) return;
     this.refsAngle = layout.hingeAngleDeg;
@@ -1223,7 +1243,7 @@ export class ProofScene implements SpatialScene {
       foot(fl, 'leftFoot');
       foot(fr, 'rightFoot');
       // Directive 06-S AC-SC-02: the body's soft shadow stays under the feet (a dance step moves it with them)
-      set(body, nf ? mid[0] / nf : 0, nf ? mid[1] / nf : 0, 0, U * 0.36, 0.38);
+      set(body, nf ? mid[0] / nf : 0, nf ? mid[1] / nf : 0, 0, U * (this.lightShown ? 0.62 : 0.36), this.lightShown ? 0.72 : 0.38);
     } else if (this.id !== 'depth' || this.depthTest === 'sphere') {
       set(body, 0, 0, 0, U * 0.36, 0.45);
     } else if (this.depthTest === 'cube' || this.depthTest === 'rod') {
