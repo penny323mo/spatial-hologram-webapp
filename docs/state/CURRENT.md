@@ -1,8 +1,8 @@
 # CURRENT STATE — evidence ledger
 
-Last updated: 2026-12-13 (Directive 07 `42a7cd2` deployed — DEPLOYED / LIVE_VERIFIED PASS; Owner device trial: quick calibration FAILED_ON_OWNER_DEVICE → Directive 08). Owner: penny323mo.
+Last updated: 2026-12-14 (Directive 08 `db544eb` deployed as a prototype — DEPLOYED / LIVE_VERIFIED PASS (simulated viewer); DEVICE_VALIDATION / VISUAL_ACCEPTANCE / GATE-R7 pending — waiting for the Owner's device test). Owner: penny323mo.
 
-## Directive 08 — visual calibration usability & robustness (branch `feat/d08-vcal-usability`, Draft PR, 2026-12-13)
+## Directive 08 — visual calibration usability & robustness (PR #30 merged as `db544eb`, deployed 2026-12-13 23:45 UTC)
 | Item | Status |
 |---|---|
 | Spec | `docs/DIRECTIVE_08_SPEC.md` (before the fix; Before evidence on the unmodified `42a7cd2`) |
@@ -15,7 +15,11 @@ Last updated: 2026-12-13 (Directive 07 `42a7cd2` deployed — DEPLOYED / LIVE_VE
 | Independent Review Round 2 (`d433c19`) | REQUEST CHANGES — R61 slow look-down reference drift + STEP 4 picture tap as the main action: CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING — `docs/evidence/d08/REPORT.md` §10 |
 | Independent Review Round 3 (`d2441d9`) | REQUEST CHANGES (limited) — R62 (a misaligned first still head blocked a genuine lower re-alignment; no local recovery): 【重新對準呢個位置】 + current-target retry — CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING — `docs/evidence/d08/REPORT.md` §11 |
 | Independent Review Round 4 (`8377a00`) | ACCEPT WITH CONDITIONS — R63 (frames captured before a retry entered the new window) fixed with a frame-time boundary; R64 (the R62 window evidence added 85 ms: "+52 – 68 ms" was really −33 / −17 ms, corrected) — CODE_IMPLEMENTED · LOCAL_TARGETED_VERIFIED (simulated) · CODE_REVIEW_PENDING — `docs/evidence/d08/REPORT.md` §12 |
-| Owner | not merged, not deployed — waiting for the Independent Reviewer and the Owner |
+| Independent Review Round 5 (`d62f115`) | ACCEPTED — R50 – R64 CODE_REVIEW_ACCEPTED (12-case capture-latency matrix, the six R62 recoveries, window start 0 / +16.67 ms, retry keeps records, normal confirmation 400 ms) |
+| Owner | PROTOTYPE_DEPLOYMENT_APPROVED (approved HEAD `d62f115`); no further engineering, no D09 |
+| DEPLOYED | PASS — PR #30 (head = approved `d62f115`) merged as `db544eb` (tree identical to `d62f115`); CI & Deploy run 49180555351: check ✓ 17 s · deploy ✓ 24 s · verify-live ✓ 1 min 58 s (2026-12-13 23:44:33 → 23:47:21 UTC) |
+| LIVE_VERIFIED | PASS — live SHA `db544eb`, build-info / service worker `6c61e1569d09` (was `42a7cd2` / `b135b2ac937d`); verify-live 38 / 38; independent 30 / 30 (23 precache files byte-identical to the local build of the same tree, 4 identical after normalising build constants); PWA upgrade on the real origin through the 「有新版本可以用。」 toast 16 / 16 (calibration, camera profile, preferences, stored record, Home 已校準, LIVE CAMERA, one cache, offline); show entry 6 / 6; six D08 journeys on the live URL 6 / 6 with the SIMULATED viewer (quick calibration, R62 right-target recovery 2/3 kept → done, slow look-down refused, prompts, neutral status + 匯出校準摘要, 重試呢個位置 / 由頭再做), 0 page errors — `docs/evidence/live/live-verification-db544eb.txt`, `docs/evidence/live/d08-deploy-db544eb/`, REPORT §13 |
+| GATE-R7 | GATE-R7_PENDING (DEVICE_VALIDATION_PENDING · VISUAL_ACCEPTANCE_PENDING) — simulated success is not a person's calibration; no claim about the 3D effect |
 
 ## Directive 07 — audit remediation R28 – R37 (branch `feat/d07-audit-remediation`, Draft PR, 2026-12-13)
 | Item | Status |

@@ -1,0 +1,46 @@
+CI & Deploy run 49180555351 (push of merge db544ebf723306c861ce84e603d1ffc52c89bcda to main), 2026-12-13T23:44:33Z → 23:47:21Z
+  check: success 2026-12-13T23:44:35Z → 2026-12-13T23:44:52Z
+  release-full: skipped 2026-12-13T23:44:34Z → 2026-12-13T23:44:33Z
+  deploy: success 2026-12-13T23:44:56Z → 2026-12-13T23:45:20Z
+  verify-live: success 2026-12-13T23:45:22Z → 2026-12-13T23:47:20Z
+
+live sha: db544ebf723306c861ce84e603d1ffc52c89bcda
+PASS  site loads (HTTP 200) — status 200
+PASS  JavaScript executes, app boots
+PASS  build SHA embedded in page = build-info.json — db544ebf723306c861ce84e603d1ffc52c89bcda
+PASS  deployed version is the expected commit — page db544ebf723306c861ce84e603d1ffc52c89bcda vs expected db544ebf723306c861ce84e603d1ffc52c89bcda
+PASS  first launch shows the consumer Welcome screen (Directive 06)
+PASS  default scene is SCENE 00 (Reference Stage)
+PASS  camera side chosen before any calibration (side step)
+PASS  crease: first launch (no segments, no stored line) → 對準摺痕 after the hinge, overlay visible — {"step":"crease","y":null,"basis":null,"layoutY":475.5,"src":"estimated","H":951,"needed":true,"line":475.5}
+PASS  crease: the drawn line IS the projection split — {"step":"crease","y":null,"basis":null,"layoutY":475.5,"src":"estimated","H":951,"needed":true,"line":475.5}
+PASS  crease: ▼ / ▲ move the line AND the split by exactly 1 px — {"c0":475.5,"c1":[476.5,476.5],"c2":[475.5,475.5]}
+PASS  crease: 對準咗 stores the shown split with the viewport height; no longer needed — {"step":"vcal","y":475.5,"basis":951,"layoutY":475.5,"src":"calibrated","H":951,"needed":false,"line":475.5}
+PASS  consumer flow: device → placement → side → scale → hinge → crease → visual calibration (camera step) by taps
+PASS  D06-C: interactive visual calibration STEP 1 is served (camera on, both-eyes line) — {"stage":"natural","bothEyes":true,"text":"第 3/3 步 · 自然觀看位置（1/4）用雙眼自然觀看就得。請望向手機，等鏡頭搵到你個樣。"}
+PASS  synthetic camera (no face): calibration NOT completed, NOT ready, cannot advance (no fake calibration) — {"mode":"dual","setupComplete":false,"axis":false,"dir":false,"ready":false,"nextDisabled":true,"panel":"第 3/3 步 · 自然觀看位置（1/4）用雙眼自然觀看就得。請望向手機，等鏡頭搵到你個樣。"}
+PASS  dual-plane layout active
+PASS  WebGL renders: UPPER viewport has visible content — {"lit":3864,"sig":1749363724}
+PASS  WebGL renders: LOWER viewport has visible content — {"lit":16089,"sig":2321485729}
+PASS  proof object present in the scene graph
+PASS  Reference Stage: static character hero loaded (same-origin VRM)
+PASS  Reference Stage: 3-D dot layers per backdrop (black has none); switching keeps the object position — {"counts":{"surface":900,"world":1545,"hybrid":910,"black":0},"sameObject":true,"hero":"static"}
+PASS  projection matrices update with the eye position — 2.88462
+PASS  world object position stays fixed while the eye moves
+PASS  different eye positions produce different images (parallax)
+PASS  F-04: show mode after an incomplete setup never claims READY — {"ready":false,"complete":false,"chip":"模擬（冇真實追蹤）","toastTxt":[]}
+PASS  UI: post-setup show controls are visible (not auto-hidden; Directive 06 5-control bar)
+PASS  UI: settings sheet opens on tap
+PASS  crease: a different viewport height ignores the stored line and asks again — {"before":{"step":"show","y":475.5,"basis":951,"layoutY":475.5,"src":"calibrated","H":951,"needed":false,"line":475.5},"after":{"step":"show","y":475.5,"basis":951,"layoutY":415.4329073482428,"src":"estimated","H":891,"needed":true,"line":475.5}}
+PASS  crease: back at the measured height the stored line is valid again (not asked) — {"step":"show","y":475.5,"basis":951,"layoutY":475.5,"src":"calibrated","H":951,"needed":false,"line":475.5}
+PASS  WASM face model runs inference on camera frames (≥5 frames; synthetic camera, no face) — {"ready":true,"frames":47,"status":"searching"}
+PASS  PWA manifest readable — Spatial Hologram
+PASS  service worker registered — https://penny323mo.github.io/spatial-hologram-webapp/sw.js
+PASS  OFFLINE READY (every precache entry verified by the SW)
+PASS  exactly one versioned cache = current build (old versions cleaned) — spatial-hologram-6c61e1569d09
+PASS  offline cold reload boots and renders — {"upper":{"lit":167839,"sig":1509963347},"lower":{"lit":314182,"sig":101867593}}
+PASS  crease: the confirmed line persists across a cold reload (returning user is not asked again) — {"step":"home","y":475.5,"basis":951,"layoutY":475.5,"src":"calibrated","H":951,"needed":false,"line":null}
+PASS  no page errors
+PASS  no failed network requests
+PASS  no third-party requests
+38/38 checks passed

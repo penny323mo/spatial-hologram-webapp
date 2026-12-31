@@ -1,0 +1,140 @@
+// D08 PWA upgrade on the LIVE origin (Chromium, persistent profile, fake camera) — adapted from the D07 script.
+// Phase A while 42a7cd2 is live: install its service worker, record its versions, store a returning user's state (the
+// D07 fixture, migrated by 42a7cd2 itself on load). Phase B after the deploy: the installed app is opened again; the
+// update is taken through the REAL UI (the 「有新版本可以用。」 toast and its 「重新載入」 button — no programmatic
+// update() / applyUpdate()); calibration, preferences, the stored record, Home status, LIVE CAMERA (Home → 選場景 → 選角色
+// → 設定 → 開始展示), resource failures, old-cache pollution and an offline reload are checked.
+// Usage: PHASE=A|B PROFILE=<dir> OUT=<dir> [EXPECT_SHA=<sha>] node upgrade-live-d08.mjs
+import { createRequire } from 'node:module';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const require = createRequire('/Users/penny323/Spatial/package.json');
+const { chromium } = require('@playwright/test');
+const URL = 'https://penny323mo.github.io/spatial-hologram-webapp/';
+const OLD = '42a7cd2';
+const { PHASE, PROFILE, OUT } = process.env;
+mkdirSync(OUT, { recursive: true });
+const FX = JSON.parse(readFileSync('/Users/penny323/Spatial/tests/e2e/fixtures/d07-storage.json', 'utf8'));
+const ctx = await chromium.launchPersistentContext(PROFILE, { headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'], viewport: { width: 669, height: 951 }, deviceScaleFactor: 1, hasTouch: true, permissions: ['camera'] });
+const page = ctx.pages()[0] ?? (await ctx.newPage());
+const errors = [], failed = [], bad = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('requestfailed', (r) => failed.push({ url: r.url(), error: r.failure()?.errorText ?? null }));
+page.on('response', (r) => { if (r.status() >= 400) bad.push({ url: r.url(), status: r.status() }); });
+const t0 = Date.now();
+const out = { phase: PHASE, url: URL, at: new Date().toISOString(), checks: [], errors, failedRequests: failed, httpErrors: bad, timeline: [] };
+const mark = (what) => out.timeline.push({ what, sinceStartS: +((Date.now() - t0) / 1000).toFixed(1), at: new Date().toISOString() });
+const check = (name, ok, detail) => { out.checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} — ${JSON.stringify(detail)?.slice(0, 300)}`); };
+const save = () => writeFileSync(`${OUT}/phase-${PHASE}.json`, JSON.stringify(out, null, 1));
+const ready = () => page.waitForFunction(() => window.__spatial?.app?.offline?.state?.kind === 'ready', null, { timeout: 180000 });
+const info = () => page.evaluate(async () => ({ build: document.documentElement.dataset.build, sw: window.__spatial.app.offline.state.version ?? null, offline: window.__spatial.app.offline.state.kind, controller: navigator.serviceWorker.controller?.scriptURL ?? null, caches: (await caches.keys()).filter((k) => k.startsWith('spatial-hologram-')), step: window.__spatial.setup.step, homeStatus: document.querySelector('[data-testid=home-cal-status]')?.textContent ?? null }));
+const storage = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('spatial-hologram')).map((k) => [k, localStorage.getItem(k)])));
+const versions = () => page.evaluate(async () => {
+  const bi = await (await fetch(`build-info.json?ts=${Date.now()}`, { cache: 'no-store' })).json();
+  const sw = await (await fetch(`sw.js?ts=${Date.now()}`, { cache: 'no-store' })).text();
+  const pre = JSON.parse(sw.match(/const PRECACHE = \/\*\*[^*]*\*\/ \((\[.*?\])\);/s)?.[1] ?? '[]');
+  return { buildInfo: bi, swVersion: sw.match(/const VERSION = '([0-9a-f]+)'/)?.[1] ?? null, precacheEntries: pre.length, precache: pre, swBytes: sw.length };
+});
+const tap = async (loc) => { const el = typeof loc === 'string' ? page.getByTestId(loc) : loc; await el.waitFor({ state: 'visible', timeout: 60000 }); const b = await el.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+const shot = (n) => page.screenshot({ path: `${OUT}/${PHASE}-${n}.png` });
+try {
+  if (PHASE === 'A') {
+    await page.goto(URL);
+    await ready();
+    mark('old release installed (offline ready)');
+    out.installed = await info();
+    out.versions = await versions();
+    writeFileSync(`${OUT}/A-live-build-info-${OLD}.json`, JSON.stringify(out.versions.buildInfo, null, 1));
+    // a returning user: the stored setting of a real quick calibration (fixture captured on af7bc2f), the pre-D07
+    // diagnostic record, preferences (scene meadow), welcomed — then 42a7cd2 itself loads (and migrates) them
+    await page.evaluate((fx) => {
+      localStorage.setItem('spatial-hologram.calibration', JSON.stringify(fx.calibration));
+      localStorage.setItem('spatial-hologram.visual-calibration', JSON.stringify(fx.visualRecordV2));
+      localStorage.setItem('spatial-hologram.experience', JSON.stringify({ scene: 'meadow', motion: 'Idle', tracking: true, controls: true, shown: false }));
+      localStorage.setItem('spatial-hologram.welcomed', '1');
+    }, FX);
+    await page.reload();
+    await ready();
+    await page.waitForTimeout(1500);
+    out.old = await info();
+    out.storage = await storage();
+    await shot('old-home');
+    check(`old release ${OLD} live and installed (its service worker controls the page)`, out.old.build?.startsWith(OLD) && !!out.old.controller && out.versions.buildInfo.sha.startsWith(OLD), { ...out.old, swVersion: out.versions.swVersion, precacheEntries: out.versions.precacheEntries });
+    check('old release: Home shows the calibrated state', /已校準/.test(out.old.homeStatus ?? '') && !/未校準/.test(out.old.homeStatus ?? ''), out.old.homeStatus);
+  } else {
+    const A = JSON.parse(readFileSync(`${OUT}/phase-A.json`, 'utf8'));
+    await page.goto(URL);
+    await page.waitForFunction(() => window.__spatial?.app?.offline, null, { timeout: 120000 });
+    mark('installed app opened');
+    out.first = await info();
+    check(`first open still served by the installed old release (${OLD})`, out.first.build?.startsWith(OLD), out.first);
+    // the REAL update path: the navigation lets the browser check sw.js; the app offers the waiting version as a toast
+    const toastBtn = page.locator('.toast button', { hasText: '重新載入' });
+    const offered = await toastBtn.waitFor({ state: 'visible', timeout: 180000 }).then(() => true).catch(() => false);
+    mark('toast offered');
+    out.toast = offered ? await page.locator('.toast').first().textContent() : null;
+    check('the installed app offers the new version (toast 「有新版本可以用。」 + 「重新載入」)', offered && /有新版本可以用/.test(out.toast ?? ''), out.toast);
+    await shot('update-toast');
+    await Promise.all([page.waitForEvent('load', { timeout: 120000 }), tap(toastBtn)]);
+    await ready();
+    await page.waitForTimeout(1500);
+    mark('updated (reloaded by the toast button)');
+    out.after = await info();
+    out.versions = await versions();
+    out.expectSha = process.env.EXPECT_SHA;
+    check('updated build = the deployed commit (page + build-info.json)', out.after.build === process.env.EXPECT_SHA && out.versions.buildInfo.sha === process.env.EXPECT_SHA, { page: out.after.build, buildInfo: out.versions.buildInfo });
+    check('service worker version = build-info version, and it changed', out.after.sw === out.versions.buildInfo.version && out.after.sw === out.versions.swVersion && out.after.sw !== A.versions.swVersion, { old: A.versions.swVersion, now: out.after.sw });
+    check('exactly one versioned cache = the new service worker (no old cache left)', out.after.caches.length === 1 && out.after.caches[0] === `spatial-hologram-${out.after.sw}`, out.after.caches);
+    // every script / style the updated page loaded is one of the NEW precache entries (no stale asset)
+    const assets = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/assets\//.test(n)).map((n) => n.replace(/^.*?\/spatial-hologram-webapp\//, '').split('?')[0]));
+    const stale = assets.filter((a) => !out.versions.precache.includes(a));
+    check('no stale asset: every /assets/ file loaded after the update is in the new precache list', stale.length === 0, { loaded: assets.length, stale });
+    const st = await storage();
+    out.storage = st;
+    const calA = JSON.parse(A.storage['spatial-hologram.calibration']), calB = JSON.parse(st['spatial-hologram.calibration']);
+    const keep = ['deviceProfile', 'hingeAngleDeg', 'foldYCss', 'foldBasisHCss', 'cameraSideWhenUp', 'setupComplete', 'deviceConfirmed'];
+    check('calibration kept (device, hinge, crease, side, setup)', keep.every((k) => JSON.stringify(calA[k]) === JSON.stringify(calB[k])), Object.fromEntries(keep.map((k) => [k, calB[k]])));
+    const po = (c) => { const o = c.cameraProfiles.other; return { axisCalibrated: o.axisCalibrated, axisVersion: o.axisVersion, directionConfirmed: o.directionConfirmed, centreCalibrated: o.centreCalibrated, xCorrectionMm: o.xCorrectionMm, hfovDeg: o.hfovDeg, depthScale: o.depthScale }; };
+    check('the calibrated camera profile kept (not invalidated); D08 calibrationLevel = full (null) for a stored setting', JSON.stringify(po(calA)) === JSON.stringify(po(calB)) && po(calB).axisCalibrated && (calB.cameraProfiles.other.calibrationLevel ?? null) === null, { ...po(calB), calibrationLevel: calB.cameraProfiles.other.calibrationLevel });
+    check('preferences kept (scene meadow)', JSON.parse(st['spatial-hologram.experience'] ?? '{}').scene === 'meadow', st['spatial-hologram.experience']);
+    const vrA = JSON.parse(A.storage['spatial-hologram.visual-calibration'] ?? 'null'), vrB = JSON.parse(st['spatial-hologram.visual-calibration'] ?? 'null');
+    check('stored diagnostic record kept (version 3, same records, no deviceId / raw eye data)', !!vrB && vrB.version === 3 && (vrB.records?.length ?? -1) === (vrA?.records?.length ?? -2) && !/deviceId|filtered|"eye"|ipd/i.test(JSON.stringify(vrB)), { version: vrB?.version, records: vrB?.records?.length, keys: vrB ? Object.keys(vrB) : null });
+    check('Home: calibrated', /已校準/.test(out.after.homeStatus ?? '') && !/未校準/.test(out.after.homeStatus ?? ''), { before: A.old.homeStatus, after: out.after.homeStatus });
+    await shot('new-home');
+    // Home → 選場景 → 選角色 → 體驗設定 → 開始展示 (LIVE CAMERA, fake camera) — real taps
+    await tap('home-start');
+    await page.getByTestId('builder-scene').waitFor({ state: 'visible', timeout: 60000 });
+    await page.waitForTimeout(600); await shot('builder-scene');
+    out.builderScene = await page.getByTestId('builder-step').textContent().catch(() => null);
+    await tap('builder-next');
+    await page.getByTestId('builder-character').waitFor({ state: 'visible', timeout: 60000 });
+    await page.waitForTimeout(1500); await shot('builder-character');
+    out.builderCharacter = { step: await page.getByTestId('builder-step').textContent().catch(() => null), state: await page.getByTestId('char-state').textContent().catch(() => null) };
+    await tap('builder-next');
+    await page.waitForTimeout(600); await shot('builder-settings');
+    out.builderSettings = await page.getByTestId('builder-step').textContent().catch(() => null);
+    await tap('builder-go');
+    const live = await page.waitForFunction(() => { const w = window.__spatial; const c = w.setup.camCheck; return w.app.tracking.mode === 'LIVE CAMERA' && c && c.state !== 'checking'; }, null, { timeout: 120000 }).then(() => true).catch(() => false);
+    const f0 = await page.evaluate(() => window.__spatial.app.tracking.stats.processedFrames);
+    await page.waitForTimeout(4000);
+    const s = await page.evaluate(() => { const w = window.__spatial, t = w.app.tracking, c = w.setup.camCheck; return { step: w.setup.step, mode: t.mode, camera: t.camera.state, camCheck: c ? { state: c.state, match: c.match ?? null } : null, frames: t.stats.processedFrames, bound: w.app.cal.cameraProfiles.other.boundDeviceId !== null, scene: w.app.scene?.id ?? null }; });
+    out.live = { ...s, framesIn4s: s.frames - f0 };
+    mark('show (LIVE CAMERA)');
+    check('scene → character → settings → 開始展示 reached the show by taps', ['scene', 'character', 'settings'].every(Boolean) && live, { scene: out.builderScene, character: out.builderCharacter, settings: out.builderSettings });
+    check('LIVE CAMERA after the upgrade: the camera is verified with the stored profile and frames are processed', live && s.mode === 'LIVE CAMERA' && s.camCheck?.state === 'ok' && s.bound && out.live.framesIn4s > 0, out.live);
+    await shot('show-live');
+    await ctx.setOffline(true);
+    await page.reload();
+    const off = await page.waitForFunction(() => window.__spatial?.app?.layout, null, { timeout: 60000 }).then(() => true).catch(() => false);
+    const offBuild = off ? await page.evaluate(() => document.documentElement.dataset.build) : null;
+    check('offline cold reload boots the new version from the cache', off && offBuild === process.env.EXPECT_SHA, offBuild);
+    await ctx.setOffline(false);
+  }
+} catch (e) {
+  check(`aborted: ${String(e?.message ?? e).split('\n')[0]}`, false, null);
+}
+check('no page errors', errors.length === 0, errors);
+const realFailed = failed.filter((f) => !(PHASE === 'B' && /ERR_INTERNET_DISCONNECTED/.test(f.error ?? '')));
+check('no failed resource loads / HTTP errors (offline-phase disconnects excluded)', realFailed.length === 0 && bad.length === 0, { failed: realFailed, http: bad });
+save();
+await ctx.close();
+console.log(`${out.checks.filter((c) => c.ok).length}/${out.checks.length} checks passed`);

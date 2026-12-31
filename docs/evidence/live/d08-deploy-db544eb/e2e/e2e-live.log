@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 [duo-chromium] › tests/e2e/d08-review1.spec.ts:360:1 › A + B — a neutral stable status; the summary while tracking is lost, and from 設定 after 取消 (11.0s)
+  ✓  2 [duo-chromium] › tests/e2e/d08-review2.spec.ts:220:1 › R61 — slow look-down (900 ms) → refused → back to the picture → the picture tap completes (16.4s)
+  ✓  3 [duo-chromium] › tests/e2e/d08-review2.spec.ts:263:1 › R61 UX — the STEP 4 prompts: watch the line, keep watching and tap the picture; a normal picture-tap journey (10.9s)
+  ✓  4 [duo-chromium] › tests/e2e/d08-review3.spec.ts:218:1 › R62 — first stop 6 mm off → lower viewing height on the sight plane → realign → 重新對準呢個位置 → 校準完成 (15.2s)
+  ✓  5 [duo-chromium] › tests/e2e/d08-review3.spec.ts:275:1 › R62c — every STEP 4 target offers 「重試呢個位置」 (≥ 44 px, never over the picture or across the crease) (7.2s)
+  ✓  6 [duo-chromium] › tests/e2e/d08-vcal.spec.ts:214:1 › A — success journey: titles, one status, recorded feedback, pattern never covered, buttons ≥ 44 px, ≤ 12 taps (11.2s)
+
+  6 passed (1.3m)

@@ -1,0 +1,317 @@
+{
+ "phase": "live-db544eb",
+ "A": {
+  "cards": {
+   "centre": {
+    "step": "vcal",
+    "stage": "sight-centre",
+    "title": "第 3/3 步 · 多視點確認 · 中間（1/3）●●●",
+    "text": "坐返正中。望住條光線，直到佢變成一直線。",
+    "hold": "◉ 追蹤穩定：保持望住條線，輕觸畫面確認。",
+    "holdOk": false,
+    "kind": "stable",
+    "aligned": {
+     "enabled": true
+    },
+    "records": [],
+    "visible": [
+     "vc-back",
+     "vc-retry-target",
+     "vc-retry",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry-target",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry",
+       "w": 74,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-export",
+       "w": 74,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-aligned",
+       "w": 270,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 270,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   },
+   "left": {
+    "step": "vcal",
+    "stage": "sight-left",
+    "title": "第 3/3 步 · 多視點確認 · 左邊（2/3）✓●●",
+    "text": "慢慢向左移。望住條光線，直到佢變成一直線。",
+    "hold": "◉ 追蹤穩定：保持望住條線，輕觸畫面確認。",
+    "holdOk": false,
+    "kind": "stable",
+    "aligned": {
+     "enabled": true
+    },
+    "records": [
+     "centre"
+    ],
+    "visible": [
+     "vc-back",
+     "vc-retry-target",
+     "vc-retry",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry-target",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry",
+       "w": 74,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-export",
+       "w": 74,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-aligned",
+       "w": 270,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 270,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   },
+   "right": {
+    "step": "vcal",
+    "stage": "sight-right",
+    "title": "第 3/3 步 · 多視點確認 · 右邊（3/3）✓✓●",
+    "text": "而家慢慢向右移。望住條光線，直到佢變成一直線。\n左邊已記錄：距離中間 7.9 厘米（按畫面幾何預期大約 8.0 厘米）。",
+    "hold": "◉ 追蹤穩定：保持望住條線，輕觸畫面確認。",
+    "holdOk": false,
+    "kind": "stable",
+    "aligned": {
+     "enabled": true
+    },
+    "records": [
+     "centre",
+     "left"
+    ],
+    "visible": [
+     "vc-back",
+     "vc-retry-target",
+     "vc-retry",
+     "vc-export",
+     "vc-estimate",
+     "vc-cancel",
+     "vc-aligned",
+     "vc-hide"
+    ],
+    "cover": {
+     "hits": 0,
+     "n": 6,
+     "crossesFold": false,
+     "btns": [
+      {
+       "id": "vc-back",
+       "w": 59,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry-target",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-retry",
+       "w": 74,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-export",
+       "w": 74,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-estimate",
+       "w": 98,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-cancel",
+       "w": 50,
+       "h": 44,
+       "bottom": 72
+      },
+      {
+       "id": "vc-aligned",
+       "w": 270,
+       "h": 48,
+       "bottom": 11
+      },
+      {
+       "id": "vc-hide",
+       "w": 270,
+       "h": 48,
+       "bottom": 11
+      }
+     ]
+    }
+   }
+  },
+  "calibrationTaps": 8,
+  "stored": {
+   "role": "other",
+   "xCorrectionMm": 0,
+   "hfovDeg": 62,
+   "depthScale": 1,
+   "ipdMm": 63,
+   "level": null,
+   "axisCalibrated": true,
+   "setupComplete": true,
+   "vcal": {
+    "result": "unchanged",
+    "confidence": "high",
+    "solve": {
+     "outcome": "unchanged",
+     "code": "ok",
+     "consistency": {
+      "bLeftMm": 1.024746316087427,
+      "bRightMm": -1.0270937851467599,
+      "residLeftMm": 1.0259200506170933,
+      "residRightMm": -1.0259200506170933,
+      "tolLRMm": 10.536469348510183,
+      "spanTrackedMm": 157.99880647169428,
+      "spanExpectedMm": 160.0506465729285,
+      "bCentreMm": 0.060734688342483016,
+      "tolLCMm": 8.096661799001282,
+      "tolRCMm": 8.096661799001282
+     },
+     "offsetMm": 0,
+     "sdOffsetMm": 1.414213562373095,
+     "check": {
+      "residCurrentMm": 0.060734688342480025,
+      "residChosenMm": 0.060734688342480025,
+      "pass": true,
+      "absLimitMm": 5,
+      "absPass": true,
+      "regressionMm": 0,
+      "regressionLimitMm": 2,
+      "regressionPass": true
+     },
+     "fitScale": 0.9369261695974617,
+     "sdScale": 0.08694621606473162,
+     "reason": "the current setting agrees within the aim tolerance",
+     "depth": {
+      "dHat": 1.0156769147799714,
+      "impliedHfovDeg": 62.78978521737612,
+      "sensMm": 132.93474212833456,
+      "inRange": true,
+      "bStarMm": -0.0011737345296679216
+     }
+    }
+   }
+  },
+  "contradictions": 0,
+  "statusSequence": [
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 0%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 20%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 30%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 50%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 60%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 70%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 80%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 90%",
+   "sight-centre|tracking|d|◌ 正在追蹤 · 停定… 100%",
+   "sight-centre|stable|E|◉ 追蹤穩定：保持望住條線，輕觸畫面確認。",
+   "sight-left|recorded|d|✓ 中間位置已成功記錄（1/3）",
+   "sight-left|stable|E|◉ 追蹤穩定：保持望住條線，輕觸畫面確認。",
+   "sight-right|recorded|d|✓ 左邊位置已成功記錄（2/3）",
+   "sight-right|stable|E|◉ 追蹤穩定：保持望住條線，輕觸畫面確認。",
+   "sight-right|stable|E|◉ 追蹤穩定：保持望住條線，輕觸畫面確認。"
+  ]
+ }
+}

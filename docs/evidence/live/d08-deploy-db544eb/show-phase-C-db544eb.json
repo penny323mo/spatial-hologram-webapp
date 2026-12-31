@@ -1,0 +1,147 @@
+{
+ "phase": "C",
+ "url": "https://penny323mo.github.io/spatial-hologram-webapp/",
+ "at": "2026-12-13T23:55:23.859Z",
+ "checks": [
+  {
+   "name": "the upgraded profile opens the deployed build",
+   "ok": true,
+   "detail": "db544ebf723306c861ce84e603d1ffc52c89bcda"
+  },
+  {
+   "name": "at 開始展示 the camera check is decided (verified, or the one-time 「係同一個鏡頭」 question for a new deviceId)",
+   "ok": true,
+   "detail": {
+    "first": "confirm",
+    "camCheck": {
+     "state": "confirm",
+     "reason": "confirm",
+     "match": "probable"
+    }
+   }
+  },
+  {
+   "name": "「係同一個鏡頭」 (one tap) verifies the camera; the stored calibration is kept",
+   "ok": true,
+   "detail": {
+    "camCheck": {
+     "state": "ok",
+     "match": "probable"
+    },
+    "stillCalibrated": true,
+    "bound": true
+   }
+  },
+  {
+   "name": "繼續展示 enters the show with LIVE CAMERA (frames processed)",
+   "ok": true,
+   "detail": {
+    "step": "show",
+    "mode": "LIVE CAMERA",
+    "camera": "active",
+    "frames": 44,
+    "body": "show",
+    "framesIn3s": 22
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "no failed resource loads / HTTP errors",
+   "ok": true,
+   "detail": {
+    "failed": [],
+    "http": []
+   }
+  }
+ ],
+ "errors": [],
+ "failedRequests": [],
+ "httpErrors": [],
+ "trail": [
+  {
+   "before": "home-start",
+   "step": "home",
+   "visible": [
+    "home",
+    "home-cover",
+    "home-cal-status",
+    "home-start",
+    "home-resume",
+    "home-settings"
+   ]
+  },
+  {
+   "before": "builder-next",
+   "step": "builder",
+   "visible": [
+    "builder",
+    "builder-step",
+    "builder-scene",
+    "builder-back",
+    "builder-next"
+   ]
+  },
+  {
+   "before": "builder-next",
+   "step": "builder",
+   "visible": [
+    "builder",
+    "builder-step",
+    "builder-character",
+    "builder-back",
+    "builder-next"
+   ]
+  },
+  {
+   "before": "builder-go",
+   "step": "builder",
+   "visible": [
+    "builder",
+    "builder-step",
+    "builder-settings",
+    "builder-back",
+    "builder-go"
+   ]
+  },
+  {
+   "before": "cam-confirm",
+   "step": "position",
+   "visible": []
+  },
+  {
+   "before": "hud-continue",
+   "step": "position",
+   "visible": [
+    "hud-continue",
+    "hud-recalibrate",
+    "hud-problems",
+    "hud-export"
+   ]
+  }
+ ],
+ "cameraCheck": {
+  "state": "confirm",
+  "reason": "confirm",
+  "match": "probable"
+ },
+ "afterConfirm": {
+  "camCheck": {
+   "state": "ok",
+   "match": "probable"
+  },
+  "stillCalibrated": true,
+  "bound": true
+ },
+ "show": {
+  "step": "show",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "frames": 44,
+  "body": "show",
+  "framesIn3s": 22
+ }
+}

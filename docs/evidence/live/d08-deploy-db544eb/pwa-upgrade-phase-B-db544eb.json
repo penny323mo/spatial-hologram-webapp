@@ -1,0 +1,283 @@
+{
+ "phase": "B",
+ "url": "https://penny323mo.github.io/spatial-hologram-webapp/",
+ "at": "2026-12-13T23:47:32.376Z",
+ "checks": [
+  {
+   "name": "first open still served by the installed old release (42a7cd2)",
+   "ok": true,
+   "detail": {
+    "build": "42a7cd2e675702489f120390101195c8181545e0",
+    "sw": "b135b2ac937d",
+    "offline": "ready",
+    "controller": "https://penny323mo.github.io/spatial-hologram-webapp/sw.js",
+    "caches": [
+     "spatial-hologram-b135b2ac937d"
+    ],
+    "step": "home",
+    "homeStatus": "● 已校準 · 頭部追蹤可用"
+   }
+  },
+  {
+   "name": "the installed app offers the new version (toast 「有新版本可以用。」 + 「重新載入」)",
+   "ok": true,
+   "detail": "有新版本可以用。重新載入"
+  },
+  {
+   "name": "updated build = the deployed commit (page + build-info.json)",
+   "ok": true,
+   "detail": {
+    "page": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+    "buildInfo": {
+     "version": "6c61e1569d09",
+     "sha": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+     "files": 26,
+     "builtAt": "2026-12-13T23:44:48.632Z"
+    }
+   }
+  },
+  {
+   "name": "service worker version = build-info version, and it changed",
+   "ok": true,
+   "detail": {
+    "old": "b135b2ac937d",
+    "now": "6c61e1569d09"
+   }
+  },
+  {
+   "name": "exactly one versioned cache = the new service worker (no old cache left)",
+   "ok": true,
+   "detail": [
+    "spatial-hologram-6c61e1569d09"
+   ]
+  },
+  {
+   "name": "no stale asset: every /assets/ file loaded after the update is in the new precache list",
+   "ok": true,
+   "detail": {
+    "loaded": 4,
+    "stale": []
+   }
+  },
+  {
+   "name": "calibration kept (device, hinge, crease, side, setup)",
+   "ok": true,
+   "detail": {
+    "deviceProfile": "iphone-duo-inner",
+    "hingeAngleDeg": 120,
+    "foldYCss": 475.5,
+    "foldBasisHCss": 951,
+    "cameraSideWhenUp": "left",
+    "setupComplete": true,
+    "deviceConfirmed": true
+   }
+  },
+  {
+   "name": "the calibrated camera profile kept (not invalidated); D08 calibrationLevel = full (null) for a stored setting",
+   "ok": true,
+   "detail": {
+    "axisCalibrated": true,
+    "axisVersion": 3,
+    "directionConfirmed": true,
+    "centreCalibrated": true,
+    "xCorrectionMm": 0,
+    "hfovDeg": 62,
+    "depthScale": 1
+   }
+  },
+  {
+   "name": "preferences kept (scene meadow)",
+   "ok": true,
+   "detail": "{\"scene\":\"meadow\",\"motion\":\"Idle\",\"tracking\":true,\"controls\":true,\"shown\":false}"
+  },
+  {
+   "name": "stored diagnostic record kept (version 3, same records, no deviceId / raw eye data)",
+   "ok": true,
+   "detail": {
+    "version": 3,
+    "records": 3,
+    "keys": [
+     "version",
+     "key",
+     "result",
+     "confidence",
+     "steps",
+     "resets",
+     "solve",
+     "records",
+     "at"
+    ]
+   }
+  },
+  {
+   "name": "Home: calibrated",
+   "ok": true,
+   "detail": {
+    "before": "● 已校準 · 頭部追蹤可用",
+    "after": "● 已校準 · 頭部追蹤可用"
+   }
+  },
+  {
+   "name": "scene → character → settings → 開始展示 reached the show by taps",
+   "ok": true,
+   "detail": {
+    "scene": "1/3",
+    "character": {
+     "step": "2/3",
+     "state": ""
+    },
+    "settings": "3/3"
+   }
+  },
+  {
+   "name": "LIVE CAMERA after the upgrade: the camera is verified with the stored profile and frames are processed",
+   "ok": true,
+   "detail": {
+    "step": "position",
+    "mode": "LIVE CAMERA",
+    "camera": "active",
+    "camCheck": {
+     "state": "ok",
+     "match": "legacy"
+    },
+    "frames": 16,
+    "bound": true,
+    "scene": 2,
+    "framesIn4s": 16
+   }
+  },
+  {
+   "name": "offline cold reload boots the new version from the cache",
+   "ok": true,
+   "detail": "db544ebf723306c861ce84e603d1ffc52c89bcda"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "no failed resource loads / HTTP errors (offline-phase disconnects excluded)",
+   "ok": true,
+   "detail": {
+    "failed": [],
+    "http": []
+   }
+  }
+ ],
+ "errors": [],
+ "failedRequests": [],
+ "httpErrors": [],
+ "timeline": [
+  {
+   "what": "installed app opened",
+   "sinceStartS": 1.5,
+   "at": "2026-12-13T23:47:33.872Z"
+  },
+  {
+   "what": "toast offered",
+   "sinceStartS": 32.1,
+   "at": "2026-12-13T23:48:04.459Z"
+  },
+  {
+   "what": "updated (reloaded by the toast button)",
+   "sinceStartS": 36.2,
+   "at": "2026-12-13T23:48:08.591Z"
+  },
+  {
+   "what": "show (LIVE CAMERA)",
+   "sinceStartS": 52.9,
+   "at": "2026-12-13T23:48:25.263Z"
+  }
+ ],
+ "first": {
+  "build": "42a7cd2e675702489f120390101195c8181545e0",
+  "sw": "b135b2ac937d",
+  "offline": "ready",
+  "controller": "https://penny323mo.github.io/spatial-hologram-webapp/sw.js",
+  "caches": [
+   "spatial-hologram-b135b2ac937d"
+  ],
+  "step": "home",
+  "homeStatus": "● 已校準 · 頭部追蹤可用"
+ },
+ "toast": "有新版本可以用。重新載入",
+ "after": {
+  "build": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+  "sw": "6c61e1569d09",
+  "offline": "ready",
+  "controller": "https://penny323mo.github.io/spatial-hologram-webapp/sw.js",
+  "caches": [
+   "spatial-hologram-6c61e1569d09"
+  ],
+  "step": "home",
+  "homeStatus": "● 已校準 · 頭部追蹤可用"
+ },
+ "versions": {
+  "buildInfo": {
+   "version": "6c61e1569d09",
+   "sha": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+   "files": 26,
+   "builtAt": "2026-12-13T23:44:48.632Z"
+  },
+  "swVersion": "6c61e1569d09",
+  "precacheEntries": 27,
+  "precache": [
+   "./",
+   "assets/index-BQPcZCKV.js",
+   "assets/index-BQTYEP8x.css",
+   "assets/three-B6c24-1o.js",
+   "assets/virtual-observer-Cez6YIBi.js",
+   "assets/vision_bundle-CnWbrpHF.js",
+   "assets/vrm-D9WqPePA.js",
+   "characters/seed-san.vrm",
+   "characters/thumbs/mint.jpg",
+   "characters/thumbs/seed-san.jpg",
+   "characters/thumbs/shibu.jpg",
+   "characters/thumbs/shino.jpg",
+   "characters/thumbs/vita.jpg",
+   "characters/thumbs/vivi.jpg",
+   "icons/apple-touch-icon.png",
+   "icons/icon-192.png",
+   "icons/icon-512-maskable.png",
+   "icons/icon-512.png",
+   "index.html",
+   "manifest.webmanifest",
+   "mediapipe/LICENSE.txt",
+   "mediapipe/vision_wasm_internal.js",
+   "mediapipe/vision_wasm_internal.wasm",
+   "models/face_landmarker.task",
+   "scenes/thumbs/dots.jpg",
+   "scenes/thumbs/garden.jpg",
+   "scenes/thumbs/meadow.jpg"
+  ],
+  "swBytes": 4317
+ },
+ "expectSha": "db544ebf723306c861ce84e603d1ffc52c89bcda",
+ "storage": {
+  "spatial-hologram.calibration": "{\"version\":5,\"deviceConfirmed\":true,\"setupComplete\":true,\"developerMode\":false,\"cameraSideWhenUp\":\"left\",\"cameraRefOrientation\":\"landscape-primary\",\"cameraPanelMode\":\"auto\",\"cameraEdgeInsetMm\":6,\"cameraFromFoldMm\":18,\"cameraFoldAligned\":false,\"bendRadiusMm\":2,\"scaleMode\":\"auto\",\"rulerMmPerCssPx\":null,\"rulerRefCssW\":null,\"fullPanelConfirmed\":false,\"stageDepthFraction\":0.28,\"deviceProfile\":\"iphone-duo-inner\",\"displayMode\":\"dual\",\"hingeAngleDeg\":120,\"manualAngleSet\":true,\"hingeMode\":\"manual\",\"fixedAngleDeg\":110,\"imuModel\":null,\"imuScreenOrientation\":null,\"foldYCss\":475.5,\"foldBasisHCss\":951,\"mmPerCssPx\":0.1658191677964334,\"hingeGapMm\":0,\"cameraProfiles\":{\"inner\":{\"plane\":\"upper\",\"xMm\":0,\"yMm\":-1,\"pitchDeg\":0,\"hfovDeg\":62,\"rotation\":0,\"mirrorX\":true,\"depthScale\":1,\"k1\":0,\"calibrated\":false,\"calibratedAt\":null,\"mount\":\"model\",\"axisCalibrated\":false,\"xCorrectionMm\":0,\"xGain\":1,\"axisPanel\":null,\"distanceCalibrated\":false,\"axisVersion\":0,\"directionConfirmed\":false,\"centreCalibrated\":false,\"centreResidualMm\":null,\"centreBasisWmm\":null,\"version\":1},\"outer\":{\"plane\":\"upper\",\"xMm\":0,\"yMm\":-1,\"pitchDeg\":0,\"hfovDeg\":62,\"rotation\":0,\"mirrorX\":true,\"depthScale\":1,\"k1\":0,\"calibrated\":false,\"calibratedAt\":null,\"mount\":\"model\",\"axisCalibrated\":false,\"xCorrectionMm\":0,\"xGain\":1,\"axisPanel\":null,\"distanceCalibrated\":false,\"axisVersion\":0,\"directionConfirmed\":false,\"centreCalibrated\":false,\"centreResidualMm\":null,\"centreBasisWmm\":null,\"version\":1},\"other\":{\"plane\":\"upper\",\"xMm\":0,\"yMm\":-1,\"pitchDeg\":0,\"hfovDeg\":62,\"rotation\":0,\"mirrorX\":true,\"depthScale\":1,\"k1\":0,\"calibrated\":false,\"calibratedAt\":null,\"mount\":\"model\",\"axisCalibrated\":true,\"xCorrectionMm\":0,\"xGain\":1,\"axisPanel\":null,\"distanceCalibrated\":false,\"axisVersion\":3,\"directionConfirmed\":true,\"centreCalibrated\":true,\"centreResidualMm\":null,\"centreBasisWmm\":110.93302325581395,\"version\":1}},\"cameraAssignments\":{},\"cameraSelection\":\"auto\",\"resolutionProfile\":\"B\",\"faceLight\":\"off\",\"keepOut\":\"none\",\"preprocess\":\"off\",\"ipdMm\":63,\"worldScale\":1,\"smoothMinCutoff\":1.2,\"smoothBeta\":0.04}",
+  "spatial-hologram.experience": "{\"scene\":\"meadow\",\"motion\":\"Idle\",\"tracking\":true,\"controls\":true,\"shown\":false}",
+  "spatial-hologram.visual-calibration": "{\"version\":3,\"key\":\"iphone-duo-inner|669x951|landscape-primary|other|manual\",\"result\":\"unchanged\",\"confidence\":\"high\",\"steps\":{\"lines\":\"confirmed\",\"ground\":\"confirmed\",\"sight\":\"confirmed\"},\"resets\":[],\"solve\":{\"outcome\":\"unchanged\",\"code\":\"ok\",\"consistency\":{\"bLeftMm\":0.04723878388297742,\"bRightMm\":-0.030775762776158455,\"residLeftMm\":0.03900727332956794,\"residRightMm\":-0.03900727332956794,\"tolLRMm\":10.536469348510183,\"spanTrackedMm\":159.97263202626934,\"spanExpectedMm\":160.0506465729285},\"offsetMm\":0,\"sdOffsetMm\":1.414213562373095,\"check\":{\"residCurrentMm\":-0.0015116279070137573,\"residChosenMm\":-0.0015116279070137573,\"pass\":true},\"fitScale\":0.9976018227336774,\"sdScale\":0.08694621606473162,\"reason\":\"the current setting agrees within the aim tolerance\"},\"records\":[{\"side\":\"centre\",\"role\":\"check\",\"at\":1797095440883,\"residualMm\":0.00018267162204933478,\"hold\":{\"frames\":8,\"spreadMm\":0}},{\"side\":\"left\",\"role\":\"fit\",\"at\":1797095442670,\"residualMm\":-0.0057085379513712835,\"hold\":{\"frames\":9,\"spreadMm\":0.060547356083379134}},{\"side\":\"right\",\"role\":\"fit\",\"at\":1797095444483,\"residualMm\":0.003719075627035664,\"hold\":{\"frames\":8,\"spreadMm\":0.009710640345314547}}],\"at\":1797095444507}",
+  "spatial-hologram.character": "characters/seed-san.vrm",
+  "spatial-hologram.welcomed": "1"
+ },
+ "builderScene": "1/3",
+ "builderCharacter": {
+  "step": "2/3",
+  "state": ""
+ },
+ "builderSettings": "3/3",
+ "live": {
+  "step": "position",
+  "mode": "LIVE CAMERA",
+  "camera": "active",
+  "camCheck": {
+   "state": "ok",
+   "match": "legacy"
+  },
+  "frames": 16,
+  "bound": true,
+  "scene": 2,
+  "framesIn4s": 16
+ }
+}

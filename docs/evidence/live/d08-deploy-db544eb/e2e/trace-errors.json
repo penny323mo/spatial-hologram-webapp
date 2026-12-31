@@ -1,0 +1,50 @@
+{
+ "d08-review1-A-B-—-a-neutra-31af5-s-lost-and-from-設定-after-取消-duo-chromium": {
+  "pageErrors": [],
+  "consoleErrors": [],
+  "networkRequests": 76,
+  "failedOrHttpError": []
+ },
+ "d08-review2-R61-UX-—-the-S-1bb7d--normal-picture-tap-journey-duo-chromium": {
+  "pageErrors": [],
+  "consoleErrors": [],
+  "networkRequests": 61,
+  "failedOrHttpError": []
+ },
+ "d08-review2-R61-—-slow-loo-970ed-→-the-picture-tap-completes-duo-chromium": {
+  "pageErrors": [],
+  "consoleErrors": [],
+  "networkRequests": 61,
+  "failedOrHttpError": []
+ },
+ "d08-review3-R62-—-first-st-95e82-→-realign-→-重新對準呢個位置-→-校準完成-duo-chromium": {
+  "pageErrors": [],
+  "consoleErrors": [],
+  "networkRequests": 61,
+  "failedOrHttpError": []
+ },
+ "d08-review3-R62c-—-every-S-3c509-cture-or-across-the-crease--duo-chromium": {
+  "pageErrors": [],
+  "consoleErrors": [],
+  "networkRequests": 52,
+  "failedOrHttpError": [
+   {
+    "url": "https://penny323mo.github.io/spatial-hologram-webapp/icons/icon-512.png",
+    "status": -1,
+    "failure": null
+   }
+  ]
+ },
+ "d08-vcal-A-—-success-journ-73377-d-buttons-≥-44-px-≤-12-taps-duo-chromium": {
+  "pageErrors": [],
+  "consoleErrors": [],
+  "networkRequests": 62,
+  "failedOrHttpError": [
+   {
+    "url": "https://penny323mo.github.io/spatial-hologram-webapp/characters/thumbs/seed-san.jpg",
+    "status": -1,
+    "failure": null
+   }
+  ]
+ }
+}
