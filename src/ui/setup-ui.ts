@@ -485,6 +485,7 @@ export class SetupUI {
 
   /** Welcome 開始設定: the first-time calibration run (ends on 校準完成) */
   startCalibration(): void {
+    this.setup.mode = 'normal'; // an advanced run that was left does not decide the next one
     this.setup.purpose = 'calibrate';
     this.start();
   }
@@ -966,7 +967,7 @@ export class SetupUI {
       this.hudProblems,
       h('div', { class: 'hud-actions' },
         btn('hud-continue', '繼續展示', () => this.continueAnyway(), true),
-        btn('hud-recalibrate', '重新校準', () => s.redoCamera()),
+        btn('hud-recalibrate', '重新校準', () => { if (s.purpose === 'show') s.mode = 'normal'; s.redoCamera(); }),
         (this.hudProblemsBtn = btn('hud-problems', '查看問題', () => {
           this.problemsOpen = !this.problemsOpen;
           this.renderHud();

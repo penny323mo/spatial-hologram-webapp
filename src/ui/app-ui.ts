@@ -480,11 +480,13 @@ export class AppUI {
 
   private lastSheetTick = 0;
   private updateOffered = false;
+  private replacedOffered = false;
   private onApp(what: string): void {
     // a new build is installed and waiting: offer the service worker's own reload (consumer-visible, once)
-    if (what === 'offline' && this.app.offline.updateAvailable && !this.updateOffered) {
+    if (what === 'offline' && this.app.offline.updateAvailable && (!this.updateOffered || (this.app.offline.replaced && !this.replacedOffered))) {
+      this.replacedOffered = this.app.offline.replaced;
       this.updateOffered = true;
-      toast('有新版本可以用。', 'info', 20000, { label: '重新載入', run: () => this.app.offline.applyUpdate() });
+      if (!document.querySelector('.toast button')) toast('有新版本可以用。', 'info', 20000, { label: '重新載入', run: () => this.app.offline.applyUpdate() }); // an offer still on screen does the same
     }
     if (what === 'frame') {
       const now = performance.now();

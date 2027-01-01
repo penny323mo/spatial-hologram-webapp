@@ -13,6 +13,9 @@ export type OfflineState =
 export class OfflineEngine {
   state: OfflineState = { kind: 'installing' };
   updateAvailable = false;
+  /** this page still runs the old version while another tab already switched to the new one */
+  replaced = false;
+  private applying = false;
   persisted: boolean | null = null;
   private listeners = new Set<() => void>();
   private reg: ServiceWorkerRegistration | null = null;
@@ -33,6 +36,16 @@ export class OfflineEngine {
     if (import.meta.env.DEV) return this.set({ kind: 'dev' });
     // Native wrapper bundles all assets locally — no service worker needed (or wanted) there.
     if ((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) return this.set({ kind: 'unsupported' });
+    // another tab took the update: its worker serves this page too and the old files are gone → load the new version.
+    // Not for the first install; a page being looked at is asked, not interrupted
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had) return void (had = true);
+      if (this.applying) return;
+      if (document.visibilityState === 'hidden') return location.reload();
+      this.replaced = this.updateAvailable = true;
+      this.listeners.forEach((l) => l());
+    });
     try {
       const base = import.meta.env.BASE_URL;
       this.reg = await navigator.serviceWorker.register(`${base}sw.js`, { scope: base });
@@ -91,6 +104,7 @@ export class OfflineEngine {
   applyUpdate(): void {
     const w = this.reg?.waiting;
     if (!w) return location.reload();
+    this.applying = true;
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
     w.postMessage({ type: 'SKIP_WAITING' });
   }

@@ -116,3 +116,10 @@
 |---|---|---|---|
 | D-080 | 光之舞台: wall and floor lie **on the glass**, not in the space behind it | Right from every angle, for both eyes and with any calibration; the character stands out in front of it | Accepted (look: Owner may change) |
 | D-081 | A drag that starts anywhere **below the crease** turns the character (was: only on the character) | A finger on the character hides it; the lower glass is the natural place | Accepted (Owner 「Go」, 2026-12-24) |
+
+## Review 2027-01-01 (`docs/REVIEW_2027_01_01.md`)
+
+| ID | Decision | Rationale | Status |
+|---|---|---|---|
+| D-082 | A folded stage on a phone turned on its side shows **請將手機轉返直向** instead of a picture; side-by-side segments are never wall and floor | The real crease then runs top to bottom: every picture drawn there is wrong. The calibration is kept and the show goes on by itself in portrait | Accepted (Owner 「修」, 2027-01-01) |
+| D-083 | When one tab takes an update, hidden tabs reload and a visible tab is **asked** | The old files are gone for every tab; a page being looked at is not interrupted | Accepted (Owner 「修」, 2027-01-01) |

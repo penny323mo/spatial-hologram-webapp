@@ -14,6 +14,8 @@ export const DOCK_COMPACT_PX = 120;
 /** a dock shorter than this has no room for the viewing-position panel at its normal size (a two-line message, the
  *  distance line and the actions take about 200 px) or for full-size scene cards in the builder (about 220 px) */
 export const DOCK_SHORT_PX = 220;
+/** below this even one row of names does not fit above the buttons: the builder puts them side by side */
+export const DOCK_TINY_PX = 116;
 /** gap between the character's padded soles / the screen bottom and the dock */
 export const DOCK_MARGIN = 8;
 
@@ -69,6 +71,12 @@ export function foldZones(i: FoldInput): FoldZones {
   top = Math.max(0, top);
   bottom = Math.min(i.H, bottom);
   return { fold: estimated ? 'estimated' : 'known', hezTop: top, hezBottom: bottom, upper: [i.safeTop, top], lower: [bottom, lowEdge] };
+}
+
+/** a folded stage on a phone that is turned on its side: the real crease runs top to bottom, so wall and floor would be wrong.
+ *  Touch screens only — a desktop window cannot be turned */
+export function needsPortrait(mode: 'dual' | 'single', w: number, h: number, touch: boolean): boolean {
+  return mode === 'dual' && touch && w > h;
 }
 
 /** where operations may live: below the zone AND below the character's protected rect */

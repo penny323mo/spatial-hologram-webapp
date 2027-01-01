@@ -51,7 +51,7 @@ export class Character {
   private lookTarget = new THREE.Object3D();
   private blinkT = 0;
   private nextBlink = 2;
-  private reaction: { name: ProceduralMotion; t: number } | null = null;
+  private reaction: { name: ProceduralMotion; t: number; shift: ReturnType<typeof fadeShift> | null } | null = null;
   headFollow = 0; // 0..1 how much the head turns towards the viewer
   /** resting smile (0..1, 'happy' expression floor) — Directive 05.1 presentation */
   smile = 0;
@@ -278,7 +278,7 @@ export class Character {
   }
 
   react(name: ProceduralMotion = 'Greeting'): void {
-    if (this.vrm) this.reaction = { name, t: 0 };
+    if (this.vrm) this.reaction = { name, t: 0, shift: null };
   }
 
   /** Directive 06 眼神跟隨 off: the eyes look straight ahead (no gaze following); on: they follow the target */
@@ -303,17 +303,8 @@ export class Character {
     const vrm = this.vrm;
     if (!vrm) return;
     const h = vrm.humanoid;
-    let motion = this.motion as ProceduralMotion;
-    let weight = 1;
-    if (this.reaction) {
-      this.reaction.t += dt;
-      motion = this.reaction.name;
-      const d = 2.4;
-      weight = Math.min(1, this.reaction.t / 0.25, (d - this.reaction.t) / 0.4);
-      if (this.reaction.t >= d) this.reaction = null;
-    }
-    let pose = proceduralPose(motion, this.time, this.reaction?.t ?? 0);
-    if (this.fade && !this.reaction) {
+    let pose = proceduralPose(this.motion as ProceduralMotion, this.time, 0);
+    if (this.fade) {
       // the cross-fade advances whenever playback runs — also into the static pose (whose clock is frozen)
       this.fade.t += this.playing ? dt : 0;
       const w = Math.min(1, this.fade.t / this.fade.d);
@@ -323,15 +314,23 @@ export class Character {
       pose = blendPose(from, pose, e, this.fade.shift);
       if (w >= 1) this.fade = null;
     }
-    // the pose actually shown (a reaction is scaled by its weight below)
-    this.lastPose = weight < 1 ? { ...pose, rot: Object.fromEntries(Object.entries(pose.rot).map(([k, r]) => [k, [r![0] * weight, r![1] * weight, r![2] * weight]])) } : pose;
+    if (this.reaction) {
+      // a tap reaction starts from and returns to the motion on screen (scaling its angles passed through the T-pose)
+      const r = this.reaction, d = 2.4;
+      r.t += dt;
+      const react = proceduralPose(r.name, this.time, r.t);
+      r.shift ??= fadeShift(pose, react);
+      pose = blendPose(pose, react, Math.max(0, Math.min(1, r.t / 0.25, (d - r.t) / 0.4)), r.shift);
+      if (r.t >= d) this.reaction = null;
+    }
+    this.lastPose = pose;
     // reset then apply
     for (const bone of Object.keys(pose.rot) as VRMHumanBoneName[]) {
       const node = h.getNormalizedBoneNode(bone);
       if (!node) continue;
       const [x, y, z] = pose.rot[bone]!;
       const k = this.axisSign;
-      node.rotation.set(x * weight * k, y * weight, z * weight * k);
+      node.rotation.set(x * k, y, z * k);
     }
     const hips = h.getNormalizedBoneNode('hips');
     if (hips) {

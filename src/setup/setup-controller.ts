@@ -416,7 +416,7 @@ export class SetupController {
     const v = this.vcal;
     if (!v || v.stage !== 'natural') return;
     // the camera is live from here on, so its identity (and the profile the calibration belongs to) is known
-    v.hingeBase = this.hingeInUse;
+    v.hingeBase = this.hingeInUse - v.hingeTrim; // back in STEP 1 after a correction: the trim is counted once
     this.vcalBindRun();
     this.vcalToLines();
     this.emit();
@@ -690,6 +690,7 @@ export class SetupController {
   private vcalToGround(): void {
     const v = this.vcal!;
     v.stage = 'ground';
+    v.groundRounds = 0; // every visit shows the result of its own corrections
     v.note = '';
     this.app.eyeOverride = null;
     (this.app.scenes.proof as ProofScene).setCalibView('ground');
