@@ -55,7 +55,7 @@ const RULES = [
   { re: /^src\/ui\/turn-zone/, level: 1, why: 'where a finger turns the character', specs: ['tests/e2e/u2-light-stage.spec.ts'], grep: { 'tests/e2e/d05-experience.spec.ts': 'AC-0' } },
   { re: /^src\/ui\/show-controls/, level: 1, why: 'show bar', specs: ['tests/e2e/show-controls.spec.ts'], chromium: [CONSUMER], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2|一直望住我' } },
   { re: /^src\/ui\//, level: 1, why: 'UI', specs: ['tests/e2e/ui-layout.spec.ts', 'tests/e2e/show-controls.spec.ts', 'tests/e2e/u2-light-stage.spec.ts'], chromium: [CONSUMER, INTEGRITY, SCREENS], grep: { 'tests/e2e/d05-experience.spec.ts': 'U2' } },
-  { re: /^public\/characters\/.*\.vrm$/, level: 1, why: 'character file', specs: ['tests/e2e/u1-lighter.spec.ts', 'tests/e2e/character-motion.spec.ts'], chromium: [INTEGRITY] },
+  { re: /^public\/characters\/.*\.vrm$/, level: 1, why: 'character file', specs: ['tests/e2e/u1-lighter.spec.ts', 'tests/e2e/character-motion.spec.ts'], chromium: [INTEGRITY], units: ['tests/unit/u01-lighter-characters.test.ts'] },
   { re: /^(src\/pwa\/|public\/|index\.html$)/, level: 1, why: 'PWA / shell', specs: [], chromium: [INTEGRITY] },
   { re: /^src\/diagnostics\//, level: 1, why: 'diagnostics', specs: ['tests/e2e/d042-evidence.spec.ts'], chromium: [CONSUMER] },
   { re: /^src\/perf\//, level: 1, why: 'adaptive quality', specs: [], grep: { 'tests/e2e/d05-experience.spec.ts': 'S1' } },
@@ -95,6 +95,7 @@ export function plan(files) {
       layout = true;
       risks.add('d06-layout "Journey E" (character pixels under the controls, > 15 min each on software GL): NOT RUN here — run it locally');
     } else if (r.self) (CAMERA_FLOW.test(f) ? chromiumOnly : specs[1]).add(f);
+    for (const u of r.units ?? []) unit.add(u);
     for (const s of r.specs ?? []) specs[r.level].add(s);
     for (const s of r.chromium ?? []) chromiumOnly.add(s);
     for (const [s, g] of Object.entries(r.grep ?? {})) (greps.get(s) ?? greps.set(s, new Set()).get(s)).add(g);

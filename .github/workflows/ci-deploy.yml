@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ inputs.suite }}-${{ inputs.ref }} # a small manual run never cancels a release-full run
   cancel-in-progress: ${{ github.event_name != 'push' }} # a deploy (and its live verification) is never cut off: pushes to main queue
 
 jobs:

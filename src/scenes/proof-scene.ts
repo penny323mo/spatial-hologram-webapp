@@ -391,10 +391,13 @@ export class ProofScene implements SpatialScene {
   }
 
   setHero(h: Hero): void {
+    this.switchHero(h);
+    this.build();
+  }
+  private switchHero(h: Hero): void {
     const decor = (h === 'geometry') !== (this.hero === 'geometry');
     this.hero = h;
     if (decor) this.syncGarden(); // the geometry validation objects stand on the engineering stage
-    this.build();
   }
   setBackdrop(b: Backdrop): void {
     this.backdrop = b;
@@ -914,6 +917,7 @@ export class ProofScene implements SpatialScene {
   /** wall-clock easing towards a direction button's target (also while the show is paused) */
   private stepYaw(): void {
     if (this.watchViewer && this.rotatable && this.lastEyeW) {
+      this.yawGoal = null; // 面向我 is already being done: a goal left open kept a paused show drawing
       // continuous: ease the body towards the viewer (≈ 0.45 s), the shortest way round
       const now = performance.now();
       const dt = Math.min(0.1, (now - this.yawClock) / 1000);
@@ -1565,12 +1569,16 @@ export class ProofScene implements SpatialScene {
   }
 
   // ---- Directive 04.2: character motion, tap reaction, performance, controlled tests --------------
+  /** is this motion really on stage? (at the start charMotion already names one while the character only stands) */
+  plays(m: ProceduralMotion): boolean {
+    return this.charMotion === m && this.hero === (m === 'Static' ? 'static' : 'dance');
+  }
   /** animate the character with a motion (switches the hero to the animated character) */
   playMotion(m: ProceduralMotion): void {
     this.leaveTest();
     this.stopPerformance();
     this.charMotion = m;
-    this.hero = m === 'Static' ? 'static' : 'dance';
+    this.switchHero(m === 'Static' ? 'static' : 'dance');
     this.character?.resetTime();
     this.build();
   }
@@ -1603,7 +1611,7 @@ export class ProofScene implements SpatialScene {
   }
   startPerformance(): void {
     if (this.perceptualTest !== 'F') this.leaveTest();
-    this.hero = 'dance';
+    this.switchHero('dance');
     this.perf = { t: 0, done: false };
     this.perfState = performanceState(0);
     this.build();

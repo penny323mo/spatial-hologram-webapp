@@ -12,7 +12,7 @@ import { initialStep } from '../setup/flow';
 import type { SetupController } from '../setup/setup-controller';
 import type { AppUI } from './app-ui';
 import { downloadJson, h, icon, toast } from './dom';
-import { DOCK_SHORT_PX, dockBox, foldZones, type FoldZones } from './fold-layout';
+import { DOCK_SHORT_PX, DOCK_TINY_PX, dockBox, foldZones, needsPortrait, type FoldZones } from './fold-layout';
 import { ProtectedArea } from './protected-area';
 import { ScreenWake } from './screen-wake';
 import type { SetupUI } from './setup-ui';
@@ -72,6 +72,8 @@ export class ConsumerUI {
   private bar = h('nav', { class: 'cbar glass-panel', 'data-testid': 'consumer-bar', role: 'toolbar', 'aria-label': '展示操作' });
   private sheet = h('section', { class: 'csheet glass-panel', 'data-testid': 'consumer-sheet', role: 'dialog' });
   private devBadge = h('button', { class: 'dev-badge', 'data-testid': 'dev-badge', type: 'button' }, '開發者模式 · 撳一下關閉');
+  private turnBack = h('section', { class: 'turn-back', 'data-testid': 'turn-back', role: 'alert', hidden: '' },
+    h('div', { class: 'turn-phone', 'aria-hidden': 'true' }), h('h1', {}, '請將手機轉返直向'), h('p', {}, '摺痕要打橫：上半做牆，下半做地，立體效果先啱。'));
   private safeProbe = h('div', { class: 'safe-probe', 'aria-hidden': 'true' });
   private prefs = loadPrefs();
   private bStep = 0;
@@ -88,7 +90,7 @@ export class ConsumerUI {
   dock: ReturnType<typeof dockBox> | null = null;
 
   constructor(private app: App, private setup: SetupController, private setupUi: SetupUI, private show: ShowControls, private appUi: AppUI) {
-    document.body.append(this.safeProbe, this.welcome, this.done, this.home, this.builder, this.sheet, this.bar, this.devBadge);
+    document.body.append(this.safeProbe, this.welcome, this.done, this.home, this.builder, this.sheet, this.bar, this.turnBack, this.devBadge);
     this.buildWelcome();
     this.buildDone();
     this.buildHome();
@@ -174,6 +176,9 @@ export class ConsumerUI {
     r.dataset.fold = z.fold;
     document.body.classList.toggle('dock-compact', d.compact);
     document.body.classList.toggle('dock-short', d.height < DOCK_SHORT_PX);
+    document.body.classList.toggle('dock-tiny', d.height < DOCK_TINY_PX);
+    const still = ['home', 'welcome', 'done'].includes(this.setup.step);
+    this.turnBack.hidden = still || this.app.cal.developerMode || !needsPortrait(L.mode, this.app.viewport.w, H, navigator.maxTouchPoints > 0);
   }
   /** Character Protected Area: the posed skeleton through the real projection (≤ 4 Hz) */
   private lastCpaAt = 0;
@@ -325,7 +330,7 @@ export class ConsumerUI {
     if (ps.perf) ps.stopPerformance();
     if (ps.consumerScene !== this.prefs.scene) ps.setConsumerScene(this.prefs.scene);
     if (a.characterState === 'idle') a.loadPreferredCharacter();
-    if (ps.charMotion !== this.prefs.motion || ps.hero !== 'static') ps.playMotion(this.prefs.motion);
+    if (!ps.plays(this.prefs.motion) || ps.hero !== 'static') ps.playMotion(this.prefs.motion);
     if (!a.playing) a.togglePlay();
     if (a.tracking.mode !== 'STATIC VIEW') void a.setTrackingMode('STATIC VIEW'); // the preview needs no camera
     this.appUi.setHidden(false);
@@ -363,7 +368,7 @@ export class ConsumerUI {
     const a = this.app, ps = this.ps;
     a.cancelCharacterLoad();
     if (ps.consumerScene !== this.prefs.scene) ps.setConsumerScene(this.prefs.scene);
-    if (ps.charMotion !== this.prefs.motion) ps.playMotion(this.prefs.motion);
+    if (!ps.plays(this.prefs.motion)) ps.playMotion(this.prefs.motion);
     const want = a.preferredCharacter();
     if (!a.importedCharacter && a.characterUrl !== want.url) void a.loadCharacter(want.url, want.label, false, false);
     const snap = this.showSnap;
@@ -783,7 +788,8 @@ export class ConsumerUI {
     // D07 R33: the requested download (characterDownload) is reported separately from the character on stage
     const dl = a.characterDownload;
     const err = dl?.state === 'error' || a.characterState === 'error';
-    const text = dl?.state === 'loading' ? `下載角色中… ${Math.round(a.characterProgress * 100)}%（第一次約 ${CHARACTERS.find((c) => c.url === dl.url)?.mb ?? 5} MB，之後離線都用得）`
+    const fetched = dl && !this.cachedChars.has(dl.url) ? CHARACTERS.find((c) => c.url === dl.url) : undefined; // not the user's own file, not one already on the phone
+    const text = dl?.state === 'loading' ? (fetched ? `下載角色中… ${Math.round(a.characterProgress * 100)}%（第一次約 ${fetched.mb} MB，之後離線都用得）` : '載入角色中…')
       : dl?.state === 'error' ? a.characterFailure
       : a.characterState === 'error' ? `載入失敗：${a.characterError || '網絡問題'}` : '';
     if (this.charState.textContent !== text) this.charState.textContent = text;

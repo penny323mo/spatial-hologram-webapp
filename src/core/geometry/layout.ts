@@ -63,9 +63,16 @@ export interface LayoutInput {
   orientationType?: string | null;
 }
 
+/** two segments one above the other (the crease runs left to right). Side by side = the phone is turned: the stage cannot stand on them */
+function stacked(segs: CssRect[]): boolean {
+  if (segs.length !== 2) return false;
+  const [a, b] = [...segs].sort((p, q) => p.y - q.y);
+  return b.y >= a.y + a.h - 1;
+}
+
 export function resolveMode(cal: Calibration, input: LayoutInput): 'dual' | 'single' {
   if (cal.displayMode !== 'auto') return cal.displayMode;
-  if (input.segments.length === 2) return 'dual';
+  if (stacked(input.segments)) return 'dual';
   return DEVICE_PROFILES[cal.deviceProfile].defaultMode === 'dual' ? 'dual' : 'single';
 }
 
@@ -116,7 +123,7 @@ export function computeLayout(cal: Calibration, input: LayoutInput): SpatialLayo
     foldSource = 'calibrated';
     upperRect = { x: 0, y: 0, w: W, h: foldY };
     lowerRect = { x: 0, y: foldY, w: W, h: H - foldY };
-  } else if (input.segments.length === 2) {
+  } else if (stacked(input.segments)) {
     const [a, b] = [...input.segments].sort((p, q) => p.y - q.y);
     upperRect = a;
     lowerRect = b;

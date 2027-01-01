@@ -213,3 +213,15 @@ body.dock-compact .builder .b-body { margin: 0 0 4px; }
 body.dock-compact .scene-card, body.dock-compact .char-card2 { min-height: 44px; justify-content: center; }
 body.dock-compact .csheet { padding-top: 6px; padding-bottom: 6px; }
 body.dock-compact .csheet h2 { float: right; margin: 0; font-size: 0; }
+
+/* review 2027-01-01 — no room for names above the buttons (the outer display on its side): side by side */
+body.dock-tiny .builder { flex-direction: row; align-items: center; gap: 10px; padding-top: 4px; padding-bottom: 4px; }
+body.dock-tiny .builder .b-body { max-height: 100%; margin: 0; }
+body.dock-tiny .builder .b-nav { flex: 0 0 auto; }
+body.dock-tiny .builder .b-nav .btn { min-width: 84px; min-height: 44px; }
+/* a folded stage on a phone turned on its side */
+.turn-back { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #02030a; color: var(--ink); }
+.turn-back[hidden] { display: none; }
+.turn-back h1 { margin: 0; font-size: 24px; }
+.turn-back p { margin: 0; font-size: 15px; color: var(--ink-dim); }
+.turn-phone { width: 62px; height: 88px; border: 3px solid var(--cyan); border-radius: 10px; background: linear-gradient(var(--cyan), var(--cyan)) 0 50% / 100% 2px no-repeat; }

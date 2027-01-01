@@ -13,7 +13,7 @@
  * Encoding runs in the bundled Playwright Chromium (canvas). Licences: docs/ASSETS.md.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -178,5 +178,7 @@ for (const id of FILES) {
 await browser.close();
 if (report.length) {
   mkdirSync(dirname(REPORT), { recursive: true });
-  writeFileSync(REPORT, `${JSON.stringify(report, null, 1)}\n`);
+  const old = existsSync(REPORT) ? JSON.parse(readFileSync(REPORT, 'utf8')) : []; // the other characters keep their record
+  const all = [...old.map((o) => report.find((r) => r.id === o.id) ?? o), ...report.filter((r) => !old.some((o) => o.id === r.id))];
+  writeFileSync(REPORT, `${JSON.stringify(all, null, 1)}\n`);
 }
